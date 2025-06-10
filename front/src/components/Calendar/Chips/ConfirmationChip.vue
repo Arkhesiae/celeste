@@ -3,52 +3,35 @@ import { computed, onMounted } from 'vue';
 import { useTeamStore } from '@/stores/teamStore';
 import { useSubstitutionStore } from '@/stores/substitutionStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useUserStore } from '@/stores/userStore';
+import { API_URL } from '@/config/api';
 
 const teamStore = useTeamStore();
 const substitutionStore = useSubstitutionStore();
 const authStore = useAuthStore();
+const userStore = useUserStore();
 const props = defineProps({
   date : { type: Date, required: true },
   text: { type: String },
 
 });
 
-const type = ref('');
+const acceptedAsPoster = computed(() => {
+  return substitutionStore.findAcceptedAsPoster(props.date.toISOString());
+});
 
+const accepterUser = computed(() => {
+  if (!acceptedAsPoster.value?.accepterId) return null;
+  return userStore.users.find(user => user._id === acceptedAsPoster.value.accepterId);
+});
 
-
-const isTrueSwitch = computed(() => {
-  if (substitutionStore.hasOwnPendingTrueSwitches(props.date.toISOString())) {
-    return true;
+onMounted(async () => {
+  try {
+    await userStore.fetchUsers();
+  } catch (error) {
+    console.error('Erreur lors du chargement des utilisateurs:', error);
   }
-  return false;
 });
-
-const isTrueSubstitution = computed(() => {
-  if (substitutionStore.hasOwnPendingTrueSubstitutions(props.date.toISOString())) {
-    return true;
-  }
-  return false;
-});
-
-const isHybridSubstitution = computed(() => {
-  if (substitutionStore.hasOwnPendingHybridSubstitutions(props.date.toISOString())) {
-    return true;
-  }
-  return false;
-});
-
-const hasMultiplePending = computed(() => {
-  const pendingCount = [
-    isTrueSwitch.value,
-    isTrueSubstitution.value,
-    isHybridSubstitution.value
-  ].filter(Boolean).length;
-  
-  return pendingCount >= 2;
-});
-
-
 
 </script>
 
@@ -61,23 +44,21 @@ const hasMultiplePending = computed(() => {
       variant="flat"
       size="x-small"
       style="bottom: -10px; opacity: 1; transform: scale(1) ; border-color: rgba(var(--v-theme-remplacement), 0.4);"
-      class="text-caption font-weight-bold position-absolute px-2 overflow-visible"
+      class="text-caption font-weight-bold position-absolute px-2 overflow-visible d-flex align-center justify-center"
     >
-      <v-icon color="error"  v-if="hasMultiplePending">mdi-alert-circle-outline</v-icon>
-      <v-icon color="permutation"  v-if="isTrueSwitch">mdi-swap-horizontal-hidden</v-icon>
-      <v-icon color="remplacement"  v-if="isTrueSubstitution">mdi-account-arrow-left</v-icon>
-      <v-icon color="remplacement"  v-if="isHybridSubstitution">mdi-account-arrow-left</v-icon>
-      <v-icon color="permutation"  v-if="isHybridSubstitution">mdi-swap-horizontal</v-icon>
-      <!-- <div  v-if=" isHybridSubstitution" class="d-flex justify-center align-center" style="position: absolute; top: 1px; right: -14px; height: 16px; width: 16px; background-color: rgba(var(--v-theme-permutation), 0.4); border-radius: 50%;">
-        <v-icon size="small" class="" color="permutation">mdi-plus</v-icon>
-      </div> -->
-      <div v-if="text" >
-        <span>{{text}}</span>
+      <v-icon color="error"  v-if="acceptedAsPoster.length > 1">mdi-alert-circle-outline</v-icon>
+      <v-icon color="permutation"  v-if="acceptedAsPoster.type === 'switch'">mdi-swap-horizontal-hidden</v-icon>
+      <v-icon color="remplacement"  v-if="acceptedAsPoster.type === 'substitution'">mdi-account-arrow-left</v-icon>
+      <v-icon color="remplacement"  v-if="acceptedAsPoster.type === 'hybrid' && !acceptedAsPoster.accepterShift">mdi-account-arrow-left</v-icon>
+      <v-icon color="permutation"  v-if="acceptedAsPoster.type === 'hybrid' && acceptedAsPoster.accepterShift">mdi-swap-horizontal</v-icon>
+
+      <div v-if="acceptedAsPoster" class="d-flex align-center justify-center">
+        <v-avatar size="x-small" class="" variant="tonal">
+          <v-img v-if="accepterUser?.avatar" :src="`${API_URL}${accepterUser.avatar}`" alt="Avatar" />
+          <span v-else class="text-caption font-weight-bold" style="font-size: 8px !important;">{{ accepterUser ? `${accepterUser.name.charAt(0)}${accepterUser.lastName.charAt(0)}` : '?' }}</span>
+        </v-avatar>
       </div>
-      <div  v-else>
-       
-        <span >?</span>
-      </div>
+    
     </v-chip>
 
 </template>

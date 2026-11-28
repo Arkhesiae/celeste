@@ -1,11 +1,14 @@
 #!/bin/bash
 
 # Script de connexion SSH au serveur Celeste
-# Utilise la configuration SSH existante dans ssh_config
+# Les détails du serveur sont dans ssh_config, à la racine du projet : un fichier local, hors de git (voir README_SSH.md)
+SSH_CONFIG="$(dirname "$0")/../ssh_config"
+if [ ! -f "$SSH_CONFIG" ]; then
+    echo "❌ Erreur: fichier $SSH_CONFIG introuvable (voir scripts/README_SSH.md)"
+    exit 1
+fi
 
 echo "🔌 Connexion au serveur Celeste..."
-echo "📍 Serveur: SERVER_ADDRESS_REMOVED"
-echo "👤 Utilisateur: root"
 echo ""
 
 # Vérifier si la clé SSH existe
@@ -26,7 +29,7 @@ echo "✅ Connexion en cours..."
 echo ""
 
 # Se connecter au serveur
-ssh celeste-server
+ssh -F "$SSH_CONFIG" celeste-server
 
 echo ""
 echo "👋 Déconnexion du serveur"

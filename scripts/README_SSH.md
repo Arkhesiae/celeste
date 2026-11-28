@@ -6,7 +6,7 @@ Ce dossier contient les scripts pour se connecter au serveur via SSH.
 
 1. **Clé SSH** : Assurez-vous d'avoir une clé SSH dans `~/.ssh/id_rsa`
 2. **OpenSSH** : Client SSH installé sur votre système
-3. **Configuration** : Le fichier `ssh_config` à la racine du projet doit être configuré
+3. **Configuration** : un fichier `ssh_config` à la racine du projet, local et hors de git (modèle ci-dessous)
 
 ## 🚀 Utilisation
 
@@ -35,21 +35,22 @@ powershell -ExecutionPolicy Bypass -File scripts/connect_ssh.ps1
 # Bash
 bash scripts/connect_ssh.sh
 
-# SSH direct
-ssh celeste-server
+# SSH direct (depuis la racine du projet)
+ssh -F ssh_config celeste-server
 ```
 
 ## ⚙️ Configuration
 
-Le fichier `ssh_config` contient la configuration suivante :
+Le fichier `ssh_config` n'est pas dans git : créez-le à la racine du projet à partir de ce modèle, avec les valeurs obtenues auprès de la personne qui administre le serveur. Ne les écrivez dans aucun fichier suivi.
 
 ```
 Host celeste-server
-    HostName SERVER_ADDRESS_REMOVED
-    User root
-    IdentityFile ~/.ssh/id_rsa
-    StrictHostKeyChecking no
+    HostName <adresse-du-serveur>
+    User <utilisateur>
+    # IdentityFile ~/.ssh/<votre-cle>   (seulement si SSH ne trouve pas votre clé tout seul)
 ```
+
+N'ajoutez pas `StrictHostKeyChecking no` : à la première connexion, SSH demande de confirmer l'empreinte du serveur (à comparer avec celle communiquée par la personne qui l'administre), puis refuse la connexion si elle change.
 
 ## 🔧 Dépannage
 
@@ -68,8 +69,7 @@ Host celeste-server
 
 ## 📱 Informations du serveur
 
-- **IP** : SERVER_ADDRESS_REMOVED
-- **Utilisateur** : root
+- **Adresse et utilisateur** : dans votre `ssh_config` local
 - **Port** : 22 (par défaut)
 - **Nom d'hôte** : celeste-server
 

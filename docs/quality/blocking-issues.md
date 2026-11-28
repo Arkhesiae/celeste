@@ -10,7 +10,7 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 
 | Rank | # | Issue | Sev. | Effort |
 |---|---|---|---|---|
-| 6 | 5 | Server details in git: credentials to rotate | P0 | 1 h + rotation of credentials |
+| 6 | 5 | Leaked server credentials to rotate | P0 | operations |
 | 7 | 47 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h |
 | 8 | 23 | Cascaded cancellation mails give no reason | P2 | 1-2 h |
 | 9 | 73 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h |
@@ -47,10 +47,10 @@ Rows marked — were added after the ranking and are not ranked yet.
 ## An hour
 
 ### 5. Server details committed to git — P0
-`ssh_config`, `replacement.txt`, the PowerShell history file and the empty root `.env` are no longer tracked and are ignored (2026-11-28). What remains:
-- **History still holds them**, and MongoDB credentials committed then deleted (commits `3fe86b8`, `ee2c783`): **treat these as leaked and rotate them**;
-- the production host address is still in tracked files: `scripts/README_SSH.md` (which also shows the `root` login and `StrictHostKeyChecking no`), `scripts/connect_ssh.ps1` and `scripts/connect_ssh.sh`;
-- `StrictHostKeyChecking no` (disables host verification) needs fixing in the local `ssh_config` and wherever else it is used.
+The files are fixed (2026-11-28): `ssh_config`, `replacement.txt`, the PowerShell history file and the empty root `.env` are untracked and ignored, the SSH scripts read the local `ssh_config` and their README holds no server value, and `StrictHostKeyChecking no` is gone. **What remains is outside the working tree:**
+- MongoDB credentials committed then deleted (commits `3fe86b8`, `ee2c783`) are still in git history: **treat them as leaked and rotate them**;
+- history also still holds the server address, the `root` login and the four files; removing them means rewriting history (not done);
+- check that no personal SSH config or server script elsewhere still has `StrictHostKeyChecking no`.
 
 ---
 

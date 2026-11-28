@@ -1,9 +1,12 @@
 # Script de connexion SSH au serveur Celeste (PowerShell)
-# Utilise la configuration SSH existante dans ssh_config
+# Les détails du serveur sont dans ssh_config, à la racine du projet : un fichier local, hors de git (voir README_SSH.md)
+$sshConfig = Join-Path $PSScriptRoot '..\ssh_config'
+if (-not (Test-Path $sshConfig)) {
+    Write-Host "Erreur: fichier $sshConfig introuvable (voir scripts/README_SSH.md)" -ForegroundColor Red
+    exit 1
+}
 
 Write-Host "Connexion au serveur Celeste..." -ForegroundColor Cyan
-Write-Host "Serveur: SERVER_ADDRESS_REMOVED" -ForegroundColor Yellow
-Write-Host "Utilisateur: root" -ForegroundColor Yellow
 # Write-Host ""
 
 # # Vérifier si la clé SSH existe
@@ -31,7 +34,7 @@ Write-Host ""
 
 # Se connecter au serveur
 try {
-    ssh root@SERVER_ADDRESS_REMOVED   
+    ssh -F $sshConfig celeste-server
 } catch {
     Write-Host "Erreur lors de la connexion SSH" -ForegroundColor Red
     Write-Host "Vérifiez votre configuration SSH et votre clé privée" -ForegroundColor Yellow

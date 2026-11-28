@@ -70,7 +70,7 @@ async function setup() {
   const day = today.toString();
   const otherDay = today.add({ days: 1 }).toString();
   const anchor = new Date(`${today}T00:00:00Z`);
-  const center = await Center.create({ name: 'DC', OACI: 'TESTD', type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: anchor, cycleAnchorDay: day });
+  const center = await Center.create({ name: 'DC', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: anchor, cycleAnchorDay: day });
   const J = await Shift.create({ name: 'J', order: 0, type: 'work', default: { startTime: '06:00', endTime: '18:00', points: 10 } });
   const R = await Shift.create({ name: 'R', order: 1, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
   await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, R._id], activationDates: [anchor], activationDays: [day] });
@@ -79,7 +79,8 @@ async function setup() {
     User.create({
       name,
       lastName: name,
-      email: `${name}@example.com`,
+      // Unique par centre : chaque test recrée ses agents sans vider la base, et l'adresse est unique
+      email: `${name}-${center._id}@example.com`,
       password: 'x',
       centerId: center._id,
       teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],

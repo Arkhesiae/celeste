@@ -8,6 +8,7 @@ import { buildTeamTimeline } from '../team/team.segments.js';
 import { toDateKey } from '../../utils/dates/dateKey.js';
 
 import { TEAM_TIMELINE_MAX_DAYS as MAX_WINDOW_DAYS } from '../../config/limits.js';
+import { activeAccount } from '../../utils/accounts.js';
 /**
  * Données des frises d'équipes (passé, présent, futur) : pour chaque personne, les périodes pendant lesquelles
  * chaque équipe est effectivement la sienne, avec le type `permanent` / `reinforcement`.
@@ -47,7 +48,7 @@ export async function getCenterTeamsTimeline (centerId, period, now = new Date()
 
     const [teams, users] = await Promise.all([
         Team.find({ center: centerId, deleted: { $ne: true } }).select('name'),
-        User.find({ centerId, isActive: { $ne: false } }).select('name lastName teams'),
+        User.find({ centerId, ...activeAccount() }).select('name lastName teams'),
     ]);
 
     const byTeam = new Map(teams.map((team) => [String(team._id), { teamId: team._id, teamName: team.name, members: [] }]));

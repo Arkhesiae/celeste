@@ -175,7 +175,8 @@ const makeUserAdmin = async (req, res, next) => {
 // Retirer le statut administrateur d'un utilisateur
 const removeUserAdmin = async (req, res, next) => {
     try {
-        await userService.removeUserAdmin(assertId(req.params.id, 'ID utilisateur'));
+        const result = await userService.removeUserAdmin(assertId(req.params.id, 'ID utilisateur'), { confirmed: req.body?.confirmed === true });
+        if (result.needsApproval) return res.status(409).json(result); // dernier administrateur du centre : confirmation requise
         res.json({ message: 'Statut administrateur retiré avec succès' });
     } catch (error) {
         next(error);
@@ -185,11 +186,13 @@ const removeUserAdmin = async (req, res, next) => {
 // Assigner un utilisateur à un centre
 const assignUserToCenter = async (req, res, next) => {
     try {
-        await userService.assignUserToCenter(
+        const result = await userService.assignUserToCenter(
             assertId(req.params.id, 'ID utilisateur'),
-            assertId(req.body.centerId, 'ID du centre')
+            assertId(req.body.centerId, 'ID du centre'),
+            { confirmed: req.body.confirmed === true, actorId: req.user.userId }
         );
-        res.json({ message: 'Utilisateur assigné avec succès au nouveau centre' });
+        if (result.needsApproval) return res.status(409).json(result); // approbation requise : impact détaillé
+        res.json({ message: 'Utilisateur assigné avec succès au nouveau centre', ...result });
     } catch (error) {
         next(error);
     }

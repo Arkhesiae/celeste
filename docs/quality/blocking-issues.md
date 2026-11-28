@@ -157,7 +157,7 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 - **Rotation day edit with `confirmed`** (#68): same `Shift` id, so entries stay attached with new hours, past included; a removed variation stays on the entries that use it; a day turned to rest drops its hour patches from the planning.
 - **Cycle position** (`team.cyclePosition.js`): entries are cleaned only from the `date` sent by the client, which is not checked to be today, while the new offset applies to every day (#67). Deactivated members (`isActive: false`) are skipped.
 - **Team deleted**: fixed 2026-11-28 (#71). `services/team/team.delete.js` soft-deletes the team, ends its memberships from today without touching the past, and sanitizes each user's days in that team from today, after confirmation.
-- **`assignUserToCenter`** (`POST /user/:id/assign-center`) and **`deleteCenter`**: demands and entries from today on are not cleaned (past planning is kept since 2026-11-26).
+- **`deleteCenter`**: demands and entries from today on are not cleaned (past planning is kept since 2026-11-26); sanitizing them needs a transaction (#21). `assignUserToCenter` was fixed on 2026-11-28 (shared `leaveCenter` rule, with its three other defects: kept admin role, wrong time zone, unchecked target).
 - **A stale demand accepted later**: `addSubstitutionEntries` copies the demand's shifts without checking that the poster still holds them.
 - Not affected: team assignment changes clean every changed period (from today on); day notes are independent of shifts on purpose.
 
@@ -174,12 +174,15 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 - `services/transaction/transaction.scheduled.js` does not check `isActive`: a manual transfer created through another path for an inactive account would run. Reminder mails already skip an inactive accepter.
 
 ### 79. The full backend test run is intermittently red — P2
-- Seen 2026-11-28 with `npm test` (`backend/package.json`, test files run in parallel against the same MongoDB): one run failed 5 tests of `test/planningPresence.db.test.js`, another 8 of `test/teamServices.db.test.js`, a third passed (219 pass, 1 `todo`). `planningPresence` run alone passed 6/6. Later the same day two `npm test` runs never ended, stuck on `test/demandExpiry.db.test.js` (which passes alone in about 1s), and a run with `--test-timeout=90000` failed 2 tests of `test/wiredMails.db.test.js`. The cause was not investigated (contention between parallel database tests is a guess), so a red run needs a rerun to be trusted; use `--test-timeout` so that a hang is reported.
+- Seen 2026-11-28 with `npm test` (`backend/package.json`, test files run in parallel against the same MongoDB): one run failed 5 tests of `test/planningPresence.db.test.js`, another 8 of `test/teamServices.db.test.js`, a third passed (219 pass, 1 `todo`). `planningPresence` run alone passed 6/6. Later the same day two `npm test` runs never ended, stuck on `test/demandExpiry.db.test.js` (which passes alone in about 1s), and a run with `--test-timeout=90000` failed 2 tests of `test/wiredMails.db.test.js`. **Duplicate key failures: fixed 2026-11-28.** Tests reused unique values and only passed while the unique index was not built yet: `Center.OACI` (every database test now gives each center its own code) and, in `dayComment.db.test.js`, user emails. Two full runs in a row then passed (226 pass, 1 `todo`). **Still open:** the hang on `test/demandExpiry.db.test.js`, seen again that day in one run of three; with `--test-timeout=90000` the failure is reported at line 30, its `after` hook (`dropDatabase` / `disconnect`). Alone it passes. Cause not found; use `--test-timeout` so that a hang is reported.
 
 ### 80. Templates reading names that do not exist — P2
 Found 2026-11-28 while compiling the dialog templates (both were there before):
 - `front/src/components/Tickets/TicketDetails.vue`: `ReplyDialog` has `@reply-sent="handleReplySent"`, which is not defined: nothing happens after a reply.
 - `front/src/pages/admin/emails.vue`: the email preview dialog reads `emailPreview`, which is not defined: it always shows the placeholder text (and its trigger `handlePreview` is only in commented-out code). The template there would be rendered with `v-html`, so sanitise it if it is ever wired.
+
+### 81. The client chooses the `type` of a point transfer — P2
+`backend/services/user/user.points.js` (`type: type || 'transfer'`, from the request body): a manual transfer can be stored as `replacement` or `swap`, the types of demand transfers. The shared cancellation rules no longer rely on `type` (`transaction.pending.js`), but the history and any later code reading it can be fooled. **Fix:** the server sets `transfer` for a manual one.
 
 ### 61. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.

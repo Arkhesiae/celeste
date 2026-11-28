@@ -175,13 +175,13 @@ export const useTeamStore = defineStore('team', () => {
    * Supprime une équipe. Sans `confirm`, rien n'est modifié et la réponse `{ needsApproval, team, from, members }` dit qui la
    * perd et ce qui sera annulé.
    * @param {string} teamId - L'ID de l'équipe à supprimer.
-   * @param {{ confirm?: boolean }} [options]
+   * @param {{ confirm?: boolean, acknowledgeShortage?: boolean }} [options]
    */
-  const deleteTeam = async (teamId, { confirm = false } = {}) => {
+  const deleteTeam = async (teamId, { confirm = false, acknowledgeShortage = false } = {}) => {
     try {
       loading.value = true;
       error.value = null;
-      const result = await teamService.deleteTeam(teamId, confirm);
+      const result = await teamService.deleteTeam(teamId, confirm, acknowledgeShortage);
       if (!result?.needsApproval) await fetchCenterTeams(currentCenter.value);
       return result;
     } catch (err) {

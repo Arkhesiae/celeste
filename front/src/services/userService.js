@@ -219,9 +219,10 @@ export const userService = {
    * @param {string} userId - L'ID de l'utilisateur.
    * @returns {Promise<Object>} L'utilisateur mis à jour.
    */
-  async removeAdmin(userId) {
+  async removeAdmin(userId, confirm = false) {
     const response = await apiFetch(`/user/${userId}/remove-admin`, {
       method: 'POST',
+      body: JSON.stringify({ confirmed: confirm }),
     });
     return response;
   },
@@ -232,10 +233,10 @@ export const userService = {
    * @param {string} centerId - L'ID du centre.
    * @returns {Promise<Object>} La réponse de l'assignation.
    */
-  async assignCenter(userId, centerId) {
+  async assignCenter(userId, centerId, confirm = false) {
     const response = await apiFetch(`/user/${userId}/assign-center`, {
       method: 'POST',
-      body: JSON.stringify({ centerId }),
+      body: JSON.stringify({ centerId, confirmed: confirm }),
     });
     return response;
   },

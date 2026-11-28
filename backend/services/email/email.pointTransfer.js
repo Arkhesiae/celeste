@@ -6,6 +6,7 @@ import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../utils/dates/format.js';
 import { shortName } from '../../utils/names.js';
 import { MIN_POINTS_BALANCE } from '../../config/points.js';
+import { isActiveAccount } from '../../utils/accounts.js';
 
 /**
  * Mails d'un transfert de points (`PointTransfer`), après coup :
@@ -29,7 +30,7 @@ const USER_FIELDS = 'name lastName email isActive preferences points';
 
 const wantsPointsMail = (user) => {
   const prefs = user?.preferences?.emails;
-  return Boolean(user?.email?.trim()) && user.isActive !== false && prefs?.all !== false && prefs?.categories?.points !== false;
+  return Boolean(user?.email?.trim()) && isActiveAccount(user) && prefs?.all !== false && prefs?.categories?.points !== false;
 };
 
 const REASON_TEXT = {

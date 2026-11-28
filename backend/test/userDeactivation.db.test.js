@@ -85,8 +85,8 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   if (!available) return t.skip('MongoDB injoignable');
 
   const [center, elsewhere] = await Center.create([
-    { name: 'DEACT', OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris' },
-    { name: 'OTHER', OACI: 'OTHE', type: 'app', timeZone: 'Europe/Paris' },
+    { name: 'DEACT', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' },
+    { name: 'OTHER', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' },
   ]);
   const password = await bcrypt.hash('secret123', 4);
   let n = 0;
@@ -198,7 +198,9 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
 
   // Un administrateur désactivé ne compte plus comme administrateur du centre
   assert.equal((await call(master, 'POST', path(otherAdmin), confirmed)).status, 200);
-  assert.equal((await call(master, 'POST', `/user/${admin._id}/remove-admin`)).status, 400);
+  const lastAdmin = await call(master, 'POST', `/user/${admin._id}/remove-admin`);
+  assert.deepEqual([lastAdmin.status, lastAdmin.body.isLastCenterAdmin], [409, true]);
+  assert.equal((await User.findById(admin._id)).adminType, 'local', 'nothing is written without confirmation');
   assert.equal((await call(admin, 'POST', `/user/${otherAdmin._id}/reactivate`)).status, 403);
 
   // Réactivation : connexion possible, ce qui a été annulé le reste

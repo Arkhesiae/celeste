@@ -41,6 +41,7 @@ declare module 'vue' {
     CalendarHeader: typeof import('./src/components/Calendar/CalendarHeader.vue')['default']
     CalendarMobile: typeof import('./src/components/Calendar/CalendarMobile.vue')['default']
     CalendarPanel: typeof import('./src/components/Calendar/Panels/common/CalendarPanel.vue')['default']
+    CenterAssignmentDialog: typeof import('./src/components/Users/CenterAssignmentDialog.vue')['default']
     CentersComponent: typeof import('./src/components/Centers/CentersComponent.vue')['default']
     CentersMapCard: typeof import('./src/components/Dashboard/CentersMapCard.vue')['default']
     CompactMenu: typeof import('./src/components/common/CompactMenu.vue')['default']

@@ -21,7 +21,8 @@ import { sendMassEmail } from '../email/email.transport.js';
 import { buildPointTransferMails } from '../email/email.pointTransfer.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { describePendingTransfers, previewUserPeriodImpact, sanitizeUserPeriod } from './user.sanitizePeriod.js';
-import { isLastCenterAdmin } from './user.account.js';
+import { isLastCenterAdmin } from './user.account.roles.js';
+import { manualPendingTransfersFilter } from '../transaction/transaction.pending.js';
 
 /**
  * Suppression définitive d'un compte et de tout ce qui le concerne (réservée à l'administrateur principal).
@@ -98,7 +99,7 @@ export async function previewUserDeletion (userId, { actorId } = {}) {
 
 /** Les mails à la personne en face d'un transfert de points différé qui n'aura pas lieu (construits tant que le transfert existe) */
 const pendingTransferMails = async (user, session) => {
-    const transfers = await PointTransfer.find({ type: 'transfer', status: 'pending', request: null, $or: [{ sender: user._id }, { receiver: user._id }] })
+    const transfers = await PointTransfer.find(manualPendingTransfersFilter(user._id))
         .populate('sender', TRANSFER_USER_FIELDS)
         .populate('receiver', TRANSFER_USER_FIELDS)
         .session(session);

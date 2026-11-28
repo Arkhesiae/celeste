@@ -69,8 +69,8 @@ const get = async (path, user) => {
 
 test('rules are read for the caller\'s center only, and only the master sees every center', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: 'BBBB', type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   await Rule.create({
     name: 'Points', defaultValue: 10,
     adminValues: [{ centerId: centerA._id, value: 20 }, { centerId: centerB._id, value: 30 }],

@@ -9,6 +9,17 @@ import { idOf } from '../../utils/ids.js';
  * partir de ce jour il n'en a plus.
  */
 
+/** Une occurrence arrêtée la veille de `today` : ce qui courait ne couvre plus ce jour */
+const endedBefore = (occurrence, today) => {
+    const yesterday = toPlainDate(today).subtract({ days: 1 }).toString();
+    // TEMPORARY(day-fields): `toDate` disparaît avec l'ancien champ
+    return { ...(occurrence.toObject?.() ?? occurrence), toDate: toMongoDate(toPlainDate(yesterday)), toDay: yesterday };
+};
+
+/** La marque « sans équipe » à partir de `today` */
+// TEMPORARY(day-fields): `fromDate` / `toDate` disparaissent avec les anciens champs
+const noTeamFrom = (today) => ({ teamId: null, fromDate: toMongoDate(toPlainDate(today)), fromDay: today, toDate: null, toDay: null });
+
 /**
  * @param {Array} occurrences - user.teams
  * @param {string} today - `YYYY-MM-DD`, premier jour sans équipe
@@ -16,8 +27,6 @@ import { idOf } from '../../utils/ids.js';
  *   à partir d'aujourd'hui retirées, et la marque « sans équipe » si une équipe était encore la sienne. Fonction pure.
  */
 export function endTeamMembership (occurrences, today) {
-    const yesterday = toPlainDate(today).subtract({ days: 1 }).toString();
-
     const kept = [...(occurrences ?? [])]
         // Ce qui commence aujourd'hui ou plus tard n'a jamais eu lieu (une équipe permanente à venir passerait devant la marque)
         .filter((occurrence) => occurrenceDays(occurrence).from < today)
@@ -25,14 +34,12 @@ export function endTeamMembership (occurrences, today) {
             const { to } = occurrenceDays(occurrence);
             if (!to || to < today) return occurrence;
             // Un renfort l'emporte sur l'affectation permanente : il s'arrête la veille, sinon il passerait devant la marque
-            // TEMPORARY(day-fields): `toDate` disparaît avec l'ancien champ
-            return { ...(occurrence.toObject?.() ?? occurrence), toDate: toMongoDate(toPlainDate(yesterday)), toDay: yesterday };
+            return endedBefore(occurrence, today);
         });
 
     if (!getTeamAtDay(kept, toPlainDate(today))) return kept;   // déjà sans équipe : rien à marquer
 
-    // TEMPORARY(day-fields): `fromDate` / `toDate` disparaissent avec les anciens champs
-    return [...kept, { teamId: null, fromDate: toMongoDate(toPlainDate(today)), fromDay: today, toDate: null, toDay: null }];
+    return [...kept, noTeamFrom(today)];
 }
 
 /**
@@ -47,7 +54,6 @@ export function endTeamMembership (occurrences, today) {
  * @returns {Array|null} les nouvelles occurrences ; `null` si rien ne change. Fonction pure.
  */
 export function removeTeamFromOccurrences (occurrences, teamId, today) {
-    const yesterday = toPlainDate(today).subtract({ days: 1 }).toString();
     const wanted = idOf(teamId);
     const isRemoved = (occurrence) => occurrence.teamId != null && idOf(occurrence.teamId) === wanted;
     let changed = false;
@@ -61,15 +67,13 @@ export function removeTeamFromOccurrences (occurrences, teamId, today) {
         }
         if (!to || to < today) return [occurrence];
         changed = true;
-        // TEMPORARY(day-fields): `toDate` disparaît avec l'ancien champ
-        return [{ ...(occurrence.toObject?.() ?? occurrence), toDate: toMongoDate(toPlainDate(yesterday)), toDay: yesterday }];
+        return [endedBefore(occurrence, today)];
     });
 
     const permanent = permanentAt(withDays(kept), today);
     if (permanent && isRemoved(permanent.occurrence)) {
         changed = true;
-        // TEMPORARY(day-fields): `fromDate` / `toDate` disparaissent avec les anciens champs
-        kept.push({ teamId: null, fromDate: toMongoDate(toPlainDate(today)), fromDay: today, toDate: null, toDay: null });
+        kept.push(noTeamFrom(today));
     }
 
     return changed ? kept : null;

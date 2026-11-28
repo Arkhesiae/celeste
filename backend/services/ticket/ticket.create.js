@@ -5,6 +5,7 @@ import { AppError } from '../../error/AppError.js';
 import { sendNewTicketNotificationEmail } from '../email/email.newTicket.js';
 import { notifyTicketReceived } from '../email/email.ticketReceived.js';
 import { populateTicket } from './ticket.read.js';
+import { activeAccount } from '../../utils/accounts.js';
 
 const MASTER_ADMIN_EMAIL = process.env.MASTER_ADMIN_EMAIL;
 
@@ -21,7 +22,7 @@ export const createNewTicket = async (ticketData) => {
 
   let localAdmins = [];
   if (adminType === 'local') {
-    localAdmins = await User.find({ isAdmin: true, adminType: 'local', centerId, isActive: { $ne: false } }).select('email');
+    localAdmins = await User.find({ isAdmin: true, adminType: 'local', centerId, ...activeAccount() }).select('email');
     if (!localAdmins.length) throw new AppError('Aucun admin local trouvé pour ce centre', 404);
   }
 

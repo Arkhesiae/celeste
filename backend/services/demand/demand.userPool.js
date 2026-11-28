@@ -3,6 +3,7 @@ import User from '../../models/User.js';
 import { categorize } from './compatibility/compatibility.categorize.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { generateMapFromDemands } from '../planning/planning.shiftsMap.js';
+import { activeAccount } from '../../utils/accounts.js';
 
 const limit = pLimit(10);
 
@@ -20,7 +21,7 @@ const computeUserPool = async (demand) => {
         const users = await User.find({
             centerId: demand.centerId,
             _id: { $ne: demand.posterId },
-            isActive: true,
+            ...activeAccount(),
             registrationStatus: 'verified',
             'preferences.emails.all': { $ne: false },
 

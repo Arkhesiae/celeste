@@ -54,7 +54,7 @@ after(async () => {
 
 test('les routes sans appelant n\'existent plus, leurs voisines répondent', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' });
+  const center = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const master = await User.create({
     name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
     registrationStatus: 'verified', centerId: center._id, isAdmin: true, adminType: 'master',

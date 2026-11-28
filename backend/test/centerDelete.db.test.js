@@ -37,7 +37,7 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-const makeCenter = (name, OACI) => Center.create({ name, OACI, type: 'app', timeZone: 'Europe/Paris' });
+const makeCenter = (name) => Center.create({ name, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
 
 test('deleting a center deletes its rotations and teams and detaches its users, and leaves another center alone', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');

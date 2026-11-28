@@ -62,8 +62,8 @@ const call = async (path, user) => {
 test("les tours de service d'un centre : ses membres et le master, pas un administrateur d'un autre centre", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const [a, b] = await Promise.all([
-    Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' }),
-    Center.create({ name: 'B', OACI: 'BBBB', type: 'app', timeZone: 'Europe/Paris' }),
+    Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' }),
+    Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' }),
   ]);
   const password = await bcrypt.hash('x', 4);
   const mk = (extra) => User.create({
@@ -86,7 +86,7 @@ test("les tours de service d'un centre : ses membres et le master, pas un admini
 
 test("les routes d'équipe supprimées n'existent plus", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const [center] = await Promise.all([Center.create({ name: 'C', OACI: 'CCCC', type: 'app', timeZone: 'Europe/Paris' })]);
+  const [center] = await Promise.all([Center.create({ name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' })]);
   const password = await bcrypt.hash('x', 4);
   const admin = await User.create({
     name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password, registrationStatus: 'verified',

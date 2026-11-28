@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import { AppError } from '../error/AppError.js';
+import { isActiveAccount } from '../utils/accounts.js';
 
 /**
  * Etat du compte de l'appelant, en deux middleware qui s'enchaînent :
@@ -20,7 +21,7 @@ import { AppError } from '../error/AppError.js';
 
 /** Refuse un compte désactivé. `user` : document ou objet simple avec `isActive` ; un compte introuvable est refusé aussi. */
 export const assertUserActive = (user) => {
-    if (!user || user.isActive === false) {
+    if (!isActiveAccount(user)) {
         throw new AppError('Ce compte est désactivé. Contactez un administrateur de votre centre.', 403, 'ACCOUNT_INACTIVE');
     }
 };

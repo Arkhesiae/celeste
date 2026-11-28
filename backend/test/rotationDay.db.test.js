@@ -38,7 +38,7 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-const makeCenter = (timeZone) => Center.create({ name: timeZone, OACI: 'TEST', type: 'app', timeZone });
+const makeCenter = (timeZone) => Center.create({ name: timeZone, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone });
 const makeRotation = (centerId, name, days) => Rotation.create({
   name, centerId, days: [],
   activationDays: days, activationDates: days.map((day) => new Date(`${day}T00:00:00Z`)),

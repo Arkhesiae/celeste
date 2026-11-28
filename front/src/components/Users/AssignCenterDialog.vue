@@ -21,11 +21,9 @@
 
 <script setup>
 import { useCenterStore } from '@/stores/centerStore';
-import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useUserStore } from '@/stores/userStore';
 const centerStore = useCenterStore();
 const userStore = useUserStore();
-const snackbarStore = useSnackbarStore();
 
 const props = defineProps({
   userId: {
@@ -54,19 +52,10 @@ watch(
   { immediate: true },
 );
 
-const handleAssignCenter = async () => {
+// Le parent envoie la demande : le serveur peut exiger une confirmation, c'est lui qui annonce le résultat
+const handleAssignCenter = () => {
   if (!selectedCenter.value || !user.value) return;
-
-  try {
-    emit('centerAssigned', {
-      userId: user.value._id,
-      centerId: selectedCenter.value,
-    });
-    modelValue.value = false;
-    snackbarStore.showNotification('Centre assigné', 'onSuccess', 'mdi-check-circle');
-  } catch (error) {
-    console.error('Error assigning center:', error);
-    snackbarStore.showNotification("Erreur lors de l'assignation du centre", 'onError', 'mdi-alert-circle');
-  }
+  emit('centerAssigned', { userId: user.value._id, centerId: selectedCenter.value });
+  modelValue.value = false;
 };
 </script>

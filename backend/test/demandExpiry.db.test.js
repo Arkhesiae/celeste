@@ -44,8 +44,8 @@ test("a demand expires when its day is over in its center's time zone", async (t
   if (!available) return t.skip('MongoDB indisponible');
   // 23:30 UTC le 19 novembre : le 20 à Paris, encore le 19 à Lisbonne
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-19T23:30:00Z') });
-  const paris = await Center.create({ name: 'P', OACI: 'PPPP', type: 'app', timeZone: 'Europe/Paris' });
-  const lisbon = await Center.create({ name: 'L', OACI: 'LLLL', type: 'app', timeZone: 'Europe/Lisbon' });
+  const paris = await Center.create({ name: 'P', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const lisbon = await Center.create({ name: 'L', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Lisbon' });
 
   const parisOpen = await insert(paris._id, 'open', '2026-11-19');
   const parisAccepted = await insert(paris._id, 'accepted', '2026-11-19');

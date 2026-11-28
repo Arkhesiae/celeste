@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Announcement from '../models/Announcement.js';
 import Center from '../models/Center.js';
+import { activeAccount } from '../utils/accounts.js';
 import { AppError } from '../error/AppError.js';
 import * as emailService from '../services/email/index.js';
 
@@ -87,7 +88,7 @@ const getMailList = async (testMode, isGlobal, centerId) => {
         email: { $exists: true, $ne: '' },
         'preferences.emails.all': { $ne: false },
         'preferences.emails.categories.announcements': { $ne: false },
-        isActive: true
+        ...activeAccount()
       }).select('email');
       return users.map(user => user.email);
     }
@@ -98,7 +99,7 @@ const getMailList = async (testMode, isGlobal, centerId) => {
         email: { $exists: true, $ne: '' },
         'preferences.emails.all': { $ne: false },
         'preferences.emails.categories.announcements': { $ne: false },
-        isActive: true
+        ...activeAccount()
       }).select('email');
       return users.map(user => user.email);
     }

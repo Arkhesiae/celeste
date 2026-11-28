@@ -24,6 +24,7 @@ import { holdsAnyTeamFrom } from '../services/team/team.segments.js';
 import { setTeamCyclePosition } from '../services/team/team.cyclePosition.js';
 import { getTeamGrid } from '../services/team/team.grid.js';
 import { deleteTeam, previewTeamDeletion } from '../services/team/team.delete.js';
+import { requiredTeamCount } from '../services/team/team.staffing.js';
 import { assignTeamToUser } from '../services/user/user.team.js';
 import { createUserService } from '../services/user/user.create.js';
 import { getUserTeamOccurrences } from '../services/user/user.teamRead.js';
@@ -58,7 +59,7 @@ const makeUser = (centerId, label, teams) => {
   counter += 1;
   return User.create({ name: label, lastName: 'T', email: `s${counter}@x.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId, teams });
 };
-const makeCenter = () => Center.create({ name: `S${(counter += 1)}`, OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris' });
+const makeCenter = () => Center.create({ name: `S${(counter += 1)}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
 
 test('holdsAnyTeamFrom: what counts is the team one actually holds, not an occurrence without an end', () => {
   const [a, b] = ['a'.repeat(24), 'b'.repeat(24)];
@@ -155,7 +156,7 @@ test('the rotation in force: the latest activation on or before the day, the las
 
 test('the team shift reader serves many days, together and one after the other, and agrees with the active rotation', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'R', OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: '2026-01-01', cycleAnchorDate: new Date('2026-01-01') });
+  const center = await Center.create({ name: 'R', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: '2026-01-01', cycleAnchorDate: new Date('2026-01-01') });
   const shifts = [];
   for (const name of ['J1', 'J2', 'N1', 'N2']) {
     shifts.push((await Shift.create({ name, order: shifts.length + 1, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 1 } }))._id);
@@ -391,6 +392,9 @@ test('deleting a team keeps the past, removes it from today and cleans only the 
   const preview = await previewTeamDeletion(String(gone._id));
   const entryDays = (member) => member.entries.map((e) => e.date).sort();
   assert.deepEqual(preview.members.map((m) => m.name.split(' ')[0]).sort(), ['current', 'future', 'reinforcing']);
+  assert.equal(preview.shortage, null, 'no rotation: nothing needs the team');
+  assert.deepEqual(Object.fromEntries(preview.members.map((m) => [m.name.split(' ')[0], m.leftWithoutTeam])),
+    { current: true, reinforcing: false, future: false });
   const previewed = Object.fromEntries(preview.members.map((m) => [m.name.split(' ')[0], entryDays(m)]));
   assert.deepEqual(previewed, { current: [day(3), day(20), day(40)], reinforcing: [day(3)], future: [day(20)] });
   assert.equal(await stored(), beforePreview, 'the preview writes nothing');
@@ -416,5 +420,38 @@ test('deleting a team keeps the past, removes it from today and cleans only the 
 
   await assert.rejects(deleteTeam(String(gone._id)), { status: 404 });
   await assert.rejects(previewTeamDeletion(String(gone._id)), { status: 404 });
+});
+
+test('a team a rotation needs can only be deleted by the master admin, who acknowledges the gap', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const center = await makeCenter();
+  const teams = [];
+  for (const name of ['1', '2', '3', '4']) teams.push(await Team.create({ name, center: center._id }));
+  const rotation = (length, activation) => Rotation.create({
+    name: `r${length}`, centerId: center._id, days: Array.from({ length }, () => new mongoose.Types.ObjectId()),
+    activationDays: [day(activation)], activationDates: [utc(day(activation))],
+  });
+  const local = { userId: String(new mongoose.Types.ObjectId()), adminType: 'local' };
+  const master = { userId: String(new mongoose.Types.ObjectId()), adminType: 'master' };
+
+  // Un tour passé de 6 jours ne compte plus ; celui en vigueur a 3 jours : une des 4 équipes est en trop
+  await rotation(6, -90);
+  await rotation(3, -10);
+  assert.equal(await requiredTeamCount(center._id, day(0)), 3);
+  assert.equal((await previewTeamDeletion(String(teams[3]._id), { actor: local })).shortage, null);
+  await deleteTeam(String(teams[3]._id), { actor: local });
+
+  // Plus aucune équipe en trop
+  await assert.rejects(previewTeamDeletion(String(teams[2]._id), { actor: local }), { status: 403, code: 'TEAM_NEEDED_BY_ROTATION' });
+  await assert.rejects(deleteTeam(String(teams[2]._id), { actor: local, acknowledgeShortage: true }), { status: 403 });
+  assert.deepEqual((await previewTeamDeletion(String(teams[2]._id), { actor: master })).shortage, { teamsAfter: 2, requiredTeams: 3 });
+  await assert.rejects(deleteTeam(String(teams[2]._id), { actor: master }), { status: 400, code: 'TEAM_SHORTAGE_NOT_ACKNOWLEDGED' });
+  assert.equal((await Team.findById(teams[2]._id)).deleted, false);
+  await deleteTeam(String(teams[2]._id), { actor: master, acknowledgeShortage: true });
+  assert.equal((await Team.findById(teams[2]._id)).deleted, true);
+
+  // Un tour à venir compte aussi
+  await rotation(5, 30);
+  assert.equal(await requiredTeamCount(center._id, day(0)), 5);
 });
 

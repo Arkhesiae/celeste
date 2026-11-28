@@ -1,5 +1,4 @@
 import User from '../../models/User.js';
-import PointTransfer from '../../models/PointTransfer.js';
 import { findOrThrow, inTransaction } from '../../utils/mongo.js';
 import { fullName } from '../../utils/names.js';
 import { sameId } from '../../utils/ids.js';
@@ -11,7 +10,9 @@ import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.
 import { notifyPointTransferCancelled } from '../email/email.pointTransfer.js';
 import { notifyAccountDeactivated } from '../email/email.accountDeactivated.js';
 import { describePendingTransfers, previewUserPeriodImpact, sanitizeUserPeriod } from './user.sanitizePeriod.js';
-import { isLastCenterAdmin } from './user.account.js';
+import { isLastCenterAdmin } from './user.account.roles.js';
+import { manualPendingTransfersFilter, cancelManualPendingTransfers } from '../transaction/transaction.pending.js';
+import { isActiveAccount } from '../../utils/accounts.js';
 
 /**
  * Désactivation d'un compte (suppression « douce ») et réactivation. Rien n'est effacé : le compte ne peut plus se connecter ni agir
@@ -48,13 +49,10 @@ const assertCanManage = (target, actor) => {
 };
 
 const assertStillActive = (user) => {
-    if (user.isActive === false) throw new AppError('Ce compte est déjà désactivé', 400, 'ACCOUNT_ALREADY_INACTIVE');
+    if (!isActiveAccount(user)) throw new AppError('Ce compte est déjà désactivé', 400, 'ACCOUNT_ALREADY_INACTIVE');
 };
 
 const upcomingPeriodOf = async (user) => ({ from: todayIn(await getCenterTimeZone(user.centerId)).toString() });
-
-/** Les transferts différés saisis à la main (sans demande), envoyés ou reçus, qui n'auront pas lieu */
-const manualPendingTransfers = (userId) => ({ request: null, $or: [{ sender: userId }, { receiver: userId }] });
 
 /**
  * Ce que la désactivation ferait, sans rien modifier : à montrer à l'administrateur avant confirmation. `pendingTransfers` : les
@@ -74,7 +72,7 @@ export async function previewUserDeactivation (userId, { actor } = {}) {
         from: period.from,
         demands,
         entries,
-        pendingTransfers: await describePendingTransfers(manualPendingTransfers(user._id)),
+        pendingTransfers: await describePendingTransfers(manualPendingTransfersFilter(user._id)),
         isLastCenterAdmin: await isLastCenterAdmin(user),
     };
 }
@@ -92,9 +90,7 @@ export async function deactivateUser (userId, { actor } = {}) {
         const period = await upcomingPeriodOf(user);
         const sanitized = await sanitizeUserPeriod(user._id, period, { session });
 
-        const transferIds = (await PointTransfer.find({ ...manualPendingTransfers(user._id), status: 'pending' }, '_id', { session }))
-            .map((transfer) => transfer._id);
-        await PointTransfer.updateMany({ _id: { $in: transferIds } }, { $set: { status: 'cancelled' } }, { session });
+        const transferIds = await cancelManualPendingTransfers(user._id, { session });
 
         // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma doit pouvoir être désactivé
         await User.updateOne(
@@ -130,7 +126,7 @@ export async function deactivateUser (userId, { actor } = {}) {
 export async function reactivateUser (userId, { actor } = {}) {
     const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
     assertCanManage(user, actor);
-    if (user.isActive !== false) throw new AppError('Ce compte est déjà actif', 400, 'ACCOUNT_ALREADY_ACTIVE');
+    if (isActiveAccount(user)) throw new AppError('Ce compte est déjà actif', 400, 'ACCOUNT_ALREADY_ACTIVE');
 
     await User.updateOne({ _id: user._id }, { $set: { isActive: true } });
 }

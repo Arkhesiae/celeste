@@ -49,7 +49,7 @@ async function setup () {
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const day = today.toString();
   const anchor = new Date(`${today}T00:00:00Z`);
-  const center = await Center.create({ name: 'PR', OACI: 'TESTP', type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: anchor, cycleAnchorDay: day });
+  const center = await Center.create({ name: 'PR', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: anchor, cycleAnchorDay: day });
   const work = (name, order, start) => Shift.create({ name, order, type: 'work', default: { startTime: start, endTime: '18:00', points: 10 } });
   const [J, K, L, M] = [await work('J', 0, '06:00'), await work('K', 1, '07:00'), await work('L', 2, '08:00'), await work('M', 3, '09:00')];
   const R = await Shift.create({ name: 'R', order: 4, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });

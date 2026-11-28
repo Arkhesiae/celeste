@@ -73,9 +73,9 @@ const call = async (user, method, path, body) => {
 
 test('mutation de centre : demande, annulation, visibilité, acceptation et remise à zéro', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: 'BBBB', type: 'app', timeZone: 'Europe/Paris' });
-  const centerC = await Center.create({ name: 'C', OACI: 'CCCC', type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerC = await Center.create({ name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const adminA = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });
   const adminB = await makeUser(centerB._id, { isAdmin: true, adminType: 'local' });
   const adminC = await makeUser(centerC._id, { isAdmin: true, adminType: 'local' });

@@ -73,8 +73,8 @@ const call = async (user, method, path, body) => {
 
 test('bannières : portée, expiration, acquittement et gestion par centre', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: 'BBBB', type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const master = await makeUser(centerA._id, { isAdmin: true, adminType: 'master' });
   const localAdmin = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });
   const userA = await makeUser(centerA._id);

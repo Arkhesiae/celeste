@@ -49,7 +49,7 @@ after(async () => {
 /** Un centre, une équipe, un utilisateur et une rotation active dont les jours sont décrits par `pattern` */
 const setup = async (pattern, { tag, anchor = '2026-01-05', timeZone = 'Europe/Paris' }) => {
   const center = await Center.create({
-    name: `C-${tag}`, OACI: `T${tag}`.slice(0, 4).toUpperCase(), type: 'app', timeZone,
+    name: `C-${tag}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone,
     cycleAnchorDate: new Date(`${anchor}T00:00:00Z`), cycleAnchorDay: anchor,
   });
   const team = await Team.create({ name: '1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${anchor}T00:00:00Z`) });

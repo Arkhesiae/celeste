@@ -5,6 +5,10 @@
       <v-expansion-panel-title>
         <div class="d-flex align-center flex-wrap ga-2 min-width-0 flex-grow-1 mr-2">
           <span class="text-body-large font-weight-medium flex-grow-1">{{ member.name }}</span>
+          <v-chip v-if="member.leftWithoutTeam" size="small" rounded="lg" color="error" variant="tonal">
+            <v-icon icon="mdi-account-off-outline" start aria-hidden="true" />
+            Sans équipe
+          </v-chip>
           <v-chip v-for="count in countsOf(member)" :key="count.icon" size="small" rounded="lg" variant="tonal">
             <v-icon :icon="count.icon" start aria-hidden="true" />
             {{ count.value }}<span class="d-sr-only">&nbsp;{{ count.label }}</span>
@@ -24,7 +28,7 @@ import { impactCounts as countsOf } from '@/utils/impactLabels.js';
 
 /** L'impact d'un changement qui touche plusieurs membres (position dans le cycle, suppression d'une équipe) */
 const props = defineProps({
-  /** `[{ userId, name, demands, entries }]` */
+  /** `[{ userId, name, demands, entries, leftWithoutTeam? }]` */
   members: { type: Array, required: true },
 });
 

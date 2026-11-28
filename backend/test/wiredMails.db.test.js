@@ -47,7 +47,7 @@ after(async () => {
 const sentTo = () => logs.filter((line) => line.includes('Mail simulé'));
 const user = (centerId, email, extra = {}) =>
   User.create({ name: 'U', lastName: 'V', email, password: 'x'.repeat(20), registrationStatus: 'verified', centerId, ...extra });
-const center = (name) => Center.create({ name, OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris' });
+const center = (name) => Center.create({ name, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
 
 test('the three mails reach the right people only', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');

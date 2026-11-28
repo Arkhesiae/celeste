@@ -62,8 +62,8 @@ const call = async (path, user) => {
 test("les demandes d'un utilisateur : lui-même et l'administrateur de son centre, personne d'autre", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const [a, b] = await Promise.all([
-    Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' }),
-    Center.create({ name: 'B', OACI: 'BBBB', type: 'app', timeZone: 'Europe/Paris' }),
+    Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' }),
+    Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' }),
   ]);
   const password = await bcrypt.hash('x', 4);
   const mk = (extra) => User.create({ name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password, registrationStatus: 'verified', ...extra });

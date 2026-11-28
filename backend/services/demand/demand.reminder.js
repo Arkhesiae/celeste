@@ -5,6 +5,7 @@ import Demand from '../../models/Demand.js';
 import { sendReplacementReminderEmail } from '../email/demand/demand.emails.js';
 
 import { DEFAULT_REMINDER_HOUR } from '../../config/schedules.js';
+import { isActiveAccount } from '../../utils/accounts.js';
 /**
  * Rappel de la veille : prévient l'accepteur d'un remplacement / d'une permutation qui a lieu demain.
  *
@@ -50,7 +51,7 @@ export async function sendUpcomingReplacementReminders ({ now = new Date(), hour
             const accepter = demand.accepterId;
             const category = demand.accepterShift?.shift ? 'switch' : 'replacement';
             const prefs = accepter?.preferences?.emails;
-            const wantsEmail = accepter?.email?.trim() && accepter.isActive !== false
+            const wantsEmail = accepter?.email?.trim() && isActiveAccount(accepter)
                 && prefs?.all !== false && prefs?.categories?.[category] !== false;
             if (!wantsEmail) { skipped += 1; continue; }
 

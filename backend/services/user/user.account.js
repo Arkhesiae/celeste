@@ -1,10 +1,12 @@
 import User, { LegacyUser } from '../../models/User.js';
-import { findOrThrow } from '../../utils/mongo.js';
+import { findOrThrow, inTransaction } from '../../utils/mongo.js';
+import { fullName } from '../../utils/names.js';
 import { AppError } from '../../error/AppError.js';
 import { sameId } from '../../utils/ids.js';
-import { todayIn } from '../../utils/dates/plainDate.js';
-import { getCenterTimeZone } from '../center/center.timezone.js';
-import { endTeamMembership } from '../team/team.membership.js';
+import { findLiveCenter } from '../center/center.find.js';
+import { isLastCenterAdmin } from './user.account.roles.js';
+import { leaveCenter, notifyLeftCenter, previewLeavingCenter } from './user.leaveCenter.js';
+import { hasPeriodImpact } from './user.sanitizePeriod.js';
 import { sendEmailApproval, sendEmailRejection } from '../email/email.approval.js';
 
 /**
@@ -53,40 +55,64 @@ export async function makeUserLocalAdmin (id) {
     await user.save();
 }
 
-/** Vrai quand ce compte est le seul administrateur local actif de son centre (un compte désactivé n'administre plus rien) */
-export async function isLastCenterAdmin (user) {
-    if (!user.isAdmin || user.adminType !== 'local' || !user.centerId || user.isActive === false) return false;
-    const others = await User.countDocuments({
-        centerId: user.centerId,
-        isAdmin: true,
-        adminType: 'local',
-        isActive: { $ne: false },
-        _id: { $ne: user._id }
-    });
-    return others === 0;
-}
-
-/** Retire le rôle d'administrateur ; refusé pour le dernier administrateur local d'un centre */
-export async function removeUserAdmin (id) {
+/**
+ * Retire le rôle d'administrateur. Un centre peut rester sans administrateur local (l'administrateur principal en nomme un au
+ * besoin), mais pas par mégarde : pour le dernier d'un centre, sans `confirmed`, rien n'est modifié et la fonction renvoie
+ * `{ needsApproval: true, ... }`.
+ * @param {{ confirmed?: boolean }} [opts]
+ */
+export async function removeUserAdmin (id, { confirmed = false } = {}) {
     const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
-    if (await isLastCenterAdmin(user)) {
-        throw new AppError('Impossible de retirer le statut admin : c\'est le dernier administrateur du centre', 400);
+    if (!confirmed && await isLastCenterAdmin(user)) {
+        return {
+            needsApproval: true,
+            message: 'C\'est le dernier administrateur de son centre : le centre n\'aura plus d\'administrateur.',
+            user: { _id: user._id, name: fullName(user), email: user.email },
+            isLastCenterAdmin: true,
+        };
     }
 
     user.isAdmin = false;
     user.adminType = null;
     await user.save();
+    return {};
 }
 
-/** Rattache un utilisateur à un centre : plus d'équipe à partir d'aujourd'hui (jour de l'ancien centre), le passé reste */
-export async function assignUserToCenter (userId, centerId) {
+/**
+ * Rattache un utilisateur à un autre centre, sans demande de sa part. Outil exceptionnel de l'administrateur principal (correction,
+ * tests) : le parcours normal est la demande de mutation (services/centerTransfer/). Le compte quitte son centre selon la règle
+ * commune (`leaveCenter`) ; ses points ne changent pas. Sans `confirmed`, si quelque chose serait annulé ou si le compte perdrait
+ * son rôle d'administrateur local, rien n'est modifié et la fonction renvoie `{ needsApproval: true, ... }`.
+ * @param {{ confirmed?: boolean, actorId?: string }} [opts] - `actorId` : n'est pas notifié par email
+ */
+export async function assignUserToCenter (userId, centerId, { confirmed = false, actorId } = {}) {
+    const assertElsewhere = (user) => {
+        if (sameId(user.centerId, centerId)) throw new AppError('L\'utilisateur est déjà assigné à ce centre', 400);
+    };
+
     const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
-    if (sameId(user.centerId, centerId)) {
-        throw new AppError('L\'utilisateur est déjà assigné à ce centre', 400);
+    assertElsewhere(user);
+    await findLiveCenter(centerId);
+
+    if (!confirmed) {
+        const impact = await previewLeavingCenter(user);
+        if (hasPeriodImpact(impact) || impact.pendingTransfers.length || impact.losesAdminRole) {
+            return {
+                needsApproval: true,
+                message: 'Ce changement de centre demande une confirmation.',
+                user: { _id: user._id, name: fullName(user), email: user.email },
+                ...impact,
+            };
+        }
     }
 
-    user.centerId = centerId;
-    user.teams = endTeamMembership(user.teams, todayIn(await getCenterTimeZone(user.centerId)).toString());
-    user.isLocalAdmin = false;
-    await user.save();
+    const done = await inTransaction(async (session) => {
+        const current = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
+        assertElsewhere(current);
+        await findLiveCenter(centerId, { session });
+        return leaveCenter(current, { toCenterId: centerId, session });
+    });
+    await notifyLeftCenter(done, { actorId });
+
+    return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
 }

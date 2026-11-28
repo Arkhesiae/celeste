@@ -94,12 +94,13 @@ export const useUserStore = defineStore('user', () => {
    * @param {string} userId - L'ID de l'utilisateur.
    * @param {string} centerId - L'ID du centre.
    */
-  const assignCenter = async (userId, centerId) => {
+  const assignCenter = async (userId, centerId, { confirm = false } = {}) => {
     try {
       loading.value = true;
       error.value = null;
-      await userService.assignCenter(userId, centerId);
-      await fetchUsers();
+      const result = await userService.assignCenter(userId, centerId, confirm);
+      if (!result?.needsApproval) await fetchUsers();
+      return result;
     } catch (err) {
       error.value = err.message || "Erreur lors de l'attribution du centre";
       throw err;
@@ -202,12 +203,13 @@ export const useUserStore = defineStore('user', () => {
    * Retire le statut administrateur d'un utilisateur.
    * @param {string} userId - L'ID de l'utilisateur.
    */
-  const removeAdmin = async (userId) => {
+  const removeAdmin = async (userId, { confirm = false } = {}) => {
     try {
       loading.value = true;
       error.value = null;
-      await userService.removeAdmin(userId);
-      await fetchUsers();
+      const result = await userService.removeAdmin(userId, confirm);
+      if (!result?.needsApproval) await fetchUsers();
+      return result;
     } catch (err) {
       error.value = err.message || 'Erreur lors du retrait du statut administrateur';
       throw err;

@@ -105,6 +105,21 @@
       :loading="deactivating"
       @confirm="confirmDeactivation"
     />
+    <ConfirmationDialog
+      v-model="lastAdminDialog"
+      title="Retirer le dernier administrateur ?"
+      :text="lastAdminText"
+      icon="mdi-shield-alert-outline"
+      confirm-text="Retirer quand même"
+      confirm-color="error"
+      @confirm="confirmLastAdminRemoval"
+    />
+    <CenterAssignmentDialog
+      v-model="assignmentDialog"
+      :impact="assignmentImpact"
+      :loading="assigning"
+      @confirm="confirmAssignment"
+    />
     <UserDeletionDialog
       v-model="deletionDialog"
       :impact="deletionImpact"
@@ -133,6 +148,7 @@ import UserCard from '@/components/Users/UserCard.vue';
 import UserCardDetails from '@/components/Users/UserCardDetails.vue';
 import AssignCenterDialog from '@/components/Users/AssignCenterDialog.vue';
 import UserDeletionDialog from '@/components/Users/UserDeletionDialog.vue';
+import CenterAssignmentDialog from '@/components/Users/CenterAssignmentDialog.vue';
 import UserDeactivationDialog from '@/components/Users/UserDeactivationDialog.vue';
 
 // Liste des utilisateurs, ou fenêtre de la page d'un centre (`centerId` : les membres de ce centre, sans titre ni choix de centre)
@@ -250,14 +266,34 @@ const openCenterDialog = (userId) => {
   centerDialog.value = true;
 };
 
-const assignCenter = async ({ userId, centerId }) => {
+const assignmentDialog = ref(false);
+const assignmentImpact = ref(null);
+const assignmentRequest = ref(null);
+const assigning = ref(false);
+
+// Sans confirmation, le serveur n'applique le changement que s'il n'annule rien et ne retire aucun rôle
+const sendAssignment = async ({ userId, centerId }, { confirm = false } = {}) => {
+  assigning.value = true;
   try {
-    await userStore.assignCenter(userId, centerId);
+    const result = await userStore.assignCenter(userId, centerId, { confirm });
+    if (result?.needsApproval) {
+      assignmentRequest.value = { userId, centerId };
+      assignmentImpact.value = result;
+      assignmentDialog.value = true;
+      return;
+    }
+    assignmentDialog.value = false;
+    snackbarStore.showNotification('Centre assigné', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error assigning center:', error);
-    snackbarStore.showNotification("Erreur lors de l'assignation du centre", 'onError', 'mdi-alert-circle');
+    snackbarStore.showNotification(error.message || "Erreur lors de l'assignation du centre", 'onError', 'mdi-alert-circle');
+  } finally {
+    assigning.value = false;
   }
 };
+
+const assignCenter = (request) => sendAssignment(request);
+const confirmAssignment = () => sendAssignment(assignmentRequest.value, { confirm: true });
 
 const deletionDialog = ref(false);
 const deletionImpact = ref(null);
@@ -341,9 +377,21 @@ const makeAdmin = async (user) => {
   }
 };
 
-const removeAdmin = async (user) => {
+// Le serveur demande une confirmation pour le dernier administrateur d'un centre
+const lastAdminDialog = ref(false);
+const lastAdminWarning = ref(null);
+const lastAdminText = computed(() =>
+  lastAdminWarning.value ? `${lastAdminWarning.value.user.name} : ${lastAdminWarning.value.message}` : '',
+);
+
+const removeAdmin = async (user, { confirm = false } = {}) => {
   try {
-    await userStore.removeAdmin(user._id);
+    const result = await userStore.removeAdmin(user._id, { confirm });
+    if (result?.needsApproval) {
+      lastAdminWarning.value = result;
+      lastAdminDialog.value = true;
+      return;
+    }
     snackbarStore.showNotification('Statut admin retiré', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error removing user admin:', error);
@@ -354,6 +402,8 @@ const removeAdmin = async (user) => {
     );
   }
 };
+
+const confirmLastAdminRemoval = () => removeAdmin(lastAdminWarning.value.user, { confirm: true });
 
 const approveUser = async (user) => {
   try {

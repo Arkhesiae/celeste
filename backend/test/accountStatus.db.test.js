@@ -61,7 +61,7 @@ const call = async (method, path, { user, body } = {}) => {
 };
 
 const makeUsers = async () => {
-  const center = await Center.create({ name: 'Test', OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris' });
+  const center = await Center.create({ name: 'Test', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const password = await bcrypt.hash('secret-123', 4);
   const mk = (extra) => User.create({
     name: 'A', lastName: 'B', email: `${new mongoose.Types.ObjectId()}@x.fr`, password, centerId: center._id, registrationStatus: 'verified', ...extra,

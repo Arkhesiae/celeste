@@ -68,8 +68,8 @@ const get = async (user, path) => {
 
 test('GET /demand/:id : la demande liée, avec ses vacations, dans le centre seulement', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: 'AAAA', type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: 'BBBB', type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const poster = await makeUser(centerA._id);
   const colleague = await makeUser(centerA._id);
   const stranger = await makeUser(centerB._id);

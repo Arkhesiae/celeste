@@ -62,7 +62,7 @@ let counter = 0;
 /** Un centre avec son tour de service (4 jours de travail) et deux équipes */
 const makeCenter = async () => {
   counter += 1;
-  const center = await Center.create({ name: `C${counter}`, OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: utc(day(-100)), cycleAnchorDay: day(-100) });
+  const center = await Center.create({ name: `C${counter}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: utc(day(-100)), cycleAnchorDay: day(-100) });
   const shifts = [];
   for (const n of [1, 2, 3, 4]) {
     shifts.push(await Shift.create({ name: `C${counter}-J${n}`, order: n, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 1 } }));

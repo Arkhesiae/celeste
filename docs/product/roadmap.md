@@ -26,6 +26,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Guards: removing a center's last local admin now asks for confirmation instead of being refused; deleting a team a rotation needs is reserved to the master admin with an acknowledgement; the deletion preview shows who is left without a team. Test center codes made unique (#79). No email to members who lose their team (user decision).
+- (2026-11-28) Shared backend checks: active account, live team / center, leaving a center (fixes known issue #81), manual pending transfers, membership building blocks; center assignment asks for confirmation. Next: guards (admin role on inactive or pending accounts, cycle position date, demand acceptance re-check, server-set transfer type).
 - (2026-11-28) Deleting a team (known issues #71 and the team part of #35): soft delete with impact preview and confirmation, memberships ended from today (past kept), demands and shift entries of those days cleaned.
 - (2026-11-28) Dialogs: open state declared with `defineModel` everywhere (parents use `v-model`), hand-written dialogs moved to `BaseDialog` / `GenericDialog` / `ConfirmationDialog`; the remaining raw `v-dialog`s are listed in `CLAUDE.md`.
 - (2026-11-28) One impact preview for the team change, deactivation and deletion confirmations (demands with their point transfers, other transfers, calendar entries; icons, headings and lists for accessibility). The cycle position dialog uses it too since the same day, and all four confirmations share `ImpactDialog.vue` (backend: `sanitizeUserPeriods`).

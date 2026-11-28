@@ -3,9 +3,12 @@ import { toDay } from '../../utils/dates/dayFields.js';
 import { hash } from "bcrypt";
 import User from '../../models/User.js';
 import Center from '../../models/Center.js';
-import Team from '../../models/Team.js';
 import { sendAdminNotificationEmail } from '../email/email.adminNotification.js';
 import { AppError } from '../../error/AppError.js';
+import { activeAccount } from '../../utils/accounts.js';
+import { sameId } from '../../utils/ids.js';
+import { findLiveCenter } from '../center/center.find.js';
+import { findLiveTeam } from '../team/team.find.js';
 
 export const createUserService = async (userData) => {
     const { name, lastName, password, email, centerId, team, points, approved } = userData;
@@ -27,9 +30,10 @@ export const createUserService = async (userData) => {
     });
 
 
-    const firstTeam = await Team.findOne({ _id: team, center: centerId, deleted: { $ne: true } });
-    if (!firstTeam) {
-        throw new AppError('Equipe non trouvée', 404);
+    await findLiveCenter(centerId);
+    const firstTeam = await findLiveTeam(team);
+    if (!sameId(firstTeam.center, centerId)) {
+        throw new AppError('Équipe non trouvée', 404);
     }
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
@@ -47,7 +51,7 @@ export const createUserService = async (userData) => {
                 const admins = await User.find({
                     centerId: centerId,
                     isAdmin: true,
-                    isActive: { $ne: false }
+                    ...activeAccount()
                 }).select('email');
 
                 const adminEmails = admins

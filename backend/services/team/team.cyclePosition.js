@@ -13,6 +13,8 @@ import { holdsAnyTeamFrom } from './team.segments.js';
 import { findLatestRotation } from '../rotation/rotation.timeline.js';
 import { hasPeriodImpact, previewUserPeriodImpact, sanitizeUserPeriods } from '../user/user.sanitizePeriod.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
+import { activeAccount } from '../../utils/accounts.js';
+import { findLiveTeam } from './team.find.js';
 
 /**
  * Déplacement d'une équipe dans le cycle de la rotation. `setTeamCyclePosition` enchaîne : lecture, calcul des positions
@@ -68,7 +70,7 @@ const membersOfTeams = async (teams, when) => {
     const ids = teams.map((t) => t._id);
     const users = await User.find({
         centerId: teams[0].center,
-        isActive: { $ne: false },
+        ...activeAccount(),
         'teams.teamId': { $in: ids },
     }).select('name lastName teams');
 
@@ -137,8 +139,7 @@ export async function setTeamCyclePosition (teamId, { day, date, swap = false, c
     // Jour de référence (PlainDate) : les dates de calendrier ne passent par Date qu'aux frontières Mongo
     const when = toPlainDate(date);
 
-    const team = await Team.findById(teamId);
-    if (!team || team.deleted) throw new AppError('Équipe non trouvée', 404);
+    const team = await findLiveTeam(teamId);
     const center = await findOrThrow(Center, team.center, { message: 'Centre non trouvé' });
     const siblings = await Team.find({ center: center._id, deleted: false, _id: { $ne: team._id } });
 

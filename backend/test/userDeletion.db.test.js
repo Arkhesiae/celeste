@@ -120,7 +120,7 @@ const planningOf = async (user, keys) => (await computeUserShifts(keys, user._id
 async function setup () {
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
-  const center = await Center.create({ name: 'DEL', OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day(-30), cycleAnchorDate: utc(day(-30)) });
+  const center = await Center.create({ name: 'DEL', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day(-30), cycleAnchorDate: utc(day(-30)) });
   const work = (name, order) => Shift.create({ name, order, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 10 } });
   const shifts = [await work('J', 0), await work('K', 1), await work('L', 2), await work('M', 3),
     await Shift.create({ name: 'R', order: 4, type: 'rest', default: { startTime: null, endTime: null, points: 0 } })];

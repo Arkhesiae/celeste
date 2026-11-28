@@ -4,6 +4,7 @@ import Rotation from '../../models/Rotation.js';
 import * as emailService from './email.transport.js';
 import { renderMail } from './email.renderer.js';
 import { formatDateFr } from '../../utils/dates/format.js';
+import { activeAccount } from '../../utils/accounts.js';
 
 /**
  * Mail « nouveau tour de service » aux utilisateurs d'un centre, quand une activation ajoutée change le tour en vigueur à partir
@@ -16,7 +17,7 @@ export async function notifyRotationChange ({ centerId, rotationId, previousRota
         const users = await User.find({
             centerId,
             registrationStatus: 'verified',
-            isActive: { $ne: false },
+            ...activeAccount(),
             'preferences.emails.all': { $ne: false },
         }).select('name email').lean();
         const recipients = users.filter((user) => user.email?.trim());

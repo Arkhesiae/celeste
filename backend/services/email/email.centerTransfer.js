@@ -2,6 +2,7 @@ import User from '../../models/User.js';
 import Center from '../../models/Center.js';
 import * as emailService from './email.transport.js';
 import { renderMail } from './email.renderer.js';
+import { isActiveAccount } from '../../utils/accounts.js';
 
 /**
  * Mail « mutation acceptée » à l'utilisateur qui change de centre. À appeler APRÈS le commit ; ne lève jamais. Rien n'est envoyé à
@@ -10,7 +11,7 @@ import { renderMail } from './email.renderer.js';
 export async function notifyCenterTransferAccepted (userId, previousCenterId) {
     try {
         const user = await User.findById(userId).select('name email isActive preferences centerId').lean();
-        if (!user?.email?.trim() || user.isActive === false || user.preferences?.emails?.all === false) return { sent: 0 };
+        if (!user?.email?.trim() || !isActiveAccount(user) || user.preferences?.emails?.all === false) return { sent: 0 };
 
         const [center, previousCenter] = await Promise.all(
             [user.centerId, previousCenterId].map((id) => Center.findById(id).select('name').lean()),

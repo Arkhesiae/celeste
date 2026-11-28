@@ -45,7 +45,7 @@ const codeOf = (promise) => promise.then(() => 'accepted', (error) => error.code
 
 test('only an active or upcoming rotation cannot be deleted', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'G', OACI: 'GGGG', type: 'app', timeZone: 'Europe/Paris' });
+  const center = await Center.create({ name: 'G', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const past = await make(center._id, 'past', [day(-60)]);
   const active = await make(center._id, 'active', [day(-10)]);
   const future = await make(center._id, 'future', [day(10)]);
@@ -59,7 +59,7 @@ test('only an active or upcoming rotation cannot be deleted', async (t) => {
 
 test('a past activation date cannot be removed, a future one can', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'H', OACI: 'HHHH', type: 'app', timeZone: 'Europe/Paris' });
+  const center = await Center.create({ name: 'H', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const rotation = await make(center._id, 'r', [day(-10), day(10)]);
 
   assert.equal(await codeOf(updateActivationDate('remove', rotation._id, day(-10), true)), 'ROTATION_ACTIVATION_DATE_PAST');
@@ -70,7 +70,7 @@ test('a past activation date cannot be removed, a future one can', async (t) => 
 
 test('a deleted rotation keeps its past: planning, timeline, and it never comes back into force', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'I', OACI: 'IIII', type: 'app', timeZone: 'Europe/Paris' });
+  const center = await Center.create({ name: 'I', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
   const old = await make(center._id, 'old', [day(-60)]);
   const current = await make(center._id, 'current', [day(0)]);
   await deleteRotation(old._id);

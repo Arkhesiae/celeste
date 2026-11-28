@@ -6,6 +6,7 @@ import { sameId } from '../../utils/ids.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { previewUserPeriodImpact } from '../user/user.sanitizePeriod.js';
+import { findLiveCenter } from '../center/center.find.js';
 
 /**
  * Demande de mutation d'un utilisateur vers un autre centre (`User.pendingCenterTransfer`) : lecture, aperçu de ce que
@@ -59,8 +60,7 @@ export async function requestCenterTransfer (userId, { toCenterId, reason }) {
     if (sameId(user.centerId, toCenterId)) throw new AppError('Vous êtes déjà rattaché à ce centre', 400);
     if (reason.length > REASON_MAX_LENGTH) throw new AppError(`Le motif ne peut dépasser ${REASON_MAX_LENGTH} caractères`, 400);
 
-    const center = await Center.findOne({ _id: toCenterId, deleted: { $ne: true } }).select('_id');
-    if (!center) throw new AppError('Centre de destination introuvable', 404);
+    await findLiveCenter(toCenterId, { message: 'Centre de destination introuvable' });
 
     user.pendingCenterTransfer = { toCenterId, reason };
     await user.save();

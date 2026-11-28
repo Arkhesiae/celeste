@@ -10,6 +10,8 @@ import { buildTeamSegments, diffTeamSegments } from '../team/team.segments.js';
 import { hasPeriodImpact, previewUserPeriodImpact, sanitizeUserPeriods } from './user.sanitizePeriod.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
+import { isActiveAccount } from '../../utils/accounts.js';
+import { findLiveTeam } from '../team/team.find.js';
 
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -172,12 +174,11 @@ export async function assignTeamToUser (userId, newTeam, { confirmed = false, re
         throw new AppError('La date de fin ne peut pas précéder la date de début', 400);
     }
 
-    const teamExists = await findOrThrow(Team, newTeam.teamId, { message: 'Équipe non trouvée' });
-    if (teamExists.deleted) throw new AppError('Équipe non trouvée', 404);
+    const teamExists = await findLiveTeam(newTeam.teamId);
     return applyTeamChange(userId, (user) => {
         // Un compte désactivé n'appartient à aucune équipe (user.deactivate.js) : à réactiver d'abord. Pas de 403 ACCOUNT_INACTIVE,
         // que le front réserve au compte de l'appelant
-        if (user.isActive === false) {
+        if (!isActiveAccount(user)) {
             throw new AppError('Ce compte est désactivé : réactivez-le avant de lui assigner une équipe', 400, 'TARGET_ACCOUNT_INACTIVE');
         }
         if (!sameId(teamExists.center, user.centerId)) {

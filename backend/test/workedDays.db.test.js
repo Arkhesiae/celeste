@@ -54,7 +54,7 @@ test('isWorked : VIC passé ou à venir, jour facultatif, affectation, congé et
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
-    name: 'C', OACI: 'TEST', type: 'app', timeZone: 'Europe/Paris',
+    name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
     cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
   });
   const team = await Team.create({ name: '1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
@@ -108,7 +108,7 @@ test('createDemand : refusé sur un repos, un jour facultatif ou une vacation d�
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
-    name: 'C2', OACI: 'TEST2', type: 'app', timeZone: 'Europe/Paris',
+    name: 'C2', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
     cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
   });
   const team = await Team.create({ name: '2', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
@@ -200,7 +200,7 @@ test('permutation : chacun prend la vacation de l’autre, et peut la modifier (
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
-    name: 'C3', OACI: 'TEST3', type: 'app', timeZone: 'Europe/Paris',
+    name: 'C3', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
     cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
   });
   const team1 = await Team.create({ name: 'T1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
@@ -261,7 +261,7 @@ test('rotation : un changement de rotation dans la période s’applique le jour
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
-    name: 'C', OACI: 'TESTR', type: 'app', timeZone: 'Europe/Paris',
+    name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
     cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
   });
   const team = await Team.create({ name: 'R', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });

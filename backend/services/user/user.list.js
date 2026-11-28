@@ -4,6 +4,7 @@ import { todayIn } from '../../utils/dates/plainDate.js';
 import * as ruleService from '../rule/rule.service.js';
 import { getTeamAtDay } from "../team/team.atDay.js";
 import { AppError } from '../../error/AppError.js';
+import { activeAccount } from '../../utils/accounts.js';
 
 /** Un utilisateur (objet simple) avec son équipe d'un jour : l'occurrence qui fait autorité, ou `null` */
 const withCurrentTeam = (user, today) => ({ ...user.toObject(), currentTeam: getTeamAtDay(user.teams, today) });
@@ -67,7 +68,7 @@ export const listDevUsers = async (role) => {
     if (role === 'team') {
         // Tous les users rattachés à une équipe, hors master (un agent promu admin local doit rester sélectionnable)
         return User.find({
-            isActive: true,
+            ...activeAccount(),
             adminType: { $ne: 'master' },
             'teams.0': { $exists: true },
         }).select('name lastName email teams centerId isAdmin adminType');

@@ -3,9 +3,11 @@
  * À l'intérieur de `services/`, on importe le fichier voulu directement (pas de barrel : il créerait des cycles).
  */
 export * from './user.account.js';
+export * from './user.account.roles.js';
 export * from './user.create.js';
 export * from './user.deactivate.js';
 export * from './user.delete.js';
+export * from './user.leaveCenter.js';
 export * from './user.list.js';
 export * from './user.points.js';
 export * from './user.profile.js';

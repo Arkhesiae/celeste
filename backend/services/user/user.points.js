@@ -4,6 +4,7 @@ import { AppError } from '../../error/AppError.js';
 import { MIN_POINTS_BALANCE } from '../../config/points.js';
 import { createScheduledTransaction } from '../transaction/transaction.scheduled.js';
 import { notifyPointTransferCompleted } from '../email/email.pointTransfer.js';
+import { isActiveAccount } from '../../utils/accounts.js';
 
 /**
  * Points d'un utilisateur : solde, transfert à un collègue (immédiat ou différé), historique.
@@ -38,7 +39,7 @@ export async function transferPoints ({ fromUserId, toUserId, amount, descriptio
         throw new AppError('Utilisateur non trouvé', 404);
     }
 
-    if (receiver.isActive === false) {
+    if (!isActiveAccount(receiver)) {
         throw new AppError('Le compte du destinataire est désactivé', 400);
     }
 

@@ -1,6 +1,7 @@
 import * as emailService from './email.transport.js';
 import { renderMail } from './email.renderer.js';
 import { formatDateFr } from '../../utils/dates/format.js';
+import { isActiveAccount } from '../../utils/accounts.js';
 
 const TICKET_TYPE_LABELS = { assistance: 'Assistance', review: 'Avis', other: 'Autre' };
 
@@ -11,7 +12,7 @@ const TICKET_TYPE_LABELS = { assistance: 'Assistance', review: 'Avis', other: 'A
  */
 export async function notifyTicketReceived (ticket, user) {
     try {
-        if (!user?.email?.trim() || user.isActive === false) return { sent: 0 };
+        if (!user?.email?.trim() || !isActiveAccount(user)) return { sent: 0 };
         const data = {
             userName: user.name,
             ticketId: ticket.shortId,

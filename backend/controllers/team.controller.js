@@ -1,8 +1,7 @@
 import Team from '../models/Team.js';
-import Center from '../models/Center.js';
-import { findOrThrow } from '../utils/mongo.js';
 import { isValidId } from '../utils/ids.js';
 import { AppError } from '../error/AppError.js';
+import * as centerService from '../services/center/index.js';
 import * as teamService from '../services/team/index.js';
 
 // Créer une nouvelle équipe dans un centre
@@ -10,7 +9,7 @@ const createTeam = async (req, res, next) => {
     const { centerId } = req.params;   // POST /team/center/:centerId, déjà vérifié par authorizeCenterParam
     const { name } = req.body;
     try {
-        const center = await findOrThrow(Center, centerId, { message: 'Center not found' });
+        await centerService.findLiveCenter(centerId);
         const newTeam = new Team({
             name: name,
             center: centerId,
@@ -32,14 +31,14 @@ const deleteTeam = async (req, res, next) => {
         const { id } = req.params;
         if (!isValidId(id)) throw new AppError("ID d'équipe invalide", 400);
         if (req.query.confirmed !== 'true') {
-            const impact = await teamService.previewTeamDeletion(id);
+            const impact = await teamService.previewTeamDeletion(id, { actor: req.user });
             return res.status(409).json({
                 needsApproval: true,
                 message: 'La suppression de cette équipe demande une confirmation.',
                 ...impact,
             });
         }
-        const result = await teamService.deleteTeam(id, { actorId: req.user.userId });
+        const result = await teamService.deleteTeam(id, { actor: req.user, acknowledgeShortage: req.query.acknowledgeShortage === 'true' });
         res.json({ message: 'Équipe supprimée avec succès', ...result });
     } catch (error) {
         next(error);
@@ -127,6 +126,7 @@ const updateTeamName = async (req, res, next) => {
     const { id } = req.params;
     const { name } = req.body;
     try {
+        await teamService.findLiveTeam(id);
         const team = await Team.findByIdAndUpdate(id, { name }, { new: true });
         res.json(team);
     } catch (error) {
@@ -150,6 +150,7 @@ const updateTeamsOrder = async (req, res, next) => {
     }
 
     try {
+        await teamService.assertNoDeletedTeam(teamIds);
         // Mettre à jour l'ordre de chaque équipe
         const updatePromises = teamIds.map((teamId, index) => 
             Team.findByIdAndUpdate(teamId, { order: index }, { new: true })

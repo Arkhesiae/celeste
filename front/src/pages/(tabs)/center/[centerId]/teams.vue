@@ -376,7 +376,11 @@ const removeTeam = async (teamId) => {
 const confirmTeamDeletion = async () => {
   deletingTeam.value = true;
   try {
-    await teamStore.deleteTeam(deletionImpact.value.team._id, { confirm: true });
+    // La fenêtre n'autorise la confirmation d'un manque d'équipes qu'une fois sa case cochée
+    await teamStore.deleteTeam(deletionImpact.value.team._id, {
+      confirm: true,
+      acknowledgeShortage: Boolean(deletionImpact.value.shortage),
+    });
     deletionDialog.value = false;
     snackbarStore.showNotification('Équipe supprimée', 'onPrimary', 'mdi-check');
     // Les listes de membres et la frise ne comptent plus l'équipe

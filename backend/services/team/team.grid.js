@@ -4,7 +4,6 @@ import { fullName } from '../../utils/names.js';
 import { sameId } from '../../utils/ids.js';
 import { isValidDate } from '../../utils/validation.js';
 import { TEAM_GRID_MAX_DAYS as MAX_DAYS } from '../../config/limits.js';
-import Team from '../../models/Team.js';
 import User from '../../models/User.js';
 import Demand from '../../models/Demand.js';
 import { Assignment } from '../../models/CalendarEntry.js';
@@ -12,6 +11,8 @@ import { AppError } from '../../error/AppError.js';
 import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { createTeamShiftReader } from '../planning/planning.teamShift.js';
 import { getTeamAtDay } from './team.atDay.js';
+import { activeAccount } from '../../utils/accounts.js';
+import { findLiveTeam } from './team.find.js';
 
 /**
  * Grille d'une équipe : pour chaque membre (permanent ou renfort) sur la période, la vacation ou l'entrée de calendrier de chaque
@@ -37,7 +38,7 @@ const assertGridPeriod = (startDate, endDate) => {
 const findGridMembers = async (team, dates) => {
     const users = await User.find({
         centerId: team.center,
-        isActive: { $ne: false },
+        ...activeAccount(),
         'teams.teamId': team._id,
     }).select('name lastName teams').lean();
 
@@ -166,8 +167,7 @@ const byRoleThenName = (a, b) => Number(a.isRenfort) - Number(b.isRenfort)
 export async function getTeamGrid (teamId, startDate, endDate) {
     assertGridPeriod(startDate, endDate);
 
-    const team = await Team.findById(teamId).select('name center cycleStartDate cycleOffset deleted').lean();
-    if (!team || team.deleted) throw new AppError('Équipe non trouvée', 404);
+    const team = await findLiveTeam(teamId);
 
     const dates = eachDay(startDate, endDate);
     const members = await findGridMembers(team, dates);

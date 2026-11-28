@@ -8,6 +8,8 @@ import { findOrThrow } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { getTeamAtDay, withDays, permanentAt, reinforcementsAt } from '../team/team.atDay.js';
+import { activeAccount } from '../../utils/accounts.js';
+import { findLiveTeam } from '../team/team.find.js';
 
 /**
  * Lecture des équipes d'un utilisateur et des membres d'un centre par équipe (les changements d'équipe sont dans
@@ -27,10 +29,7 @@ const getTeamAtDate = async (teams, day) => {
         throw new AppError('No team found for the given date', 404);
     }
 
-    const team = await Team.findById(teamOccurrence.teamId);
-    if (!team || team.deleted) {
-        throw new AppError('Team not found', 404);
-    }
+    const team = await findLiveTeam(teamOccurrence.teamId);
     return {
         ...teamOccurrence.toObject(),
         name: team.name,
@@ -108,7 +107,7 @@ export async function getUsersGroupedByTeam (centerId, requestedDate) {
     const [center, teams, users] = await Promise.all([
         Center.findById(centerId),
         Team.find({ center: centerId }),
-        User.find({ centerId, isActive: { $ne: false } })
+        User.find({ centerId, ...activeAccount() })
     ]);
 
     if (!center) {

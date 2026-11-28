@@ -72,8 +72,8 @@ export const teamService = {
    * @param {string} id - L'ID de l'équipe à supprimer.
    * @returns {Promise<void>}
    */
-  async deleteTeam(id) {
-    const response = await apiFetch(`/team/${id}`, {
+  async deleteTeam(id, confirm = false) {
+    const response = await apiFetch(`/team/${id}${confirm ? '?confirmed=true' : ''}`, {
       method: 'DELETE',
     });
     return response;

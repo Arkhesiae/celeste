@@ -1,6 +1,5 @@
 import Team from '../models/Team.js';
 import Center from '../models/Center.js';
-import User from '../models/User.js';
 import { findOrThrow } from '../utils/mongo.js';
 import { isValidId } from '../utils/ids.js';
 import { AppError } from '../error/AppError.js';
@@ -26,20 +25,23 @@ const createTeam = async (req, res, next) => {
     }
 };
 
-// Supprimer une équipe
+// Supprimer une équipe (logiquement) : sans `?confirmed=true`, rien n'est modifié et la réponse 409 détaille qui la perd et ce qui
+// sera annulé
 const deleteTeam = async (req, res, next) => {
-    const { id } = req.params;
-
     try {
-        const team = await findOrThrow(Team, id, { message: 'Team not found' });
-        team.deleted = true;
-        await team.save();
-
-        await User.updateMany({ "teams.team": id }, { $pull: { teams: { team: id } } });
-
-        res.status(200).json({ message: 'Team deleted successfully' });
+        const { id } = req.params;
+        if (!isValidId(id)) throw new AppError("ID d'équipe invalide", 400);
+        if (req.query.confirmed !== 'true') {
+            const impact = await teamService.previewTeamDeletion(id);
+            return res.status(409).json({
+                needsApproval: true,
+                message: 'La suppression de cette équipe demande une confirmation.',
+                ...impact,
+            });
+        }
+        const result = await teamService.deleteTeam(id, { actorId: req.user.userId });
+        res.json({ message: 'Équipe supprimée avec succès', ...result });
     } catch (error) {
-        console.error('Error deleting team:', error);
         next(error);
     }
 };

@@ -135,6 +135,14 @@
       @confirm="saveCyclePosition(!!swapTarget, true)"
     />
 
+    <!-- Suppression d'une équipe : qui la perd et ce qui sera annulé, avant confirmation -->
+    <TeamDeletionDialog
+      v-model="deletionDialog"
+      :impact="deletionImpact"
+      :loading="deletingTeam"
+      @confirm="confirmTeamDeletion"
+    />
+
     <!-- Dialog pour modifier le nom de l'équipe -->
     <BaseDialog v-model="editTeamNameDialog" title="Modifier le nom de l'équipe" :max-width="360">
       <v-text-field v-model="editedTeamName" variant="underlined" label="Nom de l'équipe" hide-details required />
@@ -346,15 +354,37 @@ const addNewTeam = async () => {
   }
 };
 
-const removeTeam = async (teamId) => {
-  if (!confirm('Êtes-vous sûr de vouloir supprimer cette équipe ?')) return;
+const deletionDialog = ref(false);
+const deletionImpact = ref(null);
+const deletingTeam = ref(false);
 
+const notifyDeletionError = (error) => {
+  console.error("Erreur lors de la suppression de l'équipe:", error);
+  snackbarStore.showNotification("Erreur lors de la suppression de l'équipe : " + error.message, 'onError');
+};
+
+// Le premier appel ne change rien : il dit ce que la suppression ferait
+const removeTeam = async (teamId) => {
   try {
-    await teamStore.deleteTeam(teamId);
-    snackbarStore.showNotification('Équipe supprimée', 'onPrimary', 'mdi-check');
+    deletionImpact.value = await teamStore.deleteTeam(teamId);
+    deletionDialog.value = true;
   } catch (error) {
-    console.error("Erreur lors de la suppression de l'équipe:", error);
-    snackbarStore.showNotification("Erreur lors de la suppression de l'équipe : " + error.message, 'onError');
+    notifyDeletionError(error);
+  }
+};
+
+const confirmTeamDeletion = async () => {
+  deletingTeam.value = true;
+  try {
+    await teamStore.deleteTeam(deletionImpact.value.team._id, { confirm: true });
+    deletionDialog.value = false;
+    snackbarStore.showNotification('Équipe supprimée', 'onPrimary', 'mdi-check');
+    // Les listes de membres et la frise ne comptent plus l'équipe
+    await Promise.all([userStore.fetchUsersAndGroupByTeam(centerId), userStore.fetchTeamsTimeline(centerId)]);
+  } catch (error) {
+    notifyDeletionError(error);
+  } finally {
+    deletingTeam.value = false;
   }
 };
 

@@ -23,6 +23,7 @@ import { Assignment } from '../models/CalendarEntry.js';
 import { holdsAnyTeamFrom } from '../services/team/team.segments.js';
 import { setTeamCyclePosition } from '../services/team/team.cyclePosition.js';
 import { getTeamGrid } from '../services/team/team.grid.js';
+import { deleteTeam, previewTeamDeletion } from '../services/team/team.delete.js';
 import { assignTeamToUser } from '../services/user/user.team.js';
 import { createUserService } from '../services/user/user.create.js';
 import { getUserTeamOccurrences } from '../services/user/user.teamRead.js';
@@ -358,5 +359,62 @@ test('after any sequence of assignments the latest one is in force, with one occ
     }
   }
   assert.ok(checked > 200, `${checked}`);
+});
+
+test('deleting a team keeps the past, removes it from today and cleans only the days it was held', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const center = await makeCenter();
+  const teams = [];
+  for (const name of ['gone', 'other', 'later']) teams.push(await Team.create({ name, center: center._id }));
+  const [gone, other, later] = teams;
+
+  const histories = {
+    current: [occurrence(gone._id, -60)],
+    reinforcing: [occurrence(other._id, -60), occurrence(gone._id, -2, 5)],
+    future: [occurrence(other._id, -60), occurrence(gone._id, 10), occurrence(later._id, 30)],
+    former: [occurrence(gone._id, -60), occurrence(other._id, -30)],
+  };
+  const users = {};
+  const entries = {};
+  for (const [label, history] of Object.entries(histories)) {
+    users[label] = await makeUser(center._id, label, history);
+    for (const offset of [-1, 3, 20, 40]) {
+      entries[`${label} ${offset}`] = await Assignment.create({
+        userId: users[label]._id, centerId: center._id, date: day(offset), subType: 'training',
+        shiftData: { shift: new mongoose.Types.ObjectId(), team: gone._id },
+      });
+    }
+  }
+  const stored = async () => JSON.stringify((await User.find({ centerId: center._id }).sort({ _id: 1 }).lean()).map((u) => u.teams));
+  const beforePreview = await stored();
+
+  const preview = await previewTeamDeletion(String(gone._id));
+  const entryDays = (member) => member.entries.map((e) => e.date).sort();
+  assert.deepEqual(preview.members.map((m) => m.name.split(' ')[0]).sort(), ['current', 'future', 'reinforcing']);
+  const previewed = Object.fromEntries(preview.members.map((m) => [m.name.split(' ')[0], entryDays(m)]));
+  assert.deepEqual(previewed, { current: [day(3), day(20), day(40)], reinforcing: [day(3)], future: [day(20)] });
+  assert.equal(await stored(), beforePreview, 'the preview writes nothing');
+  assert.equal((await Team.findById(gone._id)).deleted, false);
+
+  const result = await deleteTeam(String(gone._id));
+  assert.deepEqual([result.members, result.deactivated], [3, 5]);
+  assert.equal((await Team.findById(gone._id)).deleted, true);
+
+  const teamOn = async (label, offset) => {
+    const found = getTeamAtDay((await User.findById(users[label]._id)).teams, day(offset));
+    return found ? teams.find((team) => String(team._id) === String(found.teamId)).name : null;
+  };
+  const history = async (label) => Promise.all([-40, -1, 0, 3, 8, 20, 40].map((offset) => teamOn(label, offset)));
+  assert.deepEqual(await history('current'), ['gone', 'gone', null, null, null, null, null]);
+  assert.deepEqual(await history('reinforcing'), ['other', 'gone', 'other', 'other', 'other', 'other', 'other']);
+  assert.deepEqual(await history('future'), ['other', 'other', 'other', 'other', 'other', 'other', 'later']);
+  assert.deepEqual(await history('former'), ['gone', 'other', 'other', 'other', 'other', 'other', 'other']);
+
+  const inactive = [];
+  for (const [key, entry] of Object.entries(entries)) if (!(await Assignment.findById(entry._id)).active) inactive.push(key);
+  assert.deepEqual(inactive.sort(), ['current 20', 'current 3', 'current 40', 'future 20', 'reinforcing 3']);
+
+  await assert.rejects(deleteTeam(String(gone._id)), { status: 404 });
+  await assert.rejects(previewTeamDeletion(String(gone._id)), { status: 404 });
 });
 

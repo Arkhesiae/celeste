@@ -67,10 +67,6 @@ Whatever the ease, **#5 and #21 come before any production deploy** (#4 is done:
 
 ## An hour
 
-### 71. Deleting a team leaves its members in it — P1
-`deleteTeam` (`controllers/team.controller.js`) runs `$pull: { teams: { team: id } }`, but the field is `teams.teamId`, so nothing is removed. Members keep the occurrence, and `computeUserShifts` does not check `team.deleted`, so their planning keeps following the deleted team. No demand or entry is cleaned, no one is told. Found by reading the code on 2026-11-26.
-**Fix:** decide what deletion means for current members (refuse while the team has current or future members is the simplest); do not just correct the field, which would erase past plannings.
-
 ### S4. Any center member can cancel anyone's demand or mail the administration — P0
 `POST /demand/:id/cancel` and `POST /demand/:id/send-email` are only behind `authorizeDemandAccess` (same center); `cancelDemand` uses `actorId` only for the notification. Rechecked 2026-11-25: still open. Details in `calendar-substitution-review.md`.
 **Fix:** require the poster (or an admin of the center) in the service.
@@ -160,7 +156,7 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 - Converted demands also keep `posterShift.selectedVariation` of the old shift.
 - **Rotation day edit with `confirmed`** (#68): same `Shift` id, so entries stay attached with new hours, past included; a removed variation stays on the entries that use it; a day turned to rest drops its hour patches from the planning.
 - **Cycle position** (`team.cyclePosition.js`): entries are cleaned only from the `date` sent by the client, which is not checked to be today, while the new offset applies to every day (#67). Deactivated members (`isActive: false`) are skipped.
-- **Team deleted** (`deleteTeam`): nothing is cleaned (#71).
+- **Team deleted**: fixed 2026-11-28 (#71). `services/team/team.delete.js` soft-deletes the team, ends its memberships from today without touching the past, and sanitizes each user's days in that team from today, after confirmation.
 - **`assignUserToCenter`** (`POST /user/:id/assign-center`) and **`deleteCenter`**: demands and entries from today on are not cleaned (past planning is kept since 2026-11-26).
 - **A stale demand accepted later**: `addSubstitutionEntries` copies the demand's shifts without checking that the poster still holds them.
 - Not affected: team assignment changes clean every changed period (from today on); day notes are independent of shifts on purpose.

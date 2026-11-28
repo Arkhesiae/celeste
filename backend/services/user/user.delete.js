@@ -32,7 +32,7 @@ import { removeAvatarFile } from './user.avatarFile.js';
  *    étaient en attente n'auront pas lieu ;
  *  - les bannières qu'il a écrites restent, sans auteur (ce sont des messages du centre).
  *
- * Toutes les écritures sont dans une transaction : tout est supprimé, ou rien. Il faut donc un replica set (known issue #21).
+ * Toutes les écritures sont dans une transaction : tout est supprimé, ou rien. Il faut donc un replica set (known issue #119).
  */
 
 const PERSON_FIELDS = 'name lastName email personalData.phoneNumber';

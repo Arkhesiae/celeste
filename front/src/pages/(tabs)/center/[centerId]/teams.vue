@@ -165,7 +165,7 @@
         ghost-class="ghost"
         target=".sort-target"
         class="d-flex flex-column ga-2 pr-4 rounded"
-        style="width: 300px; background-color: rgb(var(--v-theme-onSurface) / 5%)"
+        style="width: 300px; background-color: rgba(var(--v-theme-onSurface), 0.05)"
       >
         <TransitionGroup type="transition" tag="div" name="fade" class="sort-target">
           <div

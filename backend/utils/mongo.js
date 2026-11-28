@@ -8,7 +8,7 @@ import { AppError } from '../error/AppError.js';
  * - Avec `session` : participe à la transaction de l'appelant, sans en ouvrir une autre.
  *
  * Le corps de `fn` peut donc être rejoué : il ne doit pas avoir d'effet de bord hors base (emails, etc.), qui se font
- * après le retour de `inTransaction`. Nécessite un replica set (voir known issue #21).
+ * après le retour de `inTransaction`. Nécessite un replica set (voir known issue #119).
  *
  * @template T
  * @param {(session: import('mongoose').ClientSession) => Promise<T>} fn

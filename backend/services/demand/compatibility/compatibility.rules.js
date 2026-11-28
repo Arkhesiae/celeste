@@ -181,7 +181,7 @@ function longestRestIn (zonedShifts, window) {
 
 /**
  * Minutes de travail d'une période : une vacation à cheval sur un bord n'y compte que pour la partie qui s'y trouve ; les
- * durées de vacations qui se chevauchent s'additionnent (voir #47).
+ * durées de vacations qui se chevauchent s'additionnent (voir #108).
  * @param {Array} zonedShifts - vacations avec `start` / `end` (withZonedBounds)
  * @param {{ start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime }} window
  */
@@ -236,7 +236,7 @@ function checkWeeklyRestPeriod (zonedShifts, targetDate, fullScan = false) {
 /**
  * Règle des 48h : dans CHAQUE période de 7 jours glissants autour de la cible, au plus 48h de travail. Une vacation
  * à cheval sur le bord d'une fenêtre n'y compte que pour la partie qui s'y trouve. Les durées de vacations qui se
- * chevauchent s'additionnent (elles ne sont pas fusionnées, voir #47).
+ * chevauchent s'additionnent (elles ne sont pas fusionnées, voir #108).
  *
  * @param {Array} zonedShifts - vacations avec `start` / `end` (withZonedBounds)
  * @param {string} targetDate - jour cible YYYY-MM-DD

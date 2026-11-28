@@ -17,7 +17,7 @@ import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.
  * calcule toujours à partir d'elle. À partir d'aujourd'hui (jour de son centre) plus personne n'y est (`removeTeamFromOccurrences`),
  * et pour chaque utilisateur les jours où elle était la sienne à partir de là sont assainis (`sanitizeUserPeriods` : demandes
  * annulées ou désistement, entrées de calendrier liées à une vacation désactivées). Une seule transaction (replica set, known
- * issue #21) ; les tiers sont prévenus par email après la validation.
+ * issue #119) ; les tiers sont prévenus par email après la validation.
  *
  * Supprimer une équipe dont un tour de service a besoin (il en resterait moins que de jours, team.staffing.js) ne devrait pas arriver :
  * un changement du nombre d'équipes est rarissime. C'est donc réservé à l'administrateur principal, qui doit en plus le reconnaître

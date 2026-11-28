@@ -114,7 +114,7 @@ const NOT_A_RESOURCE = ['date', 'email', 'name', 'occurrenceId', 'publicCenterId
 /** Routes sans garde de centre sur leur id, et pourquoi */
 const UNGUARDED = {
   'POST /banner/:id/acknowledge': "chacun ne marque lue qu'à son propre nom (une bannière globale n'a pas de centre)",
-  'PUT /message/:id/read': 'les messages n’ont pas de centre (known issue #20)',
+  'PUT /message/:id/read': 'les messages n’ont pas de centre (known issue #115)',
   'POST /center-transfer/:userId/accept': "réservée à l'administrateur du centre d'arrivée, pas à celui du compte : contrôlé par le service",
 };
 const RESOURCE_OF_FILE = { banner: ids.banner, demand: ids.demand, rotation: ids.rotation, team: ids.team, ticket: ids.ticket };

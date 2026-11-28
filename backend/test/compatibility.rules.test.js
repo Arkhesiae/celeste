@@ -18,7 +18,7 @@
  * (`withZonedBounds`). Les tests de règles utilisent le fuseau 'UTC' (aucun décalage), la section « Fuseau » Paris.
  *
  * `{ todo: true }` = défaut connu (le test décrit le comportement attendu, il échoue aujourd'hui) : voir
- * docs/quality/blocking-issues.md (#47). Un contrôle de nuit est une vacation qui travaille à un moment quelconque
+ * docs/quality/blocking-issues.md (#108). Un contrôle de nuit est une vacation qui travaille à un moment quelconque
  * entre 00h00 et 06h00, heure du centre.
  */
 import test from 'node:test';

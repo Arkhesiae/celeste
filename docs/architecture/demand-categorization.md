@@ -77,7 +77,7 @@ Who calls what:
 7. **A night control is any shift that works at some moment between 00:00 and 06:00** (center local time), see
    `isNightControl`: 22:00–06:00 yes, 06:00–14:00 no, 16:00–00:00 no, 16:00–00:01 yes.
 8. **Overlapping shifts** are possible in data (they are rejected by the 11 h rule) and count twice in the 48 h total
-   (known issue #47).
+   (known issue #108).
 
 ## 4. The rules and the limit codes
 
@@ -101,7 +101,7 @@ straddles two windows is cut, and a Monday–Friday 07:00–15:00 week (64 h of 
 starting on Sunday) is rejected.
 
 Known limits of the rules (see `docs/quality/blocking-issues.md`): **#45** `getCompatibleSwitches` uses default hours only;
-**#47** overlapping shifts counted twice.
+**#108** overlapping shifts counted twice.
 
 ## 4b. Time zones
 
@@ -167,7 +167,7 @@ because nothing was explored, not because no variation fits).
 
 - `test/compatibility.rules.test.js`: every rule at its boundaries, 3000 random plannings against an independent
   minute-by-minute oracle for 11 h / 35 h / 48 h, night controls under four server time zones, and the limit codes through
-  `categorize`. Tests marked `todo` describe known defects (#47).
+  `categorize`. Tests marked `todo` describe known defects (#108).
 - `test/compatibility.db.test.js`: `getCompatibleSwitches` on a scratch MongoDB database (`TEST_MONGO_URI`, default
   `mongodb://127.0.0.1:27017/celeste_test_compat`, dropped before and after, skipped when unreachable) against the same
   oracle extended with the 5-day and night rules.

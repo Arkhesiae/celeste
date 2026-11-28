@@ -930,8 +930,8 @@ const getWindowDateLabel = (idx) => {
 /* Highlight Window */
 .window-highlight {
   position: absolute;
-  background-color: rgb(var(--v-theme-primary) / 0.11);
-  border: 1px solid rgb(var(--v-theme-primary) / 0.03);
+  background-color: rgba(var(--v-theme-primary), 0.11);
+  border: 1px solid rgba(var(--v-theme-primary), 0.03);
   border-radius: 16px;
   z-index: 0;
   pointer-events: none;
@@ -975,7 +975,7 @@ const getWindowDateLabel = (idx) => {
 .info-stem {
   width: 1px;
   height: 10px;
-  background-color: rgb(var(--v-theme-onBackground) / 0.1);
+  background-color: rgba(var(--v-theme-onBackground), 0.1);
   transition: height 0.2s cubic-bezier(0.25, 0.8, 0.5, 1);
 }
 
@@ -1012,7 +1012,7 @@ const getWindowDateLabel = (idx) => {
   transform: translateX(-50%);
   left: 50%;
   width: 12px;
-  background-color: rgb(var(--v-theme-primary) / 0.75);
+  background-color: rgba(var(--v-theme-primary), 0.75);
   border: 1px solid rgb(var(--v-theme-primary));
   border-radius: 8px;
   transition:
@@ -1036,7 +1036,7 @@ const getWindowDateLabel = (idx) => {
 }
 
 .work-bar.is-demand-shift {
-  background-color: rgb(var(--v-theme-error) / 0.2);
+  background-color: rgba(var(--v-theme-error), 0.2);
   border: 2px dashed rgb(var(--v-theme-error));
   width: 12px;
   z-index: 15;
@@ -1048,7 +1048,7 @@ const getWindowDateLabel = (idx) => {
 }
 
 .work-bar.is-demand-shift.is-hovered {
-  background-color: rgb(var(--v-theme-error) / 0.5);
+  background-color: rgba(var(--v-theme-error), 0.5);
 }
 
 /* REST BARS */
@@ -1075,8 +1075,8 @@ const getWindowDateLabel = (idx) => {
   left: 50%;
   transform: translateX(-50%);
   border-radius: 8px;
-  border: 1px solid rgb(var(--v-theme-primary) / 0.15);
-  background-color: rgb(var(--v-theme-primary) / 0.15);
+  border: 1px solid rgba(var(--v-theme-primary), 0.15);
+  background-color: rgba(var(--v-theme-primary), 0.15);
   width: 2px;
   height: 100%;
 }
@@ -1090,15 +1090,15 @@ const getWindowDateLabel = (idx) => {
 }
 
 .rest-bar.is-hovered .rest-bar__inner {
-  background-color: rgb(var(--v-theme-primary) / 0.85);
+  background-color: rgba(var(--v-theme-primary), 0.85);
 }
 
 .rest-bar.is-short-rest .rest-bar__inner {
-  background-color: rgb(var(--v-theme-error) / 0.35);
+  background-color: rgba(var(--v-theme-error), 0.35);
 }
 
 .rest-bar.is-short-rest.is-hovered .rest-bar__inner {
-  background-color: rgb(var(--v-theme-error) / 0.85);
+  background-color: rgba(var(--v-theme-error), 0.85);
 }
 
 .rest-bar.is-active-hover {
@@ -1108,7 +1108,7 @@ const getWindowDateLabel = (idx) => {
 .rest-bar.is-active-hover .rest-bar__inner {
   background-color: rgb(var(--v-theme-error));
   width: 4px;
-  box-shadow: 0 0 12px rgb(var(--v-theme-error) / 0.45);
+  box-shadow: 0 0 12px rgba(var(--v-theme-error), 0.45);
 }
 
 .is-horizontal .rest-bar.is-active-hover .rest-bar__inner {
@@ -1153,7 +1153,7 @@ const getWindowDateLabel = (idx) => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: rgb(var(--v-theme-onSurface) / 0.2);
+  background-color: rgba(var(--v-theme-onSurface), 0.2);
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.5, 1);
   cursor: pointer;
 }

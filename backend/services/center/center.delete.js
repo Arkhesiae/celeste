@@ -11,9 +11,9 @@ import { getCenterTimeZone } from './center.timezone.js';
  * Suppression (logique) d'un centre, de ses tours de service et de ses équipes. Ses utilisateurs en sont détachés, avec les mêmes
  * changements de compte que pour tout départ d'un centre (`fieldsOnLeavingCenter`) : plus d'équipe à partir d'aujourd'hui (les
  * équipes passées restent), plus de rôle d'administrateur local. Leurs demandes et entrées à venir ne sont pas encore assainies
- * (known issue #35) : `sanitizeUserPeriod` demande une transaction.
+ * (known issue #127) : `sanitizeUserPeriod` demande une transaction.
  *
- * Pas de transaction : la base de production peut être un serveur seul, où elle échouerait (known issue #21). Le centre est donc
+ * Pas de transaction : la base de production peut être un serveur seul, où elle échouerait (known issue #119). Le centre est donc
  * marqué supprimé **en dernier** : après un échec en cours de route il est toujours là, et relancer la suppression la termine (chaque
  * étape peut être rejouée). Ne pas remonter cette écriture.
  * @param {string} id - centre ; 404 s'il n'existe pas

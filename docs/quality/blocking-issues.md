@@ -2,101 +2,109 @@
 
 Last reviewed: 2026-11-25. Every issue below was checked against the code on that date unless it says otherwise. Scope: `backend/` in full (static checks, route/auth review); `front/` only where noted.
 
-This file lists **open issues only** (a fixed one is removed: its fix is described in `CLAUDE.md`, the roadmap and git history), **ranked by how easy they are to fix** (cheapest first, severity breaking ties). Issue numbers are stable identifiers, so the numbering has gaps. **P0** = the app cannot run or is trivially compromised; **P1** = serious security/correctness defect; **P2** = latent bug or hardening; **P3** = cosmetic or housekeeping.
+This file lists **open issues only** (a fixed one is removed: its fix is described in `CLAUDE.md`, the roadmap and git history), **ranked by how easy they are to fix** (cheapest first, severity breaking ties). **Numbers were reassigned on 2026-11-28 and follow the ranking of that day**; they then stay the same until the next reordering, and a new issue takes the next free number. They start at 101 so that the former numbers (1 to 99, still used by the roadmap, git history and comments about closed issues) keep one meaning: the "Was" column maps them. **P0** = the app cannot run or is trivially compromised; **P1** = serious security/correctness defect; **P2** = latent bug or hardening; **P3** = cosmetic or housekeeping.
 
-Whatever the ease, **#5 and #21 come before any production deploy**.
+Whatever the ease, **#119 comes before any production deploy**.
 
 ## Ranking
 
-| Rank | # | Issue | Sev. | Effort |
+| # | Issue | Sev. | Effort | Was |
 |---|---|---|---|---|
-| 6 | 5 | Leaked server credentials to rotate | P0 | operations |
-| 7 | 47 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h |
-| 8 | 23 | Cascaded cancellation mails give no reason | P2 | 1-2 h |
-| 9 | 73 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h |
-| 10 | 57 | A failed mail send is silent for most mails | P2 | 2 h |
-| 11 | 69 | A failed startup request leaves the app on the loading screen | P2 | 2-3 h |
-| 11 | 78 | Intermittent router error when a page is opened directly | P2 | to investigate |
-| 12 | 20 | Admin routes without a center guard | P1 | 2 h |
-| 13 | 11 | Request bodies and avatar upload | P1 | 2 h |
-| 14 | 8 + 6 + 25 | No brute-force protection or throttling | P1 | half a day |
-| 15 | 7 | SNS inbound-mail webhook is unauthenticated | P1 | half a day |
-| 16 | 21 | Production MongoDB standalone, flows need transactions | P1 | half a day (ops) |
-| 17 | 67 | Moving a team in the cycle also rewrites its past planning | P1 | 1-2 days |
-| 18 | 68 | A day of an activated rotation can be edited after a simple confirmation | P1 | 1 h to remove, days to version |
-| 20 | 22 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day |
-| 21 | 56 | Navigation restructuring only partly verified | P2 | 1 day of testing |
-| 22 | 35 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days |
-| 24 | 52 | Inactive accounts | P2 | 2 days |
-| 25 | 61 | Mail leftovers: unused template, wording | P3 | 1 day |
-| 26 | 40 | Day-field and cycle migrations are not finished | P1 | ops, several steps |
-| — | 79 | A full backend test run can hang | P2 | to investigate |
-| — | 82 | Concurrent shifts on one day: what remains | P3 | several days |
-| — | 84 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision |
-| — | 86 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision |
-| — | 87 | The rotation creation form keeps its content once closed | P3 | under 1 h |
-| — | 88 | Old deferred transfers without a demand may remain in production | P3 | under 1 h |
-| — | 89 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h |
-| — | 94 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
-| — | 98 | Production may hold stray demand transfers | P2 | under 1 h |
-
-Rows marked — were added after the ranking and are not ranked yet.
+| 102 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h | 89 |
+| 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h | 94 |
+| 106 | The rotation creation form keeps its content once closed | P3 | under 1 h | 87 |
+| 107 | Old deferred transfers without a demand may remain in production | P3 | under 1 h | 88 |
+| 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
+| 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
+| 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
+| 111 | A failed mail send is silent for most mails | P2 | 2 h | 57 |
+| 112 | A failed startup request leaves the app on the loading screen | P2 | 2-3 h | 69 |
+| 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
+| 114 | A full backend test run can hang | P2 | to investigate | 79 |
+| 115 | Admin routes without a center guard | P1 | 2 h | 20 |
+| 116 | Request bodies and avatar upload | P1 | 2 h | 11 |
+| 117 | No brute-force protection or throttling | P1 | half a day | 8, 6, 25 |
+| 118 | SNS inbound-mail webhook is unauthenticated | P1 | half a day | 7 |
+| 119 | Production MongoDB standalone, flows need transactions | P1 | half a day (ops) | 21 |
+| 120 | Moving a team in the cycle also rewrites its past planning | P1 | 1-2 days | 67 |
+| 121 | A day of an activated rotation can be edited after a simple confirmation | P1 | 1 h to remove, days to version | 68 |
+| 122 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day | 22 |
+| 123 | Navigation restructuring only partly verified | P2 | 1 day of testing | 56 |
+| 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
+| 125 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision | 86 |
+| 126 | Mail leftovers: unused template, wording | P3 | 1 day | 61 |
+| 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
+| 128 | Inactive accounts | P2 | 2 days | 52 |
+| 129 | Day-field and cycle migrations are not finished | P1 | ops, several steps | 40 |
+| 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
 
 ---
 
-## An hour
+## Under an hour
 
-### 5. Server details committed to git — P0
-The files are fixed (2026-11-28): `ssh_config`, `replacement.txt`, the PowerShell history file and the empty root `.env` are untracked and ignored, the SSH scripts read the local `ssh_config` and their README holds no server value, and `StrictHostKeyChecking no` is gone. **What remains is outside the working tree:**
-- MongoDB credentials committed then deleted (commits `3fe86b8`, `ee2c783`) are still in git history: **treat them as leaked and rotate them**;
-- history also still holds the server address, the `root` login and the four files; removing them means rewriting history (not done);
-- check that no personal SSH config or server script elsewhere still has `StrictHostKeyChecking no`.
+### 102. A rotation change cancels dependent demands without telling anyone — P2
+When a rotation activation reopens a demand because the accepter's shift became a rest (`backend/services/rotation/rotation.activation.js:342`), the demands that depended on it are cancelled in cascade, but the call passes no `cancelledDemands`: they are not added to `notifications.cancelled`, so their authors and accepters get no email (nor are they counted in the cancelled demands). The other callers of `withdrawFromDemandWithSession` collect them. Found by reading the code on 2026-11-28, not reproduced.
+**Fix:** collect them as the cancellation branch just above does.
+
+### 105. An unknown user address answers "admin rights required" instead of 404 — P3
+`backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.
+**Fix:** put those guards on a sub-router, or on each route of the two sections.
+
+### 106. The rotation creation form keeps its content once closed — P3
+`front/src/components/Rotations/AddRotation/AddRotation.vue`: nothing resets `newRotation` and `currentWindow` when the dialog closes (it stays mounted), so the next "Ajouter" shows the previous name and days, and a failed save keeps them only by that accident (the dialog closes on submit).
+
+### 107. Old deferred transfers without a demand may remain in production — P3
+User-scheduled transfers were removed on 2026-11-28 (the checkbox had been commented out since June 2025, only the API still accepted a date). A row created before that and still `pending` would be run by `processPendingTransactions` (`services/transaction/transaction.scheduled.js`) on its date, and a center transfer or a deactivation no longer cancels it (account deletion still removes it). The local database has none; production was not checked.
+**Check:** `db.transactions.find({ status: 'pending', request: null })`; set any result to `cancelled`.
 
 ---
 
-## A few hours
+## A few hours, or to investigate
 
-### 73. A cycle move cleans a member's whole future, not only their days in the team — P2
-`setTeamCyclePosition` (`services/team/team.cyclePosition.js`) sanitizes every affected member from the date with no end. A member whose time in the moved team is bounded (a reinforcement, or a move to another team later on) also loses demands and shift entries on days outside the team. Found by reading the code on 2026-11-26, older than the fix of #72.
+### 108. Overlapping shifts counted twice in the 48 h total — P2
+`checkWeeklyWorkHours` (`compatibility.rules.js`) sums the minutes of overlapping shifts instead of their union (the test is marked `todo`). It only matters once overlapping data exist (such a planning already fails the 11 h rule on the shifts involved, but not on unrelated targets).
+
+### 109. Cascaded cancellation mails give no reason — P2
+Cascaded children get the same cancellation mail as the demand that caused it, with nothing saying that their request depended on another one that was cancelled.
+
+### 110. A cycle move cleans a member's whole future, not only their days in the team — P2
+`setTeamCyclePosition` (`services/team/team.cyclePosition.js`) sanitizes every affected member from the date with no end. A member whose time in the moved team is bounded (a reinforcement, or a move to another team later on) also loses demands and shift entries on days outside the team. Found by reading the code on 2026-11-26, older than the fix of former #72.
 **Fix:** sanitize only the periods where the member holds a moved team (`buildTeamSegments`, clipped to the date).
 
-### 69. A failed startup request leaves the app on the loading screen — P2
+### 111. A failed mail send is silent for most mails — P2
+`emailService.sendEmail` never throws; it returns `{ sent: false }`. The password reset (`email.resetPassword.js:40`) and the approval and rejection mails (`email.approval.js`) do not look at the result, and `sendMassEmail` / `sendBulkEmail` only count failures (the announcement and the ticket mails return the counts to their callers). A user waiting for a reset link gets "sent" whatever happened. There are no tests of the sender functions, only of the templates and of the points mails.
+
+### 112. A failed startup request leaves the app on the loading screen — P2
 `pages/loading.vue` awaits `initializeApp` (`composables/useAppInitialization.js`) and `App.vue` awaits `initializeCenters`, with no handling on screen: when one of these requests fails (500 or dropped connection), the loading page stays, with no message and no retry, and the errors are unhandled. Also, `handleResponse` (`config/api.js`) turns a 200 that is not JSON (an HTML fallback page) into `{}`, so the stores then fail with `newShifts.forEach is not a function`. Seen on 2026-11-26 in headless Edge against a stub API.
 **Fix:** show an error with a retry button on the loading page, and treat a successful non-JSON response as an error.
 
-### 47. Overlapping shifts counted twice in the 48 h total — P2
-`checkWeeklyWorkHours` (`compatibility.rules.js`) sums the minutes of overlapping shifts instead of their union (the test is marked `todo`). It only matters once overlapping data exist (such a planning already fails the 11 h rule on the shifts involved, but not on unrelated targets).
+### 113. Intermittent router error when a page is opened directly — P2
+`TypeError: Invalid value used in weak set`, thrown from the setup of a component calling `useScrollRestoration()` (`front/src/layouts/alternative.vue`, from the stack of the built router chunk; the exact caller is not proven). Seen on 2026-11-27 on production builds with a **mock API**, opening `/information/patchnotes` directly in a fresh headless Edge (through the loading screen): 1 load out of 5 on the current code logged it and still showed the page; on an earlier build that also held a temporary extra page, 6 out of 6 stayed on `/loading`. `/dashboard`: 0 out of 5. Cause unknown; not checked with the real backend or another browser. May be related to #112 (stuck loading screen) and #123.
 
-### 23. Cascaded cancellation mails give no reason — P2
-Cascaded children get the same cancellation mail as the demand that caused it, with nothing saying that their request depended on another one that was cancelled.
+### 114. A full backend test run can hang — P2
+`npm test` (`backend/package.json`, test files run in parallel against the same MongoDB) has sometimes never ended, stuck on `test/demandExpiry.db.test.js`, which passes alone in about 1 s (seen several times on 2026-11-28; other full runs that day ended normally). With `--test-timeout=90000` the failure is reported at line 30, its `after` hook (`dropDatabase` / `disconnect`). Cause not found; use `--test-timeout` so that a hang is reported.
 
-### 57. A failed mail send is silent for most mails — P2
-`emailService.sendEmail` never throws; it returns `{ sent: false }`. The password reset (`email.resetPassword.js:40`) and the approval and rejection mails (`email.approval.js`) do not look at the result, and `sendMassEmail` / `sendBulkEmail` only count failures (the announcement and the ticket mails return the counts to their callers). A user waiting for a reset link gets "sent" whatever happened. There are no tests of the sender functions, only of the templates and of the points mails.
-
-### 20. Admin routes without a center guard — P1
+### 115. Admin routes without a center guard — P1
 The center guards (`middleware/centerAuth.js`) cover users, teams, tickets, demands, rotations, grid/heatmap/timeline and announcement sending. Not covered (rechecked 2026-11-25):
 - `GET /announcement/history` and `/stats` list **all** centers' announcements to any admin (`Announcement.find()`);
 - `GET /message` and `PUT /message/:id/read` show every contact message to any admin (messages have no center; whether they are master-only is undecided);
 - the team-change preview names people from cascaded requests of other users when someone previews their own change.
 
-### 11. Request bodies and avatar upload — P1
+### 116. Request bodies and avatar upload — P1
 `server.js` applies `REQUEST_BODY_LIMIT` (`config/limits.js`, `50mb`) to `express.json` and `urlencoded` globally, unauthenticated. The avatar upload is better than before (multer size limit, and `updateAvatar` refuses a declared type that does not start with `image/`) but still trusts the client: the type is the browser's header, any content is saved with a `.png` extension into `public/avatars`, which is served statically.
 **Fix:** a small global body limit with a larger one only where needed; check the file's real signature.
 
 ---
 
-### 78. Intermittent router error when a page is opened directly — P2
-`TypeError: Invalid value used in weak set`, thrown from the setup of a component calling `useScrollRestoration()` (`front/src/layouts/alternative.vue`, from the stack of the built router chunk; the exact caller is not proven). Seen on 2026-11-27 on production builds with a **mock API**, opening `/information/patchnotes` directly in a fresh headless Edge (through the loading screen): 1 load out of 5 on the current code logged it and still showed the page; on an earlier build that also held a temporary extra page, 6 out of 6 stayed on `/loading`. `/dashboard`: 0 out of 5. Cause unknown; not checked with the real backend or another browser. May be related to #69 (stuck loading screen) and #56.
-
 ## Half a day
 
-### 8, 6 and 25. No brute-force protection or throttling — P1
-`package.json` has no `express-rate-limit` or `helmet`. `/auth/login`, `/auth/reset-password`, `/otp/verify` (6-digit codes) and `/otp/send` are open to unlimited guessing, and OTP verification has no attempt limit. The routes that must stay public (a screen needs them before an account exists) stay open to abuse until this is done: `POST /api/ticket/create` (spam and mail flooding to administrators), `POST /api/user/check-email`, `GET /api/user/info/:email`, `POST /api/user/create`, `POST /api/otp/*` (account enumeration, OTP guessing), and the scrapeable but harmless `GET /api/team/public/:centerId`, `GET /api/center`, `GET /api/stat*`. Because there is no limit, `previewUserPeriodImpact` (an N+1 walk of `dependsOn` children, with a period without `to` matching all future rows) is cheap to trigger and comparatively expensive to serve (#25).
+### 117. No brute-force protection or throttling — P1
+`package.json` has no `express-rate-limit` or `helmet`. `/auth/login`, `/auth/reset-password`, `/otp/verify` (6-digit codes) and `/otp/send` are open to unlimited guessing, and OTP verification has no attempt limit. The routes that must stay public (a screen needs them before an account exists) stay open to abuse until this is done: `POST /api/ticket/create` (spam and mail flooding to administrators), `POST /api/user/check-email`, `GET /api/user/info/:email`, `POST /api/user/create`, `POST /api/otp/*` (account enumeration, OTP guessing), and the scrapeable but harmless `GET /api/team/public/:centerId`, `GET /api/center`, `GET /api/stat*`. Because there is no limit, `previewUserPeriodImpact` (an N+1 walk of `dependsOn` children, with a period without `to` matching all future rows) is cheap to trigger and comparatively expensive to serve.
 
-### 7. SNS inbound-mail webhook is unauthenticated — P1
+### 118. SNS inbound-mail webhook is unauthenticated — P1
 `POST /api/ticket/inbound` (`services/email/email.inbound.js`) accepts any body: it does not verify the SNS signature or `TopicArn`, and it calls `confirmSubscription(message.SubscribeURL)` with a URL taken from the request (server-side request forgery). Anyone can inject ticket replies on behalf of any user, or make the server fetch arbitrary URLs.
 
-### 21. Production MongoDB is a standalone server but several flows need transactions — P1
+### 119. Production MongoDB is a standalone server but several flows need transactions — P1
 `inTransaction` (`utils/mongo.js`, used by team changes, cycle position changes, rotation activation, demand accept, cancel and withdraw, center transfer, and since 2026-11-28 every point transfer, a user's own and the job's) uses `session.withTransaction`, which fails on a standalone `mongod` ("Transaction numbers are only allowed on a replica set member or mongos"). The root `docker-compose.yml` starts `mongo:8.0` with `--bind_ip_all --port 27017` and no `--replSet`; only `backend/docker-compose.yml` (dev) sets `--replSet rs0`. If production runs this way, all of those flows return 500 (the transfer job moves nothing and leaves its transfers `pending`).
 Center deletion stays without a transaction for this reason (it marks the center last, so it can be run again after a failure). Once production is a replica set, it can be wrapped in `inTransaction`.
 
@@ -104,18 +112,18 @@ Center deletion stays without a transaction for this reason (it marks the center
 
 ## A day or two
 
-### 68. A day of an activated rotation can be edited after a simple confirmation — P1
-`PUT /rotation/:id/day` with `confirmed: true` (`services/rotation/rotation.update.js`) changes the `Shift` document in place, on purpose and provisionally (decision 2026-11-26). Past plannings and work checks change, open and accepted demands silently get the new hours (no compatibility check, no email, points unchanged), and a variation's new hours apply to every demand or entry that chose it.
-**Fix:** remove the bypass (refuse whenever there is an activation date, offering to duplicate the rotation), or version the days so that an edit only applies from a date.
-
-### 67. Moving a team in the cycle also rewrites its past planning — P1
+### 120. Moving a team in the cycle also rewrites its past planning — P1
 A team has one start of cycle (`Center.cycleAnchorDate` + `Team.cycleOffset`, `services/team/team.cycleIndex.js`) with no effective date, and base shifts are computed, not stored. `PUT /team/:id/cycle-position` (`services/team/team.cyclePosition.js`) cleans demands and entries from today on, but the new offset also applies to every earlier day: past calendars and work checks change. Found by reading the code on 2026-11-26, not reproduced.
 **Fix:** needs a decision: keep dated cycle positions (one per change, resolved per day like rotation activations).
 
-### 22. The `confirmed` flag is advisory and not bound to what was previewed — P2
+### 121. A day of an activated rotation can be edited after a simple confirmation — P1
+`PUT /rotation/:id/day` with `confirmed: true` (`services/rotation/rotation.update.js`) changes the `Shift` document in place, on purpose and provisionally (decision 2026-11-26). Past plannings and work checks change, open and accepted demands silently get the new hours (no compatibility check, no email, points unchanged), and a variation's new hours apply to every demand or entry that chose it.
+**Fix:** remove the bypass (refuse whenever there is an activation date, offering to duplicate the rotation), or version the days so that an edit only applies from a date.
+
+### 122. The `confirmed` flag is advisory and not bound to what was previewed — P2
 The client may send `confirmed: true` at any time; the server does not check that the caller saw the impact. Between the 409 preview and the confirmation, new substitutions or entries can appear and be cancelled without the user having seen them. The rotation activation flow and the team cycle position flow (`PUT /team/:id/cycle-position`) behave the same (the confirm path recomputes the changes instead of applying the previewed ones). Not a privilege issue, the safeguard is only UX.
 
-### 56. Navigation restructuring only partly verified — P2
+### 123. Navigation restructuring only partly verified — P2
 `router/index.js`, `router/tabMemory.js`, `layouts/*`, the root pages and the per-tab piles were checked with the route table, a Node model of the piles and the back rule, and the real browser history on a scratch build with the auth guard skipped; **nothing was run signed in**. The history handling (back to the dashboard from a tab root, dashboard seeded below pages opened directly) is switched off in `router/index.js`, so points 3 and 4 only apply once it is back. Open points:
 1. the bare root addresses `/admin`, `/center` and `/demand-page` match a root page with nothing inside (blank page): they have no redirect;
 2. the shell's `<transition>` and `@enter` scroll hook do not run between two pages of one section (the root page stays mounted), and a sub-page registered by the `alternative` layout restores scroll when the layout updates, which can clamp to the previous page's height (see the scroll-restoration note in `CLAUDE.md`);
@@ -123,51 +131,17 @@ The client may send `confirmed: true` at any time; the server does not check tha
 4. a back to `/loading` is redirected to the dashboard; the pending-route flow after login was not exercised;
 5. the modals (assistance, dashboard transaction history), the toolbar back arrow, the redirects of the old addresses and the users pages for non-admin members were not exercised.
 
-### 35. Stale calendar entries after a rotation, cycle or team change — P2
-How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 2026-11-26): an **assignment** with a shift (substitution, switch, assignment on a shift) replaces the base shift, so the old shift stays on screen and counts as work; a replaced poster stays "replaced". A **modification** is ignored when its shift no longer matches, except that `pres`, `variation` or `vic` still confirm an optional day of another shift. An **hour patch** is ignored when its shift no longer matches.
-- **Activation added or removed** (`rotation.activation.js`): only demands are converted or cancelled. Cancelled and reopened ones clean their substitution entries; **converted** accepted demands keep entries on the old shifts, and no other entry is touched.
-- Converted demands also keep `posterShift.selectedVariation` of the old shift.
-- **Rotation day edit with `confirmed`** (#68): same `Shift` id, so entries stay attached with new hours, past included; a removed variation stays on the entries that use it; a day turned to rest drops its hour patches from the planning.
-- **Cycle position** (`team.cyclePosition.js`): entries are cleaned only from the `date` sent by the client, which is not checked to be today, while the new offset applies to every day (#67).
-- **`deleteCenter`**: demands and entries from today on are not cleaned; sanitizing them needs a transaction (#21).
-- **Outdated demands**: a demand whose author no longer holds the shift cannot be accepted, but it stays listed until cancelled or expired.
-
 ---
 
 ## Several days, or a decision first
 
-### 82. Concurrent shifts on one day: what remains — P3
-A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), but by decision it is not modelled with several shifts, so on such a day:
-- rest and workload rules count the latest shift only (they are only marked as possibly incomplete); the demand lists, the eligible user pool and the switch candidates carry no such mark;
-- the hidden shift cannot be posted as a demand or modified;
-- possible false flag: a dispo on one's own shift is deactivated by a later modification of the received shift (`calendarEntry.register.js`, `registerModification` replaces the day's latest modification whatever its shift); a swap entry created before `substitution.gave` existed reads as a replacement.
-
-### 52. Inactive accounts — P2
-- Undecided: the scheduled transfer of a demand (work already done) still runs for an inactive account or a user with a pending center transfer.
-
-### 79. A full backend test run can hang — P2
-`npm test` (`backend/package.json`, test files run in parallel against the same MongoDB) has sometimes never ended, stuck on `test/demandExpiry.db.test.js`, which passes alone in about 1 s (seen several times on 2026-11-28; other full runs that day ended normally). With `--test-timeout=90000` the failure is reported at line 30, its `after` hook (`dropDatabase` / `disconnect`). Cause not found; use `--test-timeout` so that a hang is reported.
-
-### 84. Duplicate day and variation names are never detected — P3
+### 124. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
+### 125. A workshift's points are read by nothing — P2
+The points of a shift and of its variations (`default.points`, `Variation.points`) are chosen in the rotation's day form and stored, but no demand uses them: `DemandForm.vue` starts a replacement at its own fixed value (`defaultPoints = 10`), offers 0 for each switch, and the server stores what the form sends. **Decide** whether the demand form should start from the points of the shift given away (or taken).
 
-### 89. A rotation change cancels dependent demands without telling anyone — P2
-When a rotation activation reopens a demand because the accepter's shift became a rest (`backend/services/rotation/rotation.activation.js:342`), the demands that depended on it are cancelled in cascade, but the call passes no `cancelledDemands`: they are not added to `notifications.cancelled`, so their authors and accepters get no email (nor are they counted in the cancelled demands). The other callers of `withdrawFromDemandWithSession` collect them. Found by reading the code on 2026-11-28, not reproduced.
-**Fix:** collect them as the cancellation branch just above does.
-
-### 90. Slash alpha on theme variables is invalid CSS — P2
-`rgb(var(--v-theme-x) / a)` expands to `rgb(r,g,b / a)`, which browsers reject: the whole declaration is dropped. Still written in `front/src/components/common/WorkdayAmplitudeGraph.vue` (from line 933, about 13 declarations) and `front/src/pages/(tabs)/center/[centerId]/teams.vue:168`: those backgrounds, borders and shadows do not show. Seen in a browser on 2026-11-28 on new code written the same way; these two files were not opened in a browser.
-**Fix:** `rgba(var(--v-theme-x), a)`.
-
-### 94. An unknown user address answers "admin rights required" instead of 404 — P3
-`backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.
-**Fix:** put those guards on a sub-router, or on each route of the two sections.
-
-
-```
-
-### 61. Mail leftovers — P3
+### 126. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.
 - `rotationChange` is sent when the activation is saved, even for a date far ahead, and nothing is sent when an activation is removed (a rotation announced earlier is not retracted).
 - `cancelledDemand` always says "demande de remplacement" (even for a switch) and shows the poster's full last name where the other demand mails abbreviate it; its `accepters` and `youWereAccepter` branches never run.
@@ -175,38 +149,62 @@ When a rotation activation reopens a demand because the accepter's shift became 
 - `newTicket` ignores `creationDate`, `adminNotification` ignores `center`, `ticketReply` ignores `adminName`.
 - Mails of demands are not tested against real mail clients (Gmail, Outlook, Apple Mail, dark mode).
 
-### 40. Day-field (`Date` → `YYYY-MM-DD`) and cycle migrations are not finished — P1
+### 127. Stale calendar entries after a rotation, cycle or team change — P2
+How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 2026-11-26): an **assignment** with a shift (substitution, switch, assignment on a shift) replaces the base shift, so the old shift stays on screen and counts as work; a replaced poster stays "replaced". A **modification** is ignored when its shift no longer matches, except that `pres`, `variation` or `vic` still confirm an optional day of another shift. An **hour patch** is ignored when its shift no longer matches.
+- **Activation added or removed** (`rotation.activation.js`): only demands are converted or cancelled. Cancelled and reopened ones clean their substitution entries; **converted** accepted demands keep entries on the old shifts, and no other entry is touched.
+- Converted demands also keep `posterShift.selectedVariation` of the old shift.
+- **Rotation day edit with `confirmed`** (#121): same `Shift` id, so entries stay attached with new hours, past included; a removed variation stays on the entries that use it; a day turned to rest drops its hour patches from the planning.
+- **Cycle position** (`team.cyclePosition.js`): entries are cleaned only from the `date` sent by the client, which is not checked to be today, while the new offset applies to every day (#120).
+- **`deleteCenter`**: demands and entries from today on are not cleaned; sanitizing them needs a transaction (#119).
+- **Outdated demands**: a demand whose author no longer holds the shift cannot be accepted, but it stays listed until cancelled or expired.
+
+### 128. Inactive accounts — P2
+- Undecided: the scheduled transfer of a demand (work already done) still runs for an inactive account or a user with a pending center transfer.
+
+### 129. Day-field (`Date` → `YYYY-MM-DD`) and cycle migrations are not finished — P1
 The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: the local "Bordeaux" center is blocked by an anomaly (12 teams vs a 2-day rotation).
+
+### 130. Concurrent shifts on one day: what remains — P3
+A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), but by decision it is not modelled with several shifts, so on such a day:
+- rest and workload rules count the latest shift only (they are only marked as possibly incomplete); the demand lists, the eligible user pool and the switch candidates carry no such mark;
+- the hidden shift cannot be posted as a demand or modified;
+- possible false flag: a dispo on one's own shift is deactivated by a later modification of the received shift (`calendarEntry.register.js`, `registerModification` replaces the day's latest modification whatever its shift); a swap entry created before `substitution.gave` existed reads as a replacement.
 
 ---
 
 ## Ignored for now
 Open on purpose: the owner decided not to act on these yet. They are not ranked above.
 
-### 65. `FranceSection.vue` is used nowhere — P3
+### 131. `FranceSection.vue` is used nowhere — P3
 `components/Landing/FranceSection.vue` (the France map for the landing page) is imported nowhere since the placeholder comment was removed from `landing.vue` on 2026-11-25. The project rule is that dead front code is deleted.
 **Fix:** delete it (it stays in git history) or put it back on the landing page.
 *(Ignored on 2026-11-25.)*
+*Was #65.*
 
-### 2. Local admin passwords in production are guessable — P0
+### 132. Local admin passwords in production are guessable — P0
 Existing production accounts `admin-<oaci>@celeste-app.fr` still have the old guessable password `admin-<oaci>` until changed by hand (operations, not code; not checkable from the repository). `backend/dev/seedDefaultConfig.js` also hardcodes the passwords `user` and `admin-lfbb` (acceptable only if strictly dev, see the `ensureDev` guard in `dev.routes.js`).
 *(Ignored on 2026-11-26 by the owner's decision. The accounts have not been checked or changed.)*
+*Was #2.*
 
-### 50. Account recovery does not prove ownership of the legacy account — P1
+### 133. Account recovery does not prove ownership of the legacy account — P1
 `initiateAccountRecovery` (`controllers/accountRecovery.controller.js`, public route) lets anyone who knows a legacy account's `login` or old email claim it: nothing proves the caller owns it, because the OTP step is client side only. Proof of ownership would need, for instance, a code sent to the old address.
 *(By design and not critical, owner's decision of 2026-11-26. Nothing changed.)*
+*Was #50.*
 
-### 91. Startup admin accounts count as ordinary members — P2
+### 134. Startup admin accounts count as ordinary members — P2
 `backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out (`personAccount()`, `utils/accounts.js`). Member and user lists still include them (so the admin panel's « Utilisateurs » tile does not equal the length of the list it opens), and they can send any number of points to a colleague. Read from the code, not reproduced.
 *(Considered okay, owner's decision of 2026-11-28. Nothing changed.)*
+*Was #91.*
 
-### 39. Center and role in the access token can be stale — P2
+### 135. Center and role in the access token can be stale — P2
 `middleware/centerAuth.js` (`loadCaller`) and the role guards trust `centerId`, `adminType` and `isAdmin` from the access token, so a user moved to another center or demoted keeps the old center and rights, **writes included**, until the token expires. The refresh reads them again from the database. The delay is `ACCESS_TOKEN_EXPIRY` (default 15 min): raising it widens the window. Deactivated and deleted accounts are not concerned: `verifyToken` re-reads the account on every authenticated route and refuses them.
 *(15 minutes of stale data is acceptable, owner's decision of 2026-11-28. Nothing changed.)*
+*Was #39.*
 
-### `Demand.reservedForUserId` is not enforced (formerly part of S9) — P3
+### 136. `Demand.reservedForUserId` is not enforced — P3
 The field is in `models/Demand.js` and nothing reads or writes it, so no demand can be reserved today. Whoever starts writing it must also enforce it in `assertCanAccept`, and clean it in `user.delete.js`.
 *(Unused for now and might be used later: not an issue, owner's decision of 2026-11-28. Nothing changed.)*
+*Was part of S9.*
 
 ---
 

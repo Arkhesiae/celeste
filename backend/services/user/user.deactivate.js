@@ -17,7 +17,7 @@ import { isActiveAccount } from '../../utils/accounts.js';
  * (`isActive: false`, voir middleware/userStatus.js) et disparaît des listes de membres. La suppression définitive est dans
  * user.delete.js.
  *
- * À la désactivation, dans une seule transaction (replica set requis, known issue #21) :
+ * À la désactivation, dans une seule transaction (replica set requis, known issue #119) :
  *  - la période à venir, à partir d'aujourd'hui (jour de son centre), est assainie (`sanitizeUserPeriod`, comme pour un changement
  *    d'équipe) : ses demandes sont annulées (celles qui en dépendaient aussi), il est retiré de celles qu'il avait acceptées, qui
  *    rouvrent, et ses entrées de calendrier liées à une vacation sont désactivées ;

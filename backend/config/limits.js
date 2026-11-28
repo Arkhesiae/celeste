@@ -2,7 +2,7 @@
  * Limites de taille et de période acceptées par l'API.
  */
 
-/** Taille maximale d'un corps de requête JSON / formulaire (known issue #11 : à réduire) */
+/** Taille maximale d'un corps de requête JSON / formulaire (known issue #116 : à réduire) */
 export const REQUEST_BODY_LIMIT = '50mb';
 
 /** Taille maximale d'un avatar téléversé */

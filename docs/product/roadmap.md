@@ -14,7 +14,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Test the team-change approval flow in a browser against MongoDB (assign, replace, delete; with and without affected substitutions). Expected behaviours to confirm: retroactive changes also deactivate past shift-related calendar entries (completed substitutions are not cancelled, their entries are); `changes[].to` is inclusive; `assignTeamToUser` checks the team (404) before the user (404).
 - (2026-11-02) Remove the dead conflict dialogs of the team UI (known issue #18; the front build error of issue #17 is gone, the app builds).
 - (2026-11-02) Test team assignment / occurrence deletion end to end against MongoDB (sanitize + save in one transaction).
-- (2026-11-02) Authentication and authorization fixes from `docs/quality/blocking-issues.md` (#5, #117, #116, #115; #4 is done).
+- (2026-11-02) Authentication and authorization fixes from `docs/quality/blocking-issues.md` (#5, #117, #116; #4 is done).
 - (2026-11-02) Remove committed secrets from git and rotate credentials (#5).
 - (2026-11-25) Work through `docs/quality/blocking-issues.md` in the order of its ranking table (cheapest first); #119 before any production deploy.
 
@@ -26,6 +26,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Known issue #115 (former #20) fixed: announcement history and statistics are limited to the caller's center and the global ones (no failed addresses of global sends for a local admin), contact messages are master-only. The third point (names in a team-change preview) needed no change: the demands named are of the same center, whose members already see them. Added #137 and #138.
 - (2026-11-28) Known issue #103 fixed: the 14 `rgb(var(--v-theme-x) / a)` declarations (workday graph, team reorder list) are written `rgba(var(--v-theme-x), a)`; Vuetify's theme variables are comma separated, which the slash form does not accept (checked in headless Edge).
 - (2026-11-28) Known issues #101 (rotation of every other committed credential) and #104 (stray demand transfers in production) closed as done (owner's statement; neither was checked from here).
 - (2026-11-28) Known issues file reordered and renumbered from #101 (cheapest first); its "Was" column maps the former numbers, which the lines below keep. References to open issues updated in `CLAUDE.md`, code comments, `demand-categorization.md` and the sections above. Restored the descriptions of former #86, #87, #88 and #98, lost in earlier edits while their ranking rows stayed.

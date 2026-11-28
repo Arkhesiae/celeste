@@ -184,6 +184,20 @@ const sendAnnouncement = async (req, res, next) => {
   }
 };
 
+/** Les annonces qu'un administrateur consulte : le master toutes ; un administrateur local les globales et celles de son centre */
+const announcementsVisibleTo = ({ adminType, centerId }) =>
+  adminType === 'master' ? {} : { $or: [{ isGlobal: true }, { centerId: String(centerId) }] };
+
+/** Les adresses en échec d'un envoi global sont celles de tous les centres : réservées au master */
+const hideOtherCentersAddresses = (announcements, { adminType }) => {
+  if (adminType !== 'master') {
+    for (const announcement of announcements) {
+      if (announcement.isGlobal) delete announcement.results?.errors;
+    }
+  }
+  return announcements;
+};
+
 /**
  * Récupère l'historique des annonces envoyées
  */
@@ -194,18 +208,19 @@ const getHistory = async (req, res, next) => {
     const skip = (page - 1) * limit;
     const sort = { [sortBy]: sortOrder === 'desc' ? -1 : 1 };
 
+    const visible = announcementsVisibleTo(req.user);
     const [announcements, total] = await Promise.all([
-      Announcement.find()
+      Announcement.find(visible)
         .sort(sort)
         .skip(skip)
         .limit(parseInt(limit))
         .lean(),
-      Announcement.countDocuments()
+      Announcement.countDocuments(visible)
     ]);
 
     res.json({
       success: true,
-      history: announcements,
+      history: hideOtherCentersAddresses(announcements, req.user),
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
@@ -223,7 +238,9 @@ const getHistory = async (req, res, next) => {
  */
 const getStats = async (req, res, next) => {
   try {
+    const visible = announcementsVisibleTo(req.user);
     const stats = await Announcement.aggregate([
+      { $match: visible },
       {
         $group: {
           _id: null,
@@ -236,6 +253,7 @@ const getStats = async (req, res, next) => {
     ]);
 
     const templateStats = await Announcement.aggregate([
+      { $match: visible },
       {
         $group: {
           _id: '$templateType',
@@ -249,10 +267,10 @@ const getStats = async (req, res, next) => {
       }
     ]);
 
-    const recentActivity = await Announcement.find()
+    const recentActivity = await Announcement.find(visible)
       .sort({ sentAt: -1 })
       .limit(5)
-      .select('templateType message sentAt results testMode')
+      .select('templateType message sentAt results testMode isGlobal')
       .lean();
 
     res.json({
@@ -264,7 +282,7 @@ const getStats = async (req, res, next) => {
         avgEmailsSent: 0
       },
       templateStats,
-      recentActivity
+      recentActivity: hideOtherCentersAddresses(recentActivity, req.user)
     });
   } catch (error) {
     next(error);

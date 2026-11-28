@@ -21,7 +21,6 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 112 | A failed startup request leaves the app on the loading screen | P2 | 2-3 h | 69 |
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
 | 114 | A full backend test run can hang | P2 | to investigate | 79 |
-| 115 | Admin routes without a center guard | P1 | 2 h | 20 |
 | 116 | Request bodies and avatar upload | P1 | 2 h | 11 |
 | 117 | No brute-force protection or throttling | P1 | half a day | 8, 6, 25 |
 | 118 | SNS inbound-mail webhook is unauthenticated | P1 | half a day | 7 |
@@ -37,6 +36,8 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 128 | Inactive accounts | P2 | 2 days | 52 |
 | 129 | Day-field and cycle migrations are not finished | P1 | ops, several steps | 40 |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
+| 137 | The contact-message feature is unused and half-wired | P3 | under 1 h, after a decision | new |
+| 138 | A test announcement goes to two hardcoded personal addresses | P2 | under 1 h, after a decision | new |
 
 ---
 
@@ -83,12 +84,6 @@ Cascaded children get the same cancellation mail as the demand that caused it, w
 
 ### 114. A full backend test run can hang — P2
 `npm test` (`backend/package.json`, test files run in parallel against the same MongoDB) has sometimes never ended, stuck on `test/demandExpiry.db.test.js`, which passes alone in about 1 s (seen several times on 2026-11-28; other full runs that day ended normally). With `--test-timeout=90000` the failure is reported at line 30, its `after` hook (`dropDatabase` / `disconnect`). Cause not found; use `--test-timeout` so that a hang is reported.
-
-### 115. Admin routes without a center guard — P1
-The center guards (`middleware/centerAuth.js`) cover users, teams, tickets, demands, rotations, grid/heatmap/timeline and announcement sending. Not covered (rechecked 2026-11-25):
-- `GET /announcement/history` and `/stats` list **all** centers' announcements to any admin (`Announcement.find()`);
-- `GET /message` and `PUT /message/:id/read` show every contact message to any admin (messages have no center; whether they are master-only is undecided);
-- the team-change preview names people from cascaded requests of other users when someone previews their own change.
 
 ### 116. Request bodies and avatar upload — P1
 `server.js` applies `REQUEST_BODY_LIMIT` (`config/limits.js`, `50mb`) to `express.json` and `urlencoded` globally, unauthenticated. The avatar upload is better than before (multer size limit, and `updateAvatar` refuses a declared type that does not start with `image/`) but still trusts the client: the type is the browser's header, any content is saved with a `.png` extension into `public/avatars`, which is served statically.
@@ -169,6 +164,18 @@ A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), bu
 - rest and workload rules count the latest shift only (they are only marked as possibly incomplete); the demand lists, the eligible user pool and the switch candidates carry no such mark;
 - the hidden shift cannot be posted as a demand or modified;
 - possible false flag: a dispo on one's own shift is deactivated by a later modification of the received shift (`calendarEntry.register.js`, `registerModification` replaces the day's latest modification whatever its shift); a swap entry created before `substitution.gave` existed reads as a replacement.
+
+---
+
+## Added since the reordering
+
+### 137. The contact-message feature is unused and half-wired — P3
+Nothing in the front creates a message (`createMessage` of `messageStore.js` is called by no screen) and no link leads to `pages/messages.vue`; tickets do that job. In `backend/controllers/message.controller.js`, `senderId` reads `req.user._id` (the token carries `userId`), so it is always empty; a message to a "local" administrator goes to the first one found in any center; `Message.centerId` is never filled. Since 2026-11-28 only the master reads messages. Found by reading the code; the local database holds none.
+**Decide:** delete the feature (model, routes, store, service, page), or finish it with a center per message.
+
+### 138. A test announcement goes to two hardcoded personal addresses — P2
+`getMailList` (`backend/controllers/announcement.controller.js`) returns two fixed personal addresses when `testMode` is true, whoever sends it: any administrator's "Envoi test" mails those people, and the addresses are in the source.
+**Fix:** send a test to the sender's own address.
 
 ---
 

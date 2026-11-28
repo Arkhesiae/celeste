@@ -114,7 +114,6 @@ const NOT_A_RESOURCE = ['date', 'email', 'name', 'occurrenceId', 'publicCenterId
 /** Routes sans garde de centre sur leur id, et pourquoi */
 const UNGUARDED = {
   'POST /banner/:id/acknowledge': "chacun ne marque lue qu'à son propre nom (une bannière globale n'a pas de centre)",
-  'PUT /message/:id/read': 'les messages n’ont pas de centre (known issue #115)',
   'POST /center-transfer/:userId/accept': "réservée à l'administrateur du centre d'arrivée, pas à celui du compte : contrôlé par le service",
 };
 const RESOURCE_OF_FILE = { banner: ids.banner, demand: ids.demand, rotation: ids.rotation, team: ids.team, ticket: ids.ticket };
@@ -246,4 +245,52 @@ test('a points transfer always leaves the account of whoever sends the request',
   assert.deepEqual(await points(), before_);
   assert.equal((await send('admin', '/user/points/transfer')).status, 200);
   assert.deepEqual(await points(), { ...before_, admin: before_.admin - 2, accepter: before_.accepter + 2 });
+});
+
+// ── Listes sans id dans l'adresse : elles se limitent au centre de l'appelant ──
+
+test('an administrator reads the announcements of their center and the global ones, without the addresses of other centers', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  await seed();
+  const sent = (title, centerId, isGlobal) => ({
+    title, message: 'message', centerId, isGlobal, testMode: false, sentAt: new Date(),
+    results: { total: 2, sent: 1, failed: 1, errors: [{ email: `${title}@echec.fr`, error: 'x' }] },
+  });
+  await mongoose.connection.collection('announcements').insertMany([
+    sent('ofA', String(ids.centerA), false), sent('ofB', String(ids.centerB), false), sent('global', null, true),
+  ]);
+  const read = async (who) => {
+    const [history, stats] = [await call(who, 'GET', '/announcement/history'), await call(who, 'GET', '/announcement/stats')];
+    assert.deepEqual([history.status, stats.status], [200, 200], who);
+    const titles = history.body.history.map((announcement) => announcement.title).sort();
+    const addresses = (list) => list.flatMap((announcement) => (announcement.results.errors ?? []).map((failure) => failure.email.split('@')[0])).sort();
+    return {
+      titles, total: history.body.pagination.total, counted: stats.body.stats.totalAnnouncements, emailsSent: stats.body.stats.totalEmailsSent,
+      addresses: addresses(history.body.history), recentAddresses: addresses(stats.body.recentActivity),
+    };
+  };
+
+  assert.deepEqual(await read('admin'), { titles: ['global', 'ofA'], total: 2, counted: 2, emailsSent: 2, addresses: ['ofA'], recentAddresses: ['ofA'] });
+  assert.deepEqual(await read('outsiderAdmin'), { titles: ['global', 'ofB'], total: 2, counted: 2, emailsSent: 2, addresses: ['ofB'], recentAddresses: ['ofB'] });
+  const everything = ['global', 'ofA', 'ofB'];
+  assert.deepEqual(await read('master'), { titles: everything, total: 3, counted: 3, emailsSent: 3, addresses: everything, recentAddresses: everything });
+  assert.equal((await call('member', 'GET', '/announcement/history')).status, 403);
+});
+
+test('contact messages, which belong to no center, are read by the master administrator only', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  await seed();
+  const message = id();
+  await mongoose.connection.collection('messages').insertOne({
+    _id: message, title: 't', content: 'c', type: 'assistance', senderEmail: 'x@y.fr', receiverId: people.master._id, isRead: false,
+  });
+  const isRead = async () => (await mongoose.connection.collection('messages').findOne({ _id: message })).isRead;
+  for (const who of ['member', 'admin', 'outsiderAdmin']) {
+    assert.equal((await call(who, 'GET', '/message')).status, 403, `${who} list`);
+    assert.equal((await call(who, 'PUT', `/message/${message}/read`)).status, 403, `${who} mark as read`);
+  }
+  assert.equal(await isRead(), false);
+  assert.equal((await call('master', 'GET', '/message')).body.length, 1);
+  assert.equal((await call('master', 'PUT', `/message/${message}/read`)).status, 200);
+  assert.equal(await isRead(), true);
 });

@@ -1,6 +1,6 @@
 import express from 'express';
 import { verifyToken, isAdmin, isMasterAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenter } from '../middleware/centerAuth.js';
+import { authorizeCenter, resolveCenterId } from '../middleware/centerAuth.js';
 import * as announcementController from '../controllers/announcement.controller.js';
 
 const router = express.Router();
@@ -22,8 +22,8 @@ router.post('/send', isMasterAdmin, announcementController.sendAnnouncement);
 // Envoi à un centre : son administrateur (ou le master). Le caractère « global » se déduit de la route, pas du corps
 router.post('/center/:centerId/send', announcementController.sendAnnouncement);
 
-// Historique et statistiques : administrateurs
-router.get('/history', announcementController.getHistory);
-router.get('/stats', announcementController.getStats);
+// Historique et statistiques : administrateurs, chacun dans son périmètre (voir le contrôleur ; le master voit tout)
+router.get('/history', resolveCenterId, announcementController.getHistory);
+router.get('/stats', resolveCenterId, announcementController.getStats);
 
 export default router;

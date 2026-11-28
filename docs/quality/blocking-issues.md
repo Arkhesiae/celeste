@@ -177,9 +177,6 @@ Found 2026-11-28 while compiling the dialog templates (both were there before):
 ### 84. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
-### 86. A workshift's points are read by nothing — P2
-The points of a shift and of its variations (`default.points`, `Variation.points`) are chosen in the rotation's day form and stored, but no demand uses them: `DemandForm.vue` starts a replacement at its own fixed value (`defaultPoints = 10`), offers 0 for each switch, and the server stores what the form sends. **Decide** whether the demand form should start from the points of the shift given away (or taken).
-
 
 ### 61. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.

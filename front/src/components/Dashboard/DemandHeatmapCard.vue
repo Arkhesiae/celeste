@@ -1,6 +1,6 @@
 <template>
-  <v-card elevation="0" class="pa-4" color="surfaceContainer">
-    <UndrawAirplane class="art-illustration" style="top: 4px; right: 14px; width: 104px" />
+  <div class="position-relative">
+    <UndrawAirplane class="art-illustration" style="top: 0; right: 0; width: 94px" />
 
     <div class="d-flex align-start justify-space-between ga-2 mb-3">
       <div class="d-flex flex-column">
@@ -10,7 +10,7 @@
       <v-progress-circular v-if="loading" indeterminate size="18" width="2" color="primary" />
     </div>
 
-    <!-- Calendrier sur 6 mois, regroupé par mois (prop group-by) ; défile horizontalement dans la carte -->
+    <!-- Calendrier sur 6 mois, regroupé par mois (prop group-by) ; défile horizontalement -->
     <div class="hm-scroll">
       <VHeatmap
         :items="items"
@@ -53,7 +53,7 @@
         summary.accepted > 1 ? 's' : ''
       }}
     </div>
-  </v-card>
+  </div>
 </template>
 
 <script setup>
@@ -238,7 +238,7 @@ onBeforeUnmount(() => clearTimeout(timer));
   display: none;
 }
 
-/* Le calendrier est plus large que la carte : il défile horizontalement */
+/* Le calendrier est plus large que la colonne : il défile horizontalement */
 .hm-scroll {
   overflow-x: auto;
 }

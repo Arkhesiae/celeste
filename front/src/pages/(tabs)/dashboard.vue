@@ -45,13 +45,16 @@
         </v-col>
 
         <v-col :class="smAndDown ? '' : 'right-col'">
-          <div class="d-flex justify-space-between align-start flex-column mb-4 flex-grow-1 ga-4">
+          <div class="d-flex align-center justify-space-between ga-4 mb-4">
             <span class="text-title-large font-weight-medium pa-0"> Mon centre </span>
+            <UndrawAircraft class="art-illustration art-illustration--static" style="width: 100px" />
           </div>
 
           <LocalRecommendationsCard />
 
           <ActiveRotationCard />
+
+          <RotationPointsTiles />
 
        
 

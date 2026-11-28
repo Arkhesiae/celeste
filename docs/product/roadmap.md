@@ -26,6 +26,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Dashboard: an airliner illustration next to the « Mon centre » title; the demand heatmap no longer sits in a card.
+- (2026-11-28) Dashboard: under the active rotation, a swiper of small tiles with the points of each worked day of the rotation.
 - (2026-11-28) User-scheduled (deferred) point transfers removed: a user's transfer is immediate, with a type set by the server (known issue #81); the cleanups, previews and mail reasons that only served them are gone. Demand transfers are unchanged. Added #88.
 - (2026-11-28) The points of a workshift are chosen with a slider in the rotation's day form (10 by default, 0 to 30; its variations are worth the same), replacing the unused hours formula (former known issue #83). Unreachable rotation edit mode removed from the front (#85). Found #86 and #87.
 - (2026-11-28) A malformed rotation or day is refused with a 400 before anything is written, by one check shared by rotation creation and day edit (former known issue #36). Found #83 to #85.

@@ -60,13 +60,6 @@ import { usePointStore } from '@/stores/pointStore.js';
 import { useCenterStore } from '@/stores/centerStore.js';
 const pointStore = usePointStore();
 const centerStore = useCenterStore();
-const props = defineProps({
-  userId: {
-    type: String,
-    required: true,
-  },
-});
-
 const modelValue = defineModel({ type: Boolean, required: true });
 
 const emit = defineEmits(['transfer-success']);
@@ -98,7 +91,7 @@ const fetchAvailableUsers = async () => {
     }
 
     // Filtrer l'utilisateur courant de la liste
-    availableUsers.value = users.filter((user) => user._id !== props.userId && user.isActive !== false);
+    availableUsers.value = users.filter((user) => user._id !== authStore.userData.userId && user.isActive !== false);
   } catch {
     snackbarStore.showNotification('Erreur lors de la récupération des utilisateurs', 'onError', 'mdi-alert-circle');
   } finally {
@@ -124,7 +117,7 @@ const confirmTransfer = async () => {
 
   try {
     isLoading.value = true;
-    await pointStore.transferPoints(props.userId, transferRecipient.value, transferAmount.value);
+    await pointStore.transferPoints(transferRecipient.value, transferAmount.value);
     snackbarStore.showNotification('Transfert de points effectué', 'onPrimary', 'mdi-check');
     closeDialog();
     console.log('Success');

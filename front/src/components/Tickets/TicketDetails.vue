@@ -140,7 +140,7 @@
   </GenericDialog>
 
   <!-- Dialog de réponse -->
-  <ReplyDialog v-model="showReplyDialog" :ticket="ticket" @reply-sent="handleReplySent" />
+  <ReplyDialog v-model="showReplyDialog" :ticket="ticket" />
 </template>
 
 <script setup>

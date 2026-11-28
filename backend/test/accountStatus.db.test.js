@@ -109,7 +109,7 @@ test('mutation en attente : connexion et lectures permises, routes qui modifient
 
   const someId = new mongoose.Types.ObjectId();
   for (const [method, path, body] of [
-    ['POST', `/user/${pending._id}/points/transfer`, { receiverId: String(pending._id), amount: 1 }],
+    ['POST', '/user/points/transfer', { receiverId: String(pending._id), amount: 1 }],
     ['POST', `/user/${pending._id}/assign-team`, { teamId: String(someId) }],
     ['POST', '/demand', {}],
     ['POST', `/demand/${someId}/accept`, {}],

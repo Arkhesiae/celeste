@@ -181,12 +181,6 @@
               </v-select>
             </v-col>
           </v-row>
-
-          <!-- Aperçu -->
-          <!-- <div class="d-flex justify-end">
-              <v-btn color="onBackground" @click="handlePreview" rounded="lg" :size="smAndDown ? 'default' : 'small'"
-                :block="smAndDown">Aperçu</v-btn>
-            </div> -->
         </div>
       </template>
 
@@ -213,16 +207,6 @@
           </template>
           Envoi
         </v-btn>
-      </template>
-    </GenericDialog>
-
-    <!-- Dialog d'aperçu -->
-    <GenericDialog v-model="previewDialog" title="Aperçu de l'email" max-width="1200" retain-focus>
-      <template #content>
-        <div v-if="emailPreview" class="email-preview" v-html="emailPreview" />
-        <div v-else class="text-medium-emphasis text-center pa-4">
-          Sélectionnez un type d'annonce et entrez un message pour voir l'aperçu
-        </div>
       </template>
     </GenericDialog>
 
@@ -259,8 +243,6 @@ const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.use
 // États
 const announcementDialog = ref(false);
 const confirmDialog = ref(false);
-
-const previewDialog = ref(false);
 
 const formData = ref({
   title: '',
@@ -356,31 +338,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.email-preview {
-  border: 1px solid rgba(0, 0, 0, 0.012);
-  border-radius: 8px;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.955);
-  max-height: 600px;
-  overflow-y: auto;
-}
-
-.email-preview :deep(img) {
-  max-width: 100%;
-  height: auto;
-}
-
-.email-preview :deep(table) {
-  border-collapse: collapse;
-  width: 100%;
-}
-
-.email-preview :deep(td, th) {
-  border: 1px solid #ddd;
-  padding: 8px;
-  text-align: left;
-}
-
 .text-block {
   white-space: pre-line;
 }

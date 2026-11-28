@@ -14,7 +14,6 @@ export const usePointStore = defineStore('points', () => {
   const transactions = ref([]);
 
   const isLoading = ref(false);
-  const isLoadingPending = ref(false);
 
   /**
    * Formate une date au format français.
@@ -72,30 +71,10 @@ export const usePointStore = defineStore('points', () => {
     }
   };
 
-  /**
-   * Récupère les transactions en attente.
-   */
-  const fetchPendingTransactions = async () => {
-    try {
-      isLoadingPending.value = true;
-      const data = await pointService.getPendingTransactions(authStore.userData.userId);
-      pendingTransactions.value = data.map((t) => ({
-        amount: t.amount,
-        description: t.description || 'Transaction en attente',
-        date: formatDate(t.createdAt),
-        user: t.sender._id === authStore.userData.userId ? t.receiver?.name : t.sender?.name,
-      }));
-    } catch (error) {
-      console.error('Erreur lors de la récupération des transactions en attente:', error);
-    } finally {
-      isLoadingPending.value = false;
-    }
-  };
-
-  const transferPoints = async (fromUserId, toUserId, amount, description = '') => {
+  const transferPoints = async (toUserId, amount, description = '') => {
     try {
       isLoading.value = true;
-      await pointService.transferPoints(fromUserId, toUserId, amount, description);
+      await pointService.transferPoints(toUserId, amount, description);
       await fetchTransactions();
       await fetchUserPoints();
     } catch (error) {
@@ -126,13 +105,11 @@ export const usePointStore = defineStore('points', () => {
     pendingTransactions,
     processedTransactions,
     isLoading,
-    isLoadingPending,
 
     // Actions
     transferPoints,
     fetchUserPoints,
     fetchTransactions,
-    fetchPendingTransactions,
     emptyStore,
   };
 });

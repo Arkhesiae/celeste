@@ -147,7 +147,6 @@
 
     <TransferDialog
       v-model="transferDialog"
-      :user-id="userId"
       @transfer-success="handleTransferSuccess"
     />
 

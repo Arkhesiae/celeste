@@ -67,9 +67,7 @@
           <v-card-text class="pa-1">
             <h2 class="text-headline-small mb-6">Transactions en attente</h2>
 
-            <v-progress-circular v-if="isLoadingPending" indeterminate color="primary" class="mx-auto my-4" />
-
-            <div v-else-if="pendingTransactions.length > 0" class="ga-2 d-flex flex-column">
+            <div v-if="pendingTransactions.length > 0" class="ga-2 d-flex flex-column">
               <TransactionItem
                 v-for="(transaction, index) in pendingTransactions.slice(0, 2)"
                 :key="'pending-' + index"
@@ -98,7 +96,6 @@ const selectedTransactionType = ref('all');
 const transactions = computed(() => pointStore.transactions);
 const pendingTransactions = computed(() => pointStore.pendingTransactions);
 const isLoading = computed(() => pointStore.isLoading);
-const isLoadingPending = computed(() => pointStore.isLoadingPending);
 
 const filteredTransactions = computed(() => {
   const filtered =

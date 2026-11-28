@@ -60,7 +60,8 @@ router.get('/:id/get-shifts-with-substitutions', userController.getUserShiftsWit
 // Routes pour les points et transactions
 router.get('/:id/points', userController.getPointsById);
 router.get('/:id/work-check', userController.getUserWorkCheck);
-router.post('/:id/points/transfer', hasNoPendingCenterTransfer, userController.transferPoints);
+// Un virement part toujours du compte de l'appelant : son adresse ne désigne personne
+router.post('/points/transfer', hasNoPendingCenterTransfer, userController.transferPoints);
 router.get('/:id/transactions', userController.getTransactionHistory);
 
 // Routes pour les préférences et profil utilisateur

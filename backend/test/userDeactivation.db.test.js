@@ -191,7 +191,7 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   assert.equal((await call(gone, 'GET', `/user/${gone._id}`)).body.code, 'ACCOUNT_INACTIVE');
 
   assert.equal((await call(admin, 'POST', path(gone), confirmed)).body.code, 'ACCOUNT_ALREADY_INACTIVE');
-  assert.equal((await call(colleague, 'POST', `/user/${colleague._id}/points/transfer`, { toUserId: String(gone._id), amount: 1 })).status, 400);
+  assert.equal((await call(colleague, 'POST', '/user/points/transfer', { toUserId: String(gone._id), amount: 1 })).status, 400);
 
   // Un administrateur désactivé ne compte plus comme administrateur du centre
   assert.equal((await call(master, 'POST', path(otherAdmin), confirmed)).status, 200);

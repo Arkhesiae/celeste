@@ -46,10 +46,10 @@ const setComment = async (req, res, next) => {
     }
 };
 
-// Obtenir les modifications d'un utilisateur pour une date donnée
+// Obtenir les modifications d'un utilisateur (celui de l'adresse, voir la garde de la route) pour une date donnée
 const getUserEntries = async (req, res, next) => {
     try {
-        const userId = req.user.userId;
+        const { userId } = req.params;
         const { date } = req.query;
 
         if (!userId || !date) {

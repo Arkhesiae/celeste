@@ -33,14 +33,13 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 | 25 | 61 | Mail leftovers: unused template, wording | P3 | 1 day |
 | 26 | 40 | Day-field and cycle migrations are not finished | P1 | ops, several steps |
 | — | 79 | A full backend test run can hang | P2 | to investigate |
-| — | 80 | Templates reading names that do not exist | P2 | 1-2 h |
 | — | 82 | Concurrent shifts on one day: what remains | P3 | several days |
 | — | 84 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision |
 | — | 86 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision |
 | — | 87 | The rotation creation form keeps its content once closed | P3 | under 1 h |
 | — | 88 | Old deferred transfers without a demand may remain in production | P3 | under 1 h |
 | — | 89 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h |
-| — | 92 | Some addresses name a user but act on the caller | P3 | under 1 h |
+| — | 94 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
 
 Rows marked — were added after the ranking and are not ranked yet.
 
@@ -158,11 +157,6 @@ A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), bu
 ### 79. A full backend test run can hang — P2
 `npm test` (`backend/package.json`, test files run in parallel against the same MongoDB) has sometimes never ended, stuck on `test/demandExpiry.db.test.js`, which passes alone in about 1 s (seen several times on 2026-11-28; other full runs that day ended normally). With `--test-timeout=90000` the failure is reported at line 30, its `after` hook (`dropDatabase` / `disconnect`). Cause not found; use `--test-timeout` so that a hang is reported.
 
-### 80. Templates reading names that do not exist — P2
-Found 2026-11-28 while compiling the dialog templates (both were there before):
-- `front/src/components/Tickets/TicketDetails.vue`: `ReplyDialog` has `@reply-sent="handleReplySent"`, which is not defined: nothing happens after a reply.
-- `front/src/pages/admin/emails.vue`: the email preview dialog reads `emailPreview`, which is not defined: it always shows the placeholder text (and its trigger `handlePreview` is only in commented-out code). The template there would be rendered with `v-html`, so sanitise it if it is ever wired.
-
 ### 84. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
@@ -175,13 +169,9 @@ When a rotation activation reopens a demand because the accepter's shift became 
 `rgb(var(--v-theme-x) / a)` expands to `rgb(r,g,b / a)`, which browsers reject: the whole declaration is dropped. Still written in `front/src/components/common/WorkdayAmplitudeGraph.vue` (from line 933, about 13 declarations) and `front/src/pages/(tabs)/center/[centerId]/teams.vue:168`: those backgrounds, borders and shadows do not show. Seen in a browser on 2026-11-28 on new code written the same way; these two files were not opened in a browser.
 **Fix:** `rgba(var(--v-theme-x), a)`.
 
-### 91. Startup admin accounts count as ordinary members — P2
-`backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out since 2026-11-28 (user's decision; `personAccount()`, `utils/accounts.js`). **What remains**, read from the code, not reproduced: member and user lists still include them (so the admin panel's « Utilisateurs » tile no longer equals the length of the list it opens), and they can send any number of points to a colleague.
-**Decide:** whether these accounts should appear in member lists and be able to transfer points.
-
-### 92. Some addresses name a user but act on the caller — P3
-`GET /calendar-entry/:userId` ignores the id (`backend/controllers/calendarEntry.controller.js`, `getUserEntries` reads the token's user). `GET /user/:id/transactions` and `POST /user/:id/points/transfer` also use the token's user (`controllers/user.controller.js`): since 2026-11-28 another user's id is refused unless the caller is an administrator, who still gets **their own** history, or transfers **their own** points, whatever the address says. The front always sends the caller's own id.
-**Fix:** drop the id from the three addresses (front and back), or refuse any id that is not the caller's.
+### 94. An unknown user address answers "admin rights required" instead of 404 — P3
+`backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.
+**Fix:** put those guards on a sub-router, or on each route of the two sections.
 
 ### 61. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.
@@ -211,6 +201,10 @@ Existing production accounts `admin-<oaci>@celeste-app.fr` still have the old gu
 ### 50. Account recovery does not prove ownership of the legacy account — P1
 `initiateAccountRecovery` (`controllers/accountRecovery.controller.js`, public route) lets anyone who knows a legacy account's `login` or old email claim it: nothing proves the caller owns it, because the OTP step is client side only. Proof of ownership would need, for instance, a code sent to the old address.
 *(By design and not critical, owner's decision of 2026-11-26. Nothing changed.)*
+
+### 91. Startup admin accounts count as ordinary members — P2
+`backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out (`personAccount()`, `utils/accounts.js`). Member and user lists still include them (so the admin panel's « Utilisateurs » tile does not equal the length of the list it opens), and they can send any number of points to a colleague. Read from the code, not reproduced.
+*(Considered okay, owner's decision of 2026-11-28. Nothing changed.)*
 
 ---
 

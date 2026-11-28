@@ -1,5 +1,6 @@
 import express from 'express';
 import { verifyToken } from '../middleware/authMiddleware.js';
+import { authorizeSelfOrCenterAdmin } from '../middleware/centerAuth.js';
 import { hasNoPendingCenterTransfer } from '../middleware/userStatus.js';
 import * as calendarEntryController from '../controllers/calendarEntry.controller.js';
 
@@ -7,6 +8,9 @@ const router = express.Router();
 
 // Toutes les routes ci-dessous exigent un utilisateur connecté (jeton valide, compte actif)
 router.use(verifyToken);
+
+// Les entrées d'un utilisateur (`:userId`) : lui-même ou l'administrateur de son centre
+router.param('userId', authorizeSelfOrCenterAdmin('userId'));
 
 // ── Lecture ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

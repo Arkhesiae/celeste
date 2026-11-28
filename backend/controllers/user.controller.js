@@ -355,11 +355,11 @@ const transferPoints = async (req, res, next) => {
     }
 };
 
-// Récupère l'historique des transferts de points de l'utilisateur connecté
+// Récupère l'historique des transferts de points d'un utilisateur (celui de l'adresse, voir la garde de la route)
 const getTransactionHistory = async (req, res, next) => {
     try {
         const limit = req.query.limit === undefined ? 10 : assertPositiveInteger(req.query.limit, 'Limite');
-        res.json(await userService.getTransferHistory(req.user.userId, limit));
+        res.json(await userService.getTransferHistory(assertId(req.params.id, 'ID utilisateur'), limit));
     } catch (error) {
         next(error);
     }

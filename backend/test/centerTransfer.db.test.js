@@ -116,7 +116,7 @@ test('mutation de centre : demande, annulation, visibilité, acceptation et remi
   assert.equal(mine.reason, 'Rapprochement');
 
   // en attente : l'utilisateur est bloqué sur les points (voir middleware/userStatus.js) mais peut lire et annuler
-  const blocked = await call(user, 'POST', `/user/${user._id}/points/transfer`, { toUserId: colleague._id, amount: 1 });
+  const blocked = await call(user, 'POST', '/user/points/transfer', { toUserId: colleague._id, amount: 1 });
   assert.equal(blocked.status, 403);
   assert.equal(blocked.body.code, 'CENTER_TRANSFER_PENDING');
 

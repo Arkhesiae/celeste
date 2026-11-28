@@ -101,10 +101,7 @@
 
       <TransactionHistoryDialog v-model="transactionsDialog" />
 
-      <TransferDialog
-        v-model="transferDialog"
-        :user-id="authStore.userData.userId"
-      />
+      <TransferDialog v-model="transferDialog" />
 
       <DemandDependencies ref="demandDeps" />
     </v-container>

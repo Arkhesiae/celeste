@@ -17,15 +17,14 @@ export const pointService = {
   },
 
   /**
-   * Effectue un transfert de points entre utilisateurs
-   * @param {string} fromUserId - L'ID de l'utilisateur qui envoie les points
+   * Envoie des points à un collègue, depuis son propre compte
    * @param {string} toUserId - L'ID de l'utilisateur qui reçoit les points
    * @param {number} amount - Le montant des points à transférer
    * @param {string} description - Description optionnelle du transfert
    * @returns {Promise<Object>} La transaction créée
    */
-  transferPoints: async (fromUserId, toUserId, amount, description = '') => {
-    const response = await apiFetch(`/user/${fromUserId}/points/transfer`, {
+  transferPoints: async (toUserId, amount, description = '') => {
+    const response = await apiFetch('/user/points/transfer', {
       method: 'POST',
       body: JSON.stringify({
         toUserId,
@@ -44,18 +43,6 @@ export const pointService = {
    */
   getTransactionHistory: async (userId, limit = 1000) => {
     const response = await apiFetch(`/user/${userId}/transactions?limit=${limit}`, {
-      method: 'GET',
-    });
-    return response;
-  },
-
-  /**
-   * Récupère les transactions en attente d'un utilisateur
-   * @param {string} userId - L'ID de l'utilisateur
-   * @returns {Promise<Array>} Liste des transactions en attente
-   */
-  getPendingTransactions: async (userId) => {
-    const response = await apiFetch(`/user/${userId}/transactions/pending`, {
       method: 'GET',
     });
     return response;

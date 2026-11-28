@@ -26,6 +26,10 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Known issue #80 fixed: the two templates no longer read undeclared names (ticket details: the `reply-sent` listener without a handler is removed, the reply already shows through the ticket store; e-mails page: the preview dialog, which nothing could open, is removed with its `v-html`, its state and its styles).
+- (2026-11-28) Known issue #93 fixed: the front's call to the nonexistent pending-transactions address is deleted (service function, unused store action and its never-set loading flag with the spinner it drove); the pending list still comes from the transaction history.
+- (2026-11-28) Known issue #92 fixed: the transaction history and calendar entry reads answer for the user named in the address (that user or its center's admin; no admin screen yet); a points transfer has no id in its address any more (`POST /user/points/transfer`, front updated). Added #93 and #94.
+- (2026-11-28) Known issue #91 (startup admin accounts listed as members and able to transfer points) moved to "Ignored for now": considered okay, nothing changed in code.
 - (2026-11-28) Known issue S4 fixed: cancelling a demand is reserved to its author, mailing the administration to its author or accepter (administrators too). Route guards harmonized: the name of a param says its rule, declared once per file, checked by `test/routeAccess.db.test.js`. Added #92.
 - (2026-11-28) Dashboard « Le centre en chiffres »: replacements and swaps, success rate, podium of replacers, 6-month and weekday charts, points average (`GET /api/stat/center/:centerId`), two continuously animated cards. Found #90 and #91. Startup admin accounts left out of every user count (`personAccount()`); naming colleagues accepted.
 - (2026-11-28) Admin panel redesigned: link tiles, shape badges, radar art and an illustration in the administration's own colour (secondary).

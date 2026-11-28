@@ -113,7 +113,6 @@ const ROUTERS = {
 const NOT_A_RESOURCE = ['date', 'email', 'name', 'occurrenceId', 'publicCenterId'];
 /** Routes sans garde de centre sur leur id, et pourquoi */
 const UNGUARDED = {
-  'GET /calendar-entry/:userId': "l'id est ignoré : la lecture porte sur l'utilisateur du jeton",
   'POST /banner/:id/acknowledge': "chacun ne marque lue qu'à son propre nom (une bannière globale n'a pas de centre)",
   'PUT /message/:id/read': 'les messages n’ont pas de centre (known issue #20)',
   'POST /center-transfer/:userId/accept': "réservée à l'administrateur du centre d'arrivée, pas à celui du compte : contrôlé par le service",
@@ -187,4 +186,64 @@ test('only the author or the accepter of a demand, or an administrator, may mail
     const { status, body } = await call(who, 'POST', `/demand/${ids.demand}/send-email`);
     assert.deepEqual([who, status, await mailStatus()], [who, 200, 'sent'], body?.message);
   }
+});
+
+// ── Adresses qui nomment un utilisateur ─────────────────────────────────────
+
+/** Un virement et une entrée de calendrier propres à `poster`, et d'autres propres à `admin` : on voit à qui sont les réponses */
+async function seedOwnData () {
+  await seed();
+  const db = mongoose.connection;
+  const transfer = (sender, receiver, amount) => ({
+    _id: id(), sender: people[sender]._id, receiver: people[receiver]._id, amount, type: 'transfer', status: 'completed', createdAt: new Date(),
+  });
+  await db.collection('transactions').insertMany([transfer('poster', 'member', 3), transfer('admin', 'accepter', 7)]);
+  const entry = (who, comment) => ({
+    userId: people[who]._id, centerId: ids.centerA, date: day, active: true, type: 'assignment', subType: 'training', comment, shiftData: { shift: null },
+  });
+  await db.collection('calendarentries').insertMany([entry('poster', 'of poster'), entry('admin', 'of admin')]);
+}
+
+test('reading the history or the calendar entries of a user returns that user\'s, to them and to their administrators', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  await seedOwnData();
+  const reads = {
+    history: [`/user/${people.poster._id}/transactions`, (body) => body.map((transfer) => transfer.amount)],
+    entries: [`/calendar-entry/${people.poster._id}?date=${day}`, (body) => body.map((entry) => entry.comment)],
+  };
+  const expected = { history: [3], entries: ['of poster'] };
+  for (const [name, [url, pick]] of Object.entries(reads)) {
+    for (const who of ['poster', 'admin', 'master']) {
+      const { status, body } = await call(who, 'GET', url);
+      assert.deepEqual([name, who, status, pick(body)], [name, who, 200, expected[name]]);
+    }
+    for (const who of ['member', 'accepter', 'outsiderAdmin']) {
+      assert.equal((await call(who, 'GET', url)).status, 403, `${name} ${who}`);
+    }
+  }
+  // l'administrateur lit les siennes à sa propre adresse
+  assert.deepEqual((await call('admin', 'GET', `/user/${people.admin._id}/transactions`)).body.map((transfer) => transfer.amount), [7]);
+});
+
+test('a points transfer always leaves the account of whoever sends the request', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  await seed();
+  const points = async () => Object.fromEntries((await mongoose.connection.collection('users').find().toArray()).map((user) => [user.name, user.points]));
+  const before_ = await points();
+  const send = (who, url) => fetch(base + url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${generateAccessToken({ userId: people[who]._id, isAdmin: !!people[who].isAdmin, adminType: people[who].adminType, centerId: people[who].centerId })}`,
+      'Content-Type': 'application/json',
+    },
+    // un émetteur glissé dans le corps ne change rien
+    body: JSON.stringify({ fromUserId: String(people.poster._id), toUserId: String(people.accepter._id), amount: 2 }),
+  });
+  // l'ancienne adresse ne mène plus à rien : les gardes de rôle du routeur répondent 403 avant le 404 que seul le master atteint
+  for (const [who, status] of [['poster', 403], ['admin', 403], ['master', 404]]) {
+    assert.equal((await send(who, `/user/${people.poster._id}/points/transfer`)).status, status, `old address, ${who}`);
+  }
+  assert.deepEqual(await points(), before_);
+  assert.equal((await send('admin', '/user/points/transfer')).status, 200);
+  assert.deepEqual(await points(), { ...before_, admin: before_.admin - 2, accepter: before_.accepter + 2 });
 });

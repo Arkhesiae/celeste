@@ -9,7 +9,7 @@ import Center from '../../models/Center.js';
 import { Temporal } from '@js-temporal/polyfill';
 import { toDateKey } from '../../utils/dates/dateKey.js';
 import { AppError } from '../../error/AppError.js';
-import { withdrawFromDemandWithSession, cancelDemandWithSession } from '../demand/demand.cascade.js';
+import { withdrawFromDemandWithSession, cancelDemandWithSession, findDependentDemands, CANCELLABLE_STATUSES } from '../demand/demand.cascade.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { notifyRotationChange } from '../email/email.rotationChange.js';
 
@@ -221,7 +221,24 @@ const simulateChangeOutcome = async (change, demands) => {
         { path: 'accepterShift.shift' },
     ]);
 
-    return simulateDemandConversion(populatedDemands, oldRotation, newRotation);
+    return withCascade(simulateDemandConversion(populatedDemands, oldRotation, newRotation));
+};
+
+/** Ce que la cascade ajoute : ce qui dépend d'une demande annulée ou rouverte est annulé, quel que soit son propre sort */
+const withCascade = async (simulation) => {
+    const dependents = await findDependentDemands([...simulation.toCancel, ...simulation.toReopen].map((entry) => entry.demandId));
+    const lost = new Set(dependents.map((demand) => String(demand._id)));
+    const remaining = (entries) => entries.filter((entry) => !lost.has(String(entry.demandId)));
+    const cancelled = new Set(simulation.toCancel.map((entry) => String(entry.demandId)));
+
+    return {
+        toCancel: [...simulation.toCancel, ...dependents
+            .filter((demand) => !cancelled.has(String(demand._id)))
+            .map((demand) => ({ demandId: demand._id, reason: 'depends_on_cancelled_demand' }))],
+        toReopen: remaining(simulation.toReopen),
+        toConvert: remaining(simulation.toConvert),
+        unaffected: remaining(simulation.unaffected),
+    };
 };
 
 /** Simulation "tout annulé" — même règle que handleChanges quand aucune conversion n'est possible */
@@ -292,6 +309,24 @@ const handleChanges = async (changes, centerId, message, session = null, notific
 
 
 
+/** Les demandes, chacune après celles de la liste dont elle dépend (la plus ancienne n'est pas toujours la parente) */
+const parentsFirst = (demands) => {
+    const byId = new Map(demands.map((demand) => [String(demand._id), demand]));
+    const ordered = new Set();
+    const visited = new Set();
+    const visit = (demand) => {
+        if (visited.has(demand)) return;
+        visited.add(demand);
+        for (const parentId of demand.dependsOn ?? []) {
+            const parent = byId.get(String(parentId));
+            if (parent) visit(parent);
+        }
+        ordered.add(demand);
+    };
+    demands.forEach(visit);
+    return [...ordered];
+};
+
 /**
  * Convertit les demandes pour une nouvelle rotation
  * @param {Array} demandsToConvert - Les demandes à convertir
@@ -308,17 +343,14 @@ const convertCenterDemands = async (demandsToConvert, oldRotation, newRotation, 
         let cancelledDemands = 0;
         let convertedDemands = 0;
 
-        // Fetch batché au lieu d'un findById par demande
-        const populatedDemands = await Demand.find({ _id: { $in: demandsToConvert.map(d => d._id) } })
-            .session(session)
-            .populate('acceptedSwitches.shift')
-            .populate('posterShift.shift')
-            .populate('accepterShift.shift');
-
-        const byId = new Map(populatedDemands.map(d => [d._id.toString(), d]));
-
-        for (const demand of demandsToConvert) {
-            const populatedDemand = byId.get(demand._id.toString());
+        // Les parentes d'abord : ce que leur cascade annule est connu avant d'y arriver
+        for (const demand of parentsFirst(demandsToConvert)) {
+            // Lue à son tour : une demande traitée plus tôt a pu annuler celle-ci par cascade, elle n'a alors plus rien à convertir
+            const populatedDemand = await Demand.findOne({ _id: demand._id, status: { $in: CANCELLABLE_STATUSES } })
+                .session(session)
+                .populate('acceptedSwitches.shift')
+                .populate('posterShift.shift')
+                .populate('accepterShift.shift');
             if (!populatedDemand) continue;
 
             const { poster, accepter, switches } = evaluateDemand(populatedDemand, oldRotation, newRotation);
@@ -330,7 +362,7 @@ const convertCenterDemands = async (demandsToConvert, oldRotation, newRotation, 
                 await cancelDemandWithSession(populatedDemand._id, { session, reason: "system-cancelled", cancelledDemands: cascadeCancelled });
                 notifications.cancelled.push(...cascadeCancelled.map((r) => r._id));
                 console.log(`✅ [${populatedDemand._id}] Demande annulée (${cancelled.reason})`);
-                cancelledDemands++;
+                cancelledDemands += cascadeCancelled.length;
                 continue;
             }
 
@@ -339,8 +371,11 @@ const convertCenterDemands = async (demandsToConvert, oldRotation, newRotation, 
             let currentDemand = populatedDemand;
 
             if (accepter.verdict === 'reopen') {
-                await withdrawFromDemandWithSession(populatedDemand._id, populatedDemand.accepterId, { session, reason: 'system-cancelled' });
+                const cascadeCancelled = [];
+                await withdrawFromDemandWithSession(populatedDemand._id, populatedDemand.accepterId, { session, reason: 'system-cancelled', cancelledDemands: cascadeCancelled });
                 notifications.withdrawn.push({ demandId: populatedDemand._id, accepterId: populatedDemand.accepterId });
+                notifications.cancelled.push(...cascadeCancelled.map((r) => r._id));
+                cancelledDemands += cascadeCancelled.length;
                 console.log(`✅ [${populatedDemand._id}] Demande réouverte (accepter shift est maintenant un repos)`);
                 demandReopened = true;
                 // Le retrait a sauvegardé la demande : on la relit pour ne pas écraser son état avec une copie périmée

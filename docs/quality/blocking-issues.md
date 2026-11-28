@@ -10,7 +10,6 @@ Whatever the ease, **#119 comes before any production deploy**.
 
 | # | Issue | Sev. | Effort | Was |
 |---|---|---|---|---|
-| 102 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h | 89 |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h | 94 |
 | 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
@@ -38,10 +37,6 @@ Whatever the ease, **#119 comes before any production deploy**.
 ---
 
 ## Under an hour
-
-### 102. A rotation change cancels dependent demands without telling anyone — P2
-When a rotation activation reopens a demand because the accepter's shift became a rest (`backend/services/rotation/rotation.activation.js:342`), the demands that depended on it are cancelled in cascade, but the call passes no `cancelledDemands`: they are not added to `notifications.cancelled`, so their authors and accepters get no email (nor are they counted in the cancelled demands). The other callers of `withdrawFromDemandWithSession` collect them. Found by reading the code on 2026-11-28, not reproduced.
-**Fix:** collect them as the cancellation branch just above does.
 
 ### 105. An unknown user address answers "admin rights required" instead of 404 — P3
 `backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.

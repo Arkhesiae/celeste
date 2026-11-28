@@ -103,6 +103,30 @@ export async function cancelDemandWithSession(demandId, { visited = new Set(), s
 }
 
 
+/**
+ * Ce qu'annulerait la cascade si les demandes `rootIds` étaient annulées ou perdaient leur accepteur, à tout niveau, sans rien
+ * modifier (la règle de `cancelCascade`, pour les aperçus) : une demande terminée ou déjà annulée reste telle quelle, ainsi que
+ * ce qui en dépend. Une demande de `rootIds` qui dépend d'une autre en fait partie.
+ * @param {Array<string|ObjectId>} rootIds
+ * @param {{ populate?: Array }} [opts]
+ * @returns {Promise<Array>} les demandes, chacune une fois, parentes d'abord
+ */
+export async function findDependentDemands(rootIds, { populate = [] } = {}) {
+    const found = new Map();
+    const queue = [...rootIds];
+    while (queue.length) {
+        const parentId = queue.shift();
+        const children = await Demand.find({ dependsOn: parentId, status: { $in: CANCELLABLE_STATUSES } }).populate(populate);
+        for (const child of children) {
+            if (found.has(String(child._id))) continue;
+            found.set(String(child._id), child);
+            queue.push(child._id);
+        }
+    }
+    return [...found.values()];
+}
+
+
 async function cancelCascade(parentId, { session, visited, cancelledDemands, reason }) {
     const childDemands = await Demand.find({ dependsOn: parentId }).session(session);
     for (const child of childDemands) {

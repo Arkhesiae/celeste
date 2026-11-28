@@ -7,11 +7,7 @@ import { CalendarEntry } from '../../models/CalendarEntry.js';
 import PointTransfer from '../../models/PointTransfer.js';
 import { AppError } from '../../error/AppError.js';
 import { toDateKey } from '../../utils/dates/dateKey.js';
-import {
-    CANCELLABLE_STATUSES,
-    cancelDemandWithSession,
-    withdrawFromDemandWithSession,
-} from '../demand/demand.cascade.js';
+import { cancelDemandWithSession, withdrawFromDemandWithSession, findDependentDemands } from '../demand/demand.cascade.js';
 
 /**
  * Helpers pour "assainir" une période d'un utilisateur (ex. après un changement d'équipe) :
@@ -203,7 +199,7 @@ export async function previewUserPeriodImpact (userId, period) {
     };
 
     // Même règle que cancelUserDemandsInPeriod : auteur → annulation ; accepteur d'une demande acceptée → désistement
-    const queue = [];
+    const queue = [];   // les demandes touchées directement : la cascade part d'elles
     for (const demand of direct) {
         if (demand.posterId?._id?.toString() === uid) {
             describe(demand, 'cancel', false);
@@ -215,15 +211,8 @@ export async function previewUserPeriodImpact (userId, period) {
     }
 
     // Annulations en cascade (demandes dépendantes), à tout niveau
-    while (queue.length) {
-        const parentId = queue.shift();
-        // Comme l'annulation réelle : une demande terminée ou déjà annulée reste telle quelle, ainsi que ce qui en dépend
-        const children = await Demand.find({ dependsOn: parentId, status: { $in: CANCELLABLE_STATUSES } }).populate(populate);
-        for (const child of children) {
-            if (byId.has(child._id.toString())) continue;
-            describe(child, 'cancel', true);
-            queue.push(child._id);
-        }
+    for (const child of await findDependentDemands(queue, { populate })) {
+        if (!byId.has(child._id.toString())) describe(child, 'cancel', true);
     }
 
     // Seule une demande acceptée a des transferts à annuler (voir demand.cascade.js)

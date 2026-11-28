@@ -26,6 +26,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Known issues #102 and #139 fixed: a rotation change that reopens a demand now counts and mails the dependent demands the cascade cancels, its preview announces them (shared walk `findDependentDemands`), and demands are converted parents first, each read again when its turn comes, so a cancelled one is skipped (the whole change no longer fails when a demand and its dependent one must both reopen).
+- (2026-11-28) Known issue #102 verified (reproduced; not fixed). Added #139 (a rotation change fails entirely when a demand and its dependent one must both reopen, reproduced).
 - (2026-11-28) Known issue #138 (test announcements go to fixed addresses) moved to "Ignored for now": made on purpose (owner's decision). Nothing changed.
 - (2026-11-28) Known issue #137 (unused and half-wired contact-message feature) moved to "Ignored for now" (owner's decision). Nothing changed.
 - (2026-11-28) Known issue #106 (the rotation creation form keeps its content once closed) moved to "Ignored for now": made on purpose (owner's decision). #107 (old deferred transfers in production) closed as fixed (owner's statement, not checked from here).

@@ -57,6 +57,7 @@
               :title="cell.entry?.title"
             >
               <template v-if="cell.entry">
+                <v-icon v-if="cell.entry.conflict" size="14" color="error" icon="mdi-alert" :aria-label="cell.entry.conflict" />
                 <div class="tg-entry__line">
                   <v-icon v-if="cell.entry.icon" size="14" class="tg-entry__icon day-icon">
                     {{ cell.entry.icon }}
@@ -85,6 +86,7 @@ import { Temporal } from 'temporal-polyfill';
 import { Swiper, SwiperSlide } from 'swiper/vue';
 import 'swiper/css';
 import { entryTypes } from '@/utils/entryIcons';
+import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { dayKindClass, dayKindOf, dayPresenceClasses } from '@/utils/dayStyle';
 
 const props = defineProps({
@@ -190,7 +192,13 @@ const buildCell = (day) => {
     label,
     counterpart: day.counterpart?.name ?? null,
     counterpartIcon,
-    title: [label, day.startTime && day.endTime ? `${day.startTime}–${day.endTime}` : null, day.counterpart?.name]
+    conflict: concurrentShiftsLabel(day),
+    title: [
+      label,
+      day.startTime && day.endTime ? `${day.startTime}–${day.endTime}` : null,
+      day.counterpart?.name,
+      concurrentShiftsLabel(day),
+    ]
       .filter(Boolean)
       .join(' · '),
   };

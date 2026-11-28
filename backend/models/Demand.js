@@ -91,6 +91,12 @@ const DemandSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Demand'
     }],
+    // Celles de `dependsOn` ajoutées par l'acceptation (l'accepteur cède une vacation reçue de l'une d'elles) : retirées au
+    // désistement, à la différence de celles posées à la publication
+    acceptanceDependsOn: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Demand'
+    }],
     mailStatus: {
         type: String,
         enum: ['sent', 'pending'],

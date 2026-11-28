@@ -9,6 +9,7 @@ import { findOrThrow } from '../../utils/mongo.js';
 import User from '../../models/User.js';
 import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { AppError } from '../../error/AppError.js';
+import { assertDayNotOffered } from '../demand/demand.openOnDay.js';
 
 const ENTRY_MODELS = { assignment: Assignment, modification: Modification, hourPatch: HourPatch };
 const ALL_KINDS = Object.keys(ENTRY_MODELS);
@@ -37,6 +38,7 @@ export async function deactivateEntries (userId, date, kinds, { since, keepSubst
 
 /** Retour au planning initial : désactive modifications, ajustements d'horaires et affectations (sauf remplacements) du jour */
 export async function restoreInitialShift (userId, date) {
+    await assertDayNotOffered(userId, date);
     await deactivateEntries(userId, date, ALL_KINDS, { keepSubstitutions: true });
 
     const userShift = await computeUserShifts([date], userId);
@@ -72,9 +74,13 @@ export async function cancelSubstitutionEntries (demandId, { posterId, accepterI
         const posterSubEntry = await findSubEntry(posterId);
         const accepterSubEntry = await findSubEntry(accepterId);
 
+        // L'entrée de cette demande, et ce qui a été saisi à la main après elle. Les entrées des autres demandes restent : le même
+        // jour, on peut en avoir accepté une seconde, qui reste acceptée (celles qui dépendent de celle-ci sont annulées avant,
+        // chacune retirant les siennes : demand.cascade.js)
         const cancelAfter = async (userId, subEntry) => {
             if (!subEntry) return;
-            await deactivateEntries(userId, dateStr, ALL_KINDS, { since: subEntry.createdAt, session });
+            await Assignment.updateOne({ _id: subEntry._id }, { active: false }, { session });
+            await deactivateEntries(userId, dateStr, ALL_KINDS, { since: subEntry.createdAt, keepSubstitutions: true, session });
         };
 
         await cancelAfter(posterId, posterSubEntry);
@@ -103,6 +109,7 @@ export async function cancelSubstitutionEntries (demandId, { posterId, accepterI
 }
 
 export async function deleteAssignment (userId, date) {
+    await assertDayNotOffered(userId, date);
     const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
     const latestAssignment = await Assignment.findOne({ userId, date, active: true }).sort({ createdAt: -1 });
     if (!latestAssignment) {

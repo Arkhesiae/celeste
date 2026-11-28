@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { Swiper, SwiperSlide } from 'swiper/vue';
 import 'swiper/css';
 import { posterDay } from '@/utils/dayFields.js';
@@ -144,6 +145,8 @@ const shiftDataMap = computed(() => {
     map.set(key, {
       isWorkDay: !!shown && shown.type !== 'rest',
       comment: value?.comment ?? '',
+      // Deux vacations ce jour-là, le calendrier n'en montre qu'une : le texte dit lesquelles
+      conflict: concurrentShiftsLabel(value),
       presence: value?.presence ?? 'present',
       shiftName: getDisplayShiftName(value),
       selectedVariation: value?.shiftData?.selectedVariation ?? null,

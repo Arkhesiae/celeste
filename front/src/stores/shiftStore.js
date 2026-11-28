@@ -82,6 +82,7 @@ export const useShiftStore = defineStore('shift', () => {
       startTime,
       endTime,
       wasPatched,
+      concurrentShifts,
     } = entry;
 
     const endsNextDay = shiftData?.shift?.endsNextDay ?? false;
@@ -105,6 +106,7 @@ export const useShiftStore = defineStore('shift', () => {
       isBaseShift,
       history: history,
       wasPatched,
+      concurrentShifts: concurrentShifts ?? [],
     };
 
     const map = targetMap ?? persistentVacationsMap.value;

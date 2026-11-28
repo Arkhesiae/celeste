@@ -65,7 +65,8 @@ async function setup () {
     teams.push(await Team.create({ name: `T${index}`, center: center._id, cycleOffset: offset, cycleStartDate: new Date(`${today.add({ days: offset })}T00:00:00Z`) }));
   }
   const makeUser = (name, team) => User.create({
-    name, lastName: name, email: `${name}@example.com`, password: 'x', centerId: center._id,
+    // Unique par centre : chaque test recrée ses agents sans vider la base, et l'adresse est unique
+    name, lastName: name, email: `${name}-${center._id}@example.com`, password: 'x', centerId: center._id,
     teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
   });
   const users = {
@@ -96,7 +97,7 @@ test('remplacement : le remplacé ne tient plus rien, ce qu’il a cédé est da
 
   assert.deepEqual(await view(A), ['present', 'J', null, null, 'J', true]);
   const s1 = await post(A);
-  await acceptDemand(s1._id, E._id);
+  await acceptDemand(s1._id, E._id, { confirmed: true });
 
   assert.deepEqual(await view(A), ['replaced', null, 'replaced', 'J', 'J', false]);   // plus de vacation, J cédée, rotation J
   assert.deepEqual(await view(E), ['present', 'J', 'replacing', null, 'R', true]);    // tient J, rotation repos
@@ -115,9 +116,9 @@ test('chaîne A → E → F : E cède J (pas son repos), désistement et annulat
   const { users: { A, E, F }, post, view, dayOf } = await setup();
 
   const s1 = await post(A);
-  await acceptDemand(s1._id, E._id);
+  await acceptDemand(s1._id, E._id, { confirmed: true });
   const s2 = await post(E);                // E tient J par S1 : il peut la reposter
-  await acceptDemand(s2._id, F._id);
+  await acceptDemand(s2._id, F._id, { confirmed: true });
 
   assert.deepEqual(await view(A), ['replaced', null, 'replaced', 'J', 'J', false]);
   assert.deepEqual(await view(E), ['replaced', null, 'replaced', 'J', 'R', false]);   // a cédé J, sa rotation est le repos
@@ -133,7 +134,7 @@ test('chaîne A → E → F : E cède J (pas son repos), désistement et annulat
   assert.deepEqual(await view(F), ['present', 'R', null, null, 'R', false]);
 
   // F reprend, puis A annule S1 : S2 (qui en dépend) est annulée avec, tous reviennent à leur rotation
-  await acceptDemand(s2._id, F._id);
+  await acceptDemand(s2._id, F._id, { confirmed: true });
   await cancelDemand(s1._id);
   assert.deepEqual(await view(A), ['present', 'J', null, null, 'J', true]);
   assert.deepEqual(await view(E), ['present', 'R', null, null, 'R', false]);
@@ -145,9 +146,9 @@ test('permutations A↔B, C↔D puis C↔A : chacun tient la vacation de l’aut
   const { users: { A, B, C, D }, shifts: { K, M }, post, switchFor, view } = await setup();
 
   const s1 = await post(A, switchFor(K));
-  await swapShifts(s1._id, B._id);
+  await swapShifts(s1._id, B._id, { confirmed: true });
   const s2 = await post(C, switchFor(M));
-  await swapShifts(s2._id, D._id);
+  await swapShifts(s2._id, D._id, { confirmed: true });
   assert.deepEqual(await view(A), ['present', 'K', 'exchanged', 'J', 'J', true]);
   assert.deepEqual(await view(B), ['present', 'J', 'exchanged', 'K', 'K', true]);
   assert.deepEqual(await view(C), ['present', 'M', 'exchanged', 'L', 'L', true]);
@@ -155,7 +156,7 @@ test('permutations A↔B, C↔D puis C↔A : chacun tient la vacation de l’aut
 
   // C (qui tient M) et A (qui tient K) permutent : chacun cède ce qu'il tient, pas ce que sa rotation prévoyait
   const s3 = await post(C, switchFor(K));
-  await swapShifts(s3._id, A._id);
+  await swapShifts(s3._id, A._id, { confirmed: true });
   assert.deepEqual(await view(C), ['present', 'K', 'exchanged', 'M', 'L', true]);
   assert.deepEqual(await view(A), ['present', 'M', 'exchanged', 'K', 'J', true]);
   assert.deepEqual(await view(B), ['present', 'J', 'exchanged', 'K', 'K', true]);   // inchangé
@@ -172,9 +173,9 @@ test('remplacer une vacation obtenue par permutation : le remplacé cède celle 
   const { users: { A, B, E }, shifts: { K }, post, switchFor, view } = await setup();
 
   const s1 = await post(A, switchFor(K));
-  await swapShifts(s1._id, B._id);          // A tient K (rotation J)
+  await swapShifts(s1._id, B._id, { confirmed: true });          // A tient K (rotation J)
   const s2 = await post(A);                 // A propose K en remplacement
-  await acceptDemand(s2._id, E._id);
+  await acceptDemand(s2._id, E._id, { confirmed: true });
 
   assert.deepEqual(await view(A), ['replaced', null, 'replaced', 'K', 'J', false]);   // a cédé K, pas J
   assert.deepEqual(await view(E), ['present', 'K', 'replacing', null, 'R', true]);
@@ -193,7 +194,7 @@ test('modifications : celui qui tient une vacation (accepteur, permutation) a sa
   });
 
   const s1 = await post(A);
-  await acceptDemand(s1._id, E._id);
+  await acceptDemand(s1._id, E._id, { confirmed: true });
   await assert.rejects(registerEntry(A._id, day, await modification(A, J, 'pres')), { status: 422 });   // remplacé : rien à modifier
   await registerEntry(E._id, day, await modification(E, J, 'disp'));                                   // accepteur : libre
   assert.deepEqual(await view(E), ['released', 'J', 'replacing', null, 'R', false]);
@@ -202,7 +203,7 @@ test('modifications : celui qui tient une vacation (accepteur, permutation) a sa
   await cancelDemand(s1._id);
 
   const s2 = await post(A, switchFor(K));
-  await swapShifts(s2._id, B._id);
+  await swapShifts(s2._id, B._id, { confirmed: true });
   await registerEntry(A._id, day, await modification(A, K, 'disp'));                                   // permutation : chacun garde la main
   assert.deepEqual(await view(A), ['released', 'K', 'exchanged', 'J', 'J', false]);
 });

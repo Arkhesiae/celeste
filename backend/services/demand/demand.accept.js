@@ -1,7 +1,6 @@
 import Demand from '../../models/Demand.js';
-import User from '../../models/User.js';
 import { formatDateFr } from '../../utils/dates/format.js';
-import { posterDayOf, dayFilter } from '../../utils/dates/dayAccess.js';
+import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { inTransaction } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
 import { AppError } from '../../error/AppError.js';
@@ -9,19 +8,30 @@ import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { sendAcceptedDemandEmail } from '../email/demand/demand.emails.js';
 import { addSubstitutionEntries } from '../calendarEntry/calendarEntry.register.js';
 import * as scheduledTransactionService from '../transaction/transaction.scheduled.js';
-import { MAX_POINTS_TO_ACCEPT_REQUEST } from '../../config/points.js';
+import { acceptanceWarnings, assertCanAccept } from './demand.acceptCheck.js';
 
 /**
- * Accepte une demande ou un échange de vacations
+ * Accepte une demande ou un échange de vacations. Sans `confirmed`, s'il y a quelque chose à signaler (`acceptanceWarnings`),
+ * rien n'est modifié et la fonction renvoie `{ needsApproval: true, message, warnings }`. Ce qui est impossible est refusé dans
+ * les deux cas (`assertCanAccept`).
  * @param {string} demandId
  * @param {string} userId
  * @param {Object} opts
  * @param {boolean} opts.isSwitch - true for shift swap, false for substitution
+ * @param {boolean} [opts.confirmed] - les avertissements ont été vus
  */
-export async function acceptOrSwapDemand (demandId, userId, { isSwitch = false } = {}) {
+export async function acceptOrSwapDemand (demandId, userId, { isSwitch = false, confirmed = false } = {}) {
     let demand, acceptedShiftPoints;
 
     try {
+        if (!confirmed) {
+            const context = await assertCanAccept(await Demand.findById(demandId), userId, { isSwitch });
+            const warnings = await acceptanceWarnings(demandId, userId, context);
+            if (warnings.length) {
+                return { needsApproval: true, message: 'Cette acceptation demande une confirmation.', warnings };
+            }
+        }
+
         await inTransaction(async (session) => {
             ({ demand, acceptedShiftPoints } =
                 await acceptDemandWithSession(demandId, userId, { session, isSwitch }));
@@ -68,9 +78,11 @@ export async function acceptOrSwapDemand (demandId, userId, { isSwitch = false }
         : { demand: result, shift: accepterShift };
 }
 
-export const acceptDemand = (demandId, userId) => acceptOrSwapDemand(demandId, userId, { isSwitch: false });
-export const swapShifts = async (demandId, userId) => {
-    const res = await acceptOrSwapDemand(demandId, userId, { isSwitch: true });
+export const acceptDemand = (demandId, userId, { confirmed = false } = {}) =>
+    acceptOrSwapDemand(demandId, userId, { isSwitch: false, confirmed });
+export const swapShifts = async (demandId, userId, { confirmed = false } = {}) => {
+    const res = await acceptOrSwapDemand(demandId, userId, { isSwitch: true, confirmed });
+    if (res.needsApproval) return res;
     return { demand: res.demand, acceptedShiftPoints: res.acceptedShiftPoints, shift: res.shift };
 };
 
@@ -84,50 +96,25 @@ export const swapShifts = async (demandId, userId) => {
 export async function acceptDemandWithSession (demandId, userId, { session, isSwitch = false }) {
     // L'une après l'autre : opérations concurrentes sur une session de transaction non supportées (known issue #48)
     const demand = await Demand.findById(demandId).session(session);
-    const user = isSwitch ? await User.findById(userId).session(session) : null;
+    const { swap, pointsEarned, accepterDay } = await assertCanAccept(demand, userId, { isSwitch, session });
 
-    if (!demand) throw new AppError('Demande non trouvée', 404);
-    if (!user && isSwitch) throw new AppError('Utilisateur non trouvé', 404);
-    if (demand.status !== 'open') throw new AppError("Cette demande n'est plus disponible", 400);
-    if (sameId(demand.posterId, userId)) throw new AppError('Vous ne pouvez pas accepter votre propre demande', 400);
-
-    const openDemands = await Demand.find({
-        posterId: userId,
-        status: 'open',
-        ...dayFilter('posterShift.day', 'posterShift.date', { eq: posterDayOf(demand) })
-    }).session(session);
-
-    if (openDemands.length > 0) {
-        throw new AppError('Vous avez déjà une demande ouverte ce jour', 400);
-    }
-
-    let acceptedShiftPoints = 0;
-
-    // Switch-specific: validate accepter shift and points
-    if (isSwitch) {
-        const [accepterDay] = await computeUserShifts([posterDayOf(demand)], userId);
-        // Une vacation cédée reste affichée barrée : seule une vacation réellement travaillée peut être échangée
-        const heldShift = accepterDay?.isWorked ? accepterDay.shiftData?.shift : null;
-        if (!heldShift) throw new AppError("Vous n'avez pas de vacation à échanger ce jour-là", 400);
-
-        const acceptedShiftData = demand.acceptedSwitches.find(
-            (s) => sameId(s.shift, heldShift._id)
-        );
-        if (!acceptedShiftData) throw new AppError("Votre vacation n'est pas acceptée pour cet échange", 400);
-
-        acceptedShiftPoints = acceptedShiftData.points ?? 0;
-        if (acceptedShiftPoints > 0 && user.points + acceptedShiftPoints > MAX_POINTS_TO_ACCEPT_REQUEST) {
-            throw new AppError("Vous ne pouvez pas accepter cette demande, vous avez déjà assez de points", 400);
-        }
-
-        const heldTeam = accepterDay.shiftData.team;
+    const acceptedShiftPoints = isSwitch ? pointsEarned : 0;
+    if (swap) {
         demand.accepterShift = {
-            shift: heldShift._id,
-            teamId: heldTeam?._id ?? heldTeam,
+            shift: swap.shift._id,
+            teamId: swap.team?._id ?? swap.team,
             selectedVariation: null,
             date: demand.posterShift.date,
             day: posterDayOf(demand),   // même jour que celui du demandeur
         };
+    }
+
+    // La vacation cédée vient-elle d'une demande ? Cette demande-ci en dépend alors : annuler l'autre annule celle-ci
+    // (demand.cascade.js), sinon la vacation se retrouverait tenue par deux personnes et la sienne par personne
+    const receivedFrom = swap ? accepterDay.substitution?.demandId : null;
+    if (receivedFrom && !demand.dependsOn.some((parentId) => sameId(parentId, receivedFrom))) {
+        demand.dependsOn.push(receivedFrom);
+        demand.acceptanceDependsOn.push(receivedFrom);
     }
 
     demand.accepterId = userId;
@@ -136,12 +123,11 @@ export async function acceptDemandWithSession (demandId, userId, { session, isSw
     demand.updatedAt = new Date();
     await demand.save({ session });
 
-    const points = isSwitch ? acceptedShiftPoints : demand.points;
-    if (points > 0) {
+    if (pointsEarned > 0) {
         await scheduledTransactionService.createScheduledTransaction({
             sender: demand.posterId,
             receiver: userId,
-            amount: points,
+            amount: pointsEarned,
             type: 'replacement',
             request: demandId,
             description: `${isSwitch ? 'Permutation' : 'Remplacement'} du ${formatDateFr(posterDayOf(demand), { short: true })}`,

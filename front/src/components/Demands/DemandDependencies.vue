@@ -10,6 +10,9 @@
   />
 
   <ConfirmationDialog v-model="showConfirmationDialog" :title="dialogTitle" :text="dialogText">
+    <AcceptanceWarningList v-if="dialogOption === 'warnings'" :warnings="warnings" />
+    <template v-else>{{ dialogText }}</template>
+
     <template #actions>
       <!-- Accept/Replace flow -->
       <template v-if="dialogOption === 'accept'">
@@ -26,6 +29,18 @@
           Remplacer
         </v-btn>
       </template>
+
+      <!-- Avertissements du serveur : accepter reste possible -->
+      <v-btn
+        v-else-if="dialogOption === 'warnings'"
+        color="primary"
+        variant="flat"
+        rounded="xl"
+        :loading="loading.confirm"
+        @click="handleConfirmDespiteWarnings"
+      >
+        Accepter quand même
+      </v-btn>
 
       <!-- Switch flow -->
       <v-btn
@@ -48,16 +63,18 @@
         :loading="loading.confirm"
         @click="handleConfirmAction"
       >
-        {{ dialogOption === 'ca ncel' ? 'Supprimer' : 'Se désister' }}
+        {{ dialogOption === 'cancel' ? 'Supprimer' : 'Se désister' }}
       </v-btn>
     </template>
   </ConfirmationDialog>
 </template>
 
 <script setup>
+import AcceptanceWarningList from '@/components/Demands/AcceptanceWarningList.vue';
 import { useDemandActions } from '@/composables/useDemandActions.js';
 
 const {
+  warnings,
   showDemandDetailsModal,
   selectedDemand,
   showConfirmationDialog,
@@ -72,6 +89,7 @@ const {
   handleConfirmAccept,
   handleSwitch,
   handleConfirmSwitch,
+  handleConfirmDespiteWarnings,
   handleCancel,
   handleWithdraw,
   handleConfirmAction,

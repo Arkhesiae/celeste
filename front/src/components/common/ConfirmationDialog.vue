@@ -1,6 +1,7 @@
 <template>
   <base-dialog v-model="modelValue" :title="props.title" max-width="400" :z-index="2600" :icon="props.icon">
-    {{ props.text }}
+    <!-- Le texte, ou un contenu mis en forme à sa place (une liste, par exemple) -->
+    <slot>{{ props.text }}</slot>
 
     <template #actions>
       <v-btn color="primary" variant="text" flat class="custom-btn" @click="handleCancel">

@@ -3,6 +3,7 @@ import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { inTransaction } from '../../utils/mongo.js';
 import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { sendWithdrawalEmail } from '../email/demand/demand.emails.js';
+import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { categorizeDemands } from './demand.list.js';
 import { AppError } from '../../error/AppError.js';
 import { withdrawFromDemandWithSession } from './demand.cascade.js';
@@ -24,6 +25,10 @@ export async function withdrawFromDemand (demandId, userId) {
         if (err instanceof AppError) throw err;
         throw new AppError("Erreur lors du désistement", 500);
     }
+
+    // Les demandes qui dépendaient de celle-ci sont annulées avec elle : leurs auteurs et accepteurs sont prévenus, comme pour une
+    // annulation (ne lève jamais, pas attendu)
+    notifyDemandChanges({ cancelledIds: cancelledDemands.map((cancelled) => cancelled._id), actorId: userId });
 
     const [shiftsResult, categorizedResult, accepterResult] = await Promise.allSettled([
         computeUserShifts([posterDayOf(updatedDemand)], userId),

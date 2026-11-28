@@ -37,6 +37,8 @@ import { generateAccessToken } from '../services/auth/auth.refreshToken.js';
 import { computeUserShifts } from '../services/planning/planning.userShifts.js';
 import { createDemand } from '../services/demand/demand.creation.js';
 import { acceptDemand } from '../services/demand/demand.accept.js';
+import { addSubstitutionEntries } from '../services/calendarEntry/calendarEntry.register.js';
+import { createScheduledTransaction } from '../services/transaction/transaction.scheduled.js';
 import { processAndCompleteDemands } from '../services/demand/demand.expiry.js';
 import { acknowledgeBanner } from '../services/banner/banner.service.js';
 import { deleteUserCompletely, previewUserDeletion } from '../services/user/user.delete.js';
@@ -148,11 +150,22 @@ async function setup () {
     throw new Error('aucun jour disponible');
   };
   const range = (from, to) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => from + (to > from ? i : -i));
+  // Un jour passé ne s'accepte plus (demand.acceptCheck.js) : l'histoire est écrite comme l'acceptation l'avait laissée
+  const acceptInThePast = async (demand, accepter) => {
+    const stored = await Demand.findById(demand._id);
+    stored.set({ accepterId: accepter._id, status: 'accepted' });
+    await stored.save();
+    await addSubstitutionEntries(stored);
+    if (stored.points > 0) {
+      await createScheduledTransaction({ sender: stored.posterId, receiver: accepter._id, amount: stored.points, type: 'replacement', request: stored._id, scheduledDate: utc(stored.posterShift.day) });
+    }
+  };
   const post = (user, n, extra = {}) => createDemand({ posterId: user._id, posterShift: { date: day(n) }, points: 0, acceptedSwitches: [], ...extra });
   const replaced = async (poster, accepter, candidates, extra) => {
     const n = await pick(poster, accepter, candidates);
     const demand = await post(poster, n, extra);
-    await acceptDemand(demand._id, accepter._id);
+    if (n < 0) await acceptInThePast(demand, accepter);
+    else await acceptDemand(demand._id, accepter._id, { confirmed: true });
     return { n, id: demand._id };
   };
 
@@ -362,7 +375,7 @@ test("a demand of someone else that depended on one of the account's is cancelle
   const chainDay = day(s.future.goneReplaced.n);
   const child = await createDemand({ posterId: s.colleague._id, posterShift: { date: chainDay }, points: 0, acceptedSwitches: [] });
   assert.deepEqual((await Demand.findById(child._id)).dependsOn.map(String), [String(s.future.goneReplaced.id)]);
-  await acceptDemand(child._id, s.bystander._id);
+  await acceptDemand(child._id, s.bystander._id, { confirmed: true });
   await settle();
   mails.length = 0;
 

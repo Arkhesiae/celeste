@@ -136,6 +136,7 @@ const otherDemandsWrites = async (userId, session) => {
             { $pull: Object.fromEntries(viewerLists.map((field) => [field, userId])) },
         ),
         updateMany({ dependsOn: { $in: ownIds } }, { $pull: { dependsOn: { $in: ownIds } } }),
+        updateMany({ acceptanceDependsOn: { $in: ownIds } }, { $pull: { acceptanceDependsOn: { $in: ownIds } } }),
     ];
 };
 

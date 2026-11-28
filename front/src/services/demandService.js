@@ -66,9 +66,10 @@ export const demandService = {
    * @param {string} demandId - L'ID de la demande.
    * @returns {Promise<Object>} La demande acceptée.
    */
-  async acceptDemand(demandId) {
+  async acceptDemand(demandId, confirm = false) {
     const response = await apiFetch(`/demand/${demandId}/accept`, {
       method: 'POST',
+      body: JSON.stringify({ confirmed: confirm }),
     });
     return response;
   },
@@ -91,9 +92,10 @@ export const demandService = {
    * @param {string} demandId - L'ID de la demande.
    * @returns {Promise<Object>} Les informations de l'échange.
    */
-  async swapShifts(demandId) {
+  async swapShifts(demandId, confirm = false) {
     const response = await apiFetch(`/demand/${demandId}/swap`, {
       method: 'POST',
+      body: JSON.stringify({ confirmed: confirm }),
     });
     return response;
   },

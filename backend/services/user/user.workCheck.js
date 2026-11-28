@@ -139,6 +139,18 @@ export async function getWorkCheck (userId, { from, to }) {
             weeklyRestMinutes: WEEKLY_REST_MINUTES,
             maxWeeklyWorkMinutes: MAX_WEEKLY_WORK_MINUTES,
         },
-        ...analyzeWork({ shifts, timeZone, from, to }),
+        ...flagConcurrentDays(analyzeWork({ shifts, timeZone, from, to }), planning),
+    };
+}
+
+/**
+ * Un jour à deux vacations ne compte que pour la dernière acceptée : ce jour (`hasConcurrentShifts`) et chaque période de 7 jours
+ * qui le contient (`incomplete`) peuvent sous-estimer le travail et surestimer le repos.
+ */
+export function flagConcurrentDays ({ days, windows }, planning) {
+    const concurrent = planning.filter((day) => day.concurrentShifts?.length).map((day) => day.date);
+    return {
+        days: days.map((day) => ({ ...day, hasConcurrentShifts: concurrent.includes(day.date) })),
+        windows: windows.map((window) => ({ ...window, incomplete: concurrent.some((date) => date >= window.start && date <= window.end) })),
     };
 }

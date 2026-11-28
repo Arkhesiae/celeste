@@ -146,10 +146,8 @@ const checkUserShift = async (req, res, next) => {
 
         const userShift = await planningService.computeUserShifts(date, userId);
         const entry = userShift[0];
-        // computeUserShifts : `shiftData.shift` est la vacation tenue (vide si remplacé), `presence` dit s'il y est (dispo, jour
-        // facultatif non confirmé : non)
-        const shiftType = entry?.shiftData?.shift?.type;
-        const hasShift = Boolean(entry && entry.presence === 'present' && shiftType === 'work');
+        // La même règle que le refus d'un remplacement (demand.acceptCheck.js)
+        const hasShift = demandService.holdsWorkShift(entry);
         res.status(200).json({ hasShift, shift: userShift });
     } catch (err) {
         next(err);
@@ -203,7 +201,9 @@ const acceptDemand = async (req, res, next) => {
             throw new AppError('Paramètres manquants', 400);
         }
 
-        const { demand, shift } = await demandService.acceptDemand(demandId, userId);
+        const result = await demandService.acceptDemand(demandId, userId, { confirmed: req.body?.confirmed === true });
+        if (result.needsApproval) return res.status(409).json(result); // avertissements à confirmer
+        const { demand, shift } = result;
         res.status(200).json({ message: 'Demande acceptée', demand, newShiftData: shift });
     } catch (err) {
         next(err);
@@ -219,7 +219,9 @@ const swapShifts = async (req, res, next) => {
             throw new AppError('Paramètres manquants', 400);
         }
 
-        const { demand, acceptedShiftPoints, shift } = await demandService.swapShifts(demandId, userId);
+        const result = await demandService.swapShifts(demandId, userId, { confirmed: req.body?.confirmed === true });
+        if (result.needsApproval) return res.status(409).json(result); // avertissements à confirmer
+        const { demand, acceptedShiftPoints, shift } = result;
         res.status(200).json({
             message: 'Switch enregistré',
             demand,

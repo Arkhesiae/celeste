@@ -1,10 +1,19 @@
 <template>
+  
   <div
     class="shift-card rounded-xl pa-4 px-4 position-relative d-flex flex-column justify-space-between"
     :class="dayPresenceClasses(presence)"
   >
+
+      <!-- Deux vacations ce jour-là : la carte ne détaille que la dernière acceptée -->
+        <v-alert v-if="conflictText"class="mb-4" type="error" density="compact" rounded="24" icon="mdi-alert">
+          {{ conflictText }}
+        </v-alert>
+  
     <div class="d-flex justify-space-between align-start">
       <div class="d-flex flex-column ga-2">
+    
+
         <div v-if="!isBaseShift" class="d-flex align-center ga-1 pa-0">
           <span class="text-body-large font-weight-medium text-disabled">{{ baseShift?.name }}</span>
           <div v-for="(entry, index) in history" :key="index" class="d-flex align-center ga-1">
@@ -134,6 +143,7 @@
 </template>
 
 <script setup>
+import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { posterDay } from '@/utils/dayFields.js';
 import { useShiftStore } from '@/stores/shiftStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -171,6 +181,7 @@ const isRestDay = computed(() => vacation.value?.shiftData?.shift?.type === 'res
 const isShift = computed(() => !!vacation.value?.shiftData?.shift);
 const wasPatched = computed(() => vacation.value?.wasPatched);
 const presence = computed(() => vacation.value?.presence ?? 'present');
+const conflictText = computed(() => concurrentShiftsLabel(vacation.value));
 const isBaseShift = computed(() => vacation.value?.isBaseShift);
 const baseShift = computed(() => vacation.value?.baseShift);
 const history = computed(() => vacation.value?.history);

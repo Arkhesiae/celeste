@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AcceptanceWarningList: typeof import('./src/components/Demands/AcceptanceWarningList.vue')['default']
     ActivateRotationDialog: typeof import('./src/components/Rotations/Common/ActivateRotationDialog.vue')['default']
     ActiveRotationCard: typeof import('./src/components/Dashboard/ActiveRotationCard.vue')['default']
     AdditionnalSnackbar: typeof import('./src/components/Layout/AdditionnalSnackbar.vue')['default']

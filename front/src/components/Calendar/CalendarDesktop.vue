@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { posterDay } from '@/utils/dayFields.js';
 import { Temporal } from 'temporal-polyfill';
 import { useShiftStore } from '@/stores/shiftStore';
@@ -104,6 +105,8 @@ const shiftDataMap = computed(() => {
     map.set(key, {
       isWorkDay: !!shown && shown.type !== 'rest',
       comment: value?.comment ?? '',
+      // Deux vacations ce jour-là, le calendrier n'en montre qu'une : le texte dit lesquelles
+      conflict: concurrentShiftsLabel(value),
       presence: value?.presence ?? 'present',
       shiftName: getDisplayShiftName(value),
       selectedVariation: value?.shiftData?.selectedVariation ?? null,

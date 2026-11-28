@@ -286,10 +286,12 @@ export const useDemandStore = defineStore('demand', () => {
   };
 
   // ----- Gestion des acceptations -----
-  const acceptDemand = async (demandId) => {
+  // Sans `confirm`, le serveur répond `{ needsApproval, warnings }` s'il a quelque chose à signaler : rien n'a changé
+  const acceptDemand = async (demandId, { confirm = false } = {}) => {
     loading.value = true;
     try {
-      const updatedDemand = await demandService.acceptDemand(demandId);
+      const updatedDemand = await demandService.acceptDemand(demandId, confirm);
+      if (updatedDemand.needsApproval) return updatedDemand;
       const index = demands.value.findIndex((s) => s._id === demandId);
       if (index !== -1) {
         demands.value[index] = updatedDemand.demand;
@@ -306,9 +308,10 @@ export const useDemandStore = defineStore('demand', () => {
     }
   };
 
-  const swapShifts = async (demandId) => {
+  const swapShifts = async (demandId, { confirm = false } = {}) => {
     try {
-      const response = await demandService.swapShifts(demandId);
+      const response = await demandService.swapShifts(demandId, confirm);
+      if (response.needsApproval) return response;
       const index = demands.value.findIndex((s) => s._id === demandId);
       if (index !== -1) {
         demands.value[index] = response.demand;

@@ -151,7 +151,10 @@ test('createDemand : refusé sur un repos, un jour facultatif ou une vacation d�
   assert.equal(chained.status, 'open');
   assert.equal(await Demand.countDocuments({ posterId: poster._id }), 1);
 
-  await registerEntry(accepter._id, at(0), { ...modification, entryType: 'disp' });  // et se mettre en dispo
+  // Le jour proposé ne se modifie pas tant que la demande attend ; une fois annulée, B peut se mettre en dispo
+  await assert.rejects(registerEntry(accepter._id, at(0), { ...modification, entryType: 'disp' }), { ...refused, code: 'DEMAND_OPEN_ON_DAY' });
+  await cancelDemand(String(chained._id));
+  await registerEntry(accepter._id, at(0), { ...modification, entryType: 'disp' });
 
   // S10 : l'historique d'un jour est trouvé (le champ `date` est une chaîne) et ne contient que ce jour
   const history = await getUserEntries(accepter._id, at(0));
@@ -230,10 +233,10 @@ test('permutation : chacun prend la vacation de l’autre, et peut la modifier (
   });
   assert.equal(demand.type, 'switch');
   const stranger = await makeUser('stranger3@example.com', team1);
-  await assert.rejects(swapShifts(demand._id, stranger._id), { status: 400 });
+  await assert.rejects(swapShifts(demand._id, stranger._id, { confirmed: true }), { status: 400 });
 
   // B (K) accepte : S6, plus d'erreur ; S5, A reçoit K et B reçoit J
-  const { shift: accepterDay } = await swapShifts(demand._id, accepter._id);
+  const { shift: accepterDay } = await swapShifts(demand._id, accepter._id, { confirmed: true });
   assert.equal(accepterDay.shiftData.shift.name, 'J3');
 
   const [posterDay, newAccepterDay] = [await dayOf(poster), await dayOf(accepter)];

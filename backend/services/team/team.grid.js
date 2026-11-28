@@ -121,12 +121,13 @@ const toGridCell = (result, { counterpart, usualShiftId }) => {
     const shownShift = shift ?? result.substitution?.gave?.shift ?? null;
     const isRest = !shownShift || shownShift.type === 'rest';
     const isEntry = !['shift', 'empty'].includes(result.type);   // entrée de calendrier (congé, stage, remplacement...)
-    if (isRest && !isEntry && !counterpart) return null;
+    const hasConcurrentShifts = Boolean(result.concurrentShifts?.length);
+    if (isRest && !isEntry && !counterpart && !hasConcurrentShifts) return null;
 
     const variation = result.shiftData?.selectedVariation;
     const isUsualShift = result.type === 'shift' && result.presence === 'present' && !variation && !result.wasPatched && !counterpart
         && String(shift?._id) === usualShiftId;
-    if (isUsualShift) return null;
+    if (isUsualShift && !hasConcurrentShifts) return null;
 
     return {
         date: result.date,
@@ -138,6 +139,7 @@ const toGridCell = (result, { counterpart, usualShiftId }) => {
         presence: result.presence,
         isRest,
         counterpart,
+        concurrentShifts: (result.concurrentShifts ?? []).map(({ shift: held, startTime, endTime }) => ({ name: held.name, startTime, endTime })),
     };
 };
 

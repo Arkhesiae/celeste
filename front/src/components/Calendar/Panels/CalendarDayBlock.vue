@@ -47,7 +47,11 @@
 
     <!-- Sous la date, hors de l'en-tête (pour ne pas rétrécir le nom de la vacation) : repos insuffisant avant la vacation de
              ce jour, et commentaire de l'affectation du jour (une ligne, le texte complet en infobulle) -->
-    <div v-if="restProblem || comment" class="day-indicators">
+    <div v-if="conflict || restProblem || comment" class="day-indicators">
+      <span v-if="conflict" class="conflict-flag" role="img" :aria-label="conflict">
+        <v-icon size="12" color="error">mdi-alert</v-icon>
+        <v-tooltip activator="parent" location="top" :text="conflict" />
+      </span>
       <span v-if="restProblem" class="rest-flag" role="img" :aria-label="restLabel">
         <v-icon size="10">mdi-sleep-off</v-icon>
         <v-tooltip activator="parent" location="top" :text="restLabel" />
@@ -183,6 +187,11 @@ const props = defineProps({
   },
 
   // ── Contrôle du temps de travail (voir stores/workCheckStore.js) ──────────────────────────────────────────────
+  /** Deux vacations ce jour-là : ce qu'il faut savoir ('' : rien), voir utils/concurrentShifts.js */
+  conflict: {
+    type: String,
+    default: '',
+  },
   /** Commentaire de l'affectation du jour ('' : aucun) */
   comment: {
     type: String,

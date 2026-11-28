@@ -13,6 +13,7 @@ import Demand from '../../models/Demand.js';
 import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { AppError } from '../../error/AppError.js';
 import { deactivateEntries } from './calendarEntry.cancel.js';
+import { assertDayNotOffered } from '../demand/demand.openOnDay.js';
 
 const isSameShift = (userShift, data) =>
     sameId(userShift?.[0]?.shiftData?.shift?._id, data.shiftId);
@@ -55,6 +56,8 @@ export async function registerEntry (userId, date, data) {
 const isReplaced = (userShift) => userShift?.[0]?.presence === 'replaced';
 
 async function registerModification (user, date, data, { userShift, latestModification, recomputeShift }) {
+    await assertDayNotOffered(user._id, date);
+
     // Une modification (présent, dispo, VIC, variation) rendrait au remplacé une vacation que l'accepteur tient
     if (isReplaced(userShift)) {
         throw new AppError('Impossible de modifier une vacation remplacée, annulez d\'abord le remplacement', 422);
@@ -131,6 +134,8 @@ async function registerAssignment (user, date, data, { substitution, latestAssig
 }
 
 async function registerHourPatch (user, date, data, { userShift: plannedShift, latestHourPatch, recomputeShift }) {
+    await assertDayNotOffered(user._id, date);
+
     if (isReplaced(plannedShift)) {
         throw new AppError('Impossible d\'ajuster les horaires d\'une vacation remplacée, annulez d\'abord le remplacement', 422);
     }

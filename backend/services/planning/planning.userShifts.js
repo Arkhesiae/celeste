@@ -62,6 +62,7 @@ const buildShiftResult = (dayKey, shift, team, overrides = {}) => ({
     baseShift: shift,
     substitution: null,
     comment: '',
+    concurrentShifts: [],
     ...overrides,
 });
 
@@ -140,6 +141,7 @@ export const resolveAssignment = (rotationDay, latestAssignment) => {
         endTime: latestAssignment.endTime ?? null,
         baseShift: rotationShift,
         comment: latestAssignment.comment ?? '',
+        concurrentShifts: [],
         substitution,
     };
 };
@@ -235,6 +237,68 @@ const computeIsWorked = (resolvedShift, { latestAssignment }) => {
     return resolvedShift.shiftData?.shift?.type === 'work';
 };
 
+// ── Vacations concurrentes ────────────────────────────────────────────
+
+/**
+ * La vacation de la rotation est-elle tenue avant toute demande ? Pas en dispo, ni un jour facultatif que rien n'a confirmé.
+ * @returns {Array} la vacation, avec la variation choisie le cas échéant, ou rien
+ */
+const ownShiftHeld = (rotationDay, modifications) => {
+    const shift = rotationDay?.shift;
+    if (shift?.type !== 'work') return [];
+    const own = modifications.findLast((modification) => sameId(modification.shiftData?.shift?._id, shift._id));
+    if (own?.subType === 'disp') return [];
+    if (shift.optional && !['pres', 'variation', 'vic'].includes(own?.subType)) return [];
+    return [{ shift, team: rotationDay.team ?? null, variation: own?.subType === 'variation' ? own.shiftData.selectedVariation : null, demandId: null }];
+};
+
+const describeHeld = ({ shift, team, variation, demandId }) => {
+    const hours = variation?.startTime ? variation : shift.default;
+    return {
+        shift,
+        team,
+        variationName: variation?.name ?? null,
+        startTime: hours?.startTime ?? null,
+        endTime: hours?.endTime ?? null,
+        endsNextDay: hours?.endsNextDay ?? false,
+        demandId,
+    };
+};
+
+/**
+ * Les vacations qu'un jour porte quand le calendrier ne peut pas les montrer. Deux demandes acceptées ne font pas deux vacations
+ * (deux permutations n'en laissent qu'une) : on rejoue les substitutions du jour dans l'ordre, à partir de la vacation de la
+ * rotation si elle était tenue, en retirant ce que chacune cède (`gave`) et en ajoutant ce qu'elle apporte.
+ * Deux vacations le même jour n'existent pratiquement pas dans la réalité, mais l'agent peut passer outre l'avertissement : le
+ * planning montre la dernière entrée, et ce résultat dit qu'il y a autre chose.
+ * @returns {Array} les vacations tenues s'il y en a plusieurs, ou s'il en reste une alors que le jour se lit « remplacé » ; sinon []
+ */
+export const findConcurrentShifts = (rotationDay, assignments, modifications, resolvedShift) => {
+    const substitutions = assignments.filter((assignment) => assignment.subType === 'substitution');
+    if (!substitutions.length) return [];
+
+    const held = ownShiftHeld(rotationDay, modifications);
+    for (const assignment of substitutions) {
+        const given = substitutionOf(assignment, rotationDay).gave?.shift;
+        if (given) {
+            const index = held.findIndex((item) => sameId(item.shift._id, given._id ?? given));
+            if (index !== -1) held.splice(index, 1);
+        }
+        const taken = assignment.shiftData?.shift;
+        if (taken) {
+            held.push({
+                shift: taken,
+                team: assignment.shiftData.team ?? null,
+                variation: assignment.shiftData.selectedVariation ?? null,
+                demandId: assignment.substitution?.id ?? null,
+            });
+        }
+    }
+
+    const hidden = held.length > 1 || (held.length === 1 && resolvedShift.presence === 'replaced');
+    return hidden ? held.map(describeHeld) : [];
+};
+
 // ── Un jour : la rotation, puis les entrées ───────────────────────────
 
 /**
@@ -265,7 +329,11 @@ export const applyEntries = (rotationDay, assignments, modifications, hourPatche
     if (resolvedShift.presence === 'present') checkHourPatchCoherence(latestModification);
     resolvedShift = applyHourPatch(resolvedShift, latestHourPatch);
 
-    resolvedShift = { ...resolvedShift, isWorked: computeIsWorked(resolvedShift, { latestAssignment }) };
+    resolvedShift = {
+        ...resolvedShift,
+        isWorked: computeIsWorked(resolvedShift, { latestAssignment }),
+        concurrentShifts: findConcurrentShifts(rotationDay, assignments, modifications, resolvedShift),
+    };
 
     return { resolvedShift, assignmentHistory: buildAssignmentHistory(assignments, rotationDay) };
 };

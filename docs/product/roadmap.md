@@ -26,6 +26,9 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Acceptance warnings shown as a list with icons (rest and work rules, generic for the rest).
+- (2026-11-28) Chained demands recorded at acceptance too, so cancelling the first swap cancels the second (known issue #83), and dependents cancelled by a withdrawal are emailed. A day with two concurrent shifts is flagged on the calendar, shift card, team grid, work check and at acceptance (#82).
+- (2026-11-28) Demand acceptance checked on the server: refusals (outdated demand, past day, other center...), warnings to confirm (shift already held, balance above 60 points, work rules, assignment, dispo, optional day), offered day frozen while the demand is open. Database tests still to be run.
 - (2026-11-28) Guards: removing a center's last local admin now asks for confirmation instead of being refused; deleting a team a rotation needs is reserved to the master admin with an acknowledgement; the deletion preview shows who is left without a team. Test center codes made unique (#79). No email to members who lose their team (user decision).
 - (2026-11-28) Shared backend checks: active account, live team / center, leaving a center (fixes known issue #81), manual pending transfers, membership building blocks; center assignment asks for confirmation. Next: guards (admin role on inactive or pending accounts, cycle position date, demand acceptance re-check, server-set transfer type).
 - (2026-11-28) Deleting a team (known issues #71 and the team part of #35): soft delete with impact preview and confirmation, memberships ended from today (past kept), demands and shift entries of those days cleaned.

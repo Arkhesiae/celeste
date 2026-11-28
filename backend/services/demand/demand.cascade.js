@@ -37,6 +37,11 @@ export async function withdrawFromDemandWithSession(demandId, userId, { visited 
     await cancelCascade(demandId, { session, visited, cancelledDemands });
 
     // Reset demand to open
+    // Ce que l'acceptation avait ajouté s'en va avec elle : la demande rouverte ne dépend plus de ce que l'accepteur avait reçu
+    for (const parentId of [...(demand.acceptanceDependsOn ?? [])]) {
+        demand.dependsOn.pull(parentId);
+    }
+    demand.acceptanceDependsOn = [];
     demand.status = 'open';
     demand.accepterShift = undefined;
     demand.accepterId = undefined;

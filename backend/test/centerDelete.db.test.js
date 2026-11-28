@@ -53,7 +53,7 @@ test('deleting a center deletes its rotations and teams and detaches its users, 
   const userOfKept = await makeUser(kept._id, 'b');
 
   let failure;
-  await deleteCenter({ params: { id: doomed._id.toString() } }, { json: () => {} }, (error) => (failure = error));
+  await deleteCenter({ params: { centerId: doomed._id.toString() } }, { json: () => {} }, (error) => (failure = error));
   assert.equal(failure, undefined);
 
   assert.equal((await Center.findById(doomed._id)).deleted, true);

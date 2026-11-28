@@ -2,6 +2,7 @@ import Center from '../models/Center.js';
 import User from '../models/User.js';
 import Team from '../models/Team.js';
 import { findOrThrow } from '../utils/mongo.js';
+import { personAccount } from '../utils/accounts.js';
 import { todayIn } from '../utils/dates/plainDate.js';
 import { AppError } from '../error/AppError.js';
 import * as rotationService from '../services/rotation/index.js';
@@ -118,7 +119,7 @@ const addCenter = async (req, res, next) => {
 
 // UPDATE A CENTER
 const updateCenter = async (req, res, next) => {
-    const {id} = req.params;
+    const {centerId: id} = req.params;
     const {name, adminId} = req.body;
 
     try {
@@ -148,7 +149,7 @@ const updateCenter = async (req, res, next) => {
 // DELETE A CENTER
 const deleteCenter = async (req, res, next) => {
     try {
-        await centerService.deleteCenter(req.params.id);
+        await centerService.deleteCenter(req.params.centerId);
         res.json({ message: 'Centre supprimé avec succès' });
     } catch (error) {
         next(error);
@@ -162,7 +163,7 @@ const getUsersCountByCenter = async (req, res, next) => {
         const usersCountByCenter = {};
 
         for (const center of centers) {
-            const count = await User.countDocuments({ centerId: center._id });
+            const count = await User.countDocuments({ centerId: center._id, ...personAccount() });
             usersCountByCenter[center._id] = count;
         }
 
@@ -195,7 +196,7 @@ const getAdminsByCenter = async (req, res, next) => {
 
 // GET ACTIVE ROTATION OF CENTER
 const getActiveRotationOfCenter = async (req, res, next) => {
-    const {id} = req.params;
+    const {centerId: id} = req.params;
     try {
         const center = await findOrThrow(Center, id, { message: 'Centre non trouvé' });
         const today = todayIn(await centerService.getCenterTimeZone(center._id)).toString();   // jour courant du centre

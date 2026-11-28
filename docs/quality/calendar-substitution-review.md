@@ -2,7 +2,7 @@
 
 Date de la revue : 2026-11-14. Revue faite en lecture seule ; les points corrigés depuis (S1 à S3, S5 à S7, S12, et S10, par le retrait du sélecteur) ont été retirés. Ce qui reste est une proposition en attente de décision.
 
-**Revérifié le 2026-11-25.** S4, S8 et S9 sont toujours ouverts (voir le classement par facilité de correction dans `docs/quality/blocking-issues.md`, où ils figurent sous les mêmes noms). Toujours vrais aussi : `savedEntry` écrit et jamais lu, le contrôle mort `latestModification?.subType === 'absence'` de `checkHourPatchCoherence`, le `dependsOn` rempli côté demandeur seulement (toutes les demandes acceptées du jour) et le hook `pre('save')` de cycle. Les autres points n'ont pas été rejoués ; les noms de la section 5 datent de la revue (plusieurs fichiers `request.*` s'appellent depuis `demand.*`).
+**Revérifié le 2026-11-25.** S9 est toujours ouvert (voir le classement par facilité de correction dans `docs/quality/blocking-issues.md`, où ils figurent sous les mêmes noms). Toujours vrais aussi : `savedEntry` écrit et jamais lu, le contrôle mort `latestModification?.subType === 'absence'` de `checkHourPatchCoherence`, le `dependsOn` rempli côté demandeur seulement (toutes les demandes acceptées du jour) et le hook `pre('save')` de cycle. Les autres points n'ont pas été rejoués ; les noms de la section 5 datent de la revue (plusieurs fichiers `request.*` s'appellent depuis `demand.*`).
 
 Périmètre lu en entier : `services/calendarEntry/*`, `controllers/calendarEntry.controller.js`, `routes/calendarEntry.routes.js`,
 `services/planning/planning.userShifts.js`, `services/demand/request.{accept,cancel,cascade,creation,delete,expiry,list,withdraw}.js`,
@@ -19,8 +19,6 @@ Gravité : **P0** données fausses ou faille de sécurité, **P1** fonctionnalit
 
 | # | Gr. | Où | En une ligne |
 |---|-----|----|--------------|
-| S4 | P0 | `routes/demand.routes.js` | N'importe quel membre du centre peut annuler ou supprimer la demande de n'importe qui |
-| S8 | P1 | `demand.cascade.js` | Les enfants d'une cascade ne reçoivent jamais le `reason` (`system-cancelled` devient `cancelled`) |
 | S9 | P1 | `demand.accept.js` | Aucun contrôle de compatibilité côté serveur, aucun contrôle de date, `reservedForUserId` ignoré |
 
 L'analyse des remplacements chaînés est en section 3, la proposition d'interface en section 4, les noms en section 5, les simplifications en section 6.
@@ -30,13 +28,6 @@ L'analyse des remplacements chaînés est en section 3, la proposition d'interfa
 ## 2. Bugs et incohérences
 
 ### 2.1 Flux des remplacements
-
-**S4 (P0). Contrôles de l'acteur manquants.** `POST /:id/cancel` est seulement derrière `authorizeDemandAccess` (même centre). Rien ne vérifie que
-l'appelant est le demandeur (ou un admin). `cancelDemand` n'utilise `actorId` que pour la notification. `POST /:id/send-email` permet à n'importe quel membre d'envoyer un mail aux administrateurs du centre pour n'importe quelle demande (et met des noms d'utilisateurs dans du HTML brut).
-
-**S8 (P1). `reason` est perdu dans les cascades.** `cancelCascade` appelle `cancelDemandWithSession(child._id, { visited, session, cancelledDemands })` sans
-`reason`. Quand la racine est annulée avec `system-cancelled` (changement de rotation, d'équipe), les enfants en cascade reçoivent `cancelled`. Le paramètre est aussi
-mal nommé : c'est un **statut** final, pas une raison.
 
 **S9 (P1). L'acceptation n'est pas re-validée côté serveur.** `acceptDemandWithSession` vérifie le statut, l'auto-acceptation et une demande ouverte de l'accepteur ce jour-là,
 et rien d'autre : pas de compatibilité repos/charge (toute la pile `compatibility.*` ne tourne que pour l'affichage), pas de vérification que l'accepteur ne travaille pas déjà
@@ -181,8 +172,8 @@ dans les services ; un `Date` n'apparaît qu'à une frontière Mongo ou biblioth
 
 ## 7. Ordre suggéré (si vous décidez d'agir)
 
-1. Garde-fous, petits et sûrs : S4 (contrôle de l'acteur).
-2. Justesse des données : S8 (`finalStatus` transmis), S9 (compatibilité serveur, date, réservation), restaurer `savedEntry` ou refuser l'acceptation.
+1. Garde-fous, petits et sûrs : fait.
+2. Justesse des données : S9 (compatibilité serveur, date, réservation), restaurer `savedEntry` ou refuser l'acceptation.
 3. Modèle de chaîne : remplir `dependsOn` correctement (deux parents au plus, dont celui du côté accepteur à l'acceptation), supprimer le hook de cycle, puis la chaîne dans l'API et l'interface de la section 4.
 4. Renommages et nettoyage jour/`Date` (section 5), à faire en dernier car ils touchent la plupart des fichiers.
 

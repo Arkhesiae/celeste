@@ -1,11 +1,16 @@
 <template>
   <!-- Enveloppe d'un bouton (ou de tout élément) : au survol ou au clic selon `trigger`, quelques formes d'ambiance (`ArtTarget`) jaillissent de
        derrière lui, s'écartent en tournant puis s'estompent. Les formes sont décoratives (`aria-hidden`, sans effet sur les clics) ; le contenu
-       en slot n'est ni modifié ni intercepté, l'événement lui reste destiné. Rien ne bouge avec `prefers-reduced-motion`. -->
+       en slot n'est ni modifié ni intercepté, l'événement lui reste destiné. Avec `trigger="continuous"`, les formes jaillissent sans fin, sans
+       geste de l'utilisateur. Rien ne bouge avec `prefers-reduced-motion`. -->
   <span
     ref="root"
     class="shape-burst"
-    :class="{ 'shape-burst--stay': !fade, 'shape-burst--block': block }"
+    :class="{
+      'shape-burst--stay': !fade && trigger !== 'continuous',
+      'shape-burst--continuous': trigger === 'continuous',
+      'shape-burst--block': block,
+    }"
     :style="{ '--burst-easing': easing, '--burst-opacity': opacity }"
     @pointerenter="trigger === 'hover' && burst()"
     @pointerleave="trigger === 'hover' && release()"
@@ -35,11 +40,12 @@
 import { SHAPE_KINDS, SHAPE_TONES, randomShape } from '@/utils/artShapes.js';
 
 const props = defineProps({
-  // Ce qui déclenche l'éclosion : le survol (la souris, ou le doigt qui touche) ou le clic
+  // Ce qui déclenche l'éclosion : le survol (la souris, ou le doigt qui touche), le clic, ou rien (`continuous` : en boucle dès l'affichage,
+  // chaque forme à un moment différent de son trajet ; `fade` et `stagger` sont alors sans effet)
   trigger: {
     type: String,
     default: 'hover',
-    validator: (value) => ['hover', 'click'].includes(value),
+    validator: (value) => ['hover', 'click', 'continuous'].includes(value),
   },
   // Nombre de formes lancées à chaque éclosion
   count: {
@@ -144,7 +150,12 @@ const makeParticles = () => {
         '--burst-dx': `${(Math.cos(angle) * reach).toFixed(1)}px`,
         '--burst-dy': `${(Math.sin(angle) * reach).toFixed(1)}px`,
         '--burst-turn': `${Math.round((Math.random() < 0.5 ? -1 : 1) * Math.random() * props.spin)}deg`,
-        '--burst-delay': `${Math.round(Math.random() * props.stagger)}ms`,
+        // En boucle : un délai négatif place chaque forme en cours de trajet dès le départ ; le nombre d'or étale les départs sans que les
+        // formes voisines partent à la suite (sinon l'ensemble tournerait)
+        '--burst-delay':
+          props.trigger === 'continuous'
+            ? `-${Math.round(((index * 0.618) % 1) * props.duration)}ms`
+            : `${Math.round(Math.random() * props.stagger)}ms`,
         '--burst-duration': `${Math.round(props.duration * (0.85 + Math.random() * 0.3))}ms`,
         '--burst-size': `${props.size}px`,
       },
@@ -176,6 +187,11 @@ const release = () => {
 };
 
 const toggle = () => (particles.value.length ? release() : burst());
+
+// Après le premier affichage : le trajet dépend de la taille de l'élément
+onMounted(() => {
+  if (props.trigger === 'continuous' && !props.disabled && !reducedMotion()) particles.value = makeParticles();
+});
 
 onBeforeUnmount(() => clearTimeout(clearTimer));
 </script>
@@ -236,6 +252,10 @@ onBeforeUnmount(() => clearTimeout(clearTimer));
 /* Les noms de keyframes d'un style `scoped` sont réécrits par Vue : le nom de l'animation se choisit donc ici, jamais par une variable CSS */
 .shape-burst--stay .shape-burst__particle {
   animation-name: shape-burst-settle;
+}
+
+.shape-burst--continuous .shape-burst__particle {
+  animation-iteration-count: infinite;
 }
 
 .shape-burst__shape {

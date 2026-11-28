@@ -273,7 +273,7 @@ test('deleting a center keeps the past planning of its users', async (t) => {
   const idle = await makeUser(center._id, []);
   const pastBefore = await snapshot(user._id, PAST);
   let failure;
-  await deleteCenter({ params: { id: String(center._id) } }, { json: () => {} }, (error) => (failure = error));
+  await deleteCenter({ params: { centerId: String(center._id) } }, { json: () => {} }, (error) => (failure = error));
   assert.equal(failure, undefined);
   assert.equal((await User.findById(user._id)).centerId, undefined);
   assert.equal((await User.findById(idle._id)).teams.length, 0);

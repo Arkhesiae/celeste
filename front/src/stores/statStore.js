@@ -13,6 +13,8 @@ export const useStatStore = defineStore('stat', () => {
   const totalDemands = ref(0);
   const isLoading = ref(false);
   const error = ref(null);
+  // Chiffres du centre de l'utilisateur (tableau de bord) ; null tant que rien n'est lu
+  const centerStats = ref(null);
 
   // Getters
   const hasStats = () => {
@@ -50,6 +52,19 @@ export const useStatStore = defineStore('stat', () => {
   };
 
   /**
+   * Lit les chiffres d'un centre. En cas d'échec, `centerStats` revient à null : le tableau de bord masque alors la section.
+   * @param {string} centerId
+   */
+  const fetchCenterStats = async (centerId) => {
+    try {
+      centerStats.value = await statService.getCenterStats(centerId);
+    } catch (err) {
+      centerStats.value = null;
+      console.error('Erreur lors de la récupération des chiffres du centre:', err);
+    }
+  };
+
+  /**
    * Réinitialise le store.
    */
   const resetStats = () => {
@@ -57,6 +72,7 @@ export const useStatStore = defineStore('stat', () => {
     totalCenters.value = 0;
     totalDemands.value = 0;
     error.value = null;
+    centerStats.value = null;
   };
 
   return {
@@ -66,6 +82,7 @@ export const useStatStore = defineStore('stat', () => {
     totalDemands,
     isLoading,
     error,
+    centerStats,
 
     // Getters
     hasStats,
@@ -73,6 +90,7 @@ export const useStatStore = defineStore('stat', () => {
 
     // Actions
     fetchStats,
+    fetchCenterStats,
     resetStats,
   };
 });

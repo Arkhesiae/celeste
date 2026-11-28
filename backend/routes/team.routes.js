@@ -1,6 +1,6 @@
 import express from 'express';
 import { verifyToken, isAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenterParam, authorizeTeamAccess, authorizeBodyResourcesCenter, resolveCenterId } from '../middleware/centerAuth.js';
+import { authorizeCenter, authorizeBodyResourcesCenter, authorizeTeamAccess, resolveCenterId } from '../middleware/centerAuth.js';
 import { hasNoPendingCenterTransfer } from '../middleware/userStatus.js';
 import Team from '../models/Team.js';
 import * as teamController from '../controllers/team.controller.js';
@@ -9,7 +9,7 @@ const router = express.Router();
 
 // Publique : le formulaire d'inscription propose les équipes du centre choisi avant qu'un compte n'existe.
 // Ne renvoie que l'id et le nom.
-router.get('/public/:centerId', teamController.getPublicTeamsByCenter);
+router.get('/public/:publicCenterId', teamController.getPublicTeamsByCenter);
 
 // Toutes les routes ci-dessous exigent un utilisateur connecté (jeton valide, compte actif)
 router.use(verifyToken);
@@ -17,11 +17,12 @@ router.use(verifyToken);
 // Toute route de ce fichier qui porte un `:id` désigne une équipe : son centre est contrôlé une fois pour toutes (un master passe), après
 // les `router.use` déclarés plus bas (mutation en attente, rôle) et juste avant le contrôleur. Un centre dans l'URL s'appelle `:centerId`.
 router.param('id', authorizeTeamAccess);
+router.param('centerId', authorizeCenter);
 
 // ── Lecture ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Récupérer les équipes d'un centre (membres du centre, ou master)
-router.get('/:centerId', authorizeCenterParam('centerId'), teamController.getTeamsByCenter);
+router.get('/:centerId', teamController.getTeamsByCenter);
 
 // Récupérer toutes les équipes
 router.get('/', resolveCenterId, teamController.getAllTeams);
@@ -37,7 +38,7 @@ router.use(hasNoPendingCenterTransfer);
 router.use(isAdmin);
 
 // Créer une nouvelle équipe dans un centre
-router.post('/center/:centerId', authorizeCenterParam('centerId'), teamController.createTeam);
+router.post('/center/:centerId', teamController.createTeam);
 
 router.put('/:id/cycle-position', teamController.setTeamCyclePosition);
 router.put('/:id/name', teamController.updateTeamName);

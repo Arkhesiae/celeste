@@ -42,6 +42,8 @@
           />
 
           <UpcomingWorkWindow class="mt-8" />
+
+          <CenterStatsSection class="mt-8" />
         </v-col>
 
         <v-col :class="smAndDown ? '' : 'right-col'">

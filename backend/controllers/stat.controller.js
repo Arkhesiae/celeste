@@ -1,6 +1,8 @@
 import User from '../models/User.js';
 import Center from '../models/Center.js';
 import Demand from '../models/Demand.js';
+import { personAccount } from '../utils/accounts.js';
+import * as statService from '../services/stat/index.js';
 
 /**
  * Contrôleur pour gérer les statistiques de l'application.
@@ -14,7 +16,7 @@ import Demand from '../models/Demand.js';
 export const getStats = async (req, res, next) => {
   try {
     // Compter le nombre total d'utilisateurs
-    const totalUsers = await User.countDocuments();
+    const totalUsers = await User.countDocuments(personAccount());
     
     // Compter le nombre total de centres
     const totalCenters = await Center.countDocuments();
@@ -36,3 +38,11 @@ export const getStats = async (req, res, next) => {
   }
 };
 
+/** Chiffres d'un centre pour son tableau de bord (le centre est contrôlé par la garde de la route) */
+export const getCenterStats = async (req, res, next) => {
+  try {
+    res.json(await statService.getCenterStats(req.params.centerId, req.user.userId));
+  } catch (error) {
+    next(error);
+  }
+};

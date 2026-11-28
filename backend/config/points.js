@@ -14,3 +14,9 @@ export const ACCEPT_POINTS_WARNING_THRESHOLD = 60;
 /** Points d'une vacation, choisis à la configuration du tour de service (front : `config/limits.js`) */
 export const DEFAULT_SHIFT_POINTS = 10;
 export const MAX_SHIFT_POINTS = 30;
+
+/**
+ * Au-delà, un solde n'en est pas un : les comptes créés au démarrage (`bootstrap/seedAdmin.js`) reçoivent `Number.MAX_SAFE_INTEGER`.
+ * La marge couvre les points qu'un de ces comptes aurait transférés depuis le dernier démarrage.
+ */
+export const UNLIMITED_POINTS_THRESHOLD = Number.MAX_SAFE_INTEGER / 2;

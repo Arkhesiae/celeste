@@ -1,117 +1,59 @@
 <template>
-  <v-container class="admin-panel">
-    <!-- En-tête avec titre et informations admin -->
-    <v-row class="my-16">
-      <v-col cols="12">
-        <v-card class="pa-6" variant="flat" color="surface">
-          <div class="d-flex align-center justify-space-between">
-            <div>
-              <div class="align-center ga-2 font-weight-bold d-flex">
-                <v-icon icon="mdi-shield-crown" size="20" />
-                <span class="text-title-large font-weight-bold"> Panneau d'Administration </span>
-              </div>
-              <p class="text-body-medium opacity-50 mb-0">
-                Bienvenue {{ authStore.userData.name }},
-                {{ adminType === 'master' ? 'Administrateur Principal' : 'Administrateur Local' }}
-              </p>
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
+  <div class="admin-page">
+    <!-- Le radar du tableau de bord, aux couleurs de l'administration -->
+    <ParallaxLayer class="radar-layer">
+      <ArtRadarField class="art art--radar admin-radar" :tones="RADAR_TONES" />
+    </ParallaxLayer>
 
-    <!-- Statistiques rapides -->
-    <v-row class="mb-6">
-      <v-col v-for="stat in quickStats" :key="stat.key" cols="12" :sm="stat.key === 'totalUsers' ? 12 : 6" md="4">
-        <v-card
-          class="pa-4 opacity-100 px-6"
-          variant="flat"
-          color="surfaceContainerHighest"
-          :class="actionNeeded(stat) ? 'action-needed' : ''"
-          @click="navigateTo(stat.path)"
-        >
-          <div class="d-flex align-center">
-            <v-avatar :color="actionNeeded(stat) ? 'pending' : 'onBackground'" variant="tonal" size="24" class="mr-4">
-              <v-icon :icon="stat.icon" size="12" />
-            </v-avatar>
-            <div>
-              <div class="text-title-large font-weight-bold">
-                {{ stat.value }}
-              </div>
-              <div class="text-body-small opacity-50">
-                {{ stat.label }}
-              </div>
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
+    <v-container class="admin-content">
+      <MainTitle title="Administration" :subtitle="subtitle">
+        <template #actions>
+          <UndrawSafe class="art-illustration art-illustration--static admin-illustration" />
+        </template>
+      </MainTitle>
 
-    <!-- Sections principales -->
-    <v-row :class="smAndDown ? 'mx-n4 ' : ''">
-      <v-col
-        v-for="section in mainSections"
-        v-show="!section.requiresMaster || adminType === 'master'"
-        :key="section.id"
-        :class="smAndDown ? 'mx-0 pa-0 ' : ''"
-        cols="12"
-        md="6"
-        class="mb-4"
-      >
-        <v-card
-          :class="smAndDown ? 'pa-0' : 'pa-6'"
-          :rounded="smAndDown ? '0' : 'xl'"
-          variant="flat"
-          :color="smAndDown ? 'transparent' : 'surface'"
-          height="100%"
-        >
-          <div class="d-flex align-center mb-4" :class="smAndDown ? 'px-4' : ''">
-            <div>
-              <span class="text-body-large font-weight-bold">{{ section.title }}</span>
-              <p class="text-body-medium opacity-50 mb-0">
-                {{ section.description }}
-              </p>
+      <!-- Chiffres clés : chaque tuile mène à la liste correspondante -->
+      <ul class="stat-grid mb-10" role="list" aria-label="Chiffres clés">
+        <li v-for="stat in quickStats" :key="stat.key" class="d-flex">
+          <RouterLink :to="stat.to" class="tile stat-tile w-100" :class="{ 'admin-tile--alert': stat.alert }">
+            <ArtRadarRings :tone="stat.tone" :opacity="0.22" :decreasing="20" :origin="{ x: '100%', y: '0%' }" />
+            <v-icon :icon="stat.icon" size="20" aria-hidden="true" />
+            <span class="stat-tile__value text-headline-medium font-weight-bold">{{ loaded ? stat.value : '–' }}</span>
+            <span class="text-body-small opacity-70">{{ stat.label }}</span>
+            <v-chip v-if="stat.alert" size="x-small" color="pending" class="mt-1">À traiter</v-chip>
+          </RouterLink>
+        </li>
+      </ul>
+
+      <div class="section-grid">
+        <section v-for="section in visibleSections" :key="section.id" :aria-labelledby="`admin-${section.id}`">
+          <div class="d-flex align-center ga-3 mb-3">
+            <ShapeBadge :shape="section.shape" :tone="section.tone" size="44px" aria-hidden="true">
+              <v-icon :icon="section.icon" />
+            </ShapeBadge>
+            <div class="min-width-0">
+              <h2 :id="`admin-${section.id}`" class="text-title-medium font-weight-bold ma-0">{{ section.title }}</h2>
+              <p class="text-body-small opacity-60 ma-0">{{ section.description }}</p>
             </div>
           </div>
 
-          <div class="pa-0 d-flex flex-column b">
-            <div
-              v-for="(item, index) in section.items"
-              v-show="!item.requiresMaster || adminType === 'master'"
-              :key="item.id"
-              v-ripple
-              class="cursor-pointer"
-              :class="{ 'px-4': smAndDown, 'action-needed': actionNeeded(item) }"
-              height="60"
-              rounded="xl"
-              @click="navigateTo(item.path)"
-            >
-              <div class="d-flex align-center justify-space-between" :class="smAndDown ? 'py-6' : 'py-4'">
-                <div>
-                  <div class="title">
-                    {{ item.title }}
-                  </div>
-                  <div class="subtitle">
-                    {{ item.subtitle }}
-                  </div>
-                </div>
-                <v-icon icon="mdi-chevron-right" size="16" color="primary" />
-              </div>
-              <!-- <template v-slot:prepend>
-            
-                <v-icon  :icon="item.icon" color="onSurface" size="16" />
-              </template> -->
-
-              <!-- <template v-slot:append>
-                <v-icon icon="mdi-chevron-right" />
-              </template> -->
-              <v-divider v-if="index !== section.items.length - 1" />
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
-  </v-container>
+          <ul class="item-list" role="list">
+            <li v-for="item in section.items" :key="item.id">
+              <RouterLink :to="item.to" class="tile item-tile" :class="{ 'admin-tile--alert': item.count > 0 }">
+                <v-icon :icon="item.icon" size="20" class="opacity-80" aria-hidden="true" />
+                <span class="d-flex flex-column flex-grow-1 min-width-0">
+                  <span class="text-body-medium font-weight-medium">{{ item.title }}</span>
+                  <span class="text-body-small opacity-60">{{ item.subtitle }}</span>
+                </span>
+                <v-chip v-if="item.count > 0" size="small" color="pending">{{ item.count }}</v-chip>
+                <v-icon icon="mdi-chevron-right" size="18" class="opacity-50" aria-hidden="true" />
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </v-container>
+  </div>
 </template>
 
 <script setup>
@@ -120,333 +62,293 @@ definePage({
   path: '/admin/admin-panel',
 });
 
-import { useRouter } from 'vue-router';
+import { UNLIMITED_POINTS_THRESHOLD } from '@/config/limits.js';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/userStore';
-import { useCenterStore } from '@/stores/centerStore';
 import { useTicketStore } from '@/stores/ticketStore';
-import { useDisplay } from 'vuetify';
 
-const router = useRouter();
 const authStore = useAuthStore();
 const userStore = useUserStore();
-const centerStore = useCenterStore();
 const ticketStore = useTicketStore();
-const { smAndDown } = useDisplay();
 
-const route = useRoute();
+// Couleur de l'administration : la secondaire, avec la tertiaire en appoint
+const RADAR_TONES = ['secondary', 'secondary', 'tertiary'];
 
-console.log(route.meta);
+const isMaster = computed(() => authStore.userData.adminType === 'master');
+const subtitle = computed(
+  () => `${authStore.userData.name} · ${isMaster.value ? 'Administrateur principal' : 'Administrateur local'}`,
+);
 
-// Navigation guard - vérifier les droits d'admin
-if (!authStore.userData.isAdmin) {
-  router.push('/dashboard');
-}
+// Les chiffres ne sont affichés qu'une fois lus : un « 0 » affiché pendant le chargement dirait qu'il n'y a rien à traiter
+const loaded = ref(false);
+const stats = ref({ totalUsers: 0, pendingUsers: 0, pendingTickets: 0 });
 
-const adminType = computed(() => authStore.userData.adminType);
-
-const actionNeeded = (stat) => {
-  if (stat.key === 'pendingUsers') {
-    return stats.value.pendingUsers > 0;
-  }
-  if (stat.key === 'pendingTickets') {
-    return stats.value.pendingTickets > 0;
-  }
-  return false;
-};
-
-// Statistiques
-const stats = ref({
-  totalUsers: 0,
-  pendingUsers: 0,
-  pendingTickets: 0,
-  totalCenters: 0,
-});
-
-// Statistiques rapides pour v-for
 const quickStats = computed(() => [
   {
     key: 'totalUsers',
     value: stats.value.totalUsers,
     label: 'Utilisateurs',
     icon: 'mdi-account-group',
-    color: 'primary',
+    tone: 'tertiary',
+    to: '/admin/users',
   },
   {
     key: 'pendingUsers',
     value: stats.value.pendingUsers,
-    label: 'En attente',
+    label: 'Candidatures',
     icon: 'mdi-account-clock',
-    path: '/admin/users/candidatures',
-    color: 'warning',
+    tone: 'secondary',
+    to: '/admin/users/candidatures',
+    alert: stats.value.pendingUsers > 0,
   },
   {
     key: 'pendingTickets',
     value: stats.value.pendingTickets,
-    label: 'Tickets',
+    label: 'Tickets ouverts',
     icon: 'mdi-account-question',
-    path: '/admin/tickets',
-    color: 'info',
+    tone: 'secondary',
+    to: '/admin/tickets',
+    alert: stats.value.pendingTickets > 0,
   },
-  // {
-  //   key: 'totalCenters',
-  //   value: stats.value.totalCenters,
-  //   label: 'Centres',
-  //   icon: 'mdi-airport',
-  //   color: 'success'
-  // }
 ]);
 
-// Sections principales pour v-for
-const mainSections = computed(() => [
+// Un administrateur principal sans centre choisit d'abord un centre (comme dans le tiroir de navigation)
+const ownTeams = computed(() =>
+  authStore.userData.centerId ? `/center/${authStore.userData.centerId}/teams` : '/center/centers',
+);
+
+// `master: true` : réservé à l'administrateur principal. `count` : ce qui attend, mis en évidence au-dessus de 0
+const sections = computed(() => [
   {
     id: 'users',
-    title: 'Gestion des Utilisateurs',
-    description: 'Gérer les utilisateurs et leurs permissions',
+    title: 'Utilisateurs',
+    description: 'Comptes et permissions',
     icon: 'mdi-account-group',
-    color: 'primary',
-    requiresMaster: false,
+    shape: 'hexagon',
+    tone: 'secondary',
     items: [
       {
         id: 'pending-users',
         title: 'Candidatures en attente',
-        subtitle: `${stats.value.pendingUsers} utilisateurs en attente d'approbation`,
+        subtitle: 'Approuver ou refuser les inscriptions',
         icon: 'mdi-account-clock',
-        key: 'pendingUsers',
-        iconColor: 'warning',
-        path: '/admin/users/candidatures',
-        requiresMaster: false,
+        to: '/admin/users/candidatures',
+        count: stats.value.pendingUsers,
       },
       {
         id: 'all-users',
         title: 'Tous les utilisateurs',
-
+        subtitle: 'Rôles, désactivation, changements de centre',
         icon: 'mdi-account-multiple',
-        iconColor: 'primary',
-        path: '/admin/users',
-        requiresMaster: false,
+        to: '/admin/users',
       },
     ],
   },
   {
     id: 'centers',
-    title: 'Centres & Équipes',
-    description: 'Gérer les centres et leurs équipes',
+    title: 'Centres et équipes',
+    description: 'Organisation des centres',
     icon: 'mdi-office-building',
-    color: 'success',
-    requiresMaster: false,
+    shape: 'circle',
+    tone: 'tertiary',
     items: [
       {
         id: 'all-centers',
         title: 'Tous les centres',
-
+        subtitle: 'Créer et modifier les centres',
         icon: 'mdi-office-building-marker',
-        iconColor: 'success',
-        path: '/center/centers',
-        requiresMaster: true,
+        to: '/center/centers',
+        master: true,
       },
       {
         id: 'teams',
-        title: adminType.value === 'master' ? 'Équipes par centre' : 'Mon centre',
-
+        title: isMaster.value ? 'Équipes par centre' : 'Mon centre',
+        subtitle: 'Équipes et place dans le cycle',
         icon: 'mdi-account-group',
-        iconColor: 'info',
-        path: `/center/${authStore.userData.centerId}/teams`,
-        requiresMaster: false,
+        to: ownTeams.value,
       },
-
       {
         id: 'center-demands',
         title: 'Demandes du centre',
-
+        subtitle: 'Remplacements et permutations',
         icon: 'mdi-swap-horizontal',
-        iconColor: 'remplacement',
-        path: '/admin/demands',
-        requiresMaster: false,
+        to: '/admin/demands',
       },
     ],
   },
   {
     id: 'support',
-    title: 'Tickets et E-mails',
-    description: 'Gérer les demandes de support',
+    title: 'Support',
+    description: 'Tickets et e-mails',
     icon: 'mdi-help-circle',
-    color: 'info',
-    requiresMaster: false,
+    shape: 'square',
+    tone: 'tertiary',
     items: [
       {
         id: 'tickets',
         title: 'Tickets de support',
-        subtitle: `${stats.value.pendingTickets} tickets en attente`,
+        subtitle: 'Répondre aux demandes d’aide',
         icon: 'mdi-message-question',
-        iconColor: 'info',
-        key: 'pendingTickets',
-        path: '/admin/tickets',
-        requiresMaster: false,
-        badge: {
-          content: stats.value.pendingTickets,
-          show: stats.value.pendingTickets > 0,
-          color: 'error',
-        },
+        to: '/admin/tickets',
+        count: stats.value.pendingTickets,
       },
       {
         id: 'emails',
-        title: 'Gestion des emails',
-
+        title: 'Gestion des e-mails',
+        subtitle: 'Annonces et envois',
         icon: 'mdi-email',
-        iconColor: 'primary',
-        path: '/admin/emails',
-        requiresMaster: false,
+        to: '/admin/emails',
       },
     ],
   },
   {
     id: 'system',
-    title: 'Configuration système',
-    description: 'Paramètres avancés du système',
+    title: 'Configuration',
+    description: 'Réglages de l’application',
     icon: 'mdi-cog',
-    color: 'error',
-    requiresMaster: false,
+    shape: 'pentagon',
+    tone: 'secondary',
     items: [
       {
         id: 'rules',
-        title: "Règles de l'application",
-
+        title: 'Règles de l’application',
+        subtitle: 'Paramètres de chaque centre',
         icon: 'mdi-server-security',
-        iconColor: 'error',
-        path: '/admin/rules',
-        requiresMaster: false,
+        to: '/admin/rules',
       },
       {
-        id: 'announcements',
+        id: 'banners',
         title: 'Bannières',
-        subtitle: 'Gérer les bannières du tableau de bord',
+        subtitle: 'Messages du tableau de bord',
         icon: 'mdi-bullhorn',
-        iconColor: 'primary',
-        path: '/admin/banners',
-        requiresMaster: false,
+        to: '/admin/banners',
       },
-      //   {
-      //     id: 'account-recovery',
-      //     title: 'Récupération de comptes',
-      //     subtitle: 'Gérer les demandes de récupération',
-      //     icon: 'mdi-account-sync',
-      //     iconColor: 'warning',
-      //     path: '/admin/account-recovery',
-      //     requiresMaster: true
-      //   }
     ],
   },
 ]);
 
-// Actions rapides pour v-for
-// const quickActions = computed(() => [
-//   {
-//     id: 'approve-users',
-//     title: 'Approuver des candidatures',
-//     color: 'primary',
-//     icon: 'mdi-account-plus',
-//     path: '/admin/users/candidatures',
-//     requiresMaster: false
-//   },
-//   {
-//     id: 'view-tickets',
-//     title: 'Voir les tickets',
-//     color: 'info',
-//     icon: 'mdi-message-question',
-//     path: '/admin/tickets',
-//     requiresMaster: false
-//   },
-//   {
-//     id: 'configure-rules',
-//     title: 'Configurer les règles',
-//     color: 'error',
-//     icon: 'mdi-server-security',
-//     path: '/admin/rules',
-//     requiresMaster: true
-//   },
-//   {
-//     id: 'manage-teams',
-//     title: 'Gérer les équipes',
-//     color: 'success',
-//     icon: 'mdi-office-building',
-//     path: `/center/${authStore.userData.centerId}/teams`,
-//     requiresMaster: false
-//   }
-// ])
+const visibleSections = computed(() =>
+  sections.value.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.master || isMaster.value),
+  })),
+);
 
-// Fonction de navigation
-const navigateTo = (path) => {
-  router.push(path);
-};
-
-// Charger les statistiques
 const loadStats = async () => {
   try {
-    // Charger les utilisateurs
-    if (authStore.userData.adminType === 'master') {
+    if (isMaster.value) {
       await userStore.fetchUsers();
-      await centerStore.fetchCenters();
     } else {
       await userStore.fetchUsersByCenter(authStore.userData.centerId);
     }
-
-    // Charger les tickets
     await ticketStore.fetchTickets();
 
-    // Calculer les statistiques
-    stats.value.totalUsers = userStore.users.length;
-    stats.value.pendingUsers = userStore.users.filter((user) => user.registrationStatus === 'pending').length;
-    stats.value.pendingTickets = ticketStore.tickets.filter((ticket) => ticket.status != 'closed').length;
-    stats.value.totalCenters = centerStore.centers.length;
+    stats.value = {
+      // Sans les administrateurs créés au démarrage : ils ne comptent pas dans les statistiques
+      totalUsers: userStore.users.filter((user) => !(user.points >= UNLIMITED_POINTS_THRESHOLD)).length,
+      pendingUsers: userStore.users.filter((user) => user.registrationStatus === 'pending').length,
+      pendingTickets: ticketStore.tickets.filter((ticket) => ticket.status !== 'closed').length,
+    };
+    loaded.value = true;
   } catch (error) {
     console.error('Erreur lors du chargement des statistiques:', error);
   }
 };
 
-onMounted(() => {
-  loadStats();
-});
+onMounted(loadStats);
 </script>
 
 <style scoped>
-.admin-panel {
-  padding-top: 2rem;
-  padding-bottom: 2rem;
-}
-
-.v-list-item {
-  transition: all 0.2s ease;
-}
-
-.v-list-item:hover {
-  background-color: rgba(var(--v-theme-primary), 0.04);
-}
-
-@media (max-width: 600px) {
-  .admin-panel {
-    padding-top: 1rem;
-    padding-bottom: 1rem;
-  }
-}
-
-.action-needed {
+.admin-page {
   position: relative;
-  /* border-radius: 24px !important; */
-  color: rgba(var(--v-theme-onPending), 1) !important;
-  background-color: rgba(var(--v-theme-pending), 0.01) !important;
+  /* Le radar, décalé vers le bas par la parallaxe, ne doit pas allonger la page */
+  overflow: clip;
+}
+
+.radar-layer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(820px, 100vw);
+  aspect-ratio: 1;
   overflow: hidden;
-  box-shadow: 0 0 28px 0 rgba(var(--v-theme-pending), 0.4) !important;
+  pointer-events: none;
+  z-index: 0;
 }
 
-.title {
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  color: rgba(var(--v-theme-onBackground), 1) !important;
+/* Plus effacé que sur le tableau de bord : les tuiles, translucides, passent par-dessus */
+.admin-radar {
+  color: rgb(var(--v-theme-secondary));
+  opacity: 0.4;
 }
 
-.subtitle {
-  font-size: 11px !important;
-  color: rgba(var(--v-theme-onBackground), 0.5) !important;
+.admin-content {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+}
+
+.admin-illustration {
+  width: clamp(96px, 28vw, 230px);
+}
+
+.stat-grid,
+.item-list {
+  list-style: none;
+  padding: 0;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 32px 24px;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Les tuiles sont des liens ; leur accent est celui de l'administration */
+.stat-tile,
+.item-tile {
+  --tile-accent: rgb(var(--v-theme-secondary));
+  --tile-border: rgba(var(--v-theme-outlineVariant), 0.4);
+  --tile-radius: 20px;
+  text-decoration: none;
+}
+
+.stat-tile {
+  gap: 0;
+  padding: 16px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.stat-tile__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.item-tile {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  --tile-pressed-scale: 0.98;
+}
+
+/* Quelque chose attend : accent « en attente », toujours accompagné d'un texte ou d'un nombre */
+.admin-tile--alert {
+  --tile-accent: rgb(var(--v-theme-pending));
+  --tile-border: rgba(var(--v-theme-pending), 0.7);
+  --tile-bg: rgba(var(--v-theme-pending), 0.08);
 }
 </style>

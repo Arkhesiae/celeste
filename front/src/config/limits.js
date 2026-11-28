@@ -6,3 +6,6 @@ export const CALENDAR_COMMENT_MAX_LENGTH = 500;
 /** Points d'une vacation d'un tour de service : valeur par défaut et maximum (backend/config/points.js) */
 export const DEFAULT_SHIFT_POINTS = 10;
 export const MAX_SHIFT_POINTS = 30;
+
+/** Au-delà, un compte de service (administrateur créé au démarrage), écarté des statistiques (backend/config/points.js) */
+export const UNLIMITED_POINTS_THRESHOLD = Number.MAX_SAFE_INTEGER / 2;

@@ -210,7 +210,7 @@ const getUsersByCenter = async (req, res, next) => {
 // Obtenir l'équipe actuelle d'un utilisateur
 const getUserCurrentTeam = async (req, res, next) => {
     try {
-        res.json(await userService.getUserCurrentTeam(assertId(req.params.id, 'ID utilisateur')));
+        res.json(await userService.getUserCurrentTeam(assertId(req.params.memberId, 'ID utilisateur')));
     } catch (error) {
         next(error);
     }
@@ -446,7 +446,7 @@ const getTeamsTimeline = async (req, res, next) => {
 // Frise des équipes d'un utilisateur : ses équipes (affectations permanentes et renforts) sur la fenêtre
 const getUserTeamTimeline = async (req, res, next) => {
     try {
-        res.json(await userService.getUserTeamTimeline(assertId(req.params.id, 'ID utilisateur'), timelineWindow(req.query)));
+        res.json(await userService.getUserTeamTimeline(assertId(req.params.memberId, 'ID utilisateur'), timelineWindow(req.query)));
     } catch (error) {
         next(error);
     }

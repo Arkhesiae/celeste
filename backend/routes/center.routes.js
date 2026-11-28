@@ -1,6 +1,6 @@
 import express from 'express';
 import { verifyToken, isMasterAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenterParam } from '../middleware/centerAuth.js';
+import { authorizeCenter } from '../middleware/centerAuth.js';
 import * as centerController from '../controllers/center.controller.js';
 
 const router = express.Router();
@@ -12,11 +12,14 @@ router.get('/', centerController.getAllCenters);
 // Toutes les routes ci-dessous exigent un utilisateur connecté (jeton valide, compte actif)
 router.use(verifyToken);
 
+// Le centre d'une route `:centerId` est contrôlé ici (un master passe), après les gardes de rôle
+router.param('centerId', authorizeCenter);
+
 // Carte du tableau de bord : tout utilisateur connecté ; comptes de demandes et position seulement, voir center.map.js
 router.get('/map', centerController.getCentersMapData);
 
 // Tour de service actif : membres du centre (ou administrateur principal)
-router.get('/:id/active-rotation', authorizeCenterParam('id'), centerController.getActiveRotationOfCenter);
+router.get('/:centerId/active-rotation', centerController.getActiveRotationOfCenter);
 
 // À partir d'ici : administrateur principal uniquement
 router.use(isMasterAdmin);
@@ -26,7 +29,7 @@ router.get('/all-active-rotations', centerController.getActiveRotationsByCenter)
 router.get('/users/count', centerController.getUsersCountByCenter);
 router.get('/admins', centerController.getAdminsByCenter);
 router.post('/', centerController.addCenter);
-router.put('/:id', centerController.updateCenter);
-router.delete('/:id', centerController.deleteCenter);
+router.put('/:centerId', centerController.updateCenter);
+router.delete('/:centerId', centerController.deleteCenter);
 
 export default router;

@@ -67,7 +67,7 @@ const getTeamsByCenter = async (req, res, next) => {
 // Route publique (inscription) : id et nom des équipes du centre, rien d'autre
 const getPublicTeamsByCenter = async (req, res, next) => {
     try {
-        const { centerId } = req.params;
+        const { publicCenterId: centerId } = req.params;
         if (!isValidId(centerId)) throw new AppError('ID de centre invalide.', 400);
 
         const teams = await Team.find({ center: centerId, deleted: false }).select('name order').sort({ order: 1 });

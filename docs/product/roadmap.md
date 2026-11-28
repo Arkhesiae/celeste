@@ -26,6 +26,10 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Known issue S4 fixed: cancelling a demand is reserved to its author, mailing the administration to its author or accepter (administrators too). Route guards harmonized: the name of a param says its rule, declared once per file, checked by `test/routeAccess.db.test.js`. Added #92.
+- (2026-11-28) Dashboard « Le centre en chiffres »: replacements and swaps, success rate, podium of replacers, 6-month and weekday charts, points average (`GET /api/stat/center/:centerId`), two continuously animated cards. Found #90 and #91. Startup admin accounts left out of every user count (`personAccount()`); naming colleagues accepted.
+- (2026-11-28) Admin panel redesigned: link tiles, shape badges, radar art and an illustration in the administration's own colour (secondary).
+- (2026-11-28) Known issue S8 fixed: demands cancelled because they depended on another take its final status, after a withdrawal too. Found #89.
 - (2026-11-28) Dashboard: an airliner illustration next to the « Mon centre » title; the demand heatmap no longer sits in a card.
 - (2026-11-28) Dashboard: under the active rotation, a swiper of small tiles with the points of each worked day of the rotation.
 - (2026-11-28) User-scheduled (deferred) point transfers removed: a user's transfer is immediate, with a type set by the server (known issue #81); the cleanups, previews and mail reasons that only served them are gone. Demand transfers are unchanged. Added #88.

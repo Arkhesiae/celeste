@@ -10,8 +10,6 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 
 | Rank | # | Issue | Sev. | Effort |
 |---|---|---|---|---|
-| 3 | S8 | Cascade children lose the final status of the root | P1 | under 1 h |
-| 4 | S4 | Any center member can cancel anyone's demand or mail the administration | P0 | 1 h |
 | 6 | 5 | Server details committed to git | P0 | 1 h + rotation of credentials |
 | 7 | 47 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h |
 | 8 | 23 | Cascaded cancellation mails give no reason | P2 | 1-2 h |
@@ -41,25 +39,16 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 | — | 86 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision |
 | — | 87 | The rotation creation form keeps its content once closed | P3 | under 1 h |
 | — | 88 | Old deferred transfers without a demand may remain in production | P3 | under 1 h |
+| — | 89 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h |
+| — | 92 | Some addresses name a user but act on the caller | P3 | under 1 h |
 
 Rows marked — were added after the ranking and are not ranked yet.
 
-`S4`, `S8` and `S9` come from `docs/quality/calendar-substitution-review.md`, where they are described in full and were rechecked on 2026-11-25.
-
----
-
-## Under an hour
-
-### S8. Cascade children lose the final status of the root — P1
-`services/demand/demand.cascade.js:100`: `cancelDemandWithSession(child._id, { visited, session, cancelledDemands })` drops `reason`, so when the root is cancelled with `system-cancelled` the children get `cancelled`. The parameter is also misnamed (it is a final **status**). Details in `calendar-substitution-review.md`.
+`S9` comes from `docs/quality/calendar-substitution-review.md`, where it is described in full and was rechecked on 2026-11-25.
 
 ---
 
 ## An hour
-
-### S4. Any center member can cancel anyone's demand or mail the administration — P0
-`POST /demand/:id/cancel` and `POST /demand/:id/send-email` are only behind `authorizeDemandAccess` (same center); `cancelDemand` uses `actorId` only for the notification. Rechecked 2026-11-25: still open. Details in `calendar-substitution-review.md`.
-**Fix:** require the poster (or an admin of the center) in the service.
 
 ### 5. Server details committed to git — P0
 Still tracked (`git ls-files`): `ssh_config` (production host IP, login `root`, `StrictHostKeyChecking no`, which disables host verification), `replacement.txt`, `Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt` (a shell history file: content not inspected), and an empty `.env`. `front/.env.production` only holds `VITE_API_URL=` (no secret). The JVM crash logs listed in the previous review are no longer tracked.
@@ -177,6 +166,22 @@ Found 2026-11-28 while compiling the dialog templates (both were there before):
 ### 84. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
+
+### 89. A rotation change cancels dependent demands without telling anyone — P2
+When a rotation activation reopens a demand because the accepter's shift became a rest (`backend/services/rotation/rotation.activation.js:342`), the demands that depended on it are cancelled in cascade, but the call passes no `cancelledDemands`: they are not added to `notifications.cancelled`, so their authors and accepters get no email (nor are they counted in the cancelled demands). The other callers of `withdrawFromDemandWithSession` collect them. Found by reading the code on 2026-11-28, not reproduced.
+**Fix:** collect them as the cancellation branch just above does.
+
+### 90. Slash alpha on theme variables is invalid CSS — P2
+`rgb(var(--v-theme-x) / a)` expands to `rgb(r,g,b / a)`, which browsers reject: the whole declaration is dropped. Still written in `front/src/components/common/WorkdayAmplitudeGraph.vue` (from line 933, about 13 declarations) and `front/src/pages/(tabs)/center/[centerId]/teams.vue:168`: those backgrounds, borders and shadows do not show. Seen in a browser on 2026-11-28 on new code written the same way; these two files were not opened in a browser.
+**Fix:** `rgba(var(--v-theme-x), a)`.
+
+### 91. Startup admin accounts count as ordinary members — P2
+`backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out since 2026-11-28 (user's decision; `personAccount()`, `utils/accounts.js`). **What remains**, read from the code, not reproduced: member and user lists still include them (so the admin panel's « Utilisateurs » tile no longer equals the length of the list it opens), and they can send any number of points to a colleague.
+**Decide:** whether these accounts should appear in member lists and be able to transfer points.
+
+### 92. Some addresses name a user but act on the caller — P3
+`GET /calendar-entry/:userId` ignores the id (`backend/controllers/calendarEntry.controller.js`, `getUserEntries` reads the token's user). `GET /user/:id/transactions` and `POST /user/:id/points/transfer` also use the token's user (`controllers/user.controller.js`): since 2026-11-28 another user's id is refused unless the caller is an administrator, who still gets **their own** history, or transfers **their own** points, whatever the address says. The front always sends the caller's own id.
+**Fix:** drop the id from the three addresses (front and back), or refuse any id that is not the caller's.
 
 ### 61. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.

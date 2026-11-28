@@ -108,7 +108,7 @@ export async function cancelUserDemandsInPeriod (userId, period, { session, reas
             if (sameId(demand.posterId, uid)) {
                 await cancelDemandWithSession(_id, { session: activeSession, cancelledDemands, reason });
             } else if (demand.accepterId?.toString() === uid && demand.status === 'accepted') {
-                await withdrawFromDemandWithSession(_id, userId, { session: activeSession, cancelledDemands });
+                await withdrawFromDemandWithSession(_id, userId, { session: activeSession, cancelledDemands, reason });
                 withdrawn.push(_id.toString());
             }
         }

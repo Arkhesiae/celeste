@@ -15,9 +15,18 @@ import { AppError } from '../error/AppError.js';
  * Le rôle et le centre de l'appelant sont lus dans le jeton d'accès, à un seul endroit : `loadCaller`.
  * `req.user.centerId` (issu du jeton) est disponible pour la suite de la chaîne (certains contrôleurs en dépendent).
  *
+ * Le nom du paramètre dit la règle. Un fichier de routes la déclare une fois, `router.param(nom, garde)` : toute route qui porte ce
+ * nom est alors gardée, y compris une route ajoutée plus tard, et ne la répète pas (voir routes/*.routes.js) :
+ *   :centerId .................. un centre dont l'appelant fait partie ................. authorizeCenter
+ *   :id ........................ la ressource du fichier (demande, équipe, tour, ticket) ; dans user.routes, un compte :
+ *                                soi ou l'administrateur de son centre
+ *   :userId .................... un compte : soi ou l'administrateur de son centre ...... authorizeSelfOrCenterAdmin('userId')
+ *   :memberId .................. ce que les collègues voient d'un compte ............... authorizeTargetUserCenter('memberId')
+ *   :publicCenterId ............ route publique : aucune garde
+ *
  * Choisir la garde selon ce que la route désigne. Le centre visé se met dans l'URL (`/center/:centerId/...`), pas dans
  * le corps : la règle d'accès se lit alors dans la route.
- *   un centre dans l'URL ....... authorizeCenterParam('centerId')
+ *   un centre dans l'URL ....... authorizeCenter (ou authorizeCenterParam(nom))
  *   une ressource par son id ... authorizeResourceCenter(Model, opts) — ou ses instances nommées :
  *                                authorizeDemandAccess, authorizeTeamAccess, authorizeTicketAccess,
  *                                authorizeRotationAccess, authorizeBannerAccess
@@ -133,7 +142,34 @@ const authorizeUserAccess = (param, mode) => guard(async (req, caller) => {
 export const authorizeTargetUserCenter = (param = 'id') => authorizeUserAccess(param, 'member');
 export const authorizeSelfOrCenterAdmin = (param = 'id') => authorizeUserAccess(param, 'self-or-admin');
 
+/**
+ * Une action sur une demande (`req.params.id`) réservée aux personnes concernées : son auteur (et son accepteur avec `accepter`),
+ * l'administrateur de son centre, l'administrateur principal. Faire partie du centre ne suffit pas.
+ * @param {{ accepter?: boolean }} [opts]
+ */
+const authorizeDemandParty = ({ accepter = false } = {}) => guard(async (req, caller) => {
+    if (isMaster(caller)) return;                                    // le contrôleur répondra 404 si elle n'existe pas
+
+    const demand = await Demand.findById(req.params.id).select('centerId posterId accepterId').lean();
+    if (!demand) throw new AppError('Ressource non trouvée.', 404);
+    if (caller.isAdmin && sameCenter(caller.centerId, demand.centerId)) return;
+
+    const parties = [demand.posterId, accepter ? demand.accepterId : null].filter(Boolean);
+    if (!parties.some((party) => sameId(party, req.user.userId))) {
+        throw new AppError('Accès refusé. Cette action est réservée aux personnes concernées par la demande.', 403);
+    }
+});
+
 // ── Instances nommées pour les routes ────────────────────────────────────────
+
+/** Le centre de l'URL (`:centerId`). */
+export const authorizeCenter = authorizeCenterParam('centerId');
+
+/** Annuler une demande : son auteur, ou un administrateur. */
+export const authorizeDemandPoster = authorizeDemandParty();
+
+/** Écrire à l'administration au sujet d'une demande : son auteur ou son accepteur, ou un administrateur. */
+export const authorizeDemandPosterOrAccepter = authorizeDemandParty({ accepter: true });
 
 /** Demande de remplacement / permutation (`Demand.centerId`). */
 export const authorizeDemandAccess = authorizeResourceCenter(Demand);

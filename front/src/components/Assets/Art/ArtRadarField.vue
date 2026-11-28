@@ -52,6 +52,12 @@ const props = defineProps({
     type: Number,
     default: undefined,
   },
+  // Couleurs possibles des formes (une couleur répétée a plus de chances d'être tirée) ; sans elles, celles de `randomShape`. La couleur des
+  // anneaux est celle du texte du parent (`color`)
+  tones: {
+    type: Array,
+    default: undefined,
+  },
 });
 
 // emplacements figés : [x, y, taille], dans le repère de 900 × 900 du dessin
@@ -82,7 +88,7 @@ const shapes = SPOTS.map(([x, y, size], index) => {
   return {
     x,
     y,
-    ...randomShape({ random, size }),
+    ...randomShape({ random, size, tones: props.tones }),
     motion,
     // les formes apparaissent l'une après l'autre, dans un ordre mélangé
     popDelay: `${(random() * 1.1 + index * 0.04).toFixed(2)}s`,

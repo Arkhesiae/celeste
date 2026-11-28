@@ -1,6 +1,6 @@
 import express from 'express';
 import { verifyToken, isAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenterParam, authorizeDemandAccess, authorizeSelfOrCenterAdmin } from '../middleware/centerAuth.js';
+import { authorizeCenter, authorizeSelfOrCenterAdmin, authorizeDemandAccess, authorizeDemandPoster, authorizeDemandPosterOrAccepter } from '../middleware/centerAuth.js';
 import { hasNoPendingCenterTransfer } from '../middleware/userStatus.js';
 import * as demandController from '../controllers/demand.controller.js';
 
@@ -12,17 +12,19 @@ router.use(verifyToken);
 // Toute route de ce fichier qui porte un `:id` désigne une demande : son centre est contrôlé une fois pour toutes, après les
 // `router.use` déclarés plus bas (gardes de rôle, mutation en attente) et juste avant le contrôleur
 router.param('id', authorizeDemandAccess);
+router.param('centerId', authorizeCenter);
+router.param('userId', authorizeSelfOrCenterAdmin('userId'));
 
 // ── Lecture ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // Demandes d'une période. POST bien que ce soit une lecture    : elle marque les demandes comme vues (effet de bord)
 router.post('/center', demandController.getCenterDemands);
 
-router.get('/center/:centerId/heatmap', authorizeCenterParam('centerId'), demandController.getDemandHeatmap);
-router.get('/center/:centerId/all', isAdmin, authorizeCenterParam('centerId'), demandController.getAllCenterDemands);
+router.get('/center/:centerId/heatmap', demandController.getDemandHeatmap);
+router.get('/center/:centerId/all', isAdmin, demandController.getAllCenterDemands);
 
 // Demandes d'un utilisateur : lui-même ou l'administrateur de son centre
-router.get('/user/:userId', authorizeSelfOrCenterAdmin('userId'), demandController.getUserDemands);
+router.get('/user/:userId', demandController.getUserDemands);
 
 // Vérifications sur le planning de l'appelant
 router.get('/check-shift/:date', demandController.checkUserShift);
@@ -47,8 +49,8 @@ router.post('/', demandController.createDemand);
 router.post('/:id/interest', demandController.markInterest);
 router.post('/:id/accept', demandController.acceptDemand);
 router.post('/:id/swap', demandController.swapShifts);
-router.post('/:id/cancel', demandController.cancelDemand);
+router.post('/:id/cancel', authorizeDemandPoster, demandController.cancelDemand);
 router.post('/:id/withdraw', demandController.withdrawFromDemand);
-router.post('/:id/send-email', demandController.sendAdminEmail);
+router.post('/:id/send-email', authorizeDemandPosterOrAccepter, demandController.sendAdminEmail);
 
 export default router;

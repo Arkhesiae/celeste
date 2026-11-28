@@ -339,7 +339,7 @@ const convertCenterDemands = async (demandsToConvert, oldRotation, newRotation, 
             let currentDemand = populatedDemand;
 
             if (accepter.verdict === 'reopen') {
-                await withdrawFromDemandWithSession(populatedDemand._id, populatedDemand.accepterId, { session });
+                await withdrawFromDemandWithSession(populatedDemand._id, populatedDemand.accepterId, { session, reason: 'system-cancelled' });
                 notifications.withdrawn.push({ demandId: populatedDemand._id, accepterId: populatedDemand.accepterId });
                 console.log(`✅ [${populatedDemand._id}] Demande réouverte (accepter shift est maintenant un repos)`);
                 demandReopened = true;

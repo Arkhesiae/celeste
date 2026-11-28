@@ -1,6 +1,6 @@
 import express from 'express';
 import { verifyToken, isAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenterParam, authorizeRotationAccess } from '../middleware/centerAuth.js';
+import { authorizeCenter, authorizeRotationAccess } from '../middleware/centerAuth.js';
 import * as rotationController from '../controllers/rotation.controller.js';
 
 const router = express.Router();
@@ -11,15 +11,16 @@ router.use(verifyToken);
 // Toute route de ce fichier qui porte un `:id` désigne un tour de service : son centre est contrôlé une fois pour toutes (un master
 // passe), après les gardes de rôle `router.use` et juste avant le contrôleur
 router.param('id', authorizeRotationAccess);
+router.param('centerId', authorizeCenter);
 
 // Lecture : les tours de service d'un centre avec leur statut, pour les membres du centre (ou le master)
-router.get('/status/:centerId', authorizeCenterParam('centerId'), rotationController.getAllRotationsWithStatus);
+router.get('/status/:centerId', rotationController.getAllRotationsWithStatus);
 
 // À partir d'ici : administrateurs (local ou principal)
 router.use(isAdmin);
 
-// Modification, cloisonnée par centre (authorizeCenterParam ici, router.param pour un tour de service)
-router.post('/center/:centerId', authorizeCenterParam('centerId'), rotationController.saveRotation);
+// Modification, cloisonnée par centre (router.param : `:centerId` et `:id`)
+router.post('/center/:centerId', rotationController.saveRotation);
 router.delete('/:id', rotationController.deleteRotation);
 
 // Aperçu (409 si des demandes sont touchées) ou, avec `confirmed: true` dans le corps, application du changement

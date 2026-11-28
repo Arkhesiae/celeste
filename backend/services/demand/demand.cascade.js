@@ -12,9 +12,12 @@ import { cancelSubstitutionEntries } from '../calendarEntry/calendarEntry.cancel
 /**
  * Point d'entrée privé — annule l'acceptation d'une demande
  * @param {string} demandId
+ * @param {string} userId - l'accepteur qui est retiré
+ * @param {Object} opts
+ * @param {string} [opts.reason] - statut final des demandes annulées avec celle-ci (voir `cancelDemandWithSession`)
  * @returns {Promise<Object>}
  */
-export async function withdrawFromDemandWithSession(demandId, userId, { visited = new Set(), session, cancelledDemands = [] }) {
+export async function withdrawFromDemandWithSession(demandId, userId, { visited = new Set(), session, cancelledDemands = [], reason }) {
     const key = demandId.toString();
     if (visited.has(key)) return { updatedDemand: null, accepterShift: null, cancelledDemands };
     visited.add(key);
@@ -34,7 +37,7 @@ export async function withdrawFromDemandWithSession(demandId, userId, { visited 
     }
 
     // Cascade-cancel child demands within the same transaction
-    await cancelCascade(demandId, { session, visited, cancelledDemands });
+    await cancelCascade(demandId, { session, visited, cancelledDemands, reason });
 
     // Reset demand to open
     // Ce que l'acceptation avait ajouté s'en va avec elle : la demande rouverte ne dépend plus de ce que l'accepteur avait reçu
@@ -70,6 +73,7 @@ export const CANCELLABLE_STATUSES = ['open', 'accepted'];
  * @param {Object} opts
  * @param {Set} opts.visited
  * @param {ClientSession} [opts.session] - session Mongoose existante (appels récursifs)
+ * @param {'cancelled'|'system-cancelled'} [opts.reason='cancelled'] - statut final, le même pour les demandes qui en dépendent
  */
 export async function cancelDemandWithSession(demandId, { visited = new Set(), session, cancelledDemands = [], reason }) {
     const key = demandId.toString();
@@ -79,7 +83,7 @@ export async function cancelDemandWithSession(demandId, { visited = new Set(), s
     const demand = await findOrThrow(Demand, demandId, { message: 'Demande non trouvée', session });
     if (!CANCELLABLE_STATUSES.includes(demand.status)) return cancelledDemands;
 
-    await cancelCascade(demandId, { session, visited, cancelledDemands });
+    await cancelCascade(demandId, { session, visited, cancelledDemands, reason });
 
     if (demand.status === 'accepted') {
         await cancelDemandTransactions(demandId, { session });
@@ -99,9 +103,9 @@ export async function cancelDemandWithSession(demandId, { visited = new Set(), s
 }
 
 
-async function cancelCascade(parentId, { session, visited, cancelledDemands }) {
+async function cancelCascade(parentId, { session, visited, cancelledDemands, reason }) {
     const childDemands = await Demand.find({ dependsOn: parentId }).session(session);
     for (const child of childDemands) {
-        await cancelDemandWithSession(child._id, { visited, session, cancelledDemands });
+        await cancelDemandWithSession(child._id, { visited, session, cancelledDemands, reason });
     }
 }

@@ -15,4 +15,13 @@ export const statService = {
     });
     return response;
   },
+
+  /**
+   * Chiffres d'un centre pour le tableau de bord (membres du centre).
+   * @param {string} centerId
+   * @returns {Promise<Object>} voir backend/services/stat/stat.center.js
+   */
+  async getCenterStats(centerId) {
+    return apiFetch(`/stat/center/${centerId}`, { method: 'GET' });
+  },
 };

@@ -119,7 +119,9 @@ export async function getUsersGroupedByTeam (centerId, requestedDate) {
 
     const teamsMap = new Map(teams.map(team => [team._id.toString(), team]));
 
-    const result = teams.map(team => ({
+    // Les équipes supprimées ne sont pas listées, mais restent dans `teamsMap` : elles comptent pour savoir quelle équipe est celle
+    // d'un jour (les écarter de ce calcul ferait réapparaître l'équipe d'avant)
+    const result = teams.filter(team => !team.deleted).map(team => ({
         teamId: team._id,
         teamName: team.name,
         users: [],

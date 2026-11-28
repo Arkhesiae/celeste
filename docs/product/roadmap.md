@@ -26,6 +26,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Replaced and refused avatar uploads no longer stay on disk, with a cleanup script for older orphans (former known issue #77; the script has not been applied anywhere); `/information` and `/planning` redirect to their first page (#76); the member list by team leaves deleted teams out (#74).
+- (2026-11-28) To run per environment: `node backend/scripts/cleanOrphanAvatars.js` (dry-run first, then `--apply --confirm=<db>`).
 - (2026-11-28) Acceptance warnings shown as a list with icons (rest and work rules, generic for the rest).
 - (2026-11-28) Chained demands recorded at acceptance too, so cancelling the first swap cancels the second (known issue #83), and dependents cancelled by a withdrawal are emailed. A day with two concurrent shifts is flagged on the calendar, shift card, team grid, work check and at acceptance (#82).
 - (2026-11-28) Demand acceptance checked on the server: refusals (outdated demand, past day, other center...), warnings to confirm (shift already held, balance above 60 points, work rules, assignment, dispo, optional day), offered day frozen while the demand is open. Database tests still to be run.

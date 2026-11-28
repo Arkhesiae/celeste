@@ -7,6 +7,7 @@ import { fullName } from '../../utils/names.js';
 import { AppError } from '../../error/AppError.js';
 import { AVATARS_DIRECTORY } from '../../config/paths.js';
 import { AVATAR_MAX_BYTES } from '../../config/limits.js';
+import { discardUpload, removeAvatarFile } from './user.avatarFile.js';
 
 /**
  * Profil d'un utilisateur : préférences, e-mail, téléphone, date de naissance, avatar, et informations publiques de
@@ -50,8 +51,8 @@ export const updateBirthDate = (userId, birthDate) =>
     updateUser(userId, { 'personalData.birthDate': birthDate, 'personalData.birthDay': toDay(birthDate) });
 
 /**
- * Enregistre l'avatar téléversé (fichier déjà reçu par multer) : contrôle le type et la taille, le range dans le
- * dossier des avatars et met à jour le compte.
+ * Enregistre l'avatar téléversé (fichier déjà reçu par multer, déjà dans le dossier des avatars) : contrôle le type et la
+ * taille, met à jour le compte et supprime l'avatar remplacé. Un envoi refusé ne laisse aucun fichier.
  * @param {string} userId
  * @param {{ mimetype: string, size: number, filename: string, path: string }|undefined} avatar - fichier multer
  * @returns {Promise<string>} adresse de l'avatar (`/avatars/<fichier>`)
@@ -61,20 +62,34 @@ export async function updateAvatar (userId, avatar) {
         throw new AppError('Aucune image fournie', 400);
     }
 
-    if (!avatar.mimetype.startsWith('image/')) {
-        throw new AppError('Le fichier doit être une image', 400);
+    const address = `/avatars/${avatar.filename}`;
+    let previous;
+    try {
+        if (!avatar.mimetype.startsWith('image/')) {
+            throw new AppError('Le fichier doit être une image', 400);
+        }
+
+        if (avatar.size > AVATAR_MAX_BYTES) {
+            throw new AppError('Cette image ne doit pas dépasser 10MB', 400);
+        }
+
+        const uploadPath = path.join(AVATARS_DIRECTORY, avatar.filename);
+        await fs.promises.mkdir(path.dirname(uploadPath), { recursive: true });
+        await fs.promises.rename(avatar.path, uploadPath);
+        avatar.path = uploadPath;
+
+        // Le compte d'avant l'écriture, lu par la même opération : deux envois simultanés suppriment chacun celui qu'ils remplacent
+        previous = await User.findByIdAndUpdate(userId, { avatar: address }, { returnDocument: 'before' }).select('avatar');
+        if (!previous) {
+            throw new AppError('Utilisateur non trouvé', 404);
+        }
+    } catch (error) {
+        await discardUpload(avatar);
+        throw error;
     }
 
-    if (avatar.size > AVATAR_MAX_BYTES) {
-        throw new AppError('L\'image ne doit pas dépasser 10MB', 400);
-    }
-
-    const uploadPath = path.join(AVATARS_DIRECTORY, avatar.filename);
-    await fs.promises.mkdir(path.dirname(uploadPath), { recursive: true });
-    await fs.promises.rename(avatar.path, uploadPath);
-
-    const user = await updateUser(userId, { avatar: `/avatars/${avatar.filename}` });
-    return user.avatar;
+    await removeAvatarFile(previous.avatar);
+    return address;
 }
 
 /**

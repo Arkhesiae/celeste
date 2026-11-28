@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import User, { LegacyUser } from '../../models/User.js';
 import Demand from '../../models/Demand.js';
 import { CalendarEntry } from '../../models/CalendarEntry.js';
@@ -10,7 +8,6 @@ import Message from '../../models/Message.js';
 import Otp from '../../models/Otp.js';
 import Banner from '../../models/Banner.js';
 import Announcement from '../../models/Announcement.js';
-import { AVATARS_DIRECTORY } from '../../config/paths.js';
 import { findOrThrow, inTransaction } from '../../utils/mongo.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { fullName } from '../../utils/names.js';
@@ -22,6 +19,7 @@ import { buildPointTransferMails } from '../email/email.pointTransfer.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { describePendingTransfers, previewUserPeriodImpact, sanitizeUserPeriod } from './user.sanitizePeriod.js';
 import { isLastCenterAdmin } from './user.account.roles.js';
+import { removeAvatarFile } from './user.avatarFile.js';
 import { manualPendingTransfersFilter } from '../transaction/transaction.pending.js';
 
 /**
@@ -108,17 +106,6 @@ const pendingTransferMails = async (user, session) => {
         .filter((transfer) => transfer.sender && transfer.receiver)
         .flatMap((transfer) => buildPointTransferMails(transfer, { event: 'cancelled', reason: 'accountDeleted' }))
         .filter((mail) => mail.to !== user.email);
-};
-
-/** Supprime l'avatar téléversé par le compte (un fichier par téléversement) ; un échec est journalisé, rien de plus */
-const removeAvatarFile = async (avatar) => {
-    if (!avatar?.startsWith('/avatars/')) return;
-    const file = path.join(AVATARS_DIRECTORY, path.basename(avatar));
-    try {
-        await fs.promises.rm(file, { force: true });
-    } catch (error) {
-        console.error(`Avatar non supprimé (${file}) :`, error.message);
-    }
 };
 
 const updateMany = (filter, update) => ({ updateMany: { filter, update } });

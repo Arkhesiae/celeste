@@ -4,6 +4,7 @@
  */
 export * from './user.account.js';
 export * from './user.account.roles.js';
+export * from './user.avatarFile.js';
 export * from './user.create.js';
 export * from './user.deactivate.js';
 export * from './user.delete.js';

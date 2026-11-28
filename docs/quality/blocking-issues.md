@@ -11,9 +11,6 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 | Rank | # | Issue | Sev. | Effort |
 |---|---|---|---|---|
 | 1 | 36 | Rotation flow, smaller defects | P2 | under 1 h |
-| 2 | 74 | The member list by team includes deleted teams | P3 | under 1 h |
-| 2 | 76 | `/information` is not redirected to its first section | P3 | under 1 h |
-| 2 | 77 | Replaced profile photos stay on disk | P3 | under 1 h |
 | 3 | S8 | Cascade children lose the final status of the root | P1 | under 1 h |
 | 4 | S4 | Any center member can cancel anyone's demand or mail the administration | P0 | 1 h |
 | 6 | 5 | Server details committed to git | P0 | 1 h + rotation of credentials |
@@ -50,17 +47,6 @@ Rows marked — were added after the ranking and are not ranked yet.
 ---
 
 ## Under an hour
-
-### 77. Replaced profile photos stay on disk, and stay public — P3
-`updateAvatar` (`backend/services/user/user.profile.js:59`) saves each upload under a new file name and does not delete the previous one. The old files remain in `public/avatars/`, served to anyone who has the address, and the hard deletion of an account (`user.delete.js`) only removes the current one. Found by reading the code on 2026-11-27, not reproduced.
-**Fix:** delete the previous file after the account is updated. Files already orphaned need a one-off cleanup (those no account references).
-
-### 76. `/information` is not redirected to its first section — P3
-`front/src/pages/information/index.vue:5`: the `<route lang="yaml">` block with `redirect` is not applied. Seen on 2026-11-26 on a production build with a mock API: the address stays `/information`, so no section is shown under the toggle. The links of the app point to the sections, so only a typed or shared `/information` address is affected.
-
-### 74. The member list by team includes deleted teams — P3
-`getUsersGroupedByTeam` (`services/user/user.teamRead.js`, `GET /user/teams/:centerId`) reads `Team.find({ center })` without `deleted: false`, so a deleted team is returned like a live one. Reproduced on 2026-11-26. What the screens that use it show was not checked.
-**Fix:** filter deleted teams, after checking that no screen relies on them (past dates can be asked for, and a team deleted since then had members).
 
 ### 36. Rotation flow, smaller defects — P2
 - `saveRotation` (`rotation.create.js`) assumes `days` exists and fails with a 500 when it is missing; the `days` branch of `updateRotation` is dead (commented out).

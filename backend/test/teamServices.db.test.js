@@ -27,7 +27,7 @@ import { deleteTeam, previewTeamDeletion } from '../services/team/team.delete.js
 import { requiredTeamCount } from '../services/team/team.staffing.js';
 import { assignTeamToUser } from '../services/user/user.team.js';
 import { createUserService } from '../services/user/user.create.js';
-import { getUserTeamOccurrences } from '../services/user/user.teamRead.js';
+import { getUserTeamOccurrences, getUsersGroupedByTeam } from '../services/user/user.teamRead.js';
 import { getTeamAtDay } from '../services/team/team.atDay.js';
 import { todayIn } from '../utils/dates/plainDate.js';
 
@@ -453,5 +453,17 @@ test('a team a rotation needs can only be deleted by the master admin, who ackno
   // Un tour à venir compte aussi
   await rotation(5, 30);
   assert.equal(await requiredTeamCount(center._id, day(0)), 5);
+});
+
+test('the member list by team leaves deleted teams out, without bringing back an older team (#74)', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const center = await makeCenter();
+  const live = await Team.create({ name: 'live', center: center._id });
+  const gone = await Team.create({ name: 'gone', center: center._id, deleted: true });
+  // Données anciennes : toujours rattaché à une équipe supprimée, après avoir été dans une autre
+  await makeUser(center._id, 'stale', [occurrence(live._id, -60), occurrence(gone._id, -30)]);
+
+  const grouped = await getUsersGroupedByTeam(String(center._id));
+  assert.deepEqual(grouped.map((team) => [team.teamName, team.users.length]), [['live', 0]]);
 });
 

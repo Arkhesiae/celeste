@@ -10,7 +10,7 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 
 | Rank | # | Issue | Sev. | Effort |
 |---|---|---|---|---|
-| 6 | 5 | Server details committed to git | P0 | 1 h + rotation of credentials |
+| 6 | 5 | Server details in git: credentials to rotate | P0 | 1 h + rotation of credentials |
 | 7 | 47 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h |
 | 8 | 23 | Cascaded cancellation mails give no reason | P2 | 1-2 h |
 | 9 | 73 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h |
@@ -47,9 +47,10 @@ Rows marked — were added after the ranking and are not ranked yet.
 ## An hour
 
 ### 5. Server details committed to git — P0
-Still tracked (`git ls-files`): `ssh_config` (production host IP, login `root`, `StrictHostKeyChecking no`, which disables host verification), `replacement.txt`, `Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt` (a shell history file: content not inspected), and an empty `.env`. `front/.env.production` only holds `VITE_API_URL=` (no secret). The JVM crash logs listed in the previous review are no longer tracked.
-- History shows MongoDB credentials were committed then deleted (commits `3fe86b8`, `ee2c783`): they remain recoverable, **treat them as leaked and rotate them**.
-**Fix:** `git rm --cached` the four files and add them to `.gitignore`; rotate the credentials; the `ssh_config` host-checking line needs fixing wherever it is really used.
+`ssh_config`, `replacement.txt`, the PowerShell history file and the empty root `.env` are no longer tracked and are ignored (2026-11-28). What remains:
+- **History still holds them**, and MongoDB credentials committed then deleted (commits `3fe86b8`, `ee2c783`): **treat these as leaked and rotate them**;
+- the production host address is still in tracked files: `scripts/README_SSH.md` (which also shows the `root` login and `StrictHostKeyChecking no`), `scripts/connect_ssh.ps1` and `scripts/connect_ssh.sh`;
+- `StrictHostKeyChecking no` (disables host verification) needs fixing in the local `ssh_config` and wherever else it is used.
 
 ---
 

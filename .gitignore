@@ -34,3 +34,8 @@ backend/public/avatars/
 hs_err_pid*.log
 replay_pid*.log
 front/nul
+
+# Détails du serveur et historique du shell : en local seulement
+/ssh_config
+/replacement.txt
+/Microsoft/

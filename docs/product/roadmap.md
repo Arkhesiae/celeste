@@ -26,6 +26,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Known issue #5, partly: `ssh_config`, `replacement.txt`, the PowerShell history file and the empty root `.env` are untracked and ignored (local copies kept). Still open: rotate the leaked credentials, the host address left in the SSH README and scripts, host key checking.
 - (2026-11-28) `movePoints` no longer treats a missing `points` field as 0: every account has one (owner's statement; the field has had a default since the first version of the model).
 - (2026-11-28) Transfer job simplified: each due transfer sends its own mails as soon as it is settled (no outcome list, second loop, reason lookup or demand pre-load), so a mail now shows the balance right after that transfer rather than after the whole run; tests check the mails of two simultaneous runs and the missing-account case.
 - (2026-11-28) Known issue #97 fixed: points move only through one shared function (`movePoints`: the database adds and subtracts, minimum balance checked with the debit, all in one transaction) used by a user's own transfer and by the transfer job, which claims each transfer once and now leaves it pending after a technical failure instead of cancelling it. Point transfers now need a replica set (#21). Past balances are not corrected.

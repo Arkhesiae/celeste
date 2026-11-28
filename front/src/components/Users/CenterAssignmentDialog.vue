@@ -22,7 +22,7 @@
         <template v-if="impact.isLastCenterAdmin"> Son centre actuel n'aura plus d'administrateur.</template>
       </v-alert>
 
-      <ImpactPreview :demands="impact.demands" :transfers="impact.pendingTransfers" :entries="impact.entries" />
+      <ImpactPreview :demands="impact.demands" :entries="impact.entries" />
     </template>
   </ImpactDialog>
 </template>

@@ -26,7 +26,7 @@
           À partir du {{ formatDay(impact.from) }}. Les autres personnes concernées seront prévenues par e-mail. La
           réactivation ne rétablira rien de ce qui suit.
         </p>
-        <ImpactPreview :demands="impact.demands" :transfers="impact.pendingTransfers" :entries="impact.entries" />
+        <ImpactPreview :demands="impact.demands" :entries="impact.entries" />
       </section>
 
       <section>

@@ -93,18 +93,6 @@ export const MAIL_SAMPLES = {
     group: 'Points',
     data: { userName: 'Alex', role: 'sender', amount: 12, counterpartName: 'Camille D.', date: '27 novembre 2026', reason: 'insufficientBalance', minBalance: MIN_POINTS_BALANCE },
   },
-  pointsTransferCancelledByUser: {
-    template: 'pointsTransferCancelled',
-    label: "Points : annulé (par l'utilisateur)",
-    group: 'Points',
-    data: { userName: 'Camille', role: 'receiver', amount: 5, counterpartName: 'Alex M.', date: '30 novembre 2026', reason: 'cancelledByUser' },
-  },
-  pointsTransferCancelledCenter: {
-    template: 'pointsTransferCancelled',
-    label: 'Points : annulé (changement de centre)',
-    group: 'Points',
-    data: { userName: 'Alex', role: 'sender', amount: 5, counterpartName: 'Camille D.', date: '30 novembre 2026', reason: 'centerTransfer' },
-  },
   pointsTransferCancelledError: {
     template: 'pointsTransferCancelled',
     label: 'Points : annulé (erreur technique)',

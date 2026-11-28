@@ -42,24 +42,6 @@
           </v-autocomplete>
         </div>
       </div>
-
-      <!-- <v-checkbox
-        v-model="isDelayedTransfer"
-        label="Virement différé"
-        color="primary"
-        class="mb-4"
-      ></v-checkbox> -->
-
-      <v-text-field
-        v-if="isDelayedTransfer"
-        v-model="transferDate"
-        type="date"
-        label="Date du virement"
-        variant="solo"
-        elevation="0"
-        :rules="[(v) => !!v || 'La date est requise', (v) => isFutureDate(v) || 'La date doit être dans le futur']"
-        :min="minDate"
-      />
     </v-form>
 
     <template #actions>
@@ -96,9 +78,6 @@ const isLoadingUsers = ref(false);
 const availableUsers = ref([]);
 const snackbarStore = useSnackbarStore();
 const authStore = useAuthStore();
-const isDelayedTransfer = ref(false);
-const transferDate = ref('');
-const minDate = new Date().toISOString().split('T')[0];
 
 // Les destinataires sont relus à chaque ouverture
 watch(modelValue, (isOpen) => {
@@ -136,10 +115,6 @@ const validateTransferForm = () => {
     snackbarStore.showNotification('Le destinataire est requis', 'onError', 'mdi-alert-circle');
     return false;
   }
-  if (isDelayedTransfer.value && !transferDate.value) {
-    snackbarStore.showNotification('La date du virement différé est requise', 'onError', 'mdi-alert-circle');
-    return false;
-  }
 
   return true;
 };
@@ -149,13 +124,8 @@ const confirmTransfer = async () => {
 
   try {
     isLoading.value = true;
-    const scheduledDate = isDelayedTransfer.value ? transferDate.value : null;
-    await pointStore.transferPoints(props.userId, transferRecipient.value, transferAmount.value, '', scheduledDate);
-    snackbarStore.showNotification(
-      isDelayedTransfer.value ? 'Virement différé programmé avec succès' : 'Transfert de points effectué',
-      'onPrimary',
-      'mdi-check',
-    );
+    await pointStore.transferPoints(props.userId, transferRecipient.value, transferAmount.value);
+    snackbarStore.showNotification('Transfert de points effectué', 'onPrimary', 'mdi-check');
     closeDialog();
     console.log('Success');
     emit('transfer-success');
@@ -171,14 +141,6 @@ const closeDialog = () => {
   modelValue.value = false;
   transferAmount.value = 0;
   transferRecipient.value = '';
-  isDelayedTransfer.value = false;
-  transferDate.value = '';
-};
-
-const isFutureDate = (date) => {
-  const selectedDate = new Date(date);
-  const today = new Date();
-  return selectedDate > today;
 };
 
 const getCenterName = (centerId) => {

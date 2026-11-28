@@ -22,18 +22,15 @@ export const pointService = {
    * @param {string} toUserId - L'ID de l'utilisateur qui reçoit les points
    * @param {number} amount - Le montant des points à transférer
    * @param {string} description - Description optionnelle du transfert
-   * @param {string} scheduledDate - Date prévue pour le virement différé (optionnel)
    * @returns {Promise<Object>} La transaction créée
    */
-  transferPoints: async (fromUserId, toUserId, amount, description = '', scheduledDate = null) => {
+  transferPoints: async (fromUserId, toUserId, amount, description = '') => {
     const response = await apiFetch(`/user/${fromUserId}/points/transfer`, {
       method: 'POST',
       body: JSON.stringify({
         toUserId,
         amount,
         description,
-        type: 'transfer',
-        scheduledDate,
       }),
     });
     return response;

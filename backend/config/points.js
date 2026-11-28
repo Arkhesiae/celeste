@@ -11,6 +11,6 @@ export const MIN_POINTS_BALANCE = -40;
  */
 export const ACCEPT_POINTS_WARNING_THRESHOLD = 60;
 
-/** Points d'une vacation : `floor(durée en heures × SHIFT_POINTS_PER_HOUR) + SHIFT_BASE_POINTS` */
-export const SHIFT_POINTS_PER_HOUR = 1;
-export const SHIFT_BASE_POINTS = 2;
+/** Points d'une vacation, choisis à la configuration du tour de service (front : `config/limits.js`) */
+export const DEFAULT_SHIFT_POINTS = 10;
+export const MAX_SHIFT_POINTS = 30;

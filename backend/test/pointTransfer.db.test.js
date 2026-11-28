@@ -15,6 +15,7 @@ import User from '../models/User.js';
 import PointTransfer from '../models/PointTransfer.js';
 import { processPendingTransactions } from '../services/transaction/transaction.scheduled.js';
 import { transferPoints } from '../services/user/user.points.js';
+import * as userController from '../controllers/user.controller.js';
 
 const URI = process.env.TEST_POINTS_MONGO_URI || 'mongodb://127.0.0.1:27017/celeste_test_points';
 let available = false;
@@ -109,5 +110,33 @@ test('transfert immédiat : seul le receveur est prévenu', async (t) => {
   });
 
   assert.deepEqual(mailed, [receiver.email]);
+  assert.equal((await User.findById(receiver._id)).points, 4);
+});
+
+test('un virement saisi est toujours immédiat et de type « transfer » : date programmée refusée, type du client ignoré', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const sender = await makeUser('Alex5', 20);
+  const receiver = await makeUser('Camille5', 0);
+  const post = async (body) => {
+    let error = null;
+    let sent = null;
+    await userController.transferPoints(
+      { body: { toUserId: receiver._id.toString(), amount: 4, ...body }, user: { userId: sender._id.toString() } },
+      { json: (value) => { sent = value; } },
+      (value) => { error = value; },
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300)); // l'envoi du mail n'est pas attendu
+    return { error, sent };
+  };
+
+  const deferred = await post({ scheduledDate: '2099-01-01' });
+  assert.equal(deferred.error?.status, 400);
+  assert.equal(await PointTransfer.countDocuments({ sender: sender._id }), 0, 'rien n’est écrit');
+  assert.equal((await User.findById(sender._id)).points, 20);
+
+  const done = await post({ type: 'replacement', scheduledDate: null }); // ce qu'envoie une ancienne version du site
+  assert.equal(done.error, null, done.error?.message);
+  const transfer = await PointTransfer.findOne({ sender: sender._id });
+  assert.deepEqual([transfer.type, transfer.status], ['transfer', 'completed']);
   assert.equal((await User.findById(receiver._id)).points, 4);
 });

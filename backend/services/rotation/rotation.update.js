@@ -8,7 +8,8 @@ import { activationDaysOf } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
 import { isValidId } from '../../utils/ids.js';
-import { computeWorkDuration, registerVariation } from './rotation.create.js';
+import { DEFAULT_SHIFT_POINTS } from '../../config/points.js';
+import { registerVariation } from './rotation.create.js';
 import { assertRotationDay, isFilledText } from './rotation.days.js';
 
 /**
@@ -84,9 +85,11 @@ export async function updateDayInRotation (id, updatedDay, { confirmed = false }
     // Un jour de repos n'a ni horaires ni variantes
     const updatedVariations = isRest ? [] : updatedDay.variations ?? [];
 
+    // Sans points reçus, un jour de travail garde les siens ; un repos qui devient travail prend les points par défaut
+    const points = updatedDay.default?.points ?? (shift.type === 'work' ? shift.default.points : DEFAULT_SHIFT_POINTS);
     shift.default = isRest
         ? { startTime: null, endTime: null, points: 0, endsNextDay: false }
-        : { ...updatedDay.default, points: computeWorkDuration(updatedDay.default.startTime, updatedDay.default.endTime).points };
+        : { ...updatedDay.default, points };
     shift.type = updatedDay.type;
     shift.optional = isRest ? false : updatedDay.optional;
     shift.name = updatedDay.name;
@@ -105,7 +108,7 @@ export async function updateDayInRotation (id, updatedDay, { confirmed = false }
             variation.startTime = updatedVariation.startTime;
             variation.endTime = updatedVariation.endTime;
             variation.endsNextDay = updatedVariation.endsNextDay;
-            variation.points = computeWorkDuration(updatedVariation.startTime, updatedVariation.endTime).points;
+            variation.points = shift.default.points;
             await variation.save();
             shift.variations.push(variation._id);
         } else {

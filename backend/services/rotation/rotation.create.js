@@ -2,32 +2,12 @@ import Rotation from '../../models/Rotation.js';
 import Shift from '../../models/Shift.js';
 import Variation from '../../models/Variation.js';
 import { AppError } from '../../error/AppError.js';
-import { SHIFT_POINTS_PER_HOUR, SHIFT_BASE_POINTS } from '../../config/points.js';
+import { DEFAULT_SHIFT_POINTS } from '../../config/points.js';
 import { assertRotationDay, isFilledText } from './rotation.days.js';
 
 /**
  * Création d'un tour de service (rotation) : ses jours (shifts), leurs variantes, et la copie d'un tour existant.
  */
-
-/** Durée d'une vacation (`HH:mm` → `HH:mm`) : heures, points, et si elle finit le lendemain */
-export const computeWorkDuration = (start, end) => {
-    const [startHour, startMinute] = start.split(':').map(Number);
-    const [endHour, endMinute] = end.split(':').map(Number);
-    let endsNextDay = false;
-    let startDate = new Date();
-    startDate.setHours(startHour, startMinute);
-    let endDate = new Date();
-    endDate.setHours(endHour, endMinute);
-
-    if (endDate <= startDate) {
-        endDate.setDate(endDate.getDate() + 1);
-        endsNextDay = true;
-    }
-    const durationInMillis = endDate - startDate;
-    const hours = Math.floor(durationInMillis / 3600000);
-    const points = Math.floor(hours * SHIFT_POINTS_PER_HOUR) + SHIFT_BASE_POINTS;
-    return { points: 10, duration: hours, endsNextDay };
-};
 
 /** Crée (et enregistre) le shift d'un jour du tour de service */
 const registerShift = async (shift, order, newRotation) => {
@@ -53,7 +33,7 @@ const registerShift = async (shift, order, newRotation) => {
         : {
             startTime: shift.default.startTime,
             endTime: shift.default.endTime,
-            points: computeWorkDuration(shift.default.startTime, shift.default.endTime).points,
+            points: shift.default.points ?? DEFAULT_SHIFT_POINTS,
             endsNextDay: shift.default.endsNextDay
         };
 
@@ -69,7 +49,7 @@ const registerShift = async (shift, order, newRotation) => {
     return newShift;
 };
 
-/** Crée (et enregistre) une variante d'un shift */
+/** Crée (et enregistre) une variante d'un shift ; elle vaut les points de son jour */
 export const registerVariation = async (variant, shift) => {
     const existingVariation = await Variation.find({ name: variant.name });
 
@@ -85,13 +65,11 @@ export const registerVariation = async (variant, shift) => {
             }
         }
     }
-    const { points } = computeWorkDuration(variant.startTime, variant.endTime);
-
     const newVariation = new Variation({
         name: variant.name,
         startTime: variant.startTime,
         endTime: variant.endTime,
-        points: points,
+        points: shift.default.points,
         endsNextDay: variant.endsNextDay
     });
 

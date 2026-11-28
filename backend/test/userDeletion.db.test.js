@@ -324,10 +324,9 @@ test('a confirmed deletion leaves no trace of the account, keeps the past of col
   await acknowledgeBanner(String(s.written._id), String(s.bystander._id));
   assert.equal((await Banner.findById(s.read._id)).acknowledgedBy.length, 1);
 
-  // mails: the colleague is told (cancelled, withdrawn, pending transfer), the deleted account receives nothing
+  // mails: the colleague is told (cancelled, withdrawn), the deleted account receives nothing
   assert.ok(mails.some((m) => m.includes('colleague@del.fr') && /annulée/i.test(m)), mails.join('\n'));
   assert.ok(mails.some((m) => m.includes('colleague@del.fr') && /désist/i.test(m)), mails.join('\n'));
-  assert.ok(mails.some((m) => m.includes('colleague@del.fr') && /Transfert de points annulé/i.test(m)), mails.join('\n'));
   assert.ok(!mails.some((m) => m.includes('à gone@del.fr')), mails.join('\n'));
 
   assert.equal((await call(s.master, 'DELETE', `/user/${s.gone._id}?confirmed=true`)).status, 404, 'already gone');

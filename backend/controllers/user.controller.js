@@ -335,7 +335,11 @@ const getUserWorkCheck = async (req, res, next) => {
 // Effectue un transfert de points entre utilisateurs (l'émetteur est l'utilisateur connecté)
 const transferPoints = async (req, res, next) => {
     try {
-        const { toUserId, amount, description, type, scheduledDate } = req.body;
+        const { toUserId, amount, description, scheduledDate } = req.body;
+        // Refusé plutôt qu'ignoré : un virement demandé pour plus tard ne doit pas partir tout de suite
+        if (scheduledDate) {
+            throw new AppError('Les virements différés ne sont plus pris en charge', 400);
+        }
         if (description !== undefined && typeof description !== 'string') {
             throw new AppError('Description invalide', 400);
         }
@@ -343,9 +347,7 @@ const transferPoints = async (req, res, next) => {
             fromUserId: req.user.userId,
             toUserId: assertId(toUserId, 'ID du destinataire'),
             amount: assertPositiveInteger(amount, 'Montant'),
-            description,
-            type,
-            scheduledDate: scheduledDate ? assertDay(scheduledDate, 'Date programmée') : undefined
+            description
         });
         res.json(result);
     } catch (error) {

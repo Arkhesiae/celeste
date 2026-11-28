@@ -2,3 +2,7 @@
 
 /** Longueur maximale du commentaire d'un jour du calendrier (note du jour, commentaire d'une affectation) */
 export const CALENDAR_COMMENT_MAX_LENGTH = 500;
+
+/** Points d'une vacation d'un tour de service : valeur par défaut et maximum (backend/config/points.js) */
+export const DEFAULT_SHIFT_POINTS = 10;
+export const MAX_SHIFT_POINTS = 30;

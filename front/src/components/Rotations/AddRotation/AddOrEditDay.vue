@@ -97,6 +97,15 @@
             </div>
           </div>
 
+          <PointsSlider
+            v-if="newDay.type !== 'rest'"
+            v-model="newDay.default.points"
+            class="mb-6"
+            label="Points de la vacation"
+            :max="MAX_SHIFT_POINTS"
+            size="small"
+          />
+
           <div v-if="hourType === 'fixed'" class="d-flex flex-column align-start">
             <v-card-title class="text-body-large font-weight-medium ma-0 pa-0 mb-4"> Horaires </v-card-title>
             <div class="d-flex align-center align-self-center ga-2">
@@ -318,6 +327,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { VCard } from 'vuetify/components';
+import { DEFAULT_SHIFT_POINTS, MAX_SHIFT_POINTS } from '@/config/limits';
 
 const { smAndDown, xs } = useDisplay();
 
@@ -353,7 +363,7 @@ const newDay = ref({
     startTime: '',
     endTime: '',
     endsNextDay: false,
-    points: 0,
+    points: DEFAULT_SHIFT_POINTS,
   },
   variations: [],
   type: 'work',
@@ -409,6 +419,7 @@ watch(
       dialogMode.value = 'edit';
       console.log('newValue', newValue);
       newDay.value = copyDay(newValue);
+      if (newDay.value.default) newDay.value.default.points ??= DEFAULT_SHIFT_POINTS;
       console.log('newDay', newDay.value);
 
       // Déterminer le type d'heures basé sur les variants existants
@@ -422,7 +433,7 @@ watch(
           startTime: '',
           endTime: '',
           endsNextDay: false,
-          points: 0,
+          points: DEFAULT_SHIFT_POINTS,
         },
         variations: [],
         type: 'work',
@@ -447,7 +458,7 @@ const reset = () => {
         startTime: '',
         endTime: '',
         endsNextDay: false,
-        points: 0,
+        points: DEFAULT_SHIFT_POINTS,
       },
       variations: [],
       type: 'work',
@@ -584,6 +595,7 @@ const submit = () => {
     newDay.value.startTime = earliestStart.value;
     newDay.value.endTime = latestEnd.value;
     newDay.value.default = {
+      ...newDay.value.default,
       startTime: earliestStart.value,
       endTime: latestEnd.value,
     };

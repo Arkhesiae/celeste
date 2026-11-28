@@ -2,12 +2,11 @@ import User from '../../models/User.js';
 import PointTransfer from '../../models/PointTransfer.js';
 import { AppError } from '../../error/AppError.js';
 import { MIN_POINTS_BALANCE } from '../../config/points.js';
-import { createScheduledTransaction } from '../transaction/transaction.scheduled.js';
 import { notifyPointTransferCompleted } from '../email/email.pointTransfer.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 
 /**
- * Points d'un utilisateur : solde, transfert à un collègue (immédiat ou différé), historique.
+ * Points d'un utilisateur : solde, transfert à un collègue (immédiat), historique.
  */
 
 export async function getPoints (userId) {
@@ -19,11 +18,11 @@ export async function getPoints (userId) {
 }
 
 /**
- * Transfère des points entre utilisateurs. Avec `scheduledDate`, le transfert est différé (traité plus tard par le
- * job des transferts) ; sinon il est immédiat et le solde de l'expéditeur ne peut pas descendre sous MIN_POINTS_BALANCE.
+ * Transfère des points à un collègue, immédiatement : le solde de l'expéditeur ne peut pas descendre sous MIN_POINTS_BALANCE.
+ * (Les seuls transferts différés sont ceux des demandes, créés à leur acceptation.)
  * @returns {Promise<{ message: string, transaction: Object }>}
  */
-export async function transferPoints ({ fromUserId, toUserId, amount, description, type, scheduledDate }) {
+export async function transferPoints ({ fromUserId, toUserId, amount, description }) {
     if (!toUserId || !amount || amount <= 0) {
         throw new AppError('Paramètres invalides', 400);
     }
@@ -44,19 +43,6 @@ export async function transferPoints ({ fromUserId, toUserId, amount, descriptio
     }
 
     const amountInt = parseInt(amount);
-    if (scheduledDate) {
-        const transaction = await createScheduledTransaction({
-            sender: fromUserId,
-            receiver: toUserId,
-            amount: amountInt,
-            type: type || 'transfer',
-            description,
-            scheduledDate: new Date(scheduledDate)
-        });
-
-        return { message: 'Transfert programmé avec succès', transaction };
-    }
-
     if (sender.points - amount < MIN_POINTS_BALANCE) {
         throw new AppError('Solde insuffisant', 400);
     }
@@ -65,7 +51,7 @@ export async function transferPoints ({ fromUserId, toUserId, amount, descriptio
         sender: fromUserId,
         receiver: toUserId,
         amount: amountInt,
-        type: type || 'transfer',
+        type: 'transfer',
         description,
         status: 'completed',
         effectiveDate: new Date()

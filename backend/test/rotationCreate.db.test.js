@@ -54,6 +54,10 @@ test('a malformed rotation is refused and writes nothing', async (t) => {
     work({ default: { startTime: '25:00', endTime: '15:00' } }),
     work({ default: { ...hours, endsNextDay: 'oui' } }),
     work({ optional: 'oui' }),
+    work({ default: { ...hours, points: -1 } }),
+    work({ default: { ...hours, points: 31 } }),
+    work({ default: { ...hours, points: 2.5 } }),
+    work({ default: { ...hours, points: '12' } }),
     work({ variations: 'A' }),
     work({ variations: [null] }),
     work({ variations: [{ ...hours }] }),
@@ -106,4 +110,30 @@ test('a refused day update or rename changes nothing', async (t) => {
   await update({ order: undefined, name: 'J2', variations: [] });
   const saved = await Shift.findById(shift._id).lean();
   assert.deepEqual([saved.name, saved.order], ['J2', 1]);
+});
+
+test('a work day is worth the chosen points (10 by default), and so are its variations', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const created = await createRotation({ name: 'P', days: [work(), work({ name: 'J2', default: { ...hours, points: 0 } }), work({ name: 'J3', default: { ...hours, points: 17 } })] }, centerId);
+  const read = async (id) => {
+    const shift = await Shift.findById(id).populate('variations').lean();
+    return [shift.default.points, ...shift.variations.map((variation) => variation.points)];
+  };
+  assert.deepEqual(await Promise.all(created.days.map(read)), [[10, 10], [0, 0], [17, 17]]);
+
+  const id = created.days[2];
+  const shift = await Shift.findById(id).lean();
+  const update = (extra) => updateDayInRotation(created._id, work({ _id: String(id), order: 3, ...extra }));
+  const kept = { _id: String(shift.variations[0]), name: 'A', ...hours };
+
+  // Sans points reçus, le jour garde les siens ; les points envoyés sur une variante sont ignorés
+  await update({ variations: [{ ...kept, points: 3 }, { name: 'B', ...hours }] });
+  assert.deepEqual(await read(id), [17, 17, 17]);
+  await update({ default: { ...hours, points: 4 }, variations: [kept] });
+  assert.deepEqual(await read(id), [4, 4]);
+
+  await update({ type: 'rest' });
+  assert.deepEqual(await read(id), [0]);
+  await update({ variations: [] });
+  assert.deepEqual(await read(id), [10]);
 });

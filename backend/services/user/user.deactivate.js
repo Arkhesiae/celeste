@@ -7,11 +7,9 @@ import { AppError } from '../../error/AppError.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { endTeamMembership } from '../team/team.membership.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
-import { notifyPointTransferCancelled } from '../email/email.pointTransfer.js';
 import { notifyAccountDeactivated } from '../email/email.accountDeactivated.js';
-import { describePendingTransfers, previewUserPeriodImpact, sanitizeUserPeriod } from './user.sanitizePeriod.js';
+import { previewUserPeriodImpact, sanitizeUserPeriod } from './user.sanitizePeriod.js';
 import { isLastCenterAdmin } from './user.account.roles.js';
-import { manualPendingTransfersFilter, cancelManualPendingTransfers } from '../transaction/transaction.pending.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 
 /**
@@ -25,8 +23,8 @@ import { isActiveAccount } from '../../utils/accounts.js';
  *    rouvrent, et ses entrées de calendrier liées à une vacation sont désactivées ;
  *  - il n'appartient plus à aucune équipe à partir d'aujourd'hui (`endTeamMembership` : les équipes passées restent, le planning
  *    passé en dépend ; renforts en cours arrêtés la veille, affectations à venir retirées, marque « sans équipe ») ;
- *  - ses transferts de points différés manuels en attente sont annulés. Ceux liés à une demande qui reste (travail déjà fait) suivent
- *    leur cours ; ceux des demandes annulées le sont avec elles ;
+ *  - les transferts de points des demandes annulées le sont avec elles ; ceux d'une demande qui reste (travail déjà fait) suivent
+ *    leur cours ;
  *  - sa demande de mutation en attente disparaît et ses sessions sont fermées (jetons de rafraîchissement effacés).
  * Restent tels quels : équipes passées, notes, entrées de calendrier sans vacation (congé, formation...), solde, rôle d'administrateur et tout
  * le passé. La réactivation ne rétablit rien de ce qui a été annulé, désactivé ou retiré :
@@ -55,9 +53,9 @@ const assertStillActive = (user) => {
 const upcomingPeriodOf = async (user) => ({ from: todayIn(await getCenterTimeZone(user.centerId)).toString() });
 
 /**
- * Ce que la désactivation ferait, sans rien modifier : à montrer à l'administrateur avant confirmation. `pendingTransfers` : les
- * transferts manuels ; ceux liés à une demande annulée sont portés par elle (`demands[].transfers`).
- * @returns {Promise<{ user: Object, from: string, demands: Array, entries: Array, pendingTransfers: Array, isLastCenterAdmin: boolean }>}
+ * Ce que la désactivation ferait, sans rien modifier : à montrer à l'administrateur avant confirmation. Les transferts de points
+ * annulés avec une demande sont portés par elle (`demands[].transfers`).
+ * @returns {Promise<{ user: Object, from: string, demands: Array, entries: Array, isLastCenterAdmin: boolean }>}
  */
 export async function previewUserDeactivation (userId, { actor } = {}) {
     const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
@@ -72,7 +70,6 @@ export async function previewUserDeactivation (userId, { actor } = {}) {
         from: period.from,
         demands,
         entries,
-        pendingTransfers: await describePendingTransfers(manualPendingTransfersFilter(user._id)),
         isLastCenterAdmin: await isLastCenterAdmin(user),
     };
 }
@@ -90,8 +87,6 @@ export async function deactivateUser (userId, { actor } = {}) {
         const period = await upcomingPeriodOf(user);
         const sanitized = await sanitizeUserPeriod(user._id, period, { session });
 
-        const transferIds = await cancelManualPendingTransfers(user._id, { session });
-
         // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma doit pouvoir être désactivé
         await User.updateOne(
             { _id: user._id },
@@ -104,7 +99,7 @@ export async function deactivateUser (userId, { actor } = {}) {
             { session },
         );
 
-        return { ...sanitized, transferIds };
+        return sanitized;
     });
 
     // Après le commit uniquement. La personne désactivée ne reçoit que le mail de désactivation ; ces fonctions ne lèvent jamais
@@ -114,9 +109,6 @@ export async function deactivateUser (userId, { actor } = {}) {
         actorId: actor.userId,
         excludedUserIds: [String(userId)],
     });
-    for (const transferId of done.transferIds) {
-        await notifyPointTransferCancelled(transferId, 'accountDeactivated');
-    }
     await notifyAccountDeactivated(userId);
 
     return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };

@@ -47,9 +47,9 @@ test('points mails say what they should for each recipient and reason', () => {
   assert.match(html('pointsTransferDemandReceiver'), /\+12/);
   assert.match(html('pointsTransferDemandSender'), /&minus;12/);
   assert.match(html('pointsTransferManualSender'), /Nouveau solde : <strong>0 points/); // un solde nul s'affiche
+  assert.match(html('pointsTransferCancelledDemand'), /n&#39;est plus acceptée|n'est plus acceptée/);
   assert.match(html('pointsTransferCancelledBalance'), /solde minimum autorisé : -40 points/);
   assert.doesNotMatch(html('pointsTransferCancelledBalance'), /\+12|&minus;12/); // annulé : pas de signe
-  assert.match(html('pointsTransferCancelledByUser'), /annulé avant son exécution/);
   assert.match(html('pointsTransferCancelledError'), /erreur technique/);
 });
 

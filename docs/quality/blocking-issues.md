@@ -36,11 +36,11 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 | 26 | 40 | Day-field and cycle migrations are not finished | P1 | ops, several steps |
 | — | 79 | A full backend test run can hang | P2 | to investigate |
 | — | 80 | Templates reading names that do not exist | P2 | 1-2 h |
-| — | 81 | The client chooses the `type` of a point transfer | P2 | under 1 h |
 | — | 82 | Concurrent shifts on one day: what remains | P3 | several days |
-| — | 83 | Every work shift is worth 10 points, whatever the configured formula | P2 | under 1 h, after a decision |
 | — | 84 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision |
-| — | 85 | The edit mode of the rotation form cannot be reached | P3 | under 1 h |
+| — | 86 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision |
+| — | 87 | The rotation creation form keeps its content once closed | P3 | under 1 h |
+| — | 88 | Old deferred transfers without a demand may remain in production | P3 | under 1 h |
 
 Rows marked — were added after the ranking and are not ranked yet.
 
@@ -164,8 +164,7 @@ A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), bu
 - possible false flag: a dispo on one's own shift is deactivated by a later modification of the received shift (`calendarEntry.register.js`, `registerModification` replaces the day's latest modification whatever its shift); a swap entry created before `substitution.gave` existed reads as a replacement.
 
 ### 52. Inactive accounts — P2
-- Undecided: a demand-linked scheduled transfer (work already done) still runs for an inactive account, and any scheduled transfer runs for a user with a pending center transfer.
-- `services/transaction/transaction.scheduled.js` does not check `isActive`: a manual transfer created through another path for an inactive account would run.
+- Undecided: the scheduled transfer of a demand (work already done) still runs for an inactive account or a user with a pending center transfer.
 
 ### 79. A full backend test run can hang — P2
 `npm test` (`backend/package.json`, test files run in parallel against the same MongoDB) has sometimes never ended, stuck on `test/demandExpiry.db.test.js`, which passes alone in about 1 s (seen several times on 2026-11-28; other full runs that day ended normally). With `--test-timeout=90000` the failure is reported at line 30, its `after` hook (`dropDatabase` / `disconnect`). Cause not found; use `--test-timeout` so that a hang is reported.
@@ -175,22 +174,16 @@ Found 2026-11-28 while compiling the dialog templates (both were there before):
 - `front/src/components/Tickets/TicketDetails.vue`: `ReplyDialog` has `@reply-sent="handleReplySent"`, which is not defined: nothing happens after a reply.
 - `front/src/pages/admin/emails.vue`: the email preview dialog reads `emailPreview`, which is not defined: it always shows the placeholder text (and its trigger `handlePreview` is only in commented-out code). The template there would be rendered with `v-html`, so sanitise it if it is ever wired.
 
-### 81. The client chooses the `type` of a point transfer — P2
-`backend/services/user/user.points.js` (`type: type || 'transfer'`, from the request body): a manual transfer can be stored as `replacement` or `swap`, the types of demand transfers. The shared cancellation rules no longer rely on `type` (`transaction.pending.js`), but the history and any later code reading it can be fooled. **Fix:** the server sets `transfer` for a manual one.
-
-### 83. Every work shift is worth 10 points, whatever the configured formula — P2
-`computeWorkDuration` (`backend/services/rotation/rotation.create.js:28`) computes `floor(hours × SHIFT_POINTS_PER_HOUR) + SHIFT_BASE_POINTS` and then returns `points: 10`. Every shift and variation created or edited is stored with 10, and demands take their points from them; `config/points.js` has no effect. **Decide:** flat 10 (then remove the formula and its constants) or the formula (existing shifts keep 10 unless migrated).
-
 ### 84. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
-### 85. The edit mode of the rotation form cannot be reached — P3
-`RotationItem.vue` declares the `edit` emit and never fires it, so `handleEdit`, `rotationToEdit` and `rotationEditSubmit` (`RotationsView.vue`, `AddRotation.vue`) are dead. The server would only apply the name (`renameRotation`), not the days the form sends. **Fix:** delete this front code.
+### 86. A workshift's points are read by nothing — P2
+The points of a shift and of its variations (`default.points`, `Variation.points`) are chosen in the rotation's day form and stored, but no demand uses them: `DemandForm.vue` starts a replacement at its own fixed value (`defaultPoints = 10`), offers 0 for each switch, and the server stores what the form sends. **Decide** whether the demand form should start from the points of the shift given away (or taken).
+
 
 ### 61. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.
 - `rotationChange` is sent when the activation is saved, even for a date far ahead, and nothing is sent when an activation is removed (a rotation announced earlier is not retracted).
-- The points template `pointsTransferCancelled` has a reason `cancelledByUser` that nothing triggers (no route cancels a manual deferred transfer).
 - `cancelledDemand` always says "demande de remplacement" (even for a switch) and shows the poster's full last name where the other demand mails abbreviate it; its `accepters` and `youWereAccepter` branches never run.
 - The announcement mail never receives a date, author, details or link (only title, message, scope and center name) and is not addressed to the user by name.
 - `newTicket` ignores `creationDate`, `adminNotification` ignores `center`, `ticketReply` ignores `adminName`.

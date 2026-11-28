@@ -184,7 +184,7 @@ const teamCountMismatch = computed(
 // TEMPORARY(day-fields): le repli sur `activationDates` disparaît avec l'ancien champ
 const neverActivated = computed(() => !(props.rotation.activationDays?.length || props.rotation.activationDates?.length));
 
-defineEmits(['set-activation-date', 'delete', 'toggle-expand', 'edit']);
+defineEmits(['set-activation-date', 'delete', 'toggle-expand']);
 
 const rotationStore = useRotationStore();
 

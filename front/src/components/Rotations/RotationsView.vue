@@ -38,7 +38,6 @@
               @set-activation-date="handleSetActivationDate"
               @delete="deleteRotation"
               @toggle-expand="(id) => (expandedRotations[id] = !expandedRotations[id])"
-              @edit="handleEdit"
             />
           </template>
           <template v-else>
@@ -174,12 +173,8 @@
     />
 
     <AddRotation
-      :model-value="showAddDialog"
-      :rotation="rotationToEdit"
+      v-model="showAddDialog"
       @rotation-submit="saveRotation"
-      @rotation-edit-submit="updateRotation"
-      @rotation-edit-cancel="closeAddDialog"
-      @update:model-value="closeAddDialog"
     />
 
     <ActivateRotationDialog
@@ -282,8 +277,6 @@ const showDateConfirmationDialog = ref(false);
 const showConfirmChangeDialog = ref(false);
 const pendingActivation = ref({ rotation: null, date: null, changes: [], centerId: null });
 
-const rotationToEdit = ref(null);
-
 const saveRotation = async (newRotation) => {
   try {
     newRotation.centerId = selectedCenterId.value;
@@ -293,24 +286,6 @@ const saveRotation = async (newRotation) => {
   } catch (error) {
     snackbarStore.showNotification(
       'Erreur lors de la création du tour de service : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
-  }
-};
-
-const updateRotation = async (updatedRotation) => {
-  try {
-    if (!updatedRotation._id || !updatedRotation.centerId) {
-      throw new Error('Données de rotation invalides');
-    }
-
-    await rotationStore.updateRotation(updatedRotation._id, updatedRotation);
-    snackbarStore.showNotification('Tour de service modifié', 'onPrimary', 'mdi-file-check-outline');
-    closeAddDialog();
-  } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la modification du tour de service : ' + error.message,
       'onError',
       'mdi-alert-circle-outline',
     );
@@ -472,12 +447,6 @@ const buildChangeMessage = (change) => {
 
 const closeAddDialog = () => {
   showAddDialog.value = false;
-  rotationToEdit.value = null;
-};
-
-const handleEdit = (rotation) => {
-  rotationToEdit.value = rotation;
-  showAddDialog.value = true;
 };
 
 const handleCenterChange = async (centerId) => {

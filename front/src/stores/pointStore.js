@@ -92,10 +92,10 @@ export const usePointStore = defineStore('points', () => {
     }
   };
 
-  const transferPoints = async (fromUserId, toUserId, amount, description = '', scheduledDate = null) => {
+  const transferPoints = async (fromUserId, toUserId, amount, description = '') => {
     try {
       isLoading.value = true;
-      await pointService.transferPoints(fromUserId, toUserId, amount, description, scheduledDate);
+      await pointService.transferPoints(fromUserId, toUserId, amount, description);
       await fetchTransactions();
       await fetchUserPoints();
     } catch (error) {

@@ -96,7 +96,7 @@ export async function assignUserToCenter (userId, centerId, { confirmed = false,
 
     if (!confirmed) {
         const impact = await previewLeavingCenter(user);
-        if (hasPeriodImpact(impact) || impact.pendingTransfers.length || impact.losesAdminRole) {
+        if (hasPeriodImpact(impact) || impact.losesAdminRole) {
             return {
                 needsApproval: true,
                 message: 'Ce changement de centre demande une confirmation.',

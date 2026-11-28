@@ -112,15 +112,12 @@ test('assigning a center leaves the old one entirely, after confirmation', async
   });
   const upcoming = await openDemand(user._id, from._id, 4);
   const past = await openDemand(user._id, from._id, -4);
-  // Le type est choisi par le client : c'est l'absence de demande qui fait le transfert manuel
-  const manual = await PointTransfer.create({ sender: colleague._id, receiver: user._id, amount: 2, type: 'swap', status: 'pending', effectiveDate: utc(day(9)) });
   const earned = await PointTransfer.create({ sender: colleague._id, receiver: user._id, amount: 3, type: 'replacement', status: 'pending', effectiveDate: utc(day(9)), request: past });
 
   const preview = await assignUserToCenter(String(user._id), String(to._id));
   assert.equal(preview.needsApproval, true);
   assert.deepEqual([preview.losesAdminRole, preview.isLastCenterAdmin], [true, true]);
   assert.deepEqual(preview.demands.map((demand) => demand.id), [String(upcoming)]);
-  assert.deepEqual(preview.pendingTransfers.map((transfer) => transfer.id), [String(manual._id)]);
   assert.equal(String((await User.findById(user._id)).centerId), String(from._id), 'the preview writes nothing');
 
   await assignUserToCenter(String(user._id), String(to._id), { confirmed: true });
@@ -131,7 +128,6 @@ test('assigning a center leaves the old one entirely, after confirmation', async
   assert.equal(String(getTeamAtDay(moved.teams, day(-1)).teamId), String(team._id));
   assert.notEqual((await Demand.findById(upcoming).lean()).status, 'open');
   assert.equal((await Demand.findById(past).lean()).status, 'open');
-  assert.equal((await PointTransfer.findById(manual._id)).status, 'cancelled');
   assert.equal((await PointTransfer.findById(earned._id)).status, 'pending');
 });
 

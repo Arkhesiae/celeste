@@ -14,13 +14,10 @@ import { fullName } from '../../utils/names.js';
 import { sameId } from '../../utils/ids.js';
 import { AppError } from '../../error/AppError.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
-import { sendMassEmail } from '../email/email.transport.js';
-import { buildPointTransferMails } from '../email/email.pointTransfer.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { describePendingTransfers, previewUserPeriodImpact, sanitizeUserPeriod } from './user.sanitizePeriod.js';
 import { isLastCenterAdmin } from './user.account.roles.js';
 import { removeAvatarFile } from './user.avatarFile.js';
-import { manualPendingTransfersFilter } from '../transaction/transaction.pending.js';
 
 /**
  * Suppression définitive d'un compte et de tout ce qui le concerne (réservée à l'administrateur principal).
@@ -32,14 +29,13 @@ import { manualPendingTransfersFilter } from '../transaction/transaction.pending
  *    avoir travaillé). Les demandes qu'il avait acceptées restent à leur auteur, sans accepteur (celles encore « acceptées »
  *    sont closes ensuite par la tâche d'expiration, comme toute demande passée) ;
  *  - ses transferts de points sont effacés (les soldes des autres ne bougent pas, la ligne disparaît de leur historique) ; ceux qui
- *    étaient en attente n'auront pas lieu, l'autre personne est prévenue ;
+ *    étaient en attente n'auront pas lieu ;
  *  - les bannières qu'il a écrites restent, sans auteur (ce sont des messages du centre).
  *
  * Toutes les écritures sont dans une transaction : tout est supprimé, ou rien. Il faut donc un replica set (known issue #21).
  */
 
 const PERSON_FIELDS = 'name lastName email personalData.phoneNumber';
-const TRANSFER_USER_FIELDS = 'name lastName email isActive preferences points';
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -95,19 +91,6 @@ export async function previewUserDeletion (userId, { actorId } = {}) {
     };
 }
 
-/** Les mails à la personne en face d'un transfert de points différé qui n'aura pas lieu (construits tant que le transfert existe) */
-const pendingTransferMails = async (user, session) => {
-    const transfers = await PointTransfer.find(manualPendingTransfersFilter(user._id))
-        .populate('sender', TRANSFER_USER_FIELDS)
-        .populate('receiver', TRANSFER_USER_FIELDS)
-        .session(session);
-
-    return transfers
-        .filter((transfer) => transfer.sender && transfer.receiver)
-        .flatMap((transfer) => buildPointTransferMails(transfer, { event: 'cancelled', reason: 'accountDeleted' }))
-        .filter((mail) => mail.to !== user.email);
-};
-
 const updateMany = (filter, update) => ({ updateMany: { filter, update } });
 
 /** Les écritures qui retirent le compte des demandes des autres, pour un `bulkWrite` */
@@ -148,7 +131,6 @@ const purge = async (userId, session) => {
         accepters: [await User.findById(user._id).select(PERSON_FIELDS).session(session)],
         excludedUserIds: [String(user._id)],
     };
-    const transferMails = await pendingTransferMails(user, session);
 
     // 3. les demandes des autres : il n'y figure plus
     await Demand.bulkWrite(await otherDemandsWrites(user._id, session), { session });
@@ -166,7 +148,7 @@ const purge = async (userId, session) => {
     }
     await User.deleteOne({ _id: user._id }, { session });
 
-    return { cancelled, withdrawn, mailData, transferMails, avatar: user.avatar };
+    return { cancelled, withdrawn, mailData, avatar: user.avatar };
 };
 
 /**
@@ -187,9 +169,6 @@ export async function deleteUserCompletely (userId, { actorId } = {}) {
         actorId,
         loaded: done.mailData,
     });
-    if (done.transferMails.length) {
-        sendMassEmail(done.transferMails).catch((error) => console.error('❌ Erreur envoi email de transfert annulé :', error));
-    }
     await removeAvatarFile(done.avatar);
 
     return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };

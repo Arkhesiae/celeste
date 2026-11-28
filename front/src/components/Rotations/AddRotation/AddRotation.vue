@@ -3,16 +3,9 @@ import { useDisplay } from 'vuetify';
 import WorkshiftSummary from './WorkshiftSummary.vue';
 import GenericDialog from '../../common/GenericDialog.vue';
 
-const props = defineProps({
-  rotation: {
-    type: Object,
-    default: null,
-  },
-});
-
 const modelValue = defineModel({ type: Boolean, required: true });
 
-const emit = defineEmits(['rotationSubmit', 'rotationEditSubmit', 'rotationEditCancel', 'close']);
+const emit = defineEmits(['rotationSubmit', 'close']);
 
 const { smAndDown } = useDisplay();
 
@@ -23,27 +16,6 @@ const newRotation = ref({
 });
 
 const currentWindow = ref(0);
-
-// Initialiser les données si on est en mode édition
-watch(
-  () => props.rotation,
-  (newValue) => {
-    if (newValue) {
-      newRotation.value = { ...newValue };
-      console.log('newRotation.value', newRotation.value);
-      currentWindow.value = 0; // Passer directement à la fenêtre de configuration des jours
-    } else {
-      // Réinitialiser le formulaire si on ferme le dialogue
-      newRotation.value = {
-        name: '',
-        centerId: null,
-        days: [],
-      };
-      currentWindow.value = 0;
-    }
-  },
-  { immediate: true },
-);
 
 const nameRules = [(v) => !!v || 'Le nom est requis'];
 
@@ -122,29 +94,15 @@ const addDay = () => {
 };
 
 const submit = () => {
-  if (props.rotation) {
-    // Mode édition
-    emit('rotationEditSubmit', {
-      ...newRotation.value,
-      _id: props.rotation._id,
-      centerId: props.rotation.centerId,
-      days: newRotation.value.days,
-    });
-  } else {
-    // Mode création
-    emit('rotationSubmit', {
-      name: newRotation.value.name,
-      centerId: null,
-      days: newRotation.value.days,
-    });
-  }
+  emit('rotationSubmit', {
+    name: newRotation.value.name,
+    centerId: null,
+    days: newRotation.value.days,
+  });
   modelValue.value = false;
 };
 
 const close = () => {
-  if (props.rotation) {
-    emit('rotationEditCancel');
-  }
   emit('close');
   modelValue.value = false;
 };
@@ -153,7 +111,7 @@ const close = () => {
 <template>
   <GenericDialog
     v-model="modelValue"
-    :title="props.rotation ? 'Modifier le TDS' : 'Ajouter un nouveau TDS'"
+    title="Ajouter un nouveau TDS"
     max-width="900"
     @close="close"
   >
@@ -194,11 +152,7 @@ const close = () => {
                   <div class="text-headline-small font-weight-medium">Configuration des jours</div>
                 </v-card-title>
                 <v-card-subtitle class="text-medium-emphasis">
-                  {{
-                    props.rotation
-                      ? 'Modifiez les vacations et les périodes de repos'
-                      : 'Ajoutez les vacations et les périodes de repos pour votre tour de service'
-                  }}
+                  Ajoutez les vacations et les périodes de repos pour votre tour de service
                 </v-card-subtitle>
               </v-card-item>
             </v-col>
@@ -271,12 +225,12 @@ const close = () => {
       </div>
 
       <div v-if="currentWindow === 1" class="pa-0 ma-0 d-flex flex-grow-1">
-        <v-btn v-if="!props.rotation" color="primary" variant="text" rounded="xl" @click="currentWindow = 0">
+        <v-btn color="primary" variant="text" rounded="xl" @click="currentWindow = 0">
           Retour
         </v-btn>
         <v-spacer />
         <v-btn color="primary" variant="tonal" rounded="xl" :disabled="newRotation.days.length === 0" @click="submit">
-          {{ props.rotation ? 'Enregistrer les modifications' : 'Enregistrer' }}
+          Enregistrer
         </v-btn>
       </div>
     </template>

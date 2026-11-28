@@ -115,7 +115,6 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
     status: 'accepted', accepterId: gone._id, accepterShift: { day: day(6), date: utc(day(6)) },
   });
 
-  const manual = await PointTransfer.create({ sender: colleague._id, receiver: gone._id, amount: 5, type: 'transfer', status: 'pending', effectiveDate: utc(day(10)) });
   const earned = await PointTransfer.create({ sender: colleague._id, receiver: gone._id, amount: 7, type: 'transfer', status: 'pending', effectiveDate: utc(day(10)), request: pastOwn });
 
   // Entrées de calendrier : seules celles liées à une vacation, à venir, sont désactivées
@@ -150,7 +149,6 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
     assert.equal(preview.body.needsApproval, true);
     assert.deepEqual(preview.body.impact.demands.map((d) => `${d.id} ${d.action}`).sort(),
       [`${upcomingOwn} cancel`, `${acceptedByGone} withdraw`].sort());
-    assert.deepEqual(preview.body.impact.pendingTransfers.map((t) => t.id), [String(manual._id)]);
     assert.deepEqual(preview.body.impact.demands.flatMap((d) => d.transfers.map((t) => `${d.id} ${t.id} ${t.amount}`)),
       [`${acceptedByGone} ${tied._id} 3`]);
     assert.deepEqual(preview.body.impact.entries.map((e) => e.id), [String(upcomingShiftEntry)]);
@@ -181,7 +179,6 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   const reopened = await Demand.findById(acceptedByGone).lean();
   assert.equal(reopened.status, 'open');
   assert.equal(reopened.accepterId ?? null, null);
-  assert.equal((await PointTransfer.findById(manual._id)).status, 'cancelled');
   assert.equal((await PointTransfer.findById(earned._id)).status, 'pending');
   assert.equal((await PointTransfer.findById(tied._id)).status, 'cancelled', 'cancelled with its demand, as previewed');
   assert.ok(mails.some((line) => line.includes(gone.email)), 'the deactivated person is told');

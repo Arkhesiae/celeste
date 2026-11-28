@@ -36,7 +36,7 @@ export async function acceptCenterTransfer (userId, caller) {
         return leaveCenter(current, { toCenterId, session });
     });
 
-    // Après le commit uniquement : les tiers touchés (contreparties, demandes en cascade, transferts) sont prévenus par email
+    // Après le commit uniquement : les tiers touchés (contreparties, demandes en cascade) sont prévenus par email
     await notifyLeftCenter(done, { actorId: caller.userId });
 
     // L'utilisateur lui-même : sa mutation est faite (`user` a été lu avant le changement : il porte encore l'ancien centre)

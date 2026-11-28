@@ -26,6 +26,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) A malformed rotation or day is refused with a 400 before anything is written, by one check shared by rotation creation and day edit (former known issue #36). Found #83 to #85.
 - (2026-11-28) Replaced and refused avatar uploads no longer stay on disk, with a cleanup script for older orphans (former known issue #77; the script has not been applied anywhere); `/information` and `/planning` redirect to their first page (#76); the member list by team leaves deleted teams out (#74).
 - (2026-11-28) To run per environment: `node backend/scripts/cleanOrphanAvatars.js` (dry-run first, then `--apply --confirm=<db>`).
 - (2026-11-28) Acceptance warnings shown as a list with icons (rest and work rules, generic for the rest).

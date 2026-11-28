@@ -1,3 +1,4 @@
+import { assertObject } from '../utils/validation.js';
 import * as rotationService from '../services/rotation/index.js';
 
 /**
@@ -7,7 +8,7 @@ import * as rotationService from '../services/rotation/index.js';
 // Sauvegarder un nouveau tour de service. Le centre vient de l'URL (POST /rotation/center/:centerId), déjà vérifié par authorizeCenterParam
 const saveRotation = async (req, res, next) => {
     try {
-        const newRotation = await rotationService.createRotation(req.body, req.params.centerId);
+        const newRotation = await rotationService.createRotation(assertObject(req.body), req.params.centerId);
         res.status(201).json({ message: 'Tour de service enregistré', rotation: newRotation });
     } catch (error) {
         next(error);
@@ -58,7 +59,8 @@ const removeActivationDate = activationDateHandler('remove');
 // Mettre à jour un jour dans une rotation
 const updateDayInRotation = async (req, res, next) => {
     try {
-        const result = await rotationService.updateDayInRotation(req.params.id, req.body.updatedDay, { confirmed: req.body.confirmed === true });
+        const { updatedDay, confirmed } = assertObject(req.body);
+        const result = await rotationService.updateDayInRotation(req.params.id, updatedDay, { confirmed: confirmed === true });
         if (result.needsApproval) return res.status(409).json(result);
         res.json({ message: 'Jour mis à jour avec succès', rotation: result });
     } catch (error) {
@@ -79,7 +81,7 @@ const duplicateRotation = async (req, res, next) => {
 // Mettre à jour une rotation (son nom)
 const updateRotation = async (req, res, next) => {
     try {
-        const rotation = await rotationService.renameRotation(req.params.id, req.body);
+        const rotation = await rotationService.renameRotation(req.params.id, assertObject(req.body));
         res.json({ message: 'Tour de service mis à jour avec succès', rotation });
     } catch (error) {
         next(error);

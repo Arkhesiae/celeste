@@ -7,7 +7,9 @@ import Variation from '../../models/Variation.js';
 import { activationDaysOf } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
+import { isValidId } from '../../utils/ids.js';
 import { computeWorkDuration, registerVariation } from './rotation.create.js';
+import { assertRotationDay, isFilledText } from './rotation.days.js';
 
 /**
  * Modification d'un tour de service : son nom, et un de ses jours (vacation et variantes).
@@ -36,6 +38,9 @@ export async function renameRotation (id, updatedData) {
     const rotation = await findOrThrow(Rotation, id, { message: 'Tour de service non trouvé', populate: 'days' });
 
     if (updatedData.name) {
+        if (!isFilledText(updatedData.name)) {
+            throw new AppError('Le nom du tour de service est invalide', 400);
+        }
         rotation.name = updatedData.name;
     }
 
@@ -55,6 +60,9 @@ export async function updateDayInRotation (id, updatedDay, { confirmed = false }
     if (rotation.deleted) {
         throw new AppError('Tour de service non trouvé', 404);
     }
+    // Tout se vérifie avant la première écriture : une variante invalide ne laisse pas les précédentes déjà modifiées
+    assertRotationDay(updatedDay);
+
     if (!confirmed && activationDaysOf(rotation).length > 0) {
         return {
             needsApproval: true,
@@ -62,7 +70,7 @@ export async function updateDayInRotation (id, updatedDay, { confirmed = false }
         };
     }
 
-    const shift = await Shift.findById(updatedDay._id);
+    const shift = isValidId(updatedDay._id) ? await Shift.findById(updatedDay._id) : null;
     if (!shift) {
         throw new AppError('Jour non trouvé', 400);
     }
@@ -76,21 +84,13 @@ export async function updateDayInRotation (id, updatedDay, { confirmed = false }
     // Un jour de repos n'a ni horaires ni variantes
     const updatedVariations = isRest ? [] : updatedDay.variations ?? [];
 
-    // Tout se vérifie avant la première écriture : une variante invalide ne laisse pas les précédentes déjà modifiées
-    if (!isRest && (!updatedDay.default?.startTime || !updatedDay.default?.endTime)) {
-        throw new AppError('Le jour de travail doit avoir un début et une fin', 400);
-    }
-    if (updatedVariations.some((variation) => !variation.startTime || !variation.endTime)) {
-        throw new AppError('Les variantes doivent avoir un début et une fin', 400);
-    }
-
     shift.default = isRest
         ? { startTime: null, endTime: null, points: 0, endsNextDay: false }
         : { ...updatedDay.default, points: computeWorkDuration(updatedDay.default.startTime, updatedDay.default.endTime).points };
     shift.type = updatedDay.type;
     shift.optional = isRest ? false : updatedDay.optional;
     shift.name = updatedDay.name;
-    shift.order = updatedDay.order;
+    shift.order = updatedDay.order ?? shift.order;
 
     // Les variantes que le jour avait avant : les seules qu'une modification peut réécrire (un autre identifiant en crée une nouvelle,
     // il ne touche pas la variante d'un autre jour ou d'un autre centre)

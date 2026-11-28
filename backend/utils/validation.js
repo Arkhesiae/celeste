@@ -12,6 +12,9 @@ export const isValidEmail = (email) => {
 /** Jour calendaire réel au format YYYY-MM-DD (2026-02-30 est refusé, contrairement à une simple vérification de forme) */
 export const isValidDate = (date) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && toPlainDate(date) !== null;
 
+/** Heure `HH:mm` (même format que les modèles Shift, Variation et CalendarEntry) */
+export const isValidTime = (time) => typeof time === 'string' && /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time);
+
 /** Période valide : deux dates (YYYY-MM-DD ou ISO, seul le jour compte) avec début <= fin */
 export const isValidDateRange = ({ startDate, endDate }) => {
     const start = toPlainDate(startDate);

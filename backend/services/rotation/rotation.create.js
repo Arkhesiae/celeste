@@ -3,6 +3,7 @@ import Shift from '../../models/Shift.js';
 import Variation from '../../models/Variation.js';
 import { AppError } from '../../error/AppError.js';
 import { SHIFT_POINTS_PER_HOUR, SHIFT_BASE_POINTS } from '../../config/points.js';
+import { assertRotationDay, isFilledText } from './rotation.days.js';
 
 /**
  * Création d'un tour de service (rotation) : ses jours (shifts), leurs variantes, et la copie d'un tour existant.
@@ -46,32 +47,21 @@ const registerShift = async (shift, order, newRotation) => {
         }
     }
 
-    let points;
-    const endsNextDay = shift.default.endsNextDay;
-    const startTime = shift.default.startTime;
-    const endTime = shift.default.endTime;
-
-    if (shift.type === 'rest') {
-        points = 0;
-    } else {
-        if (!startTime || !endTime) {
-            throw new AppError('Le jour de travail doit avoir un début et une fin', 400);
-        }
-        const workDuration = computeWorkDuration(startTime, endTime);
-
-        points = workDuration.points;
-    }
+    // Un jour de repos n'a ni horaires ni variantes
+    const hours = shift.type === 'rest'
+        ? { startTime: null, endTime: null, points: 0, endsNextDay: false }
+        : {
+            startTime: shift.default.startTime,
+            endTime: shift.default.endTime,
+            points: computeWorkDuration(shift.default.startTime, shift.default.endTime).points,
+            endsNextDay: shift.default.endsNextDay
+        };
 
     const newShift = new Shift({
         name: shift.name,
         order: order,
         optional: shift.optional,
-        default: {
-            startTime: startTime,
-            endTime: endTime,
-            points: points,
-            endsNextDay: endsNextDay
-        },
+        default: hours,
         type: shift.type
     });
 
@@ -95,10 +85,6 @@ export const registerVariation = async (variant, shift) => {
             }
         }
     }
-    if (!variant.startTime || !variant.endTime) {
-        throw new AppError('Les variantes doivent avoir un début et une fin', 400);
-    }
-
     const { points } = computeWorkDuration(variant.startTime, variant.endTime);
 
     const newVariation = new Variation({
@@ -120,9 +106,15 @@ export const registerVariation = async (variant, shift) => {
  * @returns {Promise<Object>} le tour de service enregistré
  */
 export async function createRotation (rotation, centerId) {
-    if (!rotation.name) {
+    if (!isFilledText(rotation.name)) {
         throw new AppError('Le nom du tour de service est requis', 400);
     }
+    // Un tour sans jour n'a pas de cycle
+    if (!Array.isArray(rotation.days) || rotation.days.length === 0) {
+        throw new AppError('Le tour de service doit avoir au moins un jour', 400);
+    }
+    // Tout se vérifie avant la première écriture
+    rotation.days.forEach((day, index) => assertRotationDay(day, `Jour ${index + 1}`));
 
     const newRotation = new Rotation({
         name: rotation.name,
@@ -137,7 +129,7 @@ export async function createRotation (rotation, centerId) {
         newRotation.days.push(shift._id);
 
         // Traiter les variations si elles existent
-        if (day.variations && day.variations.length > 0) {
+        if (day.type === 'work' && day.variations?.length > 0) {
             for (const variant of day.variations) {
                 const newVariation = await registerVariation(variant, shift);
                 shift.variations.push(newVariation._id);

@@ -1,6 +1,6 @@
 import Center from '../../models/Center.js';
 import Demand from '../../models/Demand.js';
-import { dayFilter } from '../../utils/dates/dayAccess.js';
+import { upcomingDemandFilter } from '../demand/demand.past.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { getCenterTimeZones } from './center.timezone.js';
 import { ensureCenterLocations } from './center.geocode.js';
@@ -31,7 +31,7 @@ export async function getCentersMap (ownCenterId) {
     const timeZones = await getCenterTimeZones(located.map((center) => center._id));
     const upcomingByCenter = located.map((center) => ({
         centerId: center._id,
-        ...dayFilter('posterShift.day', 'posterShift.date', { gte: todayIn(timeZones.get(String(center._id))).toString() }),
+        ...upcomingDemandFilter(todayIn(timeZones.get(String(center._id)))),
     }));
 
     const counts = await Demand.aggregate([

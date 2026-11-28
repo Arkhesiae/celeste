@@ -1,7 +1,8 @@
 import User from '../../models/User.js';
 import PointTransfer from '../../models/PointTransfer.js';
 import { AppError } from '../../error/AppError.js';
-import { MIN_POINTS_BALANCE } from '../../config/points.js';
+import { inTransaction } from '../../utils/mongo.js';
+import { movePoints } from '../transaction/transaction.movePoints.js';
 import { notifyPointTransferCompleted } from '../email/email.pointTransfer.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 
@@ -43,28 +44,25 @@ export async function transferPoints ({ fromUserId, toUserId, amount, descriptio
     }
 
     const amountInt = parseInt(amount);
-    if (sender.points - amount < MIN_POINTS_BALANCE) {
-        throw new AppError('Solde insuffisant', 400);
+    if (!(amountInt > 0)) {
+        throw new AppError('Paramètres invalides', 400);
     }
 
-    const transaction = new PointTransfer({
-        sender: fromUserId,
-        receiver: toUserId,
-        amount: amountInt,
-        type: 'transfer',
-        description,
-        status: 'completed',
-        effectiveDate: new Date()
+    // Les deux soldes (le minimum est contrôlé au débit) et la ligne d'historique, ensemble ou pas du tout
+    const transaction = await inTransaction(async (session) => {
+        await movePoints({ senderId: fromUserId, receiverId: toUserId, amount: amountInt }, { session });
+        const record = new PointTransfer({
+            sender: fromUserId,
+            receiver: toUserId,
+            amount: amountInt,
+            type: 'transfer',
+            description,
+            status: 'completed',
+            effectiveDate: new Date()
+        });
+        await record.save({ session });
+        return record;
     });
-
-    sender.points -= amountInt;
-    receiver.points += amountInt;
-
-    await Promise.all([
-        transaction.save(),
-        sender.save(),
-        receiver.save()
-    ]);
 
     // Les soldes sont à jour : le receveur est prévenu (ne lève jamais, pas attendu)
     notifyPointTransferCompleted(transaction._id);

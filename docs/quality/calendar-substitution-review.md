@@ -2,7 +2,9 @@
 
 Date de la revue : 2026-11-14. Revue faite en lecture seule ; les points corrigés depuis (S1 à S3, S5 à S7, S12, et S10, par le retrait du sélecteur) ont été retirés. Ce qui reste est une proposition en attente de décision.
 
-**Revérifié le 2026-11-25.** S9 est toujours ouvert (voir le classement par facilité de correction dans `docs/quality/blocking-issues.md`, où ils figurent sous les mêmes noms). Toujours vrais aussi : `savedEntry` écrit et jamais lu, le contrôle mort `latestModification?.subType === 'absence'` de `checkHourPatchCoherence`, le `dependsOn` rempli côté demandeur seulement (toutes les demandes acceptées du jour) et le hook `pre('save')` de cycle. Les autres points n'ont pas été rejoués ; les noms de la section 5 datent de la revue (plusieurs fichiers `request.*` s'appellent depuis `demand.*`).
+**Suivi de S9 au 2026-11-28.** L'acceptation est revalidée côté serveur et un jour passé y est refusé (`assertCanAccept`). `reservedForUserId` est inutilisé pour l'instant : décision du propriétaire, ce n'est pas un défaut. L'annulation et le désistement d'une demande passée sont refusés aussi depuis le 2026-11-28 (`assertDemandNotPast`) : S9 est clos. La description de S9 plus bas date de la revue.
+
+**Revérifié le 2026-11-25.** S9 était encore ouvert à cette date. Toujours vrais aussi : `savedEntry` écrit et jamais lu, le contrôle mort `latestModification?.subType === 'absence'` de `checkHourPatchCoherence`, le `dependsOn` rempli côté demandeur seulement (toutes les demandes acceptées du jour) et le hook `pre('save')` de cycle. Les autres points n'ont pas été rejoués ; les noms de la section 5 datent de la revue (plusieurs fichiers `request.*` s'appellent depuis `demand.*`).
 
 Périmètre lu en entier : `services/calendarEntry/*`, `controllers/calendarEntry.controller.js`, `routes/calendarEntry.routes.js`,
 `services/planning/planning.userShifts.js`, `services/demand/request.{accept,cancel,cascade,creation,delete,expiry,list,withdraw}.js`,

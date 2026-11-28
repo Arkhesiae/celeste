@@ -6,6 +6,7 @@ import User from "../../models/User.js";
 import { computeUserShifts } from "../planning/planning.userShifts.js";
 import { getTeamAtDay } from "../team/team.atDay.js";
 import { AppError } from "../../error/AppError.js";
+import { assertDayNotPast } from "./demand.past.js";
 import { MIN_POINTS_BALANCE } from "../../config/points.js";
 
 const maximumTransactionPoints = (points, acceptedSwitches) => {
@@ -38,6 +39,7 @@ export async function createDemand(data) {
     // Validate shift
     const givenDay = toCalendarDay(posterShift.date);
     if (!givenDay) throw new AppError('Date de vacation invalide', 400);
+    await assertDayNotPast(givenDay, user.centerId);
     const [computedShift] = await computeUserShifts([givenDay.toString()], posterId);
     const shiftData = computedShift.shiftData;
 

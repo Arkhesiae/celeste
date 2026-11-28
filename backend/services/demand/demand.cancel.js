@@ -5,6 +5,7 @@ import { findOrThrow, inTransaction } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
 import { notifyDemandCancelledByUser } from '../email/demand/demand.changeNotifications.js';
 import { CANCELLABLE_STATUSES, cancelDemandWithSession } from './demand.cascade.js';
+import { assertDemandNotPast } from './demand.past.js';
 
 
 /**
@@ -22,6 +23,7 @@ export async function cancelDemand (demandId, { actorId } = {}) {
             if (!CANCELLABLE_STATUSES.includes(demand.status)) {
                 throw new AppError("Cette demande n'est plus annulable", 400);
             }
+            await assertDemandNotPast(demand);
             cancelledDemands = await cancelDemandWithSession(demandId, { session });
         });
 

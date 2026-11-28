@@ -24,11 +24,9 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 | 16 | 21 | Production MongoDB standalone, flows need transactions | P1 | half a day (ops) |
 | 17 | 67 | Moving a team in the cycle also rewrites its past planning | P1 | 1-2 days |
 | 18 | 68 | A day of an activated rotation can be edited after a simple confirmation | P1 | 1 h to remove, days to version |
-| 19 | 39 | Center and role in the access token can be stale | P2 | 1 day |
 | 20 | 22 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day |
 | 21 | 56 | Navigation restructuring only partly verified | P2 | 1 day of testing |
 | 22 | 35 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days |
-| 23 | S9 | Acceptance of a demand: two gaps left | P2 | half a day |
 | 24 | 52 | Inactive accounts | P2 | 2 days |
 | 25 | 61 | Mail leftovers: unused template, wording | P3 | 1 day |
 | 26 | 40 | Day-field and cycle migrations are not finished | P1 | ops, several steps |
@@ -40,10 +38,9 @@ Whatever the ease, **#5 and #21 come before any production deploy**.
 | — | 88 | Old deferred transfers without a demand may remain in production | P3 | under 1 h |
 | — | 89 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h |
 | — | 94 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
+| — | 98 | Production may hold stray demand transfers | P2 | under 1 h |
 
 Rows marked — were added after the ranking and are not ranked yet.
-
-`S9` comes from `docs/quality/calendar-substitution-review.md`, where it is described in full and was rechecked on 2026-11-25.
 
 ---
 
@@ -99,7 +96,7 @@ The center guards (`middleware/centerAuth.js`) cover users, teams, tickets, dema
 `POST /api/ticket/inbound` (`services/email/email.inbound.js`) accepts any body: it does not verify the SNS signature or `TopicArn`, and it calls `confirmSubscription(message.SubscribeURL)` with a URL taken from the request (server-side request forgery). Anyone can inject ticket replies on behalf of any user, or make the server fetch arbitrary URLs.
 
 ### 21. Production MongoDB is a standalone server but several flows need transactions — P1
-`inTransaction` (`utils/mongo.js`, used by team changes, cycle position changes, rotation activation, demand accept, cancel and withdraw, center transfer) uses `session.withTransaction`, which fails on a standalone `mongod` ("Transaction numbers are only allowed on a replica set member or mongos"). The root `docker-compose.yml` starts `mongo:8.0` with `--bind_ip_all --port 27017` and no `--replSet`; only `backend/docker-compose.yml` (dev) sets `--replSet rs0`. If production runs this way, all of those flows return 500.
+`inTransaction` (`utils/mongo.js`, used by team changes, cycle position changes, rotation activation, demand accept, cancel and withdraw, center transfer, and since 2026-11-28 every point transfer, a user's own and the job's) uses `session.withTransaction`, which fails on a standalone `mongod` ("Transaction numbers are only allowed on a replica set member or mongos"). The root `docker-compose.yml` starts `mongo:8.0` with `--bind_ip_all --port 27017` and no `--replSet`; only `backend/docker-compose.yml` (dev) sets `--replSet rs0`. If production runs this way, all of those flows return 500 (the transfer job moves nothing and leaves its transfers `pending`).
 Center deletion stays without a transaction for this reason (it marks the center last, so it can be run again after a failure). Once production is a replica set, it can be wrapped in `inTransaction`.
 
 ---
@@ -113,9 +110,6 @@ Center deletion stays without a transaction for this reason (it marks the center
 ### 67. Moving a team in the cycle also rewrites its past planning — P1
 A team has one start of cycle (`Center.cycleAnchorDate` + `Team.cycleOffset`, `services/team/team.cycleIndex.js`) with no effective date, and base shifts are computed, not stored. `PUT /team/:id/cycle-position` (`services/team/team.cyclePosition.js`) cleans demands and entries from today on, but the new offset also applies to every earlier day: past calendars and work checks change. Found by reading the code on 2026-11-26, not reproduced.
 **Fix:** needs a decision: keep dated cycle positions (one per change, resolved per day like rotation activations).
-
-### 39. Center and role in the access token can be stale — P2
-`middleware/centerAuth.js` (`loadCaller`) trusts `centerId`, `adminType` and `isAdmin` from the JWT (access lifetime 15 min). A user moved to another center, demoted or deleted keeps their old center and role until the token expires (`verifyUserActive` already re-reads the account for deactivation, so reading the role and center there too would fix it).
 
 ### 22. The `confirmed` flag is advisory and not bound to what was previewed — P2
 The client may send `confirmed: true` at any time; the server does not check that the caller saw the impact. Between the 409 preview and the confirmation, new substitutions or entries can appear and be cancelled without the user having seen them. The rotation activation flow and the team cycle position flow (`PUT /team/:id/cycle-position`) behave the same (the confirm path recomputes the changes instead of applying the previewed ones). Not a privilege issue, the safeguard is only UX.
@@ -136,10 +130,6 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 - **Cycle position** (`team.cyclePosition.js`): entries are cleaned only from the `date` sent by the client, which is not checked to be today, while the new offset applies to every day (#67).
 - **`deleteCenter`**: demands and entries from today on are not cleaned; sanitizing them needs a transaction (#21).
 - **Outdated demands**: a demand whose author no longer holds the shift cannot be accepted, but it stays listed until cancelled or expired.
-
-### S9. Acceptance of a demand: what remains — P2
-- A past demand that the 30-minute job has not expired yet can still be cancelled or withdrawn.
-- `Demand.reservedForUserId` is read nowhere, so a reserved demand is open to everyone.
 
 ---
 
@@ -173,6 +163,9 @@ When a rotation activation reopens a demand because the accepter's shift became 
 `backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.
 **Fix:** put those guards on a sub-router, or on each route of the two sections.
 
+
+```
+
 ### 61. Mail leftovers — P3
 - The template `unacceptedDemand` is sent by nothing.
 - `rotationChange` is sent when the activation is saved, even for a date far ahead, and nothing is sent when an activation is removed (a rotation announced earlier is not retracted).
@@ -205,6 +198,14 @@ Existing production accounts `admin-<oaci>@celeste-app.fr` still have the old gu
 ### 91. Startup admin accounts count as ordinary members — P2
 `backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out (`personAccount()`, `utils/accounts.js`). Member and user lists still include them (so the admin panel's « Utilisateurs » tile does not equal the length of the list it opens), and they can send any number of points to a colleague. Read from the code, not reproduced.
 *(Considered okay, owner's decision of 2026-11-28. Nothing changed.)*
+
+### 39. Center and role in the access token can be stale — P2
+`middleware/centerAuth.js` (`loadCaller`) and the role guards trust `centerId`, `adminType` and `isAdmin` from the access token, so a user moved to another center or demoted keeps the old center and rights, **writes included**, until the token expires. The refresh reads them again from the database. The delay is `ACCESS_TOKEN_EXPIRY` (default 15 min): raising it widens the window. Deactivated and deleted accounts are not concerned: `verifyToken` re-reads the account on every authenticated route and refuses them.
+*(15 minutes of stale data is acceptable, owner's decision of 2026-11-28. Nothing changed.)*
+
+### `Demand.reservedForUserId` is not enforced (formerly part of S9) — P3
+The field is in `models/Demand.js` and nothing reads or writes it, so no demand can be reserved today. Whoever starts writing it must also enforce it in `assertCanAccept`, and clean it in `user.delete.js`.
+*(Unused for now and might be used later: not an issue, owner's decision of 2026-11-28. Nothing changed.)*
 
 ---
 

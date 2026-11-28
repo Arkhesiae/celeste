@@ -9,6 +9,7 @@ import { activeAccount, personAccount } from '../../utils/accounts.js';
 import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { toPlainDate, todayIn } from '../../utils/dates/plainDate.js';
 import { findLiveCenter } from '../center/center.find.js';
+import { isPastDemand } from '../demand/demand.past.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 
 const PERIOD_MONTHS = 12;
@@ -70,7 +71,7 @@ export async function getCenterStats (centerId, viewerId) {
 
     for (const demand of demands) {
         const day = posterDayOf(demand);
-        if (day >= todayKey) {
+        if (!isPastDemand(demand, todayKey)) {
             if (demand.status === 'open' && !demand.deleted) totals.upcomingOpen++;
             continue;
         }

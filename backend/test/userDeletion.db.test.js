@@ -160,7 +160,14 @@ async function setup () {
       await createScheduledTransaction({ sender: stored.posterId, receiver: accepter._id, amount: stored.points, type: 'replacement', request: stored._id, scheduledDate: utc(stored.posterShift.day) });
     }
   };
-  const post = (user, n, extra = {}) => createDemand({ posterId: user._id, posterShift: { date: day(n) }, points: 0, acceptedSwitches: [], ...extra });
+  const publish = (user, n, extra = {}) => createDemand({ posterId: user._id, posterShift: { date: day(n) }, points: 0, acceptedSwitches: [], ...extra });
+  // Un jour passé ne se publie pas non plus : publiée 100 jours plus tard (un multiple du cycle de 5 jours, donc la même vacation
+  // et la même équipe), puis ramenée à son jour
+  const post = async (user, n, extra) => {
+    if (n >= 0) return publish(user, n, extra);
+    const demand = await publish(user, n + 100, extra);
+    return Demand.findByIdAndUpdate(demand._id, { 'posterShift.day': day(n), 'posterShift.date': utc(day(n)) }, { returnDocument: 'after' });
+  };
   const replaced = async (poster, accepter, candidates, extra) => {
     const n = await pick(poster, accepter, candidates);
     const demand = await post(poster, n, extra);

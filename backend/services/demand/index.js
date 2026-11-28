@@ -5,6 +5,7 @@
 export * from './demand.accept.js';
 export * from './demand.acceptCheck.js';
 export * from './demand.openOnDay.js';
+export * from './demand.past.js';
 export * from './demand.cancel.js';
 export * from './demand.cascade.js';
 export * from './demand.creation.js';

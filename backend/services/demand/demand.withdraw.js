@@ -7,6 +7,8 @@ import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.
 import { categorizeDemands } from './demand.list.js';
 import { AppError } from '../../error/AppError.js';
 import { withdrawFromDemandWithSession } from './demand.cascade.js';
+import { assertDemandNotPast } from './demand.past.js';
+import Demand from '../../models/Demand.js';
 
 
 /**
@@ -18,9 +20,11 @@ import { withdrawFromDemandWithSession } from './demand.cascade.js';
 export async function withdrawFromDemand (demandId, userId) {
     let updatedDemand, cancelledDemands;
     try {
-        ({ updatedDemand, cancelledDemands } = await inTransaction((session) =>
-            withdrawFromDemandWithSession(demandId, userId, { session })
-        ));
+        ({ updatedDemand, cancelledDemands } = await inTransaction(async (session) => {
+            const demand = await Demand.findById(demandId).session(session);
+            if (demand) await assertDemandNotPast(demand);   // introuvable : le désistement répond lui-même
+            return withdrawFromDemandWithSession(demandId, userId, { session });
+        }));
     } catch (err) {
         if (err instanceof AppError) throw err;
         throw new AppError("Erreur lors du désistement", 500);

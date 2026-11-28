@@ -1,28 +1,64 @@
 import PointTransfer from '../../models/PointTransfer.js';
-import { findOrThrow } from '../../utils/mongo.js';
+import { findOrThrow, inTransaction } from '../../utils/mongo.js';
+import { movePoints } from './transaction.movePoints.js';
 import Demand from '../../models/Demand.js';
 import { AppError } from '../../error/AppError.js';
-
-import { MIN_POINTS_BALANCE } from '../../config/points.js';
 import { notifyPointTransferCompleted, notifyPointTransferCancelled } from '../email/email.pointTransfer.js';
 /**
  * Crée une transaction différée
  * @param {Object} transactionData - Données de la transaction
+ * @param {Object} [opts]
+ * @param {ClientSession} [opts.session] - la transaction de l'appelant : le transfert est annulé avec elle
  * @returns {Promise<Object>} La transaction créée
  */
-const createScheduledTransaction = async (transactionData) => {
+const createScheduledTransaction = async (transactionData, { session } = {}) => {
     const transaction = new PointTransfer({
         ...transactionData,
         status: 'pending',
         effectiveDate: new Date(transactionData.scheduledDate)
     });
-    await transaction.save();
+    await transaction.save({ session });
     return transaction;
+};
+
+/** Annule un transfert encore en attente et prévient les deux ; sans effet (ni mail) s'il a été traité entre-temps */
+const cancelPendingTransfer = async (transferId, reason) => {
+    const { modifiedCount } = await PointTransfer.updateOne({ _id: transferId, status: 'pending' }, { status: 'cancelled' });
+    if (modifiedCount) await notifyPointTransferCancelled(transferId, reason);
+};
+
+/**
+ * Exécute un transfert s'il attend encore, soldes et statut ensemble dans une transaction : deux passages simultanés ne
+ * l'exécutent qu'une fois. Dit si c'est ce passage qui l'a exécuté.
+ */
+const executeIfPending = (transfer) => inTransaction(async (session) => {
+    const claimed = await PointTransfer.updateOne({ _id: transfer._id, status: 'pending' }, { status: 'completed' }, { session });
+    if (!claimed.modifiedCount) return false;
+    await movePoints({ senderId: transfer.sender, receiverId: transfer.receiver, amount: transfer.amount }, { session });
+    return true;
+});
+
+/**
+ * Règle un transfert arrivé à échéance (exécuté ou annulé) et envoie ses mails, qui ne lèvent jamais.
+ * Une panne (base, réseau) est levée : le transfert reste en attente.
+ */
+const settleTransfer = async (transfer) => {
+    // Un transfert lié à une demande ne s'exécute que si elle est toujours acceptée ou terminée
+    if (transfer.request && !await Demand.exists({ _id: transfer.request, status: { $in: ['accepted', 'completed'] } })) {
+        return cancelPendingTransfer(transfer._id, 'demandNoLongerAccepted');
+    }
+    try {
+        if (await executeIfPending(transfer)) await notifyPointTransferCompleted(transfer._id);
+    } catch (error) {
+        if (error.code === 'INSUFFICIENT_BALANCE') return cancelPendingTransfer(transfer._id, 'insufficientBalance');
+        if (error.code === 'USER_NOT_FOUND') return cancelPendingTransfer(transfer._id, 'error');
+        throw error;
+    }
 };
 
 /**
  * Exécute les transactions dont la date d'effectivité est atteinte
- * @returns {Promise<void>}
+ * @returns {Promise<number>} le nombre de transferts arrivés à échéance
  */
 const processPendingTransactions = async () => {
     const now = new Date();
@@ -30,55 +66,15 @@ const processPendingTransactions = async () => {
     const pendingTransactions = await PointTransfer.find({
         status: 'pending',
         effectiveDate: { $lt: startOfToday }
-    }).populate('sender').populate('receiver');
+    });
 
-    // Une transaction liée à une demande ne s'exécute que si la demande est toujours acceptée ou terminée
-    const demandIds = [...new Set(pendingTransactions.filter(t => t.request).map(t => t.request.toString()))];
-    const liveDemands = new Set(
-        (await Demand.find({ _id: { $in: demandIds }, status: { $in: ['accepted', 'completed'] } }).select('_id'))
-            .map(r => r._id.toString())
-    );
-
-    // Ce qu'il est advenu de chaque transfert : les mails partent après la boucle, une fois les soldes enregistrés
-    const outcomes = [];
-
-    for (const transaction of pendingTransactions) {
+    // L'un après l'autre : le solde minimum de chacun tient compte de ceux qui précèdent
+    for (const transfer of pendingTransactions) {
         try {
-            if (transaction.request && !liveDemands.has(transaction.request.toString())) {
-                transaction.status = 'cancelled';
-                await transaction.save();
-                outcomes.push({ id: transaction._id, reason: 'demandNoLongerAccepted' });
-                continue;
-            }
-    
-            if ((transaction.sender.points - transaction.amount) < MIN_POINTS_BALANCE) {
-                transaction.status = 'cancelled';
-                await transaction.save();
-                outcomes.push({ id: transaction._id, reason: 'insufficientBalance' });
-                continue;
-            }
-            // Effectuer le transfert
-            transaction.sender.points -= transaction.amount;
-            transaction.receiver.points += transaction.amount;
-            transaction.status = 'completed';
-
-            await Promise.all([
-                transaction.sender.save(),
-                transaction.receiver.save(),
-                transaction.save()
-            ]);
-            outcomes.push({ id: transaction._id, reason: null });
+            await settleTransfer(transfer);
         } catch (error) {
-            console.error(`Erreur lors du traitement de la transaction ${transaction._id}:`, error);
-            transaction.status = 'cancelled';
-            await transaction.save();
-            outcomes.push({ id: transaction._id, reason: 'error' });
+            console.error(`Erreur lors du traitement de la transaction ${transfer._id} (elle reste en attente) :`, error);
         }
-    }
-
-    // Une raison : transfert annulé ; sans raison : transfert exécuté. Ces fonctions ne lèvent jamais.
-    for (const { id, reason } of outcomes) {
-        await (reason ? notifyPointTransferCancelled(id, reason) : notifyPointTransferCompleted(id));
     }
     return pendingTransactions.length;
 };

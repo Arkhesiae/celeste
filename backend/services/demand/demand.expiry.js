@@ -1,11 +1,11 @@
 /**
  * Tâches planifiées sur les demandes : archivage des demandes ouvertes passées, clôture des demandes acceptées terminées.
- * « Passée » : le jour de la vacation est avant aujourd'hui **dans le fuseau du centre de la demande**.
+ * Ce que « passée » veut dire est défini dans `demand.past.js`.
  */
 import Demand from '../../models/Demand.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
-import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { getCenterTimeZones } from '../center/center.timezone.js';
+import { isPastDemand, pastDemandFilter } from './demand.past.js';
 
 // Le fuseau le plus en avance (UTC+14) : aucun centre n'est à un jour plus tardif que le sien
 const LATEST_TIME_ZONE = 'Pacific/Kiritimati';
@@ -14,7 +14,7 @@ const LATEST_TIME_ZONE = 'Pacific/Kiritimati';
 const findPastDemands = async (status) => {
     const candidates = await Demand.find({
         status,
-        ...dayFilter('posterShift.day', 'posterShift.date', { lt: todayIn(LATEST_TIME_ZONE).toString() }),
+        ...pastDemandFilter(todayIn(LATEST_TIME_ZONE)),
         deleted: false
     }).select('centerId posterShift.day posterShift.date').lean();
 
@@ -26,7 +26,7 @@ const findPastDemands = async (status) => {
         return todayByZone.get(timeZone);
     };
 
-    return candidates.filter((demand) => posterDayOf(demand) < todayOf(demand.centerId));
+    return candidates.filter((demand) => isPastDemand(demand, todayOf(demand.centerId)));
 };
 
 /** Sort les demandes passées d'un statut des listes, sous leur statut final ; retourne leur nombre */

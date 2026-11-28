@@ -18,12 +18,14 @@ import Rotation from '../models/Rotation.js';
 import User from '../models/User.js';
 import '../models/Variation.js';
 import Demand from '../models/Demand.js';
+import PointTransfer from '../models/PointTransfer.js';
 import { Assignment, Modification } from '../models/CalendarEntry.js';
 import { createDemand } from '../services/demand/demand.creation.js';
 import { acceptDemand, swapShifts } from '../services/demand/demand.accept.js';
 import { withdrawFromDemand } from '../services/demand/demand.withdraw.js';
 import { getWorkCheck } from '../services/user/user.workCheck.js';
 import { cancelDemand } from '../services/demand/demand.cancel.js';
+import { isPastDemand, pastDemandFilter, upcomingDemandFilter } from '../services/demand/demand.past.js';
 import { registerEntry } from '../services/calendarEntry/calendarEntry.register.js';
 import { deleteAssignment, restoreInitialShift } from '../services/calendarEntry/calendarEntry.cancel.js';
 import { computeUserShifts } from '../services/planning/planning.userShifts.js';
@@ -80,6 +82,9 @@ async function setup () {
   return { center, J, R, even, odd, user, post };
 }
 
+/** Déplace le jour d'une demande déjà publiée : la publication refuse un jour passé */
+const moveDemand = (demand, offset) => Demand.updateOne({ _id: demand._id }, { 'posterShift.day': day(offset), 'posterShift.date': utc(day(offset)) });
+
 const refused = (demand, user, code) =>
   assert.rejects(acceptDemand(String(demand._id), String(user._id), { confirmed: true }), (error) => error.code === code, code);
 const stillOpen = async (demand) => assert.equal((await Demand.findById(demand._id)).status, 'open');
@@ -113,9 +118,62 @@ test('impossible acceptances are refused, confirmed or not', async (t) => {
   await refused(demand, await other.user(other.odd), 'DEMAND_OTHER_CENTER');
   await refused(demand, await other.user(other.odd, { isAdmin: true, adminType: 'master' }), 'DEMAND_OTHER_CENTER');
   await refused(demand, await user(odd, { teams: [] }), 'ACCEPTER_WITHOUT_TEAM');
-  const past = await post(poster, -2);
+  const past = await post(await user(even), 2);
+  await moveDemand(past, -2);
   await refused(past, await user(odd), 'DEMAND_PAST');
   await stillOpen(demand);
+});
+
+test('the past-demand rule says the same in code and as a query: yesterday is past, today is not', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const { even, user, post } = await setup();
+  const demand = await post(await user(even), 2);
+  const matches = (filter) => Demand.countDocuments({ _id: demand._id, ...filter });
+  for (const [offset, isPast] of [[-1, true], [0, false], [1, false]]) {
+    await moveDemand(demand, offset);
+    assert.equal(isPastDemand(await Demand.findById(demand._id), day(0)), isPast, `code, day ${offset}`);
+    assert.deepEqual([await matches(pastDemandFilter(day(0))), await matches(upcomingDemandFilter(day(0)))], isPast ? [1, 0] : [0, 1], `query, day ${offset}`);
+  }
+});
+
+test('a past demand can be neither cancelled nor withdrawn, even before the expiry job closes it', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const { even, odd, user, post } = await setup();
+  const [poster, accepter] = [await user(even), await user(odd)];
+  const past = (promise) => assert.rejects(promise, { status: 400, code: 'DEMAND_PAST' });
+
+  const open = await post(await user(even), 2);
+  await moveDemand(open, -1);
+  await past(cancelDemand(String(open._id)));
+  await stillOpen(open);
+
+  // Acceptée tant qu'elle était à venir, puis son jour passe
+  const demand = await post(poster, 2);
+  await acceptDemand(String(demand._id), String(accepter._id), { confirmed: true });
+  const entries = () => Assignment.countDocuments({ 'substitution.id': demand._id, active: true });
+  const written = await entries();
+  assert.ok(written > 0);
+  await moveDemand(demand, -1);
+  await past(cancelDemand(String(demand._id)));
+  await past(withdrawFromDemand(String(demand._id), String(accepter._id)));
+  const kept = await Demand.findById(demand._id);
+  assert.deepEqual([kept.status, String(kept.accepterId), await entries()], ['accepted', String(accepter._id), written]);
+
+  // Le jour même n'est pas passé
+  await moveDemand(demand, 0);
+  await withdrawFromDemand(String(demand._id), String(accepter._id));
+  await cancelDemand(String(demand._id));
+  assert.equal((await Demand.findById(demand._id)).status, 'cancelled');
+});
+
+test('a demand cannot be published for a past day; the day itself can', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const { even, odd, user, post } = await setup();
+  // L'équipe `odd` travaille la veille, l'équipe `even` le jour même
+  const [fromYesterday, fromToday] = [await user(odd), await user(even)];
+  await assert.rejects(post(fromYesterday, -1), { status: 400, code: 'DEMAND_PAST' });
+  assert.equal(await Demand.countDocuments({ posterId: fromYesterday._id }), 0);
+  assert.equal((await post(fromToday, 0)).status, 'open');
 });
 
 test('work rules, an entry on the day and a released shift only warn', async (t) => {
@@ -179,6 +237,33 @@ test('a second shift only warns, and cancelling one demand keeps the other on th
   assert.equal((await Demand.findById(demands[1]._id)).status, 'accepted');
   assert.deepEqual([await activeFor(demands[0]), await activeFor(demands[1])], [0, 1]);
   assert.equal(await heldDemand(), String(demands[1]._id));
+});
+
+test('an acceptance that fails leaves no point transfer behind, and the next one creates exactly one', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const { even, odd, user } = await setup();
+  const poster = await user(even);
+  const [first, second] = [await user(odd), await user(odd)];
+  const demand = await createDemand({ posterId: poster._id, posterShift: { date: day(2) }, points: 5, acceptedSwitches: [] });
+  const transfers = async () => (await PointTransfer.find({ request: demand._id })).map((transfer) => [transfer.status, String(transfer.receiver), transfer.amount]);
+  const accept = (accepter) => acceptDemand(String(demand._id), String(accepter._id), { confirmed: true });
+
+  // La base refuse les entrées de calendrier, écrites après le transfert : toute l'acceptation doit être annulée
+  const validate = (validator) => mongoose.connection.db.command({ collMod: Assignment.collection.collectionName, validator });
+  const realError = console.error;
+  await validate({ refusedOnPurpose: { $exists: true } });
+  console.error = () => {};
+  try {
+    await assert.rejects(accept(first), { status: 500 });
+  } finally {
+    console.error = realError;
+    await validate({});
+  }
+  await stillOpen(demand);
+  assert.deepEqual(await transfers(), [], 'the transfer is rolled back with the acceptance');
+
+  await accept(second);
+  assert.deepEqual(await transfers(), [['pending', String(second._id), 5]]);
 });
 
 test('earning points above the threshold only warns, for the balance already held', async (t) => {

@@ -5,7 +5,6 @@ import { SHIFT_MAP_DAY_RADIUS } from '../../config/compatibility.js';
 import Demand from '../../models/Demand.js';
 import { Assignment } from '../../models/CalendarEntry.js';
 import { posterDayOf } from '../../utils/dates/dayAccess.js';
-import { todayIn } from '../../utils/dates/plainDate.js';
 import { sameId, idOf } from '../../utils/ids.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 import { AppError } from '../../error/AppError.js';
@@ -15,6 +14,7 @@ import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { generateMapFromDemands } from '../planning/planning.shiftsMap.js';
 import { categorize } from './compatibility/compatibility.categorize.js';
 import { hasOpenDemandOn } from './demand.openOnDay.js';
+import { assertDemandNotPast } from './demand.past.js';
 import { ACCEPT_POINTS_WARNING_THRESHOLD } from '../../config/points.js';
 
 /**
@@ -67,10 +67,8 @@ export async function assertCanAccept (demand, userId, { isSwitch = false, sessi
         refuse("Cette demande appartient à un autre centre", 'DEMAND_OTHER_CENTER', 403);
     }
 
+    await assertDemandNotPast(demand);
     const day = posterDayOf(demand);
-    if (day < todayIn(await getCenterTimeZone(demand.centerId)).toString()) {
-        refuse('Le jour de cette demande est passé', 'DEMAND_PAST');
-    }
     if (!getTeamAtDay(user.teams, day)) refuse("Vous n'appartenez à aucune équipe ce jour-là", 'ACCEPTER_WITHOUT_TEAM');
     if (await hasOpenDemandOn(userId, day, { session })) refuse('Vous avez déjà une demande ouverte ce jour');
 

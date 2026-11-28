@@ -26,6 +26,9 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-28) Known issue #138 (test announcements go to fixed addresses) moved to "Ignored for now": made on purpose (owner's decision). Nothing changed.
+- (2026-11-28) Known issue #137 (unused and half-wired contact-message feature) moved to "Ignored for now" (owner's decision). Nothing changed.
+- (2026-11-28) Known issue #106 (the rotation creation form keeps its content once closed) moved to "Ignored for now": made on purpose (owner's decision). #107 (old deferred transfers in production) closed as fixed (owner's statement, not checked from here).
 - (2026-11-28) Known issue #115 (former #20) fixed: announcement history and statistics are limited to the caller's center and the global ones (no failed addresses of global sends for a local admin), contact messages are master-only. The third point (names in a team-change preview) needed no change: the demands named are of the same center, whose members already see them. Added #137 and #138.
 - (2026-11-28) Known issue #103 fixed: the 14 `rgb(var(--v-theme-x) / a)` declarations (workday graph, team reorder list) are written `rgba(var(--v-theme-x), a)`; Vuetify's theme variables are comma separated, which the slash form does not accept (checked in headless Edge).
 - (2026-11-28) Known issues #101 (rotation of every other committed credential) and #104 (stray demand transfers in production) closed as done (owner's statement; neither was checked from here).

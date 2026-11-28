@@ -12,8 +12,6 @@ Whatever the ease, **#119 comes before any production deploy**.
 |---|---|---|---|---|
 | 102 | A rotation change cancels dependent demands without telling anyone | P2 | under 1 h | 89 |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h | 94 |
-| 106 | The rotation creation form keeps its content once closed | P3 | under 1 h | 87 |
-| 107 | Old deferred transfers without a demand may remain in production | P3 | under 1 h | 88 |
 | 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
 | 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
@@ -36,8 +34,6 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 128 | Inactive accounts | P2 | 2 days | 52 |
 | 129 | Day-field and cycle migrations are not finished | P1 | ops, several steps | 40 |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
-| 137 | The contact-message feature is unused and half-wired | P3 | under 1 h, after a decision | new |
-| 138 | A test announcement goes to two hardcoded personal addresses | P2 | under 1 h, after a decision | new |
 
 ---
 
@@ -50,13 +46,6 @@ When a rotation activation reopens a demand because the accepter's shift became 
 ### 105. An unknown user address answers "admin rights required" instead of 404 — P3
 `backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.
 **Fix:** put those guards on a sub-router, or on each route of the two sections.
-
-### 106. The rotation creation form keeps its content once closed — P3
-`front/src/components/Rotations/AddRotation/AddRotation.vue`: nothing resets `newRotation` and `currentWindow` when the dialog closes (it stays mounted), so the next "Ajouter" shows the previous name and days, and a failed save keeps them only by that accident (the dialog closes on submit).
-
-### 107. Old deferred transfers without a demand may remain in production — P3
-User-scheduled transfers were removed on 2026-11-28 (the checkbox had been commented out since June 2025, only the API still accepted a date). A row created before that and still `pending` would be run by `processPendingTransactions` (`services/transaction/transaction.scheduled.js`) on its date, and a center transfer or a deactivation no longer cancels it (account deletion still removes it). The local database has none; production was not checked.
-**Check:** `db.transactions.find({ status: 'pending', request: null })`; set any result to `cancelled`.
 
 ---
 
@@ -167,20 +156,22 @@ A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), bu
 
 ---
 
-## Added since the reordering
-
-### 137. The contact-message feature is unused and half-wired — P3
-Nothing in the front creates a message (`createMessage` of `messageStore.js` is called by no screen) and no link leads to `pages/messages.vue`; tickets do that job. In `backend/controllers/message.controller.js`, `senderId` reads `req.user._id` (the token carries `userId`), so it is always empty; a message to a "local" administrator goes to the first one found in any center; `Message.centerId` is never filled. Since 2026-11-28 only the master reads messages. Found by reading the code; the local database holds none.
-**Decide:** delete the feature (model, routes, store, service, page), or finish it with a center per message.
+## Ignored for now
+Open on purpose: the owner decided not to act on these yet. They are not ranked above.
 
 ### 138. A test announcement goes to two hardcoded personal addresses — P2
 `getMailList` (`backend/controllers/announcement.controller.js`) returns two fixed personal addresses when `testMode` is true, whoever sends it: any administrator's "Envoi test" mails those people, and the addresses are in the source.
-**Fix:** send a test to the sender's own address.
+**If taken up:** send a test to the sender's own address.
+*(Made on purpose, owner's decision of 2026-11-28. Nothing changed.)*
 
----
+### 137. The contact-message feature is unused and half-wired — P3
+Nothing in the front creates a message (`createMessage` of `messageStore.js` is called by no screen) and no link leads to `pages/messages.vue`; tickets do that job. In `backend/controllers/message.controller.js`, `senderId` reads `req.user._id` (the token carries `userId`), so it is always empty; a message to a "local" administrator goes to the first one found in any center; `Message.centerId` is never filled. Since 2026-11-28 only the master reads messages. Found by reading the code; the local database holds none.
+**If taken up:** delete the feature (model, routes, store, service, page), or finish it with a center per message.
+*(Ignored, owner's decision of 2026-11-28. Nothing changed.)*
 
-## Ignored for now
-Open on purpose: the owner decided not to act on these yet. They are not ranked above.
+### 106. The rotation creation form keeps its content once closed — P3
+`front/src/components/Rotations/AddRotation/AddRotation.vue`: nothing resets `newRotation` and `currentWindow` when the dialog closes (it stays mounted), so the next "Ajouter" shows the previous name and days, and a failed save keeps them only by that accident (the dialog closes on submit).
+*(Made on purpose, owner's decision of 2026-11-28. Nothing changed.) Was #87.*
 
 ### 131. `FranceSection.vue` is used nowhere — P3
 `components/Landing/FranceSection.vue` (the France map for the landing page) is imported nowhere since the placeholder comment was removed from `landing.vue` on 2026-11-25. The project rule is that dead front code is deleted.

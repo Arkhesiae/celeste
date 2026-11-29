@@ -4,7 +4,7 @@
   <mj-text>Le transfert de points {{#ifEquals role 'receiver'}}de <strong>{{counterpartName}}</strong> vers votre compte{{else}}vers <strong>{{counterpartName}}</strong>{{/ifEquals}} n'a pas pu avoir lieu et a été annulé.</mj-text>
 </mj-column></mj-section>
 {{> pointsAmount cancelled=true }}
-<mj-section padding="8px 0 0"><mj-column background-color="#FFDAD6" border-radius="16px" border-left="4px solid #682b36" padding="10px 18px">
+{{#> callout tone="error"}}
   <mj-text mj-class="label" color="#682b36" padding="0 0 2px">Raison</mj-text>
   {{#ifEquals reason 'demandNoLongerAccepted'}}
   <mj-text color="#410002" padding="0">La demande à l'origine de ce transfert n'est plus acceptée (annulée ou désistement).</mj-text>
@@ -13,7 +13,7 @@
   {{else}}
   <mj-text color="#410002" padding="0">Une erreur technique a empêché l'exécution du transfert.</mj-text>
   {{/ifEquals}}{{/ifEquals}}
-</mj-column></mj-section>
+{{/callout}}
 <mj-section><mj-column>
   <mj-text padding="14px 0 0">Aucun point n'a été débité ni crédité.</mj-text>
 </mj-column></mj-section>

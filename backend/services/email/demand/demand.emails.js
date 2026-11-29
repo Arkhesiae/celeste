@@ -1,451 +1,302 @@
 import * as emailService from '../email.transport.js';
-import { posterDayOf, shiftDayOf } from '../../../utils/dates/dayAccess.js';
+import { posterDayOf } from '../../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../../utils/dates/format.js';
 import { fullName, shortName } from '../../../utils/names.js';
-import { renderMail } from '../email.renderer.js';
 import { getEffectiveShiftTimes } from '../../../utils/shifts/getEffectiveShiftTimes.js';
+import { buildMail, demandTypeText, effectiveDemandType, plainText } from '../email.compose.js';
 
+/**
+ * Les mails d'une demande. Chacun a son `build…Mail` (pur) et, sauf l'annulation générique (envoyée par
+ * demand.changeNotifications.js), son `send…Email`. Le type écrit dans un mail est celui de `effectiveDemandType`.
+ */
 
 /**
  * Coordonnées d'un utilisateur pour la fiche « contact » des mails (`{{> contact person=... }}`) : nom, adresse et téléphone s'il
  * est renseigné. null sans adresse (la fiche ne s'affiche pas). `user` doit avoir name, lastName, email et personalData.phoneNumber.
  */
-export function contactOf(user) {
+export function contactOf (user) {
   const email = user?.email?.trim();
   if (!email) return null;
   return { name: fullName(user), email, phone: user.personalData?.phoneNumber?.trim() || null };
 }
 
-/**
- * Envoie un email de notification aux utilisateurs du pool concernant une demande publiée
- * @param {Array} userPool - Liste des utilisateurs du pool (doit contenir email, name, lastName, canSwitch, canReplace)
- * @param {Object} demandeur - L'utilisateur qui a posté la demande
- * @param {Object} demand - La demande
- * @param {string} shiftDay - Le jour du shift concerné
- * @returns {Object} Résultat de l'envoi
- */
-async function sendUserPoolNotification(userPool, demand) {
-  try {
-    // Filtrer les utilisateurs avec des emails valides
-    const validUsers = userPool.filter(user => user.email && user.email.trim());
-
-    if (validUsers.length === 0) {
-      console.log('⚠️ Aucun email valide trouvé dans le pool d\'utilisateurs');
-      return;
-    }
-
-    // Utiliser les informations peuplées de l'utilisateur
-    const fullName = shortName(demand.posterId) || 'Utilisateur';
-
-    const typeText = () => {
-      switch (demand.type) {
-        case "switch":
-          return "Permutation";
-        case "hybrid":
-          return "Hybride";
-        case "substitution":
-          return "Remplacement";
-        default:
-          return demand.type;
-      }
-    }
-    const subject = `Nouvelle demande - ${typeText()}`;
-
-    const acceptedSwitches = demand.acceptedSwitches.map(switchItem => ({
-      shift: switchItem.shift.name,
-      points: switchItem.points,
-      startTime: switchItem.shift.default.startTime,
-      endTime: switchItem.shift.default.endTime,
-    }));
-
-    const posterShift = demand.posterShift;
-    const baseName = posterShift?.shift?.name || '';
-    let variationName = null;
-    if (posterShift?.selectedVariation) {
-      if (typeof posterShift.selectedVariation === 'object' && posterShift.selectedVariation?.name) {
-        variationName = posterShift.selectedVariation.name;
-      } else if (posterShift.shift?.variations?.length) {
-        const vid = (posterShift.selectedVariation?._id || posterShift.selectedVariation)?.toString?.();
-        const v = posterShift.shift.variations.find(x => (x._id || x)?.toString?.() === vid);
-        variationName = v?.name || null;
-      }
-    }
-    const shiftDisplayName = variationName ? baseName + variationName : baseName;
-    const effectiveTimes = getEffectiveShiftTimes(posterShift?.shift, posterShift?.selectedVariation) || posterShift?.shift?.default;
-
-    const mailOptionsList = [];
-    // Envoyer un email personnalisé pour chaque utilisateur
-    for (const user of validUsers) {
-      try {
-
-
-        // Données du template personnalisées pour chaque utilisateur (variante affichée seulement si choisie)
-        const templateData = {
-          userName: user.name,
-          demandType: demand.type,
-          typeText: typeText(),
-          acceptedSwitches: acceptedSwitches,
-          posterName: fullName,
-          posterContact: contactOf(demand.posterId),
-          teamName: demand.posterShift.teamId.name,
-          demandDate: formatDateFr(posterDayOf(demand)),
-          shift: shiftDisplayName,
-          startTime: effectiveTimes?.startTime || demand.posterShift.shift?.default?.startTime,
-          endTime: effectiveTimes?.endTime || demand.posterShift.shift?.default?.endTime,
-          comment: demand.comment,
-          points: demand.points,
-          canSwitch: user.canSwitch || false,
-          canReplace: user.canReplace || false,
-        };
-
-        const text = `
-Bonjour ${user.name},
-
-${fullName} a posté une nouvelle demande.
-
-Vous faites partie du pool d'utilisateurs pouvant potentiellement accepter cette demande.
-
-Connectez-vous à l'application pour plus d'informations et pour accepter la demande si elle vous intéresse.
-
-Cordialement,
-L'équipe Celeste
-  `.trim();
-
-        const html = renderMail('availableDemand', templateData);
-
-
-
-        // Préparer les options d'email personnalisées pour cet utilisateur
-        mailOptionsList.push({
-          to: user.email,
-          from: 'Celeste <notification@celeste-app.fr>',
-          subject: subject,
-          html: html,
-          text: text
-        });
-
-
-
-      } catch (error) {
-        console.error(`❌ Erreur envoi email à ${user.email}:`, error);
-      }
-    }
-    const results = await emailService.sendMassEmail(mailOptionsList);
-    return results;
-  } catch (error) {
-    console.error('❌ Erreur lors de l\'envoi des notifications au pool d\'utilisateurs:', error);
-    throw error;
-  }
-}
+/** Nom de la variation choisie par l'auteur : peuplée, ou à retrouver dans les variations de la vacation ; '' sans variation */
+const variationNameOf = ({ shift, selectedVariation } = {}) => {
+  if (!selectedVariation) return '';
+  if (selectedVariation.name) return selectedVariation.name;
+  const id = String(selectedVariation._id ?? selectedVariation);
+  return shift?.variations?.find((variation) => String(variation._id ?? variation) === id)?.name ?? '';
+};
 
 /**
- * Envoie un email de notification aux utilisateurs du pool concernant une demande publiée
- * @param {Array} userPool - Liste des utilisateurs du pool (doit contenir email, name, lastName)
- * @param {Object} demandeur - L'utilisateur qui a posté la demande
- * @param {Object} demand - La demande
- * @param {string} shiftDay - Le jour du shift concerné
- * @returns {Object} Résultat de l'envoi
+ * Les données de la carte `{{> demand }}` : la vacation de l'auteur avec ses horaires réels.
+ * `posterShift.shift` (et ses variations) et `posterShift.teamId` doivent être peuplés.
  */
-async function sendAcceptedDemandEmail (demand) {
-  try {
-    const fullName = shortName(demand.accepterId) || 'Un collègue';
-    const subject = `Votre demande a été acceptée par ${fullName}`;
-    const text = `
-Bonjour ${demand.posterId.name},
-
-Bonne nouvelle, ${fullName} a accepté votre demande de remplacement pour le ${formatDateFr(posterDayOf(demand))}.
-
-N'oubliez pas de déclarer ce remplacement sur OLAFATCO.
-
-Cordialement,
-L'équipe Celeste
-  `.trim();
-
-
-    const typeText = () => {
-      switch (demand.type) {
-        case "switch":
-          return "Permutation";
-        case "hybrid":
-          return "Hybride";
-        case "substitution":
-          return "Remplacement";
-        default:
-          return demand.type;
-      }
-    }
-
-    const templateData = {
-      userName: demand.posterId.name,
-      accepterName: fullName,
-      posterShift: demand.posterShift.shift.name,
-      posterShiftDate: formatDateFr(posterDayOf(demand)),
-      creationDate: formatDateFr(demand.createdAt),
-      typeText: typeText(),
-      accepterShift: demand.accepterShift?.shift?.name,
-      accepterTeam: demand.accepterShift?.teamId?.name,
-      accepterContact: contactOf(demand.accepterId),
-    }
-
-    const html = renderMail('acceptedDemand', templateData);
-
-    // Préparer les options d'email
-
-    const mailOptions = {
-      to: demand.posterId.email,
-      from: 'Celeste <notification@celeste-app.fr>',
-      subject: subject,
-      html: html,
-      text: text
-    };
-
-    // Envoyer les emails en masse
-    const results = await emailService.sendEmail(mailOptions);
-
-    return results;
-  } catch (error) {
-    console.error('❌ Erreur lors de l\'envoi des notifications au pool d\'utilisateurs:', error);
-    throw error;
-  }
-}
-
-
-/**
- * Envoie un email de notification aux utilisateurs du pool concernant une demande publiée
- * @param {Array} userPool - Liste des utilisateurs du pool (doit contenir email, name, lastName)
- * @param {Object} demandeur - L'utilisateur qui a posté la demande
- * @param {Object} demand - La demande
- * @param {string} shiftDay - Le jour du shift concerné
- * @returns {Object} Résultat de l'envoi
- */
-async function sendWithdrawalEmail(demand, originalAccepter) {
-  try {
-    const fullName = shortName(originalAccepter) ?? '';
-    const subject = `${fullName} s'est désisté de votre demande`;
-    const text = `
-Bonjour ${demand.posterId.name},
-
-${fullName} s'est désisté(e) de votre demande du ${formatDateFr(posterDayOf(demand))} : il ou elle ne vous remplace plus.
-
-Votre demande est à nouveau visible pour d'autres collègues.
-
-Cordialement, 
-L'équipe Celeste
-  `.trim();
-
-    const typeText = () => {
-      switch (demand.type) {
-        case "switch":
-          return "Permutation";
-        case "hybrid":
-          return "Hybride";
-        case "substitution":
-          return "Remplacement";
-        default:
-          return demand.type;
-      }
-    }
-
-    const templateData = {
-      typeText: typeText(),
-      userName: demand.posterId.name,
-      accepterName: fullName,
-      posterShiftDate: formatDateFr(posterDayOf(demand)),
-      accepterContact: contactOf(originalAccepter),
-    }
-
-
-    const html = renderMail('withdrawal', templateData);
-
-    // Préparer les options d'email
-
-    const mailOptions = {
-      to: demand.posterId.email,
-      from: 'Celeste <notification@celeste-app.fr>',
-      subject: subject,
-      html: html,
-      text: text
-    };
-
-    // Envoyer les emails en masse
-    const results = await emailService.sendEmail(mailOptions);
-
-    return results;
-  } catch (error) {
-    console.error('❌ Erreur lors de l\'envoi des notifications au pool d\'utilisateurs:', error);
-    throw error;
-  }
-}
-
-
-/**
- * Envoie à l'accepteur le rappel de la veille d'un remplacement / d'une permutation.
- * @param {Object} demand - Demande acceptée, avec posterId (name, lastName), accepterId (name, email),
- *   posterShift.shift (+ variations), posterShift.selectedVariation, posterShift.teamId (name) et accepterShift.shift (name) peuplés
- * @returns {Promise<Object>} Résultat de l'envoi ({ sent: false } en cas d'échec : emailService.sendEmail ne lève pas)
- */
-async function sendReplacementReminderEmail (demand) {
-  const accepter = demand.accepterId;
-  const posterName = shortName(demand.posterId) ?? '';
-
-  // Une permutation = l'accepteur a fourni sa propre vacation ; sinon c'est un remplacement
-  const exchangedShift = demand.accepterShift?.shift?.name ?? null;
-  const effectiveTypeText = exchangedShift ? 'Permutation' : 'Remplacement';
-  const effectiveTypeLower = exchangedShift ? 'une permutation' : 'un remplacement';
-
-  const posterShift = demand.posterShift;
-  const selectedVariation = posterShift?.selectedVariation;
-  let variationName = null;
-  if (selectedVariation && typeof selectedVariation === 'object' && selectedVariation.name) {
-    variationName = selectedVariation.name;
-  } else if (selectedVariation && posterShift?.shift?.variations?.length) {
-    const vid = (selectedVariation._id || selectedVariation).toString();
-    variationName = posterShift.shift.variations.find((v) => (v._id || v).toString() === vid)?.name ?? null;
-  }
-  const shiftName = (posterShift?.shift?.name ?? '') + (variationName ?? '');
-  const times = getEffectiveShiftTimes(posterShift?.shift, selectedVariation) || posterShift?.shift?.default;
-  const date = formatDateFr(shiftDayOf(posterShift, 'Demand.posterShift.day'));
-
-  const templateData = {
-    userName: accepter.name,
-    posterName,
-    effectiveTypeText,
-    effectiveTypeLower,
-    exchangedShift,
-    // données de la carte `demand`
-    demandDate: date,
-    typeText: effectiveTypeText,
-    demandType: exchangedShift ? 'switch' : 'substitution',
-    shift: shiftName,
+const demandCard = (demand, type) => {
+  const { posterShift } = demand;
+  const times = getEffectiveShiftTimes(posterShift?.shift, posterShift?.selectedVariation) || posterShift?.shift?.default;
+  return {
+    demandDate: formatDateFr(posterDayOf(demand)),
+    demandType: type,
+    typeText: demandTypeText(type),
+    shift: (posterShift?.shift?.name ?? 'Vacation') + variationNameOf(posterShift),
     startTime: times?.startTime,
     endTime: times?.endTime,
     teamName: posterShift?.teamId?.name,
     points: demand.points,
-    posterContact: contactOf(demand.posterId),
   };
+};
 
-  const text = `
-Bonjour ${accepter.name},
+/** « 06:30 - 14:30 » entre parenthèses, ou rien sans horaires */
+const hoursText = ({ startTime, endTime }) => (startTime ? ` (${startTime} - ${endTime})` : '');
 
-Rappel : demain (${date}), vous êtes engagé(e) pour ${effectiveTypeLower} avec ${posterName} : ${shiftName}${times ? ` (${times.startTime} - ${times.endTime})` : ''}.${exchangedShift ? `\nEn échange, ${posterName} effectue votre vacation habituelle (${exchangedShift}).` : ''}
-
-Un empêchement ? Retirez-vous de la demande depuis l'application dès que possible.
-
-Cordialement,
-L'équipe Celeste
-  `.trim();
-
-  return emailService.sendEmail({
-    to: accepter.email,
-    from: 'Celeste <notification@celeste-app.fr>',
-    subject: `Rappel : votre ${effectiveTypeText.toLowerCase()} de demain`,
-    html: renderMail('replacementReminder', templateData),
-    text,
+/**
+ * Nouvelle demande, pour une personne du pool.
+ * @param {Object} user - { email, name, canSwitch, canReplace }
+ * @param {Object} demand - posterId, posterShift.shift, posterShift.teamId et acceptedSwitches.shift peuplés
+ */
+export function buildAvailableDemandMail (user, demand) {
+  const posterName = shortName(demand.posterId) || 'Un collègue';
+  const card = demandCard(demand, demand.type);
+  return buildMail({
+    to: user.email,
+    subject: `Nouvelle demande - ${card.typeText}`,
+    template: 'availableDemand',
+    data: {
+      ...card,
+      userName: user.name,
+      posterName,
+      posterContact: contactOf(demand.posterId),
+      comment: demand.comment,
+      acceptedSwitches: demand.acceptedSwitches.map(({ shift, points }) => ({
+        shift: shift.name,
+        points,
+        startTime: shift.default.startTime,
+        endTime: shift.default.endTime,
+      })),
+      canSwitch: Boolean(user.canSwitch),
+      canReplace: Boolean(user.canReplace),
+    },
+    text: plainText(
+      user.name,
+      `${posterName} a publié une nouvelle demande (${card.typeText.toLowerCase()}) pour le ${card.demandDate} : ${card.shift}${hoursText(card)}.`,
+      'Vous pouvez potentiellement l’accepter : connectez-vous à Céleste pour en voir le détail.',
+    ),
   });
 }
 
+/** Prévient les personnes du pool qu'une demande est publiée ; celles sans adresse sont ignorées */
+export async function sendAvailableDemandEmail (userPool, demand) {
+  const mails = userPool.filter((user) => user.email?.trim()).map((user) => buildAvailableDemandMail(user, demand));
+  return emailService.sendMassEmail(mails);
+}
 
 /**
- * Prévient l'accepteur que l'auteur a annulé lui-même sa demande (email « demande annulée »).
- * @param {Object} demand - demande annulée, avec posterId (name, lastName) et accepterId (name, email) peuplés
- * @returns {Promise<Object>} résultat de l'envoi
+ * Demande acceptée, pour son auteur.
+ * @param {Object} demand - posterId, accepterId, posterShift.shift peuplés ; accepterShift.shift et .teamId pour une permutation
  */
-async function sendCancelledDemandEmail (demand) {
-  const accepter = demand.accepterId;
-  const posterName = shortName(demand.posterId) ?? '';
+export function buildAcceptedDemandMail (demand) {
+  const accepterName = shortName(demand.accepterId) || 'Un collègue';
+  const type = effectiveDemandType(demand);
+  const isSwitch = type === 'switch';
   const date = formatDateFr(posterDayOf(demand));
+  const accepterShift = isSwitch ? demand.accepterShift.shift.name : null;
+  const accepterTeam = isSwitch ? demand.accepterShift.teamId?.name : null;
+  const declaration = `N'oubliez pas de déclarer ${isSwitch ? 'cette permutation' : 'ce remplacement'} sur OLAFATCO.`;
 
-  const text = `
-Bonjour ${accepter.name},
-
-${posterName} a annulé sa demande du ${date}, que vous aviez acceptée.
-
-Vous n'êtes plus engagé(e) sur cette vacation.
-
-Cordialement,
-L'équipe Celeste
-  `.trim();
-
-  const html = renderMail('cancelledDemand', {
-    userName: accepter.name,
-    posterName: demand.posterId.name,
-    posterLastName: demand.posterId.lastName,
-    posterShiftDate: date,
-    creationDate: formatDateFr(demand.createdAt),
-    youWereAccepter: true,
-    posterContact: contactOf(demand.posterId),
+  return buildMail({
+    to: demand.posterId.email,
+    subject: `Votre demande a été acceptée par ${accepterName}`,
+    template: 'acceptedDemand',
+    data: {
+      userName: demand.posterId.name,
+      accepterName,
+      posterShift: demand.posterShift.shift.name,
+      posterShiftDate: date,
+      typeText: demandTypeText(type),
+      isSwitch,
+      accepterShift,
+      accepterTeam,
+      accepterContact: contactOf(demand.accepterId),
+    },
+    text: plainText(
+      demand.posterId.name,
+      `Bonne nouvelle, ${accepterName} a accepté votre demande du ${date} (${demandTypeText(type).toLowerCase()}).`,
+      isSwitch && `Vous travaillerez donc en ${accepterShift} ce jour-là${accepterTeam ? ` dans l'équipe ${accepterTeam}` : ''}.`,
+      declaration,
+    ),
   });
+}
 
-  return emailService.sendEmail({
+export const sendAcceptedDemandEmail = async (demand) => emailService.sendEmail(buildAcceptedDemandMail(demand));
+
+/**
+ * Désistement (volontaire, ou accepteur retiré par un changement de planning), pour l'auteur.
+ * @param {Object} demand - demande rouverte, posterId peuplé
+ * @param {Object} accepter - la personne qui n'est plus engagée
+ */
+export function buildWithdrawalMail (demand, accepter) {
+  const accepterName = shortName(accepter) || 'Un collègue';
+  const date = formatDateFr(posterDayOf(demand));
+  return buildMail({
+    to: demand.posterId.email,
+    subject: `${accepterName} s'est désisté(e) de votre demande`,
+    template: 'withdrawal',
+    data: { userName: demand.posterId.name, accepterName, posterShiftDate: date, accepterContact: contactOf(accepter) },
+    text: plainText(
+      demand.posterId.name,
+      `${accepterName} s'est désisté(e) de votre demande du ${date} et n'est plus engagé(e) avec vous.`,
+      'Votre demande est à nouveau visible par vos collègues.',
+    ),
+  });
+}
+
+export const sendWithdrawalEmail = async (demand, accepter) => emailService.sendEmail(buildWithdrawalMail(demand, accepter));
+
+/**
+ * L'auteur a annulé lui-même une demande acceptée, pour l'accepteur.
+ * @param {Object} demand - demande annulée, posterId et accepterId peuplés
+ */
+export function buildCancelledDemandMail (demand) {
+  const accepter = demand.accepterId;
+  const posterName = shortName(demand.posterId) || 'Un collègue';
+  const typeText = demandTypeText(effectiveDemandType(demand));
+  const date = formatDateFr(posterDayOf(demand));
+  return buildMail({
     to: accepter.email,
-    from: 'Celeste <notification@celeste-app.fr>',
     subject: `${posterName} a annulé sa demande`,
-    html,
-    text,
+    template: 'cancelledDemand',
+    data: {
+      userName: accepter.name,
+      posterName,
+      typeText,
+      posterShiftDate: date,
+      creationDate: formatDateFr(demand.createdAt, { short: true }),
+      posterContact: contactOf(demand.posterId),
+    },
+    text: plainText(
+      accepter.name,
+      `${posterName} a annulé sa demande du ${date} (${typeText.toLowerCase()}), que vous aviez acceptée.`,
+      "Vous n'êtes plus engagé(e) et aucun point lié à cette demande ne sera transféré.",
+    ),
+  });
+}
+
+export const sendCancelledDemandEmail = async (demand) => emailService.sendEmail(buildCancelledDemandMail(demand));
+
+/**
+ * Annulation générique (changement de planning, annulation par un administrateur, cascade), pour l'auteur ou l'accepteur,
+ * chacun avec l'autre comme interlocuteur. Elle ne dit pas la cause.
+ * @param {Object} demand - demande annulée, posterId et accepterId (s'il y en a un) peuplés
+ * @param {'poster'|'accepter'} role - le destinataire, qui doit exister sur la demande
+ */
+export function buildSystemCancelMail (demand, role) {
+  const isPoster = role === 'poster';
+  const recipient = isPoster ? demand.posterId : demand.accepterId;
+  const counterpart = isPoster ? demand.accepterId : demand.posterId;
+  const counterpartName = shortName(counterpart);
+  const type = effectiveDemandType(demand);
+  const date = formatDateFr(posterDayOf(demand));
+  const typeLower = demandTypeText(type).toLowerCase();
+
+  const paragraphs = isPoster
+    ? [
+        `Votre demande du ${date} (${typeLower}) a été annulée.`,
+        counterpartName && `${counterpartName} n'est plus engagé(e) avec vous. Si vous aviez déjà fait la déclaration sur OLAFATCO, pensez à la mettre à jour.`,
+      ]
+    : [
+        `La demande de ${counterpartName ?? 'votre collègue'} du ${date} (${typeLower}), que vous aviez acceptée, a été annulée.`,
+        "Vous n'êtes plus engagé(e) et aucun point lié à cette demande ne sera transféré.",
+      ];
+
+  return buildMail({
+    to: recipient.email,
+    subject: isPoster ? 'Votre demande a été annulée' : 'Une demande que vous aviez acceptée a été annulée',
+    template: 'systemCancel',
+    data: {
+      userName: recipient.name,
+      role,
+      typeText: demandTypeText(type),
+      posterShiftDate: date,
+      counterpartName,
+      counterpartContact: contactOf(counterpart),
+    },
+    text: plainText(recipient.name, ...paragraphs),
   });
 }
 
 /**
- * Envoie à l'administration du centre (adresses de la règle « Mailing administration ») la demande d'un agent, pour qu'elle soit
- * prise en compte formellement si elle respecte les règles de travail (email `administrationRequest`).
- * @param {string[]} emails - adresses de l'administration
- * @param {Object} demand - demande avec posterId (name, lastName), accepterId (name, lastName), posterShift.shift (+ variations),
- *   posterShift.selectedVariation, posterShift.teamId (name), accepterShift.shift (name) et centerId (name) peuplés
- * @returns {Promise<Object>} résultat de l'envoi ({ sent: false } en cas d'échec : emailService.sendEmail ne lève pas)
+ * Rappel de la veille, pour l'accepteur.
+ * @param {Object} demand - demande acceptée, posterId, accepterId, posterShift.shift (+ variations), posterShift.selectedVariation,
+ *   posterShift.teamId et accepterShift.shift peuplés
  */
-async function sendAdministrationRequestEmail (emails, demand) {
-  const posterShift = demand.posterShift;
-  const typeText = { switch: 'Permutation', hybrid: 'Hybride', substitution: 'Remplacement' }[demand.type] ?? demand.type;
+export function buildReplacementReminderMail (demand) {
+  const accepter = demand.accepterId;
+  const posterName = shortName(demand.posterId) || 'un collègue';
+  const type = effectiveDemandType(demand);
+  const exchangedShift = demand.accepterShift?.shift?.name ?? null;
+  const typeLower = demandTypeText(type).toLowerCase();
+  const withArticle = type === 'switch' ? `une ${typeLower}` : `un ${typeLower}`;
+  const card = demandCard(demand, type);
+
+  return buildMail({
+    to: accepter.email,
+    subject: `Rappel : ${typeLower} demain`,
+    template: 'replacementReminder',
+    data: {
+      ...card,
+      userName: accepter.name,
+      posterName,
+      reminderTitle: `Rappel : ${typeLower} demain`,
+      withArticle,
+      exchangedShift,
+      posterContact: contactOf(demand.posterId),
+    },
+    text: plainText(
+      accepter.name,
+      `Rappel : demain (${card.demandDate}), vous êtes engagé(e) pour ${withArticle} avec ${posterName} : ${card.shift}${hoursText(card)}.`,
+      exchangedShift && `En échange, ${posterName} effectue votre vacation habituelle (${exchangedShift}).`,
+      "Un empêchement ? Retirez-vous de la demande depuis l'application dès que possible.",
+    ),
+  });
+}
+
+export const sendReplacementReminderEmail = async (demand) => emailService.sendEmail(buildReplacementReminderMail(demand));
+
+/**
+ * La demande d'un agent à l'administration du centre (adresses de la règle « Mailing administration »), pour qu'elle soit prise
+ * en compte formellement si elle respecte les règles de travail.
+ * @param {string[]} emails - adresses de l'administration
+ * @param {Object} demand - posterId, accepterId, posterShift.shift (+ variations), posterShift.selectedVariation,
+ *   posterShift.teamId, accepterShift.shift et centerId peuplés
+ */
+export function buildAdministrationRequestMail (emails, demand) {
   const posterName = fullName(demand.posterId) || 'Un agent';
   const accepterName = fullName(demand.accepterId) || null;
-  const date = formatDateFr(posterDayOf(demand));
-  const selectedVariation = posterShift?.selectedVariation;
-  const variationName = selectedVariation && typeof selectedVariation === 'object' ? selectedVariation.name ?? '' : '';
-  const times = getEffectiveShiftTimes(posterShift?.shift, selectedVariation) || posterShift?.shift?.default;
+  const card = demandCard(demand, effectiveDemandType(demand));
+  const typeLower = card.typeText.toLowerCase();
 
-  const html = renderMail('administrationRequest', {
-    centerName: demand.centerId?.name,
-    posterName,
-    posterContact: contactOf(demand.posterId),
-    accepterName,
-    accepterContact: contactOf(demand.accepterId),
-    accepterShift: demand.accepterShift?.shift?.name,
-    demandDate: date,
-    typeText,
-    demandType: demand.type,
-    shift: (posterShift?.shift?.name ?? 'Vacation') + variationName,
-    startTime: times?.startTime,
-    endTime: times?.endTime,
-    teamName: posterShift?.teamId?.name,
-    points: demand.points,
-    comment: demand.comment,
-  });
-
-  const text = `
-Bonjour,
-
-${posterName} a publié sur Céleste une demande de ${typeText.toLowerCase()} pour le ${date} (${posterShift?.shift?.name ?? 'vacation'}${times ? `, ${times.startTime} - ${times.endTime}` : ''})${accepterName ? `, avec ${accepterName}` : ''}.
-
-Nous vous prions de bien vouloir prendre cette demande en compte formellement, sous réserve qu'elle soit conforme aux règles de travail.
-
-Cordialement,
-L'équipe Celeste
-  `.trim();
-
-  return emailService.sendEmail({
+  return buildMail({
     to: emails,
-    from: 'Celeste <notification@celeste-app.fr>',
-    subject: `[Céleste] Demande de ${typeText.toLowerCase()} - ${posterName}`,
-    html,
-    text,
+    subject: `Demande à prendre en compte (${typeLower}) - ${posterName}`,
+    template: 'administrationRequest',
+    data: {
+      ...card,
+      centerName: demand.centerId?.name,
+      posterName,
+      posterContact: contactOf(demand.posterId),
+      accepterName,
+      accepterContact: contactOf(demand.accepterId),
+      accepterShift: demand.accepterShift?.shift?.name,
+      comment: demand.comment,
+    },
+    text: plainText(
+      null,
+      `${posterName} a publié sur Céleste une demande (${typeLower}) pour le ${card.demandDate} (${card.shift}${card.startTime ? `, ${card.startTime} - ${card.endTime}` : ''})${accepterName ? `, avec ${accepterName}` : ''}.`,
+      "Nous vous prions de bien vouloir prendre cette demande en compte formellement, sous réserve qu'elle soit conforme aux règles de travail.",
+    ),
   });
 }
 
-export {
-  sendAdministrationRequestEmail,
-  sendUserPoolNotification,
-  sendAcceptedDemandEmail,
-  sendWithdrawalEmail,
-  sendCancelledDemandEmail,
-  sendReplacementReminderEmail
-};
+export const sendAdministrationRequestEmail = async (emails, demand) =>
+  emailService.sendEmail(buildAdministrationRequestMail(emails, demand));

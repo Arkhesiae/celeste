@@ -1,0 +1,9 @@
+{{#> card}}
+  <mj-text mj-class="label">Ticket #{{ticketId}}</mj-text>
+  <mj-text padding="2px 0"><strong>Sujet :</strong> {{title}}</mj-text>
+  {{#if typeLabel}}<mj-text padding="2px 0"><strong>Type :</strong> {{typeLabel}}</mj-text>{{/if}}
+  {{#if authorName}}<mj-text padding="2px 0"><strong>Auteur :</strong> {{authorName}}</mj-text>{{/if}}
+  {{#if authorEmail}}<mj-text padding="2px 0"><strong>Email :</strong> {{authorEmail}}</mj-text>{{/if}}
+  {{#if centerName}}<mj-text padding="2px 0"><strong>Centre :</strong> {{centerName}}</mj-text>{{/if}}
+  {{#if creationDate}}<mj-text padding="2px 0"><strong>Créé le :</strong> {{creationDate}}</mj-text>{{/if}}
+{{/card}}

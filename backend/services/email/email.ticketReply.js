@@ -1,58 +1,22 @@
 import * as emailService from './email.transport.js';
-import { renderMail } from './email.renderer.js';
+import { SENDERS, buildMail, plainText } from './email.compose.js';
 
 /**
- * Envoie une réponse de ticket par email
+ * Envoie une réponse de ticket par email. Renvoie le résultat du transport : l'appelant ne doit pas enregistrer la réponse comme
+ * envoyée quand `sent` est faux. Le destinataire n'a pas forcément de compte : le mail ne le nomme pas.
  */
-export const sendTicketReplyEmail = async (ticketData, replyContent, adminName = 'Support') => {
-  const { senderEmail, title } = ticketData;
-  
-  const subject = `Re: Ticket [CELESTE-${ticketData.shortId}]`;
-  
-  const templateData = {
-    replyContent: replyContent,
-    ticketId: ticketData.shortId,
-    title: title,
-  }
-
-  const html = renderMail('ticketReply', templateData);
-
-  const textContent = `
-Réponse à votre ticket de support
-Ticket ID: [CELESTE-${ticketData.shortId}]
-
-Bonjour,
-
-Voici la réponse à votre demande :
-
-${replyContent}
-
-Cordialement,
-L'équipe de support
-
----
-Important : Pour répondre à ce message, utilisez simplement "Répondre" dans votre client email. 
-Votre réponse sera automatiquement associée à ce ticket.
-  `;
-
-  const mailOptions = {
-    from:  'Celeste <ticket@celeste-app.fr>',
+export const sendTicketReplyEmail = async ({ senderEmail, title, shortId }, replyContent) =>
+  emailService.sendEmail(buildMail({
+    from: SENDERS.ticket,
     to: senderEmail,
-    subject: subject,
-    html: html,
-    text: textContent,
-    headers: {
-      'Reply-To': 'Celeste <ticket@celeste-app.fr>',
-      'X-Ticket-ID': ticketData.shortId
-    }
-  };
-
-  try {
-    const result = await emailService.sendEmail(mailOptions);
-    console.log(`📧 Réponse de ticket envoyée à ${senderEmail} pour le ticket ${ticketData.shortId}`);
-    return result;
-  } catch (error) {
-    console.error('❌ Erreur envoi réponse ticket:', error);
-    throw error;
-  }
-};
+    subject: `Re: Ticket [CELESTE-${shortId}]`,
+    template: 'ticketReply',
+    data: { replyContent, ticketId: shortId, title },
+    text: plainText(
+      null,
+      `Votre ticket [CELESTE-${shortId}] « ${title} » a reçu une réponse de l'équipe support :`,
+      replyContent,
+      'Pour répondre, utilisez simplement « Répondre » dans votre messagerie : votre réponse sera associée à ce ticket.',
+    ),
+    headers: { 'Reply-To': SENDERS.ticket, 'X-Ticket-ID': shortId },
+  }));

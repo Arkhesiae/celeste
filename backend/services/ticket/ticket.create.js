@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Ticket from '../../models/Ticket.js';
 import User from '../../models/User.js';
 import { AppError } from '../../error/AppError.js';
-import { sendNewTicketNotificationEmail } from '../email/email.newTicket.js';
+import { sendNewTicketEmail } from '../email/email.newTicket.js';
 import { notifyTicketReceived } from '../email/email.ticketReceived.js';
 import { populateTicket } from './ticket.read.js';
 import { activeAccount } from '../../utils/accounts.js';
@@ -57,7 +57,7 @@ export const createNewTicket = async (ticketData) => {
   }
 
   try {
-    await sendNewTicketNotificationEmail(adminEmails, populatedTicket, userData);
+    await sendNewTicketEmail(adminEmails, populatedTicket, userData);
   } catch (error) {
     console.error('Erreur envoi email notification ticket:', error);
   }

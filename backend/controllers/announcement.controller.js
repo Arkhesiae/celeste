@@ -2,6 +2,8 @@ import User from '../models/User.js';
 import Announcement from '../models/Announcement.js';
 import Center from '../models/Center.js';
 import { activeAccount } from '../utils/accounts.js';
+import { formatDateFr } from '../utils/dates/format.js';
+import { fullName } from '../utils/names.js';
 import { AppError } from '../error/AppError.js';
 import * as emailService from '../services/email/index.js';
 
@@ -76,38 +78,22 @@ const getUserCount = async (req, res, next) => {
   }
 };
 
-const getMailList = async (testMode, isGlobal, centerId) => {
-  try {
-    let userEmails;
-    if (testMode) {
-      return ["nicolas.m.gardet@gmail.com", "cress1@atcat.fr"];
-    }
-
-    if (isGlobal) {
-      const users = await User.find({
-        email: { $exists: true, $ne: '' },
-        'preferences.emails.all': { $ne: false },
-        'preferences.emails.categories.announcements': { $ne: false },
-        ...activeAccount()
-      }).select('email');
-      return users.map(user => user.email);
-    }
-
-    if (centerId) {
-      const users = await User.find({
-        centerId: centerId,
-        email: { $exists: true, $ne: '' },
-        'preferences.emails.all': { $ne: false },
-        'preferences.emails.categories.announcements': { $ne: false },
-        ...activeAccount()
-      }).select('email');
-      return users.map(user => user.email);
-    }
-
-  } catch (error) {
-    throw error;
+/** Les destinataires d'une annonce, `[{ email, name? }]` ; sans `centerId`, ceux de tous les centres */
+const getRecipients = async (testMode, centerId) => {
+  if (testMode) {
+    return ["nicolas.m.gardet@gmail.com", "cress1@atcat.fr"].map((email) => ({ email }));
   }
+
+  const users = await User.find({
+    ...(centerId && { centerId }),
+    email: { $exists: true, $ne: '' },
+    'preferences.emails.all': { $ne: false },
+    'preferences.emails.categories.announcements': { $ne: false },
+    ...activeAccount()
+  }).select('email name').lean();
+  return users.map(({ email, name }) => ({ email, name }));
 };
+
 /**
  * Envoie un email d'annonce en masse
  */
@@ -123,24 +109,25 @@ const sendAnnouncement = async (req, res, next) => {
       throw new AppError('Le titre et le message sont requis', 400);
     }
 
-    const userEmails = await getMailList(testMode, isGlobal, centerId);
+    const recipients = await getRecipients(testMode, centerId);
 
-    if (userEmails.length === 0) {
+    if (recipients.length === 0) {
       throw new AppError('Aucun utilisateur trouvé pour l\'envoi', 404);
     }
 
     const center = centerId ? await Center.findById(centerId) : null;
 
-    // Préparation des données pour le template
-    const templateData = {
+    const author = await User.findById(req.user.userId).select('name lastName').lean();
+
+    // Envoi des emails
+    const results = await emailService.sendAnnouncementEmail(recipients, {
       title,
       message,
       isGlobal,
       centerName: center?.name,
-    };
-
-    // Envoi des emails
-    const results = await emailService.sendBulkAnnouncementEmail(userEmails, templateData);
+      announcementDate: formatDateFr(new Date(), { timeZone: center?.timeZone }),
+      announcementAuthor: fullName(author),
+    });
 
     // Sauvegarde de l'annonce en base
     const announcement = new Announcement({

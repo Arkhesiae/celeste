@@ -9,7 +9,7 @@ import { AppError } from '../../error/AppError.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { withdrawFromDemandWithSession, cancelDemandWithSession, findDependentDemands, CANCELLABLE_STATUSES } from '../demand/demand.cascade.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
-import { notifyRotationChange } from '../email/email.rotationChange.js';
+import { notifyRotationChange, notifyRotationRetraction } from '../email/email.rotationChange.js';
 import { describeImpactedDemand, attachCancelledTransfers } from '../user/user.sanitizePeriod.js';
 
 /**
@@ -318,17 +318,14 @@ const applyActivationChange = async (action, centerId, rotationId, day) => {
     // Après le commit uniquement : prévenir les agents dont la demande a été annulée ou l'accepteur retiré
     notifyDemandChanges({ cancelledIds: effects.cancelled.map((demand) => demand._id), withdrawn: effects.withdrawn });
 
-    // Une activation ajoutée qui change le tour en vigueur : les utilisateurs du centre sont prévenus (sans faire attendre la réponse)
-    const startsAt = action === 'add'
-        && outcome.changes.find((change) => change.from === day && sameId(change.newRule, rotationId));
+    // Le tour en vigueur change à partir du jour touché : les utilisateurs du centre sont prévenus (sans faire attendre la réponse),
+    // qu'un tour soit programmé ou qu'une activation déjà annoncée soit retirée
+    const side = action === 'add' ? 'newRule' : 'oldRule';
+    const startsAt = outcome.changes.find((change) => change.from === day && sameId(change[side], rotationId));
     if (startsAt) {
-        notifyRotationChange({
-            centerId,
-            rotationId,
-            previousRotationId: startsAt.oldRule,
-            day,
-            demandsAffected: effects.cancelled.length + effects.withdrawn.length > 0,
-        });
+        const common = { centerId, rotationId, day, demandsAffected: effects.cancelled.length + effects.withdrawn.length > 0 };
+        if (action === 'add') notifyRotationChange({ ...common, previousRotationId: startsAt.oldRule });
+        else notifyRotationRetraction({ ...common, replacementRotationId: startsAt.newRule });
     }
     return outcome;
 };

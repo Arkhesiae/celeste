@@ -4,7 +4,8 @@
  *
  * Ajoute / vérifie, à côté de chaque ancien champ, son jumeau (voir utils/dates/dayFields.js : registre DAY_FIELDS).
  * Les anciens champs ne sont JAMAIS modifiés : ils restent la source de vérité jusqu'à la bascule des lectures, et le
- * retour arrière consiste à retirer les jumeaux (`--rollback`).
+ * retour arrière consiste à retirer les jumeaux (`--rollback`). Un jumeau ORPHELIN (valeur alors que l'ancien champ est
+ * vide ou absent) est donc périmé, alors que l'application le lit encore : il est signalé, et retiré par `--apply`.
  *
  * Sûre par construction :
  *   - par défaut c'est un DRY-RUN : rien n'est écrit, le rapport dit ce qui serait fait ;
@@ -28,7 +29,7 @@
  *   node scripts/migrateDayFields.js --rollback --apply --confirm=<base>   retire les jumeaux
  * Variable : MONGO_URI (comme le serveur ; .env chargé automatiquement).
  */
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import mongoose from 'mongoose';
@@ -69,15 +70,28 @@ const dayOf = (value) => {
 const timeAnomaly = (result, current) => (result.withTime && !TRUNCATE && current !== result.day ? `a une heure (${result.shown})` : null);
 
 // ── analyse : une fonction par type de champ, qui renvoie des opérations d'écriture et des comptes ─────────────────
-const newReport = () => ({ scanned: 0, ok: 0, fill: 0, drift: 0, anomalies: [] });
+const newReport = () => ({ scanned: 0, ok: 0, fill: 0, drift: 0, orphans: [], anomalies: [] });
+
+/** Jumeau orphelin : l'ancien champ (source de vérité) est vide, `update` retire la valeur restée dans le jumeau */
+function addOrphan (field, doc, current, update, report, ops) {
+    report.scanned++;
+    report.orphans.push({ id: doc._id, detail: `${field.to} = ${JSON.stringify(current)} sans ${field.from}` });
+    ops.push({
+        before: { id: doc._id, [field.to]: current },
+        update: { updateOne: { filter: { _id: doc._id }, update } },
+    });
+}
 
 /** scalar : `from` (Date) -> `to` (chaîne) */
 function analyseScalar (field, doc, report, ops) {
     const source = getPath(doc, field.from);
-    if (source == null) return;                       // rien à convertir (champ absent ou nul)
+    const current = getPath(doc, field.to);
+    if (source == null) {                             // rien à convertir : le jumeau doit être vide lui aussi
+        if (current != null) addOrphan(field, doc, current, { $unset: { [field.to]: '' } }, report, ops);
+        return;
+    }
     report.scanned++;
     const result = dayOf(source);
-    const current = getPath(doc, field.to);
     const anomaly = result.anomaly ?? timeAnomaly(result, current);
     if (anomaly) { report.anomalies.push({ id: doc._id, detail: `${field.from} ${anomaly}` }); return; }
 
@@ -93,10 +107,13 @@ function analyseScalar (field, doc, report, ops) {
 /** array : `from` (tableau de Date) -> `to` (tableau de chaînes, même ordre) */
 function analyseArray (field, doc, report, ops) {
     const source = getPath(doc, field.from);
-    if (!Array.isArray(source) || source.length === 0) return;
+    const current = getPath(doc, field.to);
+    if (!Array.isArray(source) || source.length === 0) {
+        if (Array.isArray(current) && current.length) addOrphan(field, doc, current, { $set: { [field.to]: [] } }, report, ops);
+        return;
+    }
     report.scanned++;
 
-    const current = getPath(doc, field.to);
     const days = [];
     for (const [i, value] of source.entries()) {
         const result = dayOf(value);
@@ -155,8 +172,11 @@ async function analyse (db, field) {
     const projection = field.type === 'subdocs'
         ? { [field.array]: 1 }
         : { [field.from]: 1, [field.to]: 1 };
-    // Sous-documents d'un tableau : on ne lit que les documents qui ont au moins un élément ; le reste : le champ source existe
-    const filter = field.type === 'subdocs' ? { [`${field.array}.0`]: { $exists: true } } : { [field.from]: { $ne: null } };
+    // Sous-documents d'un tableau : on ne lit que les documents qui ont au moins un élément ; le reste : l'ancien champ OU le
+    // jumeau existe (un jumeau seul est un orphelin)
+    const filter = field.type === 'subdocs'
+        ? { [`${field.array}.0`]: { $exists: true } }
+        : { $or: [{ [field.from]: { $ne: null } }, { [field.to]: { $ne: null } }] };
 
     for await (const doc of db.collection(field.collection).find(filter, { projection })) {
         ANALYSERS[field.type](field, doc, report, ops);
@@ -185,13 +205,19 @@ const line = (field, { report }) => {
     const parts = [`${report.scanned} analysé(s)`, `${report.ok} à jour`];
     if (report.fill) parts.push(`${report.fill} à remplir`);
     if (report.drift) parts.push(`${report.drift} écart(s) (jumeau différent de l'ancien champ)`);
+    if (report.orphans.length) parts.push(`${report.orphans.length} jumeau(x) orphelin(s) à retirer`);
     if (report.anomalies.length) parts.push(`${report.anomalies.length} ANOMALIE(S)`);
     console.log(`- ${field.key} (${field.collection}) : ${parts.join(', ')}`);
-    for (const a of report.anomalies.slice(0, 5)) console.log(`    ! ${a.id} : ${a.detail}`);
-    if (report.anomalies.length > 5) console.log(`    ! ... et ${report.anomalies.length - 5} autre(s)`);
+    listFirst(report.orphans, '?');
+    listFirst(report.anomalies, '!');
 };
 
-const pending = ({ report }) => report.fill + report.drift + report.anomalies.length;
+const listFirst = (items, mark) => {
+    for (const item of items.slice(0, 5)) console.log(`    ${mark} ${item.id} : ${item.detail}`);
+    if (items.length > 5) console.log(`    ${mark} ... et ${items.length - 5} autre(s)`);
+};
+
+const pending = ({ report }) => report.fill + report.drift + report.orphans.length + report.anomalies.length;
 
 const run = async () => {
     if (!process.env.MONGO_URI) throw new Error('MONGO_URI manquant');
@@ -242,7 +268,7 @@ const run = async () => {
     // Vérification : tout relire, il ne doit plus rester d'écart (les anomalies ignorées restent signalées)
     const after = [];
     for (const field of fields) after.push({ field, ...(await analyse(db, field)) });
-    const left = after.reduce((n, r) => n + r.report.fill + r.report.drift, 0);
+    const left = after.reduce((n, r) => n + r.report.fill + r.report.drift + r.report.orphans.length, 0);
     console.log(`\nVérification : ${left} écart(s) restant(s)${left ? ' !' : ' (ok)'}`);
     if (left) process.exitCode = 1;
 };

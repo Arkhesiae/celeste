@@ -68,8 +68,8 @@ export async function acceptOrSwapDemand (demandId, userId, { isSwitch = false, 
     ]);
 
     sendAcceptedDemandEmail(demand)
-        .then(({ sent, failed }) =>
-            console.log('📧 Notifications envoyées:', { demandId: demand._id, sent, failed })
+        .then(({ sent }) =>
+            console.log('📧 Notifications envoyées:', { demandId: demand._id, sent })
         )
         .catch((err) => console.error('❌ Erreur notification:', err));
 

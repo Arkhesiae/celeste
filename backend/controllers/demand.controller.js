@@ -182,7 +182,7 @@ const createDemand = async (req, res, next) => {
 
         const userPool = await demandService.computeUserPool(populatedDemand);
         if (userPool.length > 0) {
-            emailService.sendUserPoolNotification(userPool, populatedDemand)
+            emailService.sendAvailableDemandEmail(userPool, populatedDemand)
                 .then(results => console.log(`📧 Notifications envoyées:`, results))
                 .catch(error => console.error('❌ Erreur notifications:', error));
         }

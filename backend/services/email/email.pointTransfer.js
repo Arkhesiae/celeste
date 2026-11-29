@@ -1,12 +1,12 @@
 import PointTransfer from '../../models/PointTransfer.js';
 import Demand from '../../models/Demand.js';
 import * as emailService from './email.transport.js';
-import { renderMail } from './email.renderer.js';
 import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../utils/dates/format.js';
 import { shortName } from '../../utils/names.js';
 import { MIN_POINTS_BALANCE } from '../../config/points.js';
 import { isActiveAccount } from '../../utils/accounts.js';
+import { buildMail, demandTypeText, effectiveDemandType, neverThrow, plainText, wantsMail } from './email.compose.js';
 
 /**
  * Mails d'un transfert de points (`PointTransfer`), après coup :
@@ -24,14 +24,9 @@ import { isActiveAccount } from '../../utils/accounts.js';
  * (`systemCancel`, `cancelledDemand`, `withdrawal`) préviennent déjà les deux personnes.
  */
 
-const FROM = 'Celeste <notification@celeste-app.fr>';
-const TYPE_TEXT = { switch: 'Permutation', hybrid: 'Hybride', substitution: 'Remplacement' };
 const USER_FIELDS = 'name lastName email isActive preferences points';
 
-const wantsPointsMail = (user) => {
-  const prefs = user?.preferences?.emails;
-  return Boolean(user?.email?.trim()) && isActiveAccount(user) && prefs?.all !== false && prefs?.categories?.points !== false;
-};
+const wantsPointsMail = (user) => wantsMail(user, 'points') && isActiveAccount(user);
 
 const REASON_TEXT = {
   demandNoLongerAccepted: "la demande à l'origine du transfert n'est plus acceptée",
@@ -65,56 +60,61 @@ export function buildPointTransferMails(transaction, { event, reason, demand } =
     let template;
     let data;
     let subject;
-    let text;
+    let paragraphs;
     if (event === 'cancelled') {
       template = 'pointsTransferCancelled';
       data = { ...common, reason, minBalance: MIN_POINTS_BALANCE };
       subject = 'Transfert de points annulé';
-      text = `Bonjour ${user.name},\n\nLe transfert de ${amount} points ${role === 'receiver' ? `de ${counterpartName} vers votre compte` : `vers ${counterpartName}`} a été annulé${REASON_TEXT[reason] ? ` : ${REASON_TEXT[reason]}` : ' : une erreur technique a empêché son exécution'}.\n\nAucun point n'a été débité ni crédité.\n\nCordialement,\nL'équipe Celeste`;
+      paragraphs = [
+        `Le transfert de ${amount} points ${role === 'receiver' ? `de ${counterpartName} vers votre compte` : `vers ${counterpartName}`} a été annulé${REASON_TEXT[reason] ? ` : ${REASON_TEXT[reason]}` : ' : une erreur technique a empêché son exécution'}.`,
+        "Aucun point n'a été débité ni crédité.",
+      ];
     } else if (linkedToDemand) {
       template = 'pointsTransferDemand';
-      const demandDay = demand ? formatDateFr(posterDayOf(demand)) : '';
       data = {
         ...common,
         balance: user.points,
-        demandDate: demandDay,
+        demandDate: demand ? formatDateFr(posterDayOf(demand)) : '',
         shift: demand?.posterShift?.shift?.name,
-        typeText: TYPE_TEXT[demand?.type],
+        typeText: demand ? demandTypeText(effectiveDemandType(demand)) : undefined,
       };
       subject = role === 'receiver' ? `Points reçus : ${signed}` : `Points débités : ${signed}`;
-      text = `Bonjour ${user.name},\n\n${role === 'receiver' ? `${amount} points ont été crédités à votre solde` : `${amount} points ont été débités de votre solde`} (${transaction.description || 'demande acceptée'}, avec ${counterpartName}).\n\nNouveau solde : ${user.points} points.\n\nCordialement,\nL'équipe Celeste`;
+      paragraphs = [
+        `${role === 'receiver' ? `${amount} points ont été crédités à votre solde` : `${amount} points ont été débités de votre solde`} (${transaction.description || 'demande acceptée'}, avec ${counterpartName}).`,
+        `Nouveau solde : ${user.points} points.`,
+      ];
     } else {
       template = 'pointsTransferManual';
       data = { ...common, balance: user.points, description: transaction.description };
       subject = `Vous avez reçu ${amount} points de ${counterpartName}`;
-      text = `Bonjour ${user.name},\n\n${counterpartName} vous a transféré ${amount} points.${transaction.description ? `\n\nMessage : ${transaction.description}` : ''}\n\nNouveau solde : ${user.points} points.\n\nCordialement,\nL'équipe Celeste`;
+      paragraphs = [
+        `${counterpartName} vous a transféré ${amount} points.`,
+        transaction.description && `Message : ${transaction.description}`,
+        `Nouveau solde : ${user.points} points.`,
+      ];
     }
 
-    mails.push({ to: user.email, from: FROM, subject, html: renderMail(template, data), text });
+    mails.push(buildMail({ to: user.email, subject, template, data, text: plainText(user.name, ...paragraphs) }));
   }
   return mails;
 }
 
-async function notifyPointTransfer(transactionId, { event, reason }) {
-  try {
-    const transaction = await PointTransfer.findById(transactionId)
-      .populate('sender', USER_FIELDS)
-      .populate('receiver', USER_FIELDS);
-    if (!transaction?.sender || !transaction.receiver) return { sent: 0 };
+const notifyPointTransfer = (transactionId, { event, reason }) => neverThrow('transfert de points', async () => {
+  const transaction = await PointTransfer.findById(transactionId)
+    .populate('sender', USER_FIELDS)
+    .populate('receiver', USER_FIELDS);
+  if (!transaction?.sender || !transaction.receiver) return { sent: 0 };
 
-    const demand =
-      event === 'completed' && transaction.request
-        ? await Demand.findById(transaction.request).populate({ path: 'posterShift.shift', select: 'name' })
-        : null;
+  const demand =
+    event === 'completed' && transaction.request
+      ? await Demand.findById(transaction.request).populate({ path: 'posterShift.shift', select: 'name' })
+      : null;
 
-    const mails = buildPointTransferMails(transaction, { event, reason, demand });
-    if (mails.length) await emailService.sendMassEmail(mails);
-    return { sent: mails.length };
-  } catch (error) {
-    console.error('❌ Erreur envoi email de transfert de points :', error);
-    return { sent: 0, error: error.message };
-  }
-}
+  const mails = buildPointTransferMails(transaction, { event, reason, demand });
+  if (!mails.length) return { sent: 0 };
+  const { sent } = await emailService.sendMassEmail(mails);
+  return { sent };
+});
 
 /** Prévient les personnes concernées qu'un transfert de points vient d'être exécuté (soldes déjà mis à jour) */
 export const notifyPointTransferCompleted = (transactionId) => notifyPointTransfer(transactionId, { event: 'completed' });

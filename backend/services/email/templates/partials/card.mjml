@@ -1,0 +1,3 @@
+<mj-section padding="10px 0"><mj-column background-color="#f0f4f6" border-radius="20px" padding="16px 20px">
+  {{> @partial-block }}
+</mj-column></mj-section>

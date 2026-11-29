@@ -1,48 +1,31 @@
 import * as emailService from './email.transport.js';
-import { renderMail } from './email.renderer.js';
+import { AppError } from '../../error/AppError.js';
 import { PASSWORD_RESET_VALIDITY_HOURS } from '../../config/auth.js';
+import { SENDERS, buildMail, plainText } from './email.compose.js';
 
 /**
- * Envoie un email de réinitialisation de mot de passe
- * @param {string} toEmail - Email de l'utilisateur
- * @param {string} resetLink - Lien de réinitialisation
- * @param {string} userName - Nom de l'utilisateur (optionnel)
+ * Envoie le lien de réinitialisation du mot de passe. Lève quand le mail ne part pas : l'appelant retire alors le jeton.
+ * @param {string} toEmail
+ * @param {string} resetLink
+ * @param {string} [userName] - prénom
  */
 async function sendPasswordResetEmail(toEmail, resetLink, userName = '') {
-  const templateData = {
-    resetLink: resetLink,
-    userName: userName || 'Utilisateur',
-    validityHours: PASSWORD_RESET_VALIDITY_HOURS,
-  };
-
-  const html = renderMail('resetPassword', templateData);
-  const text = `Bonjour ${userName || 'Utilisateur'},
-
-Vous avez demandé la réinitialisation de votre mot de passe. Cliquez sur le lien ci-dessous pour créer un nouveau mot de passe :
-
-${resetLink}
-
-Important : Ce lien est valable pendant ${PASSWORD_RESET_VALIDITY_HOURS} heure(s). Si vous n'avez pas demandé cette réinitialisation, vous pouvez ignorer cet email.
-
-Cordialement,
-L'équipe Celeste`
-  
-
-  const mailOptions = {
-    from: 'Celeste <reset@celeste-app.fr>',
+  const result = await emailService.sendEmail(buildMail({
+    from: SENDERS.reset,
     to: toEmail,
-    subject: 'Réinitialisation de votre mot de passe - Celeste',
-    html,
-    text
-  };
-
-  try {
-    await emailService.sendEmail(mailOptions);
-    console.log('📧 Email de réinitialisation envoyé à:', toEmail);
-  } catch (err) {
-    console.error('❌ Erreur envoi email de réinitialisation :', err);
-    throw err;
+    subject: 'Réinitialisation de votre mot de passe',
+    template: 'resetPassword',
+    data: { userName, resetLink, validityHours: PASSWORD_RESET_VALIDITY_HOURS },
+    text: plainText(
+      userName,
+      `Vous avez demandé la réinitialisation de votre mot de passe. Ouvrez ce lien pour en créer un nouveau :\n${resetLink}`,
+      `Ce lien est valable ${PASSWORD_RESET_VALIDITY_HOURS} heure(s). Si vous n'avez pas fait cette demande, ignorez ce message.`,
+    ),
+  }));
+  if (!result.sent) {
+    throw new AppError("Impossible d'envoyer l'e-mail de réinitialisation pour le moment, réessayez dans quelques instants", 502);
   }
+  console.log('📧 Email de réinitialisation envoyé à:', toEmail);
 }
 
-export { sendPasswordResetEmail }; 
+export { sendPasswordResetEmail };

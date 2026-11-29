@@ -35,7 +35,5 @@
 {{/each}}
 {{/if}}
 {{#if comment}}
-<mj-section padding="12px 0 0"><mj-column border="1px solid #C0C8CC" border-radius="16px" padding="8px 16px">
-  <mj-text mj-class="muted">{{comment}}</mj-text>
-</mj-column></mj-section>
+{{> quote text=comment label="Commentaire" }}
 {{/if}}

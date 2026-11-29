@@ -6,6 +6,7 @@ export * from './email.adminNotification.js';
 export * from './email.announcement.js';
 export * from './email.approval.js';
 export * from './email.centerTransfer.js';
+export * from './email.compose.js';
 export * from './email.inbound.js';
 export * from './email.newTicket.js';
 export * from './email.otp.js';

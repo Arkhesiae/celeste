@@ -5,7 +5,7 @@
   {{#if accepterShift}}
   <mj-text>Vous travaillerez donc en <span class="chip">{{accepterShift}}</span> ce jour dans l'équipe {{accepterTeam}}.</mj-text>
   {{/if}}
-  <mj-text>N'oubliez pas de déclarer ce remplacement sur OLAFATCO.</mj-text>
+  <mj-text>N'oubliez pas de déclarer {{#if isSwitch}}cette permutation{{else}}ce remplacement{{/if}} sur OLAFATCO.</mj-text>
 </mj-column></mj-section>
 {{> contact person=accepterContact label="Pour joindre la personne qui a accepté" }}
 {{> button }}

@@ -14,7 +14,7 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
 | 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
-| 111 | A failed mail send is silent for most mails | P2 | 2 h | 57 |
+| 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h | 57 |
 | 112 | A failed startup request leaves the app on the loading screen | P2 | 2-3 h | 69 |
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
 | 114 | A full backend test run can hang | P2 | to investigate | 79 |
@@ -28,9 +28,12 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 123 | Navigation restructuring only partly verified | P2 | 1 day of testing | 56 |
 | 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
 | 125 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision | 86 |
-| 126 | Mail leftovers: unused template, wording | P3 | 1 day | 61 |
+| 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
+| 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
 | 128 | Inactive accounts | P2 | 2 days | 52 |
+| 140 | The cycle migration can change past planning and leaves deleted teams out | P1 | 1-2 days, after a decision | new |
+| 139 | Demands accepted by `main` have no migration to calendar entries | P1 | 1-2 days, if such data exists | new |
 | 129 | Day-field and cycle migrations are not finished | P1 | ops, several steps | 40 |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
 
@@ -56,8 +59,9 @@ Cascaded children get the same cancellation mail as the demand that caused it, w
 `setTeamCyclePosition` (`services/team/team.cyclePosition.js`) sanitizes every affected member from the date with no end. A member whose time in the moved team is bounded (a reinforcement, or a move to another team later on) also loses demands and shift entries on days outside the team. Found by reading the code on 2026-11-26, older than the fix of former #72.
 **Fix:** sanitize only the periods where the member holds a moved team (`buildTeamSegments`, clipped to the date).
 
-### 111. A failed mail send is silent for most mails — P2
-`emailService.sendEmail` never throws; it returns `{ sent: false }`. The password reset (`email.resetPassword.js:40`) and the approval and rejection mails (`email.approval.js`) do not look at the result, and `sendMassEmail` / `sendBulkEmail` only count failures (the announcement and the ticket mails return the counts to their callers). A user waiting for a reset link gets "sent" whatever happened. There are no tests of the sender functions, only of the templates and of the points mails.
+### 111. An administrator is not told when an approval or rejection mail fails — P3
+`approveUser` and `rejectPendingUser` (`services/user/user.account.js`) ignore the result of the mail: the account is changed, the failure is only logged. The other callers read it since 2026-11-29. The announcement and new-ticket mails count their failures.
+**Fix:** return `mailSent` and say so on screen.
 
 ### 112. A failed startup request leaves the app on the loading screen — P2
 `pages/loading.vue` awaits `initializeApp` (`composables/useAppInitialization.js`) and `App.vue` awaits `initializeCenters`, with no handling on screen: when one of these requests fails (500 or dropped connection), the loading page stays, with no message and no retry, and the errors are unhandled. Also, `handleResponse` (`config/api.js`) turns a 200 that is not JSON (an HTML fallback page) into `{}`, so the stores then fail with `newShifts.forEach is not a function`. Seen on 2026-11-26 in headless Edge against a stub API.
@@ -120,13 +124,13 @@ The client may send `confirmed: true` at any time; the server does not check tha
 ### 125. A workshift's points are read by nothing — P2
 The points of a shift and of its variations (`default.points`, `Variation.points`) are chosen in the rotation's day form and stored, but no demand uses them: `DemandForm.vue` starts a replacement at its own fixed value (`defaultPoints = 10`), offers 0 for each switch, and the server stores what the form sends. **Decide** whether the demand form should start from the points of the shift given away (or taken).
 
-### 126. Mail leftovers — P3
-- The template `unacceptedDemand` is sent by nothing.
-- `rotationChange` is sent when the activation is saved, even for a date far ahead, and nothing is sent when an activation is removed (a rotation announced earlier is not retracted).
-- `cancelledDemand` always says "demande de remplacement" (even for a switch) and shows the poster's full last name where the other demand mails abbreviate it; its `accepters` and `youWereAccepter` branches never run.
-- The announcement mail never receives a date, author, details or link (only title, message, scope and center name) and is not addressed to the user by name.
-- `newTicket` ignores `creationDate`, `adminNotification` ignores `center`, `ticketReply` ignores `adminName`.
-- Mails of demands are not tested against real mail clients (Gmail, Outlook, Apple Mail, dark mode).
+### 126. Mails never checked in real mail clients — P3
+No mail has been checked in Gmail, Outlook or Apple Mail, light or dark. On 2026-11-29 eight of them were looked at in headless Edge only, which says nothing about those clients (Outlook uses its own layout engine, and some clients recolor in dark mode).
+**Fix:** send each sample of `/preview` to test mailboxes and check them.
+
+### 142. Demand mails ignore the opt-out their footer promises — P2
+The footer of every mail (`services/email/templates/base.mjml`) says to turn mails off in the profile. `acceptedDemand`, `withdrawal`, `cancelledDemand` and `systemCancel` are sent whatever `preferences.emails` says (`demand.emails.js`, `demand.changeNotifications.js`). The pool mail checks `all` and the category; the reminder, announcement, rotation, transfer and points mails check preferences too. The same footer is on mails that cannot be turned off (verification code, password reset, administrators). Found on 2026-11-29; who receives these mails was left unchanged.
+**Fix:** needs a decision: which mails are mandatory. Then check the others with `wantsMail` and show the footer sentence only where it is true.
 
 ### 127. Stale calendar entries after a rotation, cycle or team change — P2
 How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 2026-11-26): an **assignment** with a shift (substitution, switch, assignment on a shift) replaces the base shift, so the old shift stays on screen and counts as work; a replaced poster stays "replaced". A **modification** is ignored when its shift no longer matches, except that `pres`, `variation` or `vic` still confirm an optional day of another shift. An **hour patch** is ignored when its shift no longer matches.
@@ -140,8 +144,25 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 ### 128. Inactive accounts — P2
 - Undecided: the scheduled transfer of a demand (work already done) still runs for an inactive account or a user with a pending center transfer.
 
+### 140. The cycle migration can change past planning and leaves deleted teams out — P1
+`backend/scripts/migrateCycleOffsets.js`. Do not drop `Team.cycleStartDate` before these are solved: past planning is computed from it.
+- Deleted teams (`:62`) and deleted centers (`:123`) are never migrated and are not reported, although `computeUserShifts` reads deleted teams for past days. The local database holds 13 deleted teams with a `cycleStartDate` and no `cycleOffset`.
+- `offset` is reduced modulo the **current** rotation length, and equivalence (`verifyEquivalence`, `:50`) is only checked with that length. A day under a rotation of another length changes when a team's start is a full current cycle or more after the anchor. Reproduced (past rotation 3 days, current 4, starts 7 days apart): the center is reported ready, is written, and that team's past day moves from cycle index 2 to 0. Future activations of another length are affected the same way.
+- Read in the code, not reproduced: a center only partly migrated gets a new anchor (`:97`), while a deleted team that already has a `cycleOffset` keeps one relative to the old anchor.
+- There is no `--check`: skipped and blocked centers exit 0, so nothing says when no team depends on the old field any more.
+
+**Fix:** needs a decision. Check equivalence for every rotation length in the center's activation history (without reducing the offset modulo the current length, if the formula allows it), include deleted teams and centers, and add a `--check` that counts every team still read through `cycleStartDate`.
+
+### 139. Demands accepted by `main` have no migration to calendar entries — P1
+Only matters for a database filled by the code of `main` (2026-01-26); whether a deployed one is was **not checked**.
+`main` computed the planning from the `Substitution` documents with status `accepted`. The current planning only reads `CalendarEntry` (`services/planning/planning.userShifts.js`), so a demand accepted by `main` no longer changes either person's planning, and no script creates its entries. Finished demands (`completed`) did not count on `main` either (its query asks for `accepted` and `deleted: false`).
+
+The local development database does not have the problem (its one accepted demand has an entry). It has 4 substitution entries without `substitution.gave`, read through a fallback (#130).
+**Fix:** first count the accepted demands without an active calendar entry in each deployed database; if there are any, write a migration (or decide to drop them).
+`PlanningModification` (collection `planningmodifications`, the absences and chosen variations of `main`) is deliberately **not** migrated: owner's decision of 2026-11-29, it is deprecated as soon as the new version is deployed.
+
 ### 129. Day-field (`Date` → `YYYY-MM-DD`) and cycle migrations are not finished — P1
-The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: the local "Bordeaux" center is blocked by an anomaly (12 teams vs a 2-day rotation).
+The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: on the local database (dry-runs of 2026-11-29) one "Bordeaux" center is blocked (11 teams for a 12-day rotation) and another is ready; the day fields show 10 demands to fill and 1 rotation whose twin differs, all explained by data older than the dual write. See also #139 and #140.
 
 ### 130. Concurrent shifts on one day: what remains — P3
 A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), but by decision it is not modelled with several shifts, so on such a day:

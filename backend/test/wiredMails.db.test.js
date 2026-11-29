@@ -1,9 +1,10 @@
 /**
- * Mails branchés : mutation acceptée, accusé de réception d'un ticket, nouveau tour de service. Les envois sont simulés (console).
+ * Mails branchés : mutation acceptée, accusé de réception d'un ticket, tour de service programmé ou retiré, et ce que fait un envoi
+ * qui échoue. Les envois sont simulés (console), sauf pour l'échec (SMTP sur un port fermé).
  *
  *   node --test backend/test/wiredMails.db.test.js
  *
- * Necessite un MongoDB local (TEST_MAILS_MONGO_URI, par defaut mongodb://127.0.0.1:27017/celeste_test_mails), supprime a la fin.
+ * Necessite un MongoDB local en replica set (TEST_MAILS_MONGO_URI, par defaut mongodb://127.0.0.1:27017/celeste_test_mails), supprime a la fin.
  * Sans MongoDB joignable, les tests sont ignores.
  */
 import test, { before, after } from 'node:test';
@@ -17,6 +18,9 @@ import { notifyCenterTransferAccepted } from '../services/email/email.centerTran
 import { notifyRotationChange } from '../services/email/email.rotationChange.js';
 import { notifyTicketReceived } from '../services/email/email.ticketReceived.js';
 import { createNewTicket } from '../services/ticket/ticket.create.js';
+import { sendTicketReply } from '../services/ticket/ticket.reply.js';
+import { requestPasswordReset } from '../services/auth/auth.passwordReset.js';
+import { updateActivationDate } from '../services/rotation/rotation.activation.js';
 
 delete process.env.MAIL_SERVICE;
 process.env.NODE_ENV = 'test';
@@ -88,4 +92,58 @@ test('a new ticket gets its number at creation and only an account is acknowledg
   logs.length = 0;
   await createNewTicket({ ...data, email: 'stranger@x.fr' });
   assert.ok(!sentTo().some((line) => line.includes('stranger@x.fr')));
+});
+
+/** Le service d'activation n'attend pas les mails : on attend qu'ils apparaissent dans la console */
+const waitForMail = async (pattern) => {
+  for (let i = 0; i < 100; i++) {
+    const line = sentTo().find((entry) => pattern.test(entry));
+    if (line) return line;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return null;
+};
+
+test('removing an announced activation tells the center, as adding it did', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const c = await center('D');
+  await user(c._id, 'crew@x.fr');
+  const rotation = await Rotation.create({ name: 'Hiver', centerId: c._id, activationDates: [], activationDays: [] });
+  const day = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+
+  logs.length = 0;
+  await updateActivationDate('add', rotation._id, day, true);
+  assert.match(await waitForMail(/crew@x.fr/), /Nouveau tour de service à partir du/);
+
+  logs.length = 0;
+  await updateActivationDate('remove', rotation._id, day);
+  assert.equal(sentTo().length, 0, 'a preview mails nobody');
+  await updateActivationDate('remove', rotation._id, day, true);
+  assert.match(await waitForMail(/crew@x.fr/), /Tour de service retiré à partir du/);
+});
+
+test('a mail that does not leave is not reported as sent', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const c = await center('E');
+  const person = await user(c._id, 'down@x.fr');
+  const ticket = await Ticket.create({ title: 'T', content: 'C', type: 'assistance', adminType: 'local', centerId: c._id, senderEmail: 'down@x.fr' });
+  const error = console.error;
+  console.error = () => {};
+  Object.assign(process.env, { MAIL_SERVICE: 'ses', SES_HOST: '127.0.0.1', EMAIL_PORT: '1' });
+  try {
+    await assert.rejects(sendTicketReply(ticket._id, 'answer', { name: 'A', lastName: 'B', email: 'admin@x.fr' }), { status: 502 });
+    const unchanged = await Ticket.findById(ticket._id);
+    assert.equal(unchanged.replies.length, 0);
+    assert.equal(unchanged.replySent, false);
+
+    await assert.rejects(requestPasswordReset('down@x.fr'), { status: 502 });
+    assert.equal((await User.findById(person._id)).resetPasswordToken, undefined, 'the unusable token is removed');
+
+    assert.equal((await notifyTicketReceived({ shortId: 'a', title: 'T', type: 'other', createdAt: new Date() }, person)).sent, 0);
+  } finally {
+    delete process.env.MAIL_SERVICE;
+    delete process.env.SES_HOST;
+    delete process.env.EMAIL_PORT;
+    console.error = error;
+  }
 });

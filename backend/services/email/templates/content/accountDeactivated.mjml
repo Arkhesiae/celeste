@@ -1,8 +1,8 @@
 {{> hello }}
 {{> title text="Votre compte est désactivé" }}
-<mj-section padding="8px 0"><mj-column background-color="#FFDAD6" border-radius="16px" border-left="4px solid #682b36" padding="10px 18px">
+{{#> callout tone="error"}}
   <mj-text color="#410002">Votre compte Céleste a été désactivé{{#if centerName}} par l'administration du centre {{centerName}}{{/if}}. Vous ne pouvez plus vous connecter.</mj-text>
-</mj-column></mj-section>
+{{/callout}}
 <mj-section><mj-column>
   <mj-text>Vos demandes à venir ont été annulées, et vous avez été retiré(e) de celles que vous aviez acceptées.</mj-text>
   <mj-text>Si vous pensez qu'il s'agit d'une erreur, contactez l'administrateur de votre centre.</mj-text>

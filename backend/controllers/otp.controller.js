@@ -43,7 +43,7 @@ export const sendOtp = async (req, res, next) => {
       
     } else {
       // En production, envoyer l'email
-      await emailService.sendEmailOtp(email.toLowerCase(), otp);
+      await emailService.sendOtpEmail(email.toLowerCase(), otp);
     }
 
     // Le code n'est enregistré qu'une fois envoyé : un envoi raté ne bloque pas l'utilisateur pendant la durée de validité

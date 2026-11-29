@@ -3,6 +3,7 @@ import { dayFilter } from '../../utils/dates/dayAccess.js';
 import Center from '../../models/Center.js';
 import Demand from '../../models/Demand.js';
 import { sendReplacementReminderEmail } from '../email/demand/demand.emails.js';
+import { wantsMail } from '../email/email.compose.js';
 
 import { DEFAULT_REMINDER_HOUR } from '../../config/schedules.js';
 import { isActiveAccount } from '../../utils/accounts.js';
@@ -50,9 +51,7 @@ export async function sendUpcomingReplacementReminders ({ now = new Date(), hour
         for (const demand of demands) {
             const accepter = demand.accepterId;
             const category = demand.accepterShift?.shift ? 'switch' : 'replacement';
-            const prefs = accepter?.preferences?.emails;
-            const wantsEmail = accepter?.email?.trim() && isActiveAccount(accepter)
-                && prefs?.all !== false && prefs?.categories?.[category] !== false;
+            const wantsEmail = wantsMail(accepter, category) && isActiveAccount(accepter);
             if (!wantsEmail) { skipped += 1; continue; }
 
             // Réservation atomique : seule une exécution envoie ; timestamps:false laisse updatedAt intact

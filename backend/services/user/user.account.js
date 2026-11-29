@@ -7,7 +7,7 @@ import { findLiveCenter } from '../center/center.find.js';
 import { isLastCenterAdmin } from './user.account.roles.js';
 import { leaveCenter, notifyLeftCenter, previewLeavingCenter } from './user.leaveCenter.js';
 import { hasPeriodImpact } from './user.sanitizePeriod.js';
-import { sendEmailApproval, sendEmailRejection } from '../email/email.approval.js';
+import { sendApprovalEmail, sendRejectionEmail } from '../email/email.approval.js';
 
 /**
  * Compte d'un utilisateur : disponibilité de l'e-mail, approbation d'une inscription, rôle d'administrateur,
@@ -28,7 +28,7 @@ export async function approveUser (id) {
         throw new AppError('Utilisateur non trouvé', 404);
     }
 
-    await sendEmailApproval(user.email);
+    await sendApprovalEmail(user);
     return user;
 }
 
@@ -39,7 +39,7 @@ export async function rejectPendingUser (id) {
         throw new AppError('L\'utilisateur n\'est pas en attente d\'approbation', 400);
     }
     await User.findByIdAndDelete(id);
-    await sendEmailRejection(user.email);
+    await sendRejectionEmail(user);
     return user;
 }
 

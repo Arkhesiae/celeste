@@ -1,6 +1,5 @@
 import User from '../../models/User.js';
 import { findOrThrow } from '../../utils/mongo.js';
-import { fullName } from '../../utils/names.js';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { sendPasswordResetEmail } from '../email/email.resetPassword.js';
@@ -34,12 +33,13 @@ export async function requestPasswordReset (email) {
 
     try {
         // Envoyer l'email de réinitialisation
-        await sendPasswordResetEmail(user.email, resetLink, fullName(user));
+        await sendPasswordResetEmail(user.email, resetLink, user.name);
     } catch (error) {
         // En cas d'erreur d'envoi d'email, nettoyer le token
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
         await user.save();
+        if (error instanceof AppError) throw error;
         throw new AppError('Erreur lors de l\'envoi de l\'email de réinitialisation', 500);
     }
 

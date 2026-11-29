@@ -1,0 +1,17 @@
+{{> hello }}
+{{> title text="Tour de service retiré" }}
+{{#> callout}}
+  <mj-text>Le tour de service <strong>{{rotationName}}</strong>, prévu au centre {{centerName}} à partir du <strong>{{activationDate}}</strong>, est retiré.</mj-text>
+{{/callout}}
+<mj-section><mj-column>
+  {{#if replacementRotationName}}
+  <mj-text>Le tour <strong>{{replacementRotationName}}</strong> s'applique à sa place à partir de cette date.</mj-text>
+  {{else}}
+  <mj-text>Aucun tour de service ne s'applique à sa place à partir de cette date.</mj-text>
+  {{/if}}
+  <mj-text>Votre planning est recalculé : consultez-le dans Céleste pour vérifier vos vacations.</mj-text>
+  {{#if demandsAffected}}
+  <mj-text mj-class="muted">Certaines demandes en cours ont pu être modifiées ou annulées par ce changement ; vous en êtes informé(e) séparément le cas échéant.</mj-text>
+  {{/if}}
+</mj-column></mj-section>
+{{> button }}

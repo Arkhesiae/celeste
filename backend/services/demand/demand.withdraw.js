@@ -62,8 +62,8 @@ export async function withdrawFromDemand (demandId, userId) {
     ]);
 
     sendWithdrawalEmail(updatedDemand, originalAccepter)
-        .then(({ sent, failed }) =>
-            console.log('📧 Notifications envoyées:', { demandId: updatedDemand._id, sent, failed })
+        .then(({ sent }) =>
+            console.log('📧 Notifications envoyées:', { demandId: updatedDemand._id, sent })
         )
         .catch((err) => console.error('❌ Erreur notification:', err));
 

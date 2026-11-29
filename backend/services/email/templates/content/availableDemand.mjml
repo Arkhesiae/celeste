@@ -1,4 +1,5 @@
 {{> hello }}
+{{> title text="Nouvelle demande" }}
 <mj-section><mj-column>
   <mj-text><strong>{{posterName}}</strong> a posté une nouvelle demande :</mj-text>
   {{#if canSwitch}}<mj-text font-size="13px" font-weight="700" color="#675496" padding="0">Vous pouvez accepter cette demande en permutant avec l'utilisateur.</mj-text>{{/if}}

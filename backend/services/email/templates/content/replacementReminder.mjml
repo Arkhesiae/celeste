@@ -1,7 +1,7 @@
 {{> hello }}
+{{> title text=reminderTitle }}
 <mj-section><mj-column>
-  <mj-text mj-class="title">Rappel : {{effectiveTypeText}} demain</mj-text>
-  <mj-text>Demain, vous êtes engagé(e) pour {{effectiveTypeLower}} avec <strong>{{posterName}}</strong> :</mj-text>
+  <mj-text>Demain, vous êtes engagé(e) pour {{withArticle}} avec <strong>{{posterName}}</strong> :</mj-text>
 </mj-column></mj-section>
 {{> demand }}
 <mj-section><mj-column>

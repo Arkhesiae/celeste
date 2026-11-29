@@ -12,9 +12,9 @@
   {{/if}}
 </mj-column></mj-section>
 {{> demand }}
-<mj-section padding="18px 0 0"><mj-column background-color="#f0f4f6" border-radius="16px" border-left="4px solid #675496" padding="10px 18px">
+{{#> callout}}
   <mj-text>Nous vous prions de bien vouloir prendre cette demande en compte <strong>formellement</strong>, sous réserve qu'elle soit conforme aux règles de travail (repos minimal, durée du travail, jours consécutifs, vacations de nuit).</mj-text>
-</mj-column></mj-section>
+{{/callout}}
 <mj-section><mj-column>
   <mj-text mj-class="small" padding="14px 0 0">Si la demande ne respecte pas ces règles, merci de ne pas la valider et d'en informer l'agent.</mj-text>
 </mj-column></mj-section>

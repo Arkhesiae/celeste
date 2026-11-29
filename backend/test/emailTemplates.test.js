@@ -36,7 +36,7 @@ test('free text is escaped and keeps its line breaks', () => {
 });
 
 test('every demand mail links to Celeste', () => {
-  const demandMails = ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'unacceptedDemand', 'systemCancel', 'replacementReminder', 'administrationRequest'];
+  const demandMails = ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'replacementReminder', 'administrationRequest'];
   for (const key of Object.keys(MAIL_SAMPLES).filter((k) => demandMails.includes(sampleTemplate(k)))) {
     assert.match(renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data), /<a\s[^>]*href="https:\/\/celeste-app\.fr"/, key);
   }

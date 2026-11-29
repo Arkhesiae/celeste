@@ -105,7 +105,7 @@ async function sendEmail(mailOptions) {
 }
 
 /**
- * Envoie un email avec le service configuré
+ * Envoie une liste de mails sur une même connexion ; renvoie { total, sent, failed, errors }
  */
 async function sendMassEmail(mailOptionsList) {
   const transporter = createTransporter(true);
@@ -124,6 +124,7 @@ async function sendMassEmail(mailOptionsList) {
     } catch (error) {
       results.failed++;
       results.errors.push({ email: mailOptions.to, error: error.message });
+      console.error('❌ Erreur envoi email à', mailOptions.to, ':', error);
     }
   }
   if (transporter.close) {
@@ -134,42 +135,8 @@ async function sendMassEmail(mailOptionsList) {
 
 
 
-/**
- * Envoie un email en masse
- */
-async function sendBulkEmail(emails, mailOptions) {
-  const transporter = createTransporter(true);
-
-  const results = {
-    total: emails.length,
-    sent: 0,
-    failed: 0,
-    errors: []
-  };
-
-  for (const email of emails) {
-    try {
-      const emailOptions = {
-        ...mailOptions,
-        to: email
-      };
-
-      await transporter.sendMail(emailOptions);
-      results.sent++;
-      console.log('📧 Email envoyé à:', email);
-    } catch (error) {
-      results.failed++;
-      results.errors.push({ email, error: error.message });
-      console.error('❌ Erreur envoi email à', email, ':', error);
-    }
-  }
-
-  if (transporter.close) {
-    transporter.close();
-  }
-
-  return results;
-}
+/** Le même mail à plusieurs adresses, une par une */
+const sendBulkEmail = (emails, mailOptions) => sendMassEmail(emails.map((to) => ({ ...mailOptions, to })));
 
 
 

@@ -1,41 +1,23 @@
 import * as emailService from './email.transport.js';
-import { renderMail } from './email.renderer.js';
+import { buildMail, plainText } from './email.compose.js';
 
 /**
- * Envoie un email d'annonce en masse à tous les utilisateurs
- * @param {string[]} userEmails - Liste des emails des destinataires
- * @param {string} templateType - Type de template ('maintenance', 'update', 'general')
- * @param {Object} data - Données pour le template
- * @returns {Object} Résultat de l'envoi
+ * Les mails d'une annonce, un par destinataire, qui y est salué par son prénom (fonction pure).
+ * @param {Array<{ email: string, name?: string }>} recipients - sans `name`, le mail dit « Bonjour, »
+ * @param {{ title: string, message: string, isGlobal: boolean, centerName?: string, announcementDate: string, announcementAuthor?: string }} announcement
  */
-async function sendBulkAnnouncementEmail(userEmails, templateData) {
-
-
-  const { subject, html, text } = {
-    subject: templateData.title,
-    html: renderMail('announcement', templateData),
-    text: `Bonjour,
-
-${templateData.message}
-
-Cordialement,
-L'équipe Celeste`
-  };
-
-  const mailOptions = {
-    from: 'Celeste <notification@celeste-app.fr>',
-    subject,
-    html,
-    text
-  };
-
-  return await emailService.sendBulkEmail(userEmails, mailOptions);
+export function buildAnnouncementMails (recipients, announcement) {
+  const { title, message, announcementDate, announcementAuthor } = announcement;
+  const signature = `Publié le ${announcementDate}${announcementAuthor ? ` par ${announcementAuthor}` : ''}`;
+  return recipients.map(({ email, name }) => buildMail({
+    to: email,
+    subject: title,
+    template: 'announcement',
+    data: { ...announcement, userName: name },
+    text: plainText(name, title, message, signature),
+  }));
 }
 
-
-
-
-
-export { 
-  sendBulkAnnouncementEmail, 
-};
+/** Envoie une annonce ; renvoie { total, sent, failed, errors } */
+export const sendAnnouncementEmail = async (recipients, announcement) =>
+  emailService.sendMassEmail(buildAnnouncementMails(recipients, announcement));

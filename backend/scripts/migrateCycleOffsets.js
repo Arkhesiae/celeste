@@ -17,10 +17,10 @@
  *   node scripts/migrateCycleOffsets.js                      dry-run sur tous les centres
  *   node scripts/migrateCycleOffsets.js --center=<id>        un seul centre
  *   node scripts/migrateCycleOffsets.js --apply              écrit (centres sans anomalie uniquement)
- *   node scripts/migrateCycleOffsets.js --rollback [--apply] retire cycleAnchorDate / cycleOffset
+ *   node scripts/migrateCycleOffsets.js --rollback [--apply] retire cycleAnchorDate, cycleAnchorDay et cycleOffset
  * Variable : MONGO_URI (comme le serveur ; .env chargé automatiquement).
  */
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import { anchorDayOf } from '../utils/dates/dayAccess.js';
 import { mod } from '../utils/math.js';
 import { daysBetween, toMongoDate, toPlainDate } from '../utils/dates/plainDate.js';
@@ -127,10 +127,10 @@ const run = async () => {
     if (ROLLBACK) {
         for (const center of centers) {
             const teams = await Team.countDocuments({ center: center._id, cycleOffset: { $exists: true } });
-            console.log(`- ${center.name} : retirer cycleAnchorDate et cycleOffset de ${teams} équipe(s)`);
+            console.log(`- ${center.name} : retirer l'ancre (cycleAnchorDate, cycleAnchorDay) et cycleOffset de ${teams} équipe(s)`);
             if (APPLY) {
                 await Team.updateMany({ center: center._id }, { $unset: { cycleOffset: '' } });
-                await Center.updateOne({ _id: center._id }, { $unset: { cycleAnchorDate: '' } });
+                await Center.updateOne({ _id: center._id }, { $unset: { cycleAnchorDate: '', cycleAnchorDay: '' } });
             }
         }
         return;
@@ -172,6 +172,7 @@ const run = async () => {
     fs.writeFileSync(backupFile, JSON.stringify(ready.map((r) => ({
         centerId: r.center._id,
         cycleAnchorDate: r.center.cycleAnchorDate ?? null,
+        cycleAnchorDay: r.center.cycleAnchorDay ?? null,
         teams: r.teams.map((t) => ({ teamId: t._id, cycleStartDate: t.cycleStartDate ?? null, cycleOffset: t.cycleOffset ?? null })),
     })), null, 2));
     console.log(`Sauvegarde : ${backupFile}`);

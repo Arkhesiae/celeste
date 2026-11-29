@@ -20,7 +20,9 @@ export const sendTicketReply = async (ticketId, content, adminUser) => {
     : 'Support';
 
   ticket.shortId = ticket._id.toString().slice(-6);
-  await sendTicketReplyEmail(ticket, content, adminName);
+  const { sent } = await sendTicketReplyEmail(ticket, content);
+  // Sans mail parti, la réponse n'est pas enregistrée : le ticket ne doit pas se lire comme répondu
+  if (!sent) throw new AppError("La réponse n'a pas pu être envoyée, réessayez dans quelques instants", 502);
 
   ticket.replies.push({
     content: content.trim(),

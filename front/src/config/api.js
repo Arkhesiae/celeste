@@ -80,7 +80,12 @@ export const handleResponse = async (response, retryFn, retry = true) => {
  * @param {string} message
  */
 const handleInactiveAccount = (message) => {
-  useDialogStore().open('inactiveAccount', { message });
+  useDialogStore().open('error', {
+    errorTitle: 'Compte désactivé',
+    errorIcon: 'mdi-account-off-outline',
+    errorMessage: message,
+    contactAdmin: true,
+  });
 
   const authStore = useAuthStore();
   if (authStore.isLoggedIn) {

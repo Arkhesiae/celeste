@@ -4,8 +4,6 @@
 
     <!-- Assistance : une fenêtre, ouverte de partout par useAssistanceStore().open() -->
     <AssistanceDialog />
-    <!-- Compte désactivé : ouverte par useDialogStore (apiFetch, quand le serveur répond ACCOUNT_INACTIVE) -->
-    <InactiveAccountDialog />
     <!-- Erreur à montrer de partout, y compris après la fin d'une session : useDialogStore().open('error', { errorTitle, errorMessage... }),
          les propriétés sont celles d'ErrorDialog -->
     <ErrorDialog

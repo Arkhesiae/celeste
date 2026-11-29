@@ -87,7 +87,6 @@ declare module 'vue' {
     HourRange: typeof import('./src/components/common/HourRange.vue')['default']
     ImpactDialog: typeof import('./src/components/Impact/ImpactDialog.vue')['default']
     ImpactPreview: typeof import('./src/components/Impact/ImpactPreview.vue')['default']
-    InactiveAccountDialog: typeof import('./src/components/Dialogs/InactiveAccountDialog.vue')['default']
     LayoutShell: typeof import('./src/components/Layout/LayoutShell.vue')['default']
     LineBurst: typeof import('./src/components/common/LineBurst.vue')['default']
     ListHeader: typeof import('./src/components/common/ListHeader.vue')['default']

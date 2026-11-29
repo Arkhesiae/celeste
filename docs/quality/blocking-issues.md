@@ -16,6 +16,9 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
 | 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h | 57 |
 | 112 | One failed startup request logs the user out and leaves the loading screen | P1 | half a day | 69 |
+| 147 | Another center's users or teams replace the lists used to show names | P2 | 1 day | new |
+| 148 | The demand list and the shifts can show outdated data | P2 | 1 day | new |
+| 149 | Stores hide failures, share one loading flag, and one value survives logout | P2 | 1 day | new |
 | 145 | Startup loses the query of the address and traps the back button | P2 | 1-2 h | new |
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
 | 114 | A full backend test run can hang | P2 | to investigate | 79 |
@@ -99,6 +102,18 @@ Center deletion stays without a transaction for this reason (it marks the center
 ---
 
 ## A day or two
+
+### 147. Another center's users or teams replace the lists used to show names — P2
+`userStore.users` is used for names, badges and the drawer's profile, but `fetchUsersByCenter` for another center replaces it: reproduced on 2026-11-29, a colleague found by `getUser` is no longer found. Read in the code: `teamStore.centerTeams` is replaced the same way, `RotationsView` loading another center's teams only to count them.
+**Fix:** one scope per list (keyed by center, or local to the screen). See `docs/architecture/pinia-stores-review.md`, 4.5.
+
+### 148. The demand list and the shifts can show outdated data — P2
+Reproduced on 2026-11-29 (production build, fake API): `fetchAllDemands` never removes a demand the server stops returning; shifts asked for January then February, January answering last, leave January in the store. Read in the code: demands cancelled in cascade stay listed, a response arriving after logout refills an emptied store, and `recategorizeDemands` is called without `await` or `catch`.
+**Fix:** replace the loaded range, ignore late responses (`useLatestRequest` in the review, 4.1).
+
+### 149. Stores hide failures, share one loading flag, and one value survives logout — P2
+Reproduced on 2026-11-29: `fetchTickets`, `fetchUserPoints` and `fetchRotations` resolve when the request fails, so the callers' `catch` never runs; in `teamStore` a quick request turns `loading` off while a slower one runs; `userTeamTimeline` is still there after logout (missed by the cleanup of former #146). Read in the code: `rotationStore.loading` stays `true` when nothing is fetched.
+**Fix:** see the review, sections 4 and 8. Check callers before letting errors through.
 
 ### 120. Moving a team in the cycle also rewrites its past planning — P1
 A team has one start of cycle (`Center.cycleAnchorDate` + `Team.cycleOffset`, `services/team/team.cycleIndex.js`) with no effective date, and base shifts are computed, not stored. `PUT /team/:id/cycle-position` (`services/team/team.cyclePosition.js`) cleans demands and entries from today on, but the new offset also applies to every earlier day: past calendars and work checks change. Found by reading the code on 2026-11-26, not reproduced.

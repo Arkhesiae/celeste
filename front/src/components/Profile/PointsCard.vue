@@ -12,58 +12,58 @@
           </v-btn> -->
         </div>
 
-        <!-- Section des points -->
-        <div class="points-section justify-center align-center flex-column mb-6">
-          <transition v-if="points || points === 0" name="slide-points" mode="out-in">
-            <div v-if="points > 99999" class="text-center text-title-large">
-              <v-icon class="mb-1" size="x-large"> mdi-infinity </v-icon>
-            </div>
-            <div v-else :key="points" class="text-display-medium font-weight-bold text-center">
-              {{ points }}
-            </div>
-          </transition>
-          <div class="text-body-large text-center mb-1 mt-n1 opacity-50">points</div>
-        </div>
+        <!-- Les points et le transfert, sur un fond effervescent : les bulles naissent juste au-dessus des transactions et s'effacent en montant -->
+        <div class="points-fizz">
+          <ShapeFizz :count="fizzCount" :duration="fizzDuration" :floating="isBalanceEmpty" />
 
-        <!-- Boutons d'action -->
-        <div class="d-flex justify-center align-center">
-          <!-- Pas de `rounded` : le rayon (20 px) et le rayon à l'appui (8 px) viennent de la taille nommée « small » (settings.scss) -->
-          <v-btn
-            prepend-icon="mdi-transfer"
-            color="secondary"
-            size="small"
-            variant="flat"
-            class="transaction-button"
-            @click="$emit('transfer')"
-          >
-            Transférer
-          </v-btn>
-        </div>
+          <!-- Section des points -->
+          <div class="points-section justify-center align-center flex-column mb-6">
+            <transition v-if="points || points === 0" name="slide-points" mode="out-in">
+              <div v-if="points > 99999" class="text-center text-title-large">
+                <v-icon class="mb-1" size="x-large"> mdi-infinity </v-icon>
+              </div>
+              <div v-else :key="points" class="text-display-medium font-weight-bold text-center">
+                {{ points }}
+              </div>
+            </transition>
+            <div class="text-body-large text-center mb-1 mt-n1 opacity-50">points</div>
+          </div>
 
-        <!-- Historique des transactions -->
-        <div class="mt-6 pa-0">
-          <div class="d-flex justify-space-between align-center mb-3">
-            <div class="text-title-medium">Dernière activité</div>
+          <!-- Boutons d'action -->
+          <div class="d-flex justify-center align-center pb-3">
+            <!-- Pas de `rounded` : le rayon (20 px) et le rayon à l'appui (8 px) viennent de la taille nommée « small » (settings.scss) -->
             <v-btn
-              variant="text"
-              size="x-small"
-              color="auto"
-              @click="$emit('show-history')"
+              prepend-icon="mdi-transfer"
+              color="secondary"
+              size="small"
+              variant="flat"
+              class="transaction-button"
+              @click="$emit('transfer')"
             >
-              Voir tout
-              <v-icon end> mdi-chevron-right </v-icon>
+              Transférer
             </v-btn>
           </div>
-          <v-progress-circular v-if="isLoading" indeterminate color="primary" class="mx-auto my-4" />
-          <div v-else-if="transactions.length > 0" class="ga-2 d-flex flex-column">
-            <TransactionItem
-              v-for="(transaction, index) in processedTransactions.slice(0, 2)"
-              :key="index"
-              color="surfaceContainerHigh"
-              :transaction="transaction"
-            />
-          </div>
-          <div v-else class="text-center opacity-50 text-body-medium mt-4">Aucune transaction récente</div>
+        </div>
+
+        <!-- Historique des transactions : rien tant qu'il n'y en a aucune -->
+        <v-progress-circular
+          v-if="isLoading && !transactions.length"
+          indeterminate
+          color="primary"
+          class="mx-auto my-4"
+        />
+        <div v-else-if="transactions.length" class="mt-3 pa-0">
+          <template v-if="processedTransactions.length">
+            <div class="text-title-medium mb-3">Dernière activité</div>
+            <div class="ga-2 d-flex flex-column">
+              <TransactionItem
+                v-for="(transaction, index) in processedTransactions.slice(0, 2)"
+                :key="index"
+                color="surfaceContainerHigh"
+                :transaction="transaction"
+              />
+            </div>
+          </template>
 
           <!-- Transactions en attente -->
           <div v-if="pendingTransactions.length > 0" class="mt-4 ga-2 d-flex flex-column">
@@ -76,6 +76,19 @@
               :transaction="transaction"
             />
           </div>
+
+          <!-- Sous les listes qu'il prolonge ; présent aussi quand l'historique n'a que des transactions annulées, qui ne sont pas listées ici -->
+          <v-btn
+            variant="text"
+            size="small"
+            color="auto"
+            block
+            append-icon="mdi-chevron-right"
+            class="mt-3"
+            @click="$emit('show-history')"
+          >
+            Voir tout
+          </v-btn>
         </div>
       </div>
     </v-card-text>
@@ -97,6 +110,25 @@ const pendingTransactions = computed(() => pointStore.pendingTransactions);
 const processedTransactions = computed(() => pointStore.processedTransactions);
 const isLoading = computed(() => pointStore.isLoading);
 
+// L'effervescence suit le solde : une bulle par point, `MAX_BUBBLES` au plus. À zéro ou en dessous, plus rien ne monte : quelques formes
+// flottent. Rien tant que le solde n'est pas lu
+const MAX_BUBBLES = 40;
+const FLOATING_BUBBLES = 12;
+const isBalanceEmpty = computed(() => typeof points.value === 'number' && points.value <= 0);
+const fizzCount = computed(() => {
+  if (isBalanceEmpty.value) return FLOATING_BUBBLES;
+  return Math.min(Math.max(Math.floor(Number(points.value) || 0), 0), MAX_BUBBLES);
+});
+
+// Et monte d'autant plus vite : durée inversement proportionnelle au solde, bornée pour que quelques points ne figent pas les bulles
+// (240 000 / nombre de bulles : 12 s jusqu'à 20, environ 5,8 s à 41, au plus vite au plafond de bulles, jamais sous MIN_FIZZ_DURATION)
+const FIZZ_DURATION_BY_POINT = 240000;
+const MIN_FIZZ_DURATION = 2400;
+const MAX_FIZZ_DURATION = 12000;
+const fizzDuration = computed(() =>
+  Math.min(Math.max(Math.round(FIZZ_DURATION_BY_POINT / Math.max(fizzCount.value, 1)), MIN_FIZZ_DURATION), MAX_FIZZ_DURATION),
+);
+
 
 onMounted(() => {
   // pointStore.fetchUserPoints();
@@ -111,6 +143,12 @@ onMounted(() => {
 <style scoped>
 .height-transition {
   transition: height 0.4s ease-in-out !important;
+}
+
+/* Le cadre des bulles : `isolation` les garde devant le fond de la carte, mais derrière les chiffres et le bouton */
+.points-fizz {
+  position: relative;
+  isolation: isolate;
 }
 
 .transaction-button {

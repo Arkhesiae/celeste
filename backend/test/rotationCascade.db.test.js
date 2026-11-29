@@ -20,7 +20,7 @@ import User from '../models/User.js';
 import '../models/Variation.js';
 import Demand from '../models/Demand.js';
 import { createDemand } from '../services/demand/demand.creation.js';
-import { swapShifts } from '../services/demand/demand.accept.js';
+import { acceptDemand, swapShifts } from '../services/demand/demand.accept.js';
 import { updateActivationDate } from '../services/rotation/rotation.activation.js';
 import { computeUserShifts } from '../services/planning/planning.userShifts.js';
 import { findStaleAcceptedSwitches } from '../scripts/checkAcceptedSwitches.js';
@@ -149,7 +149,7 @@ for (const [title, parentPublishedFirst, counterpart] of [
     const world = await chain(['J'], { parentPublishedFirst });
     const preview = await world.change(false);
     assert.equal(preview.message, 'Cette activation affectera 2 demande(s), dont 1 seront annulée(s) automatiquement');
-    assert.deepEqual([preview.changes[0].simulation.toReopen.length, preview.changes[0].simulation.toCancel.length], [1, 1]);
+    assert.deepEqual(preview.changes[0].impact.map((item) => item.action), ['cancel', 'withdraw']);
 
     const result = await world.apply();
     assert.equal(result.message, "Date d'activation ajoutée - 1 demandes converties - 1 demandes annulées");
@@ -194,7 +194,7 @@ for (const [kind, hybrid] of [['switch', false], ['hybrid', true]]) {
     const [newJ, , newN] = world.newRotation.days.map(String);
     const demand = await benOffers(world, { hybrid });
     const preview = await updateActivationDate('add', String(world.newRotation._id), day(1), false);
-    assert.equal(preview.changes[0].simulation.toConvert.length, 1);
+    assert.deepEqual(preview.changes[0].impact.map((item) => item.action), ['convert']);
 
     await activate(world.newRotation, 1);
     assert.deepEqual(await acceptedOf(demand), [newJ, newN]);
@@ -252,5 +252,50 @@ test('the read-only check finds a demand left with the old shifts, names their s
     { shift: String(world.N._id), successor: String(world.newRotation.days[2]) },
   ]);
   assert.deepEqual(await Demand.collection.findOne({ _id: demand._id }), stored);
+  await mailsSettle();
+});
+
+// ── L'aperçu dit, demande par demande, ce que le changement fera ─────────────
+
+const previewImpact = async (world) => (await updateActivationDate('add', String(world.newRotation._id), day(1), false)).changes[0].impact;
+const summary = (item) => [item.action, item.cascade, item.reason, item.poster, item.accepter, item.transfers.map((transfer) => transfer.amount)];
+
+test('the preview names every impacted demand: reopened, then the dependent one cancelled by cascade', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const world = await chain(['J']);
+  const [change] = (await world.change(false)).changes;
+  assert.deepEqual(change.impact.map(summary), [
+    ['cancel', true, 'depends_on_cancelled_demand', 'amy T', 'cleo T', []],
+    ['withdraw', false, 'accepter_shift_became_rest', 'ben T', 'amy T', []],
+  ]);
+  assert.deepEqual(change.impact.map((item) => [item.date, item.status]), [[day(2), 'accepted'], [day(2), 'accepted']]);
+});
+
+test('the preview shows a cancelled demand with why, and the point transfer cancelled with it', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const world = await setupWorld(['S']);   // la vacation proposée par ben devient un repos
+  const demand = await createDemand({ posterId: world.ben._id, posterShift: { date: day(2) }, points: 5, acceptedSwitches: [] });
+  await acceptDemand(String(demand._id), String(world.amy._id), { confirmed: true });
+  assert.deepEqual((await previewImpact(world)).map(summary), [['cancel', false, 'poster_shift_became_rest', 'ben T', 'amy T', [5]]]);
+  assert.equal((await Demand.findById(demand._id)).status, 'accepted', 'a preview writes nothing');
+  await mailsSettle();
+});
+
+test('the preview shows converted demands, the exchange options they lose and a hybrid left with replacement only', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const some = await setupWorld(['N']);
+  await benOffers(some);
+  const [kept] = await previewImpact(some);
+  assert.deepEqual([kept.action, kept.reason, kept.lostSwitches, kept.becomesSubstitution], ['convert', null, 1, undefined]);
+
+  const all = await setupWorld(['J', 'N']);
+  await benOffers(all, { hybrid: true });
+  const [downgraded] = await previewImpact(all);
+  assert.deepEqual([downgraded.action, downgraded.lostSwitches, downgraded.becomesSubstitution], ['convert', 2, true]);
+
+  const unchanged = await setupWorld([]);
+  await benOffers(unchanged);
+  const [converted] = await previewImpact(unchanged);
+  assert.deepEqual([converted.action, converted.lostSwitches, converted.poster, converted.accepter], ['convert', undefined, 'ben T', null]);
   await mailsSettle();
 });

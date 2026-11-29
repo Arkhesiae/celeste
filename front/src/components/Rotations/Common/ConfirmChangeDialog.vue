@@ -25,12 +25,12 @@
             <span v-if="currentChange.to" class="text-body-small">Du </span>
             <span v-else class="text-body-small">À partir du </span>
             <v-chip color="primary" variant="tonal" size="x-small" rounded="xl">
-              {{ formatDate(currentChange.from) }}
+              {{ formatDay(currentChange.from, SHORT_DAY) }}
             </v-chip>
 
             <span v-if="currentChange.to" class="text-body-small">au </span>
             <v-chip v-if="currentChange.to" color="primary" variant="tonal" size="x-small" rounded="xl">
-              {{ formatDate(currentChange.to) }}
+              {{ formatDay(currentChange.to, SHORT_DAY) }}
             </v-chip>
           </div>
 
@@ -106,42 +106,16 @@
             déconseillé, doit être évité si possible.
           </div>
           <div v-else class="d-flex align-center justify-center ga-2 my-2" style="font-size: 11px !important">
-            Les demandes de remplacement et permutations dans la période concernée seront également converties en
-            conséquence selon le schéma ci-dessus
-          </div>
-
-          <div class="d-flex align-center justify-center ga-2 my-2" style="font-size: 11px !important">
-            <v-chip
-              v-if="currentChange.demandsToConvert?.length === 0"
-              color="surfaceContainerHigh"
-              variant="flat"
-              rounded="xl"
-            >
-              <div class="d-flex align-center ga-1 font-weight-bold">
-                <v-icon icon="mdi-swap-horizontal" size="small" color="onBackground" />
-                <span class="text-body-small font-weight-bold text-onBackground">Aucune demande concernée</span>
-              </div>
-            </v-chip>
+            Les demandes de la période suivent le nouveau tour selon le schéma ci-dessus ; le sort de chacune est détaillé
+            ci-dessous
           </div>
         </v-card>
       </template>
 
-      <v-card
-        v-if="currentChange?.demandsToConvert?.length > 0"
-        class="pa-4 my-4"
-        flat
-        elevation="0"
-        rounded="20"
-        color="primary"
-      >
-        <div class="d-flex align-center ga-1 font-weight-bold">
-          <v-icon :icon="differentLength(currentChange) ? 'mdi-alert-outline' : 'mdi-swap-horizontal'" size="small" />
-          <span class="text-body-small font-weight-bold"
-            >{{ currentChange.demandsToConvert.length }} demandes de remplacement et permutations seront
-            {{ differentLength(currentChange) ? 'annulées' : 'converties' }}</span
-          >
-        </div>
-      </v-card>
+      <template v-if="currentChange">
+        <p v-if="impactSummary" class="text-body-medium font-weight-bold mt-4 mb-2">{{ impactSummary }}</p>
+        <ImpactPreview :demands="currentChange.impact ?? []" class="mb-4" />
+      </template>
 
       <div
         class="d-flex align-center justify-center rounded-xl pa-4"
@@ -174,9 +148,12 @@
 </template>
 
 <script setup>
-import formatDate from '@/utils/formatDate';
+import { formatDay } from '@/utils/dayFields';
+import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
 import { useRotationStore } from '@/stores/rotationStore';
 import { dayKindClass, dayKindOf } from '@/utils/dayStyle';
+
+const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' }; // 03/04/2026
 
 const rotationStore = useRotationStore();
 
@@ -202,6 +179,22 @@ const currentChange = computed(() => {
   }
   return props.pendingActivation.changes[changeIndex.value];
 });
+
+const OUTCOMES = [
+  { action: 'cancel', one: 'annulée', many: 'annulées' },
+  { action: 'withdraw', one: 'rouverte sans son accepteur', many: 'rouvertes sans leur accepteur' },
+  { action: 'convert', one: 'convertie', many: 'converties' },
+];
+
+// « 2 annulées · 1 convertie » pour la période affichée
+const impactSummary = computed(() =>
+  OUTCOMES.map(({ action, one, many }) => {
+    const count = currentChange.value?.impact?.filter((demand) => demand.action === action).length ?? 0;
+    return count ? `${count} ${count > 1 ? many : one}` : '';
+  })
+    .filter(Boolean)
+    .join(' · '),
+);
 
 const rotationName = (rotationId) => {
   const rotation = rotationStore.findRotationById(rotationId);

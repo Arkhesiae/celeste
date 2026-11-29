@@ -1,7 +1,7 @@
 <template>
   <!-- Une forme d'ambiance (`ArtTarget`) qui sert de pastille à un texte court (1 ou 2 caractères). La forme est décorative (`aria-hidden`) :
        le texte reste du vrai texte. `size` fixe la largeur, la police s'y adapte ; `tone` choisit la couleur du thème. -->
-  <span class="shape-badge" :style="{ '--badge-size': size }">
+  <span class="shape-badge" :style="{ '--badge-size': size , 'opacity':opacity }">
     <ArtTarget
       class="shape-badge__shape"
       :shape="shape"
@@ -24,6 +24,10 @@ const props = defineProps({
     type: String,
     default: 'hexagon',
     validator: (value) => SHAPE_KINDS.includes(value),
+  },
+  opacity : {
+    type : Number,
+    default : 1,
   },
   // Couleur du thème de la forme (le texte prend la couleur « sur » correspondante)
   tone: {

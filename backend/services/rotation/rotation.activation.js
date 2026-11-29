@@ -2,9 +2,7 @@ import Rotation from '../../models/Rotation.js';
 import Demand from '../../models/Demand.js';
 import { activationAt, activationTimelineOf } from './rotation.timeline.js';
 import { activationDaysOf, dayFilter, dayInArrayFilter } from '../../utils/dates/dayAccess.js';
-import { toDay } from '../../utils/dates/dayFields.js';
-import { toDateKey } from '../../utils/dates/dateKey.js';
-import { todayIn } from '../../utils/dates/plainDate.js';
+import { toPlainDate, toMongoDate, todayIn } from '../../utils/dates/plainDate.js';
 import { inTransaction } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
 import { AppError } from '../../error/AppError.js';
@@ -12,29 +10,34 @@ import { getCenterTimeZone } from '../center/center.timezone.js';
 import { withdrawFromDemandWithSession, cancelDemandWithSession, findDependentDemands, CANCELLABLE_STATUSES } from '../demand/demand.cascade.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { notifyRotationChange } from '../email/email.rotationChange.js';
+import { describeImpactedDemand, attachCancelledTransfers } from '../user/user.sanitizePeriod.js';
 
 /**
  * Ajout et retrait d'une date d'activation : quelles périodes changent de tour (chronologie), ce que ce changement fait des demandes
  * de ces périodes (`evaluateDemand`, la même règle pour l'aperçu et l'application), puis l'aperçu ou l'application.
+ * Un jour est une clé YYYY-MM-DD (elles se comparent comme les jours) ; une activation : `{ rotationId, day }`.
  */
 
 const NO_CHANGE = 'Cette action n\'entraîne aucun changement';
 const SHIFT_PATHS = ['acceptedSwitches.shift', 'posterShift.shift', 'accepterShift.shift'].map((path) => ({ path }));
+const byDay = (first, second) => first.day.localeCompare(second.day);
+
+/** Les deux champs qui enregistrent une activation d'un jour */
+// TEMPORARY(day-fields): `activationDates` (ancien champ Date) s'écrit avec son jumeau jusqu'à la bascule ; seul `activationDays` restera.
+const activationFields = (day) => ({ activationDates: toMongoDate(toPlainDate(day)), activationDays: day });
 
 // ── Chronologie des activations ─────────────────────────────────────────────
 
 /** Les activations du centre, de la plus ancienne à la plus récente. Tours supprimés compris : ils font partie du passé */
 const getOrderedActivationDates = async (centerId, session = null) => {
     const rotations = await Rotation.find({ centerId }).select('activationDates activationDays').session(session).lean();
-    return activationTimelineOf(rotations).map(({ rotation, day }) => ({ rotationId: rotation._id, activationDate: new Date(day) }));
+    return activationTimelineOf(rotations).map(({ rotation, day }) => ({ rotationId: rotation._id, day }));
 };
 
 /** La chronologie telle que l'action la laisserait, sans rien écrire */
-const simulateActivationChange = (activations, action, rotationId, targetDate) => {
-    if (action === 'add') {
-        return [...activations, { rotationId, activationDate: targetDate }].sort((a, b) => a.activationDate - b.activationDate);
-    }
-    const index = activations.findIndex((a) => a.activationDate.getTime() === targetDate.getTime());
+const simulateActivationChange = (activations, action, rotationId, day) => {
+    if (action === 'add') return [...activations, { rotationId, day }].toSorted(byDay);
+    const index = activations.findIndex((activation) => activation.day === day);
     return index === -1 ? activations : activations.toSpliced(index, 1);
 };
 
@@ -51,18 +54,14 @@ const removeSuccessiveRepetitions = (activations) => {
 
 /** Les périodes `[from, to[` dont le tour en vigueur diffère entre deux chronologies (`to` nul : sans fin) */
 function findChangedPeriods (before, after) {
-    // Les listes (réelles ou simulées) sous la forme de la chronologie partagée, pour appliquer la règle de rotation.timeline.js
-    const asTimeline = (list) => list
-        .map((a) => ({ rotationId: a.rotationId, day: toDay(new Date(a.activationDate)) }))
-        .sort((first, second) => first.day.localeCompare(second.day));
-    const [beforeTimeline, afterTimeline] = [asTimeline(before), asTimeline(after)];
+    const [beforeTimeline, afterTimeline] = [before.toSorted(byDay), after.toSorted(byDay)];
     const days = [...new Set([...beforeTimeline, ...afterTimeline].map((a) => a.day))].sort();
     const ruleOn = (timeline, day) => activationAt(timeline, day)?.rotationId ?? null;
 
     return days
         .map((day, index) => ({
-            from: new Date(day),
-            to: days[index + 1] ? new Date(days[index + 1]) : null,
+            from: day,
+            to: days[index + 1] ?? null,
             oldRule: ruleOn(beforeTimeline, day),
             newRule: ruleOn(afterTimeline, day),
         }))
@@ -76,7 +75,7 @@ const getDemandsInPeriod = ({ from, to }, centerId, session = null) => Demand.fi
     centerId,
     status: { $in: CANCELLABLE_STATUSES },
     deleted: false,
-    ...dayFilter('posterShift.day', 'posterShift.date', { gte: toDay(from), lt: to ? toDay(to) : null }),
+    ...dayFilter('posterShift.day', 'posterShift.date', { gte: from, lt: to }),
 }).session(session);
 
 /** `[ancien, nouveau]` quand les demandes peuvent être converties (deux tours de même longueur) ; sinon null : toutes s'annulent */
@@ -128,57 +127,77 @@ const evaluateDemand = (demand, [oldRotation, newRotation]) => {
 const isModified = (verdict) => Boolean(verdict.posterShift || verdict.accepterShift || verdict.switches);
 
 // ── Aperçu ──────────────────────────────────────────────────────────────────
+// Une « issue » : `{ demandId, action: 'cancel' | 'withdraw' | 'convert', reason, lostSwitches?, becomesSubstitution? }`
 
-/** Ce que la cascade ajoute : ce qui dépend d'une demande annulée ou rouverte est annulé, quel que soit son propre sort */
-const withCascade = async ({ toCancel, ...others }) => {
-    const dependents = await findDependentDemands([...toCancel, ...others.toReopen].map((entry) => entry.demandId));
-    const lost = new Set(dependents.map((demand) => String(demand._id)));
-    const cancelled = new Set(toCancel.map((entry) => String(entry.demandId)));
-    const added = dependents
-        .filter((demand) => !cancelled.has(String(demand._id)))
-        .map((demand) => ({ demandId: demand._id, reason: 'depends_on_cancelled_demand' }));
-    const remaining = Object.entries(others).map(([bucket, entries]) => [bucket, entries.filter((entry) => !lost.has(String(entry.demandId)))]);
+const ACTIONS = ['cancel', 'withdraw', 'convert'];   // l'ordre dans lequel la confirmation les montre
 
-    return { toCancel: [...toCancel, ...added], ...Object.fromEntries(remaining) };
+/** Ce qu'une demande gardée perd de ses possibilités d'échange : `{}` quand rien */
+const exchangeLosses = (demand, { switches }) => {
+    const lost = switches ? demand.acceptedSwitches.length - switches.length : 0;
+    if (!lost) return {};
+    return { lostSwitches: lost, ...(!switches.length && { becomesSubstitution: true }) };
 };
 
-/** Sans rien écrire : le sort de chaque demande d'une période si le changement était appliqué */
-const simulateChange = async (change, demands) => {
-    const simulation = { toCancel: [], toReopen: [], toConvert: [], unaffected: [] };
-    const rotations = await comparableRotations(change);
+/** Ce que le changement ferait d'une demande (vacations peuplées), sans rien écrire ; `null` si elle reste telle quelle */
+const outcomeOf = (demand, change, rotations) => {
+    const outcome = (action, reason = null, losses = {}) => ({ demandId: demand._id, action, reason, ...losses });
     if (!rotations) {
-        const reason = change.oldRule && change.newRule ? 'rotation_structure_mismatch' : 'no_target_rotation';
-        simulation.toCancel = demands.map((demand) => ({ demandId: demand._id, reason }));
-        return simulation;
+        return outcome('cancel', change.oldRule && change.newRule ? 'rotation_structure_mismatch' : 'no_target_rotation');
     }
-
-    for (const demand of await Demand.populate(demands, SHIFT_PATHS)) {
-        const verdict = evaluateDemand(demand, rotations);
-        if (verdict.cancelReason) simulation.toCancel.push({ demandId: demand._id, reason: verdict.cancelReason });
-        else simulation[verdict.reopen ? 'toReopen' : isModified(verdict) ? 'toConvert' : 'unaffected'].push({ demandId: demand._id });
-    }
-    return withCascade(simulation);
+    const verdict = evaluateDemand(demand, rotations);
+    if (verdict.cancelReason) return outcome('cancel', verdict.cancelReason);
+    if (verdict.reopen) return outcome('withdraw', 'accepter_shift_became_rest', exchangeLosses(demand, verdict));
+    return isModified(verdict) ? outcome('convert', null, exchangeLosses(demand, verdict)) : null;
 };
 
-const previewActivationChange = async (action, centerId, rotationId, targetDate) => {
+/** Ce qui dépend d'une demande annulée ou rouverte est annulé par la cascade, quel que soit son propre sort */
+const withCascade = async (outcomes) => {
+    const byId = new Map(outcomes.map((outcome) => [String(outcome.demandId), outcome]));
+    const roots = outcomes.filter((outcome) => outcome.action !== 'convert').map((outcome) => outcome.demandId);
+    for (const { _id } of await findDependentDemands(roots)) {
+        if (byId.get(String(_id))?.action === 'cancel') continue;   // annulée pour sa propre raison : on la garde
+        byId.set(String(_id), { demandId: _id, action: 'cancel', reason: 'depends_on_cancelled_demand' });
+    }
+    return [...byId.values()];
+};
+
+/** Les issues décrites pour la confirmation (personnes, jour, transferts annulés), annulations d'abord */
+const describeImpact = async (outcomes) => {
+    const demands = await Demand.find({ _id: { $in: outcomes.map((outcome) => outcome.demandId) } })
+        .populate([{ path: 'posterId', select: 'name lastName' }, { path: 'accepterId', select: 'name lastName' }]);
+    const byId = new Map(demands.map((demand) => [String(demand._id), demand]));
+
+    const impact = outcomes
+        .toSorted((a, b) => ACTIONS.indexOf(a.action) - ACTIONS.indexOf(b.action))
+        .map(({ demandId, action, ...details }) => ({
+            ...describeImpactedDemand(byId.get(String(demandId)), action, details.reason === 'depends_on_cancelled_demand'),
+            ...details,
+        }));
+    await attachCancelledTransfers(impact.filter((item) => item.action !== 'convert'));   // une demande convertie les garde
+    return impact;
+};
+
+/** Une période changée avec son `impact`, et le nombre de demandes qui y tombent */
+const previewChange = async (change, centerId) => {
+    const demands = await Demand.populate(await getDemandsInPeriod(change, centerId), SHIFT_PATHS);
+    const rotations = await comparableRotations(change);
+    const outcomes = demands.map((demand) => outcomeOf(demand, change, rotations)).filter(Boolean);
+    return { inPeriod: demands.length, change: { ...change, impact: await describeImpact(await withCascade(outcomes)) } };
+};
+
+const previewActivationChange = async (action, centerId, rotationId, day) => {
     const existing = await getOrderedActivationDates(centerId);
-    const { cleanedList } = removeSuccessiveRepetitions(simulateActivationChange(existing, action, rotationId, targetDate));
+    const { cleanedList } = removeSuccessiveRepetitions(simulateActivationChange(existing, action, rotationId, day));
     const changes = findChangedPeriods(existing, cleanedList);
     if (!changes.length) return { needsApproval: false, changes, message: NO_CHANGE };
 
-    await Promise.all(changes.map(async (change) => {
-        const demands = await getDemandsInPeriod(change, centerId);
-        change.demandsToConvert = demands.map((demand) => demand._id);
-        change.demandsCount = demands.length;
-        change.simulation = await simulateChange(change, demands);
-    }));
-
-    const total = changes.reduce((sum, change) => sum + change.demandsCount, 0);
-    const cancelled = changes.reduce((sum, change) => sum + change.simulation.toCancel.length, 0);
+    const previews = await Promise.all(changes.map((change) => previewChange(change, centerId)));
+    const total = previews.reduce((sum, preview) => sum + preview.inPeriod, 0);
+    const cancelled = previews.flatMap((preview) => preview.change.impact).filter((item) => item.action === 'cancel').length;
     let message = `Cette ${action === 'add' ? 'activation' : 'suppression'} affectera ${total} demande(s)`;
     if (cancelled) message += `, dont ${cancelled} seront annulée(s) automatiquement`;
 
-    return { needsApproval: true, changes, message };
+    return { needsApproval: true, changes: previews.map((preview) => preview.change), message };
 };
 
 // ── Application ─────────────────────────────────────────────────────────────
@@ -270,8 +289,7 @@ const applyChanges = async (changes, centerId, session, effects) => {
     return summary;
 };
 
-const applyActivationChange = async (action, centerId, rotationId, targetDate) => {
-    const targetDay = toDay(targetDate);   // jumeau « jour » de targetDate : écrit en même temps
+const applyActivationChange = async (action, centerId, rotationId, day) => {
     let effects;
 
     const outcome = await inTransaction(async (session) => {
@@ -281,17 +299,13 @@ const applyActivationChange = async (action, centerId, rotationId, targetDate) =
 
         const operator = action === 'add' ? '$push' : '$pull';
         const rotation = await Rotation.findByIdAndUpdate(
-            rotationId, { [operator]: { activationDates: targetDate, activationDays: targetDay } }, { new: true, session }
+            rotationId, { [operator]: activationFields(day) }, { new: true, session }
         );
 
         const { cleanedList, repetitionToRemove } = removeSuccessiveRepetitions(await getOrderedActivationDates(centerId, session));
         const changes = findChangedPeriods(before, cleanedList);
         for (const repetition of repetitionToRemove) {
-            await Rotation.findByIdAndUpdate(
-                repetition.rotationId,
-                { $pull: { activationDates: repetition.activationDate, activationDays: toDay(repetition.activationDate) } },
-                { session }
-            );
+            await Rotation.findByIdAndUpdate(repetition.rotationId, { $pull: activationFields(repetition.day) }, { session });
         }
 
         let message = !changes.length ? NO_CHANGE : `Date d'activation ${action === 'add' ? 'ajoutée' : 'supprimée'}`;
@@ -306,13 +320,13 @@ const applyActivationChange = async (action, centerId, rotationId, targetDate) =
 
     // Une activation ajoutée qui change le tour en vigueur : les utilisateurs du centre sont prévenus (sans faire attendre la réponse)
     const startsAt = action === 'add'
-        && outcome.changes.find((change) => toDay(change.from) === targetDay && sameId(change.newRule, rotationId));
+        && outcome.changes.find((change) => change.from === day && sameId(change.newRule, rotationId));
     if (startsAt) {
         notifyRotationChange({
             centerId,
             rotationId,
             previousRotationId: startsAt.oldRule,
-            day: targetDay,
+            day,
             demandsAffected: effects.cancelled.length + effects.withdrawn.length > 0,
         });
     }
@@ -322,11 +336,11 @@ const applyActivationChange = async (action, centerId, rotationId, targetDate) =
 // ── Entrée ──────────────────────────────────────────────────────────────────
 
 /** Refuse (AppError) ce qui ne peut pas être ajouté ou retiré */
-const assertActivationChangeAllowed = async (action, rotation, dateKey) => {
+const assertActivationChangeAllowed = async (action, rotation, day) => {
     const { centerId } = rotation;
 
     // Le passé ne se modifie pas (ni ajout ni retrait) : seuls le jour courant et les jours futurs, selon le fuseau du centre
-    if (dateKey < todayIn(await getCenterTimeZone(centerId)).toString()) {
+    if (day < todayIn(await getCenterTimeZone(centerId)).toString()) {
         const message = action === 'add'
             ? "La date d'activation ne peut pas être dans le passé."
             : "Une date d'activation passée ne peut pas être supprimée : les plannings passés en dépendent.";
@@ -335,17 +349,17 @@ const assertActivationChangeAllowed = async (action, rotation, dateKey) => {
 
     if (action === 'add') {
         // Une seule rotation peut être activée à une date donnée dans un centre : sinon la rotation active ce jour-là est ambiguë
-        if (await Rotation.exists({ centerId, deleted: false, ...dayInArrayFilter('activationDays', 'activationDates', dateKey) })) {
+        if (await Rotation.exists({ centerId, deleted: false, ...dayInArrayFilter('activationDays', 'activationDates', day) })) {
             throw new AppError('Une rotation est déjà activée à cette date dans ce centre.', 400, 'ROTATION_ACTIVATION_DATE_TAKEN');
         }
         return;
     }
 
-    if (!activationDaysOf(rotation).includes(dateKey)) {
-        throw new AppError(`Aucune activation trouvée à la date ${dateKey}`, 404);
+    if (!activationDaysOf(rotation).includes(day)) {
+        throw new AppError(`Aucune activation trouvée à la date ${day}`, 404);
     }
     // Retirer une activation remet en vigueur la précédente : ce ne peut pas être un tour supprimé
-    const previous = (await getOrderedActivationDates(centerId)).findLast((activation) => toDay(activation.activationDate) < dateKey);
+    const previous = (await getOrderedActivationDates(centerId)).findLast((activation) => activation.day < day);
     if (previous && await Rotation.exists({ _id: previous.rotationId, deleted: true })) {
         throw new AppError('Cette date ne peut pas être supprimée : le tour de service précédent, qui reprendrait, a été supprimé.', 400, 'ROTATION_PREVIOUS_DELETED');
     }
@@ -359,13 +373,12 @@ const updateActivationDate = async (action, rotationId, activationDate, confirme
     const rotation = await Rotation.findOne({ _id: rotationId, deleted: false });
     if (!rotation) throw new AppError('Rotation not found.', 404);
 
-    const targetDate = new Date(activationDate);
-    const dateKey = toDateKey(activationDate);
-    if (!dateKey || Number.isNaN(targetDate.getTime())) throw new AppError("Date d'activation invalide.", 400);
-    await assertActivationChangeAllowed(action, rotation, dateKey);
+    const day = toPlainDate(activationDate)?.toString();
+    if (!day) throw new AppError("Date d'activation invalide.", 400);
+    await assertActivationChangeAllowed(action, rotation, day);
 
     const change = confirmed ? applyActivationChange : previewActivationChange;
-    return change(action, rotation.centerId, rotationId, targetDate);
+    return change(action, rotation.centerId, rotationId, day);
 };
 
 export { findChangedPeriods, updateActivationDate };

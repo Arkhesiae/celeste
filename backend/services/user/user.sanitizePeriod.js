@@ -160,6 +160,30 @@ export async function describePendingTransfers (filter) {
     }));
 }
 
+/** Ce qu'une demande peuplée (`posterId`, `accepterId`) devient dans un aperçu d'impact, la forme que le front sait afficher */
+export const describeImpactedDemand = (demand, action, cascade = false) => ({
+    id: demand._id.toString(),
+    action,
+    cascade,
+    type: demand.type,
+    status: demand.status,
+    date: posterDayOf(demand),
+    accepterDate: accepterDayOf(demand),
+    poster: fullName(demand.posterId) || null,
+    accepter: fullName(demand.accepterId) || null,
+    transfers: [],
+});
+
+/** Ajoute à ces demandes annulées ou perdant leur accepteur les transferts de points en attente annulés avec elles */
+export async function attachCancelledTransfers (items) {
+    // Seule une demande acceptée a des transferts à annuler (voir demand.cascade.js)
+    const byId = new Map(items.filter((item) => item.status === 'accepted').map((item) => [item.id, item]));
+    for (const transfer of await describePendingTransfers({ request: { $in: [...byId.keys()] } })) {
+        byId.get(transfer.demandId).transfers.push(transfer);
+    }
+    return items;
+}
+
 /**
  * Aperçu en lecture seule de ce que ferait `sanitizeUserPeriod` (rien n'est modifié) : demandes qui seraient
  * annulées ou dont l'utilisateur se désisterait (y compris les demandes dépendantes annulées en cascade),
@@ -184,18 +208,7 @@ export async function previewUserPeriodImpact (userId, period) {
 
     const byId = new Map();
     const describe = (demand, action, cascade) => {
-        byId.set(demand._id.toString(), {
-            id: demand._id.toString(),
-            action,
-            cascade,
-            type: demand.type,
-            status: demand.status,
-            date: posterDayOf(demand),
-            accepterDate: accepterDayOf(demand),
-            poster: fullName(demand.posterId) || null,
-            accepter: fullName(demand.accepterId) || null,
-            transfers: [],
-        });
+        byId.set(demand._id.toString(), describeImpactedDemand(demand, action, cascade));
     };
 
     // Même règle que cancelUserDemandsInPeriod : auteur → annulation ; accepteur d'une demande acceptée → désistement
@@ -215,11 +228,7 @@ export async function previewUserPeriodImpact (userId, period) {
         if (!byId.has(child._id.toString())) describe(child, 'cancel', true);
     }
 
-    // Seule une demande acceptée a des transferts à annuler (voir demand.cascade.js)
-    const acceptedIds = [...byId.values()].filter((demand) => demand.status === 'accepted').map((demand) => demand.id);
-    for (const transfer of await describePendingTransfers({ request: { $in: acceptedIds } })) {
-        byId.get(transfer.demandId).transfers.push(transfer);
-    }
+    await attachCancelledTransfers([...byId.values()]);
 
     const entries = await CalendarEntry.find(periodEntriesQuery(userId, normalized)).sort({ date: 1 });
 

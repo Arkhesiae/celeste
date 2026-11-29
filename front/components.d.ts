@@ -131,6 +131,7 @@ declare module 'vue' {
     SetupAlerts: typeof import('./src/components/Dashboard/SetupAlerts.vue')['default']
     ShapeBadge: typeof import('./src/components/common/ShapeBadge.vue')['default']
     ShapeBurst: typeof import('./src/components/common/ShapeBurst.vue')['default']
+    ShapeFizz: typeof import('./src/components/common/ShapeFizz.vue')['default']
     ShiftCard: typeof import('./src/components/Calendar/ShiftCard.vue')['default']
     SortSplitButton: typeof import('./src/components/common/SortSplitButton.vue')['default']
     SuccessRateCard: typeof import('./src/components/Dashboard/CenterStats/SuccessRateCard.vue')['default']

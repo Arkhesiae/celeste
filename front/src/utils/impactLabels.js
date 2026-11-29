@@ -4,16 +4,41 @@ import { entryTypeOf } from './entryIcons.js';
 
 const SHORT_DATE = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
 const day = (value) => formatDay(value, SHORT_DATE);
+const plural = (value, word) => `${word}${value > 1 ? 's' : ''}`;
 
 const DEMAND_TYPES = { substitution: 'remplacement', switch: 'permutation', hybrid: 'remplacement ou permutation' };
 
 /** Ce qu'il advient de la demande : le mot et l'icône, la couleur ne portant rien seule */
 const demandOutcome = ({ action, cascade }) => {
+  if (action === 'convert') {
+    return { label: 'Convertie au nouveau tour', icon: 'mdi-swap-horizontal', color: 'primary' };
+  }
   if (action === 'withdraw') {
     return { label: "Retrait de l'accepteur", icon: 'mdi-account-arrow-left-outline', color: 'warning' };
   }
   if (cascade) return { label: 'Annulée car elle dépend d’une autre', icon: 'mdi-link-variant-off', color: 'error' };
   return { label: 'Annulée', icon: 'mdi-close-circle-outline', color: 'error' };
+};
+
+/** Pourquoi (changement de tour de service) : une cascade le dit déjà dans son intitulé */
+const REASONS = {
+  poster_shift_became_rest: 'la vacation proposée devient un repos',
+  poster_shift_no_match: 'la vacation proposée est introuvable dans l’ancien tour',
+  accepter_shift_became_rest: 'la vacation cédée par l’accepteur devient un repos',
+  accepter_shift_no_match: 'la vacation cédée par l’accepteur est introuvable dans l’ancien tour',
+  no_valid_switch_remaining: 'aucune vacation acceptée en échange ne reste travaillée',
+  rotation_structure_mismatch: 'les deux tours n’ont pas le même nombre de jours',
+  no_target_rotation: 'aucun tour de service avant ou après le changement',
+};
+
+/** Ce qu'il faut savoir en plus du sort de la demande */
+const demandNotes = ({ reason, lostSwitches, becomesSubstitution }) => {
+  const notes = REASONS[reason] ? [REASONS[reason]] : [];
+  if (becomesSubstitution) notes.push('ne reste qu’en remplacement : plus d’échange possible');
+  else if (lostSwitches) {
+    notes.push(`${lostSwitches} ${plural(lostSwitches, 'vacation')} en échange ${plural(lostSwitches, 'retirée')}`);
+  }
+  return notes;
 };
 
 export const demandImpact = (demand) => {
@@ -29,15 +54,13 @@ export const demandImpact = (demand) => {
     icon,
     color,
     title: `${label} : ${DEMAND_TYPES[demand.type] ?? 'demande'} du ${dates.join(' et du ')}`,
-    subtitle: people.join(' · '),
+    subtitle: [...people, ...demandNotes(demand)].join(' · '),
     transfers: demand.transfers ?? [],
   };
 };
 
 export const transferTitle = ({ amount, sender, receiver }) =>
   `Transfert de ${amount} points de ${sender ?? '?'} vers ${receiver ?? '?'} annulé`;
-
-const plural = (value, word) => `${word}${value > 1 ? 's' : ''}`;
 
 /** Résumé chiffré d'un impact `{ demands, entries }` : seulement ce qui n'est pas vide */
 export const impactCounts = ({ demands = [], entries = [] }) => {

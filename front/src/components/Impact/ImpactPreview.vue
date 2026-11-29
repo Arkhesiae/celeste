@@ -40,9 +40,9 @@ import { formatDay } from '@/utils/dayFields.js';
 import { demandImpact, entryImpact, transferTitle } from '@/utils/impactLabels.js';
 
 /**
- * Aperçu de ce qu'un changement annulera, commun aux confirmations (changement d'équipe, désactivation et suppression d'un
- * compte) : demandes (avec leurs transferts de points), autres transferts de points en attente, entrées de calendrier.
- * Les données viennent de `previewUserPeriodImpact` côté serveur. Une liste absente (`null`) n'a pas de rubrique ; une liste vide
+ * Aperçu de ce qu'un changement fera, commun aux confirmations (changement d'équipe ou de tour de service, désactivation et
+ * suppression d'un compte) : demandes (avec leurs transferts de points annulés), autres transferts de points en attente, entrées
+ * de calendrier. Les demandes ont la forme de `describeImpactedDemand` côté serveur. Une liste absente (`null`) n'a pas de rubrique ; une liste vide
  * dit qu'il n'y a rien, sauf pour les autres transferts, montrés seulement s'il y en a.
  * Pas de défilement propre : c'est la fenêtre qui défile, tout est visible au clavier.
  */

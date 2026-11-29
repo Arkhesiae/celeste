@@ -7,7 +7,7 @@
 /* Couleurs d'origine de l'illustration reprises du thème : le violet d'unDraw devient la couleur primaire ; le noir et les gris suivent le mode clair / sombre */
 .u-soft { fill: rgb(var(--v-theme-surfaceContainerHighest)); }
 .u-ink { fill: rgb(var(--v-theme-onSurface)); }
-.u-accent { fill: rgb(var(--v-theme-primary)); }
+.u-accent { fill: rgba(var(--v-theme-secondary), 0.8); }
 .u-mid { fill: rgb(var(--v-theme-secondary)); }
 .u-soft-strong { fill: color-mix(in srgb, rgb(var(--v-theme-onSurface)) 22%, transparent); }
 </style>

@@ -195,6 +195,7 @@
 
 <script setup>
 import { useRotationStore } from '@/stores/rotationStore';
+import { formatDay } from '@/utils/dayFields';
 import { useCenterStore } from '@/stores/centerStore.js';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
@@ -429,10 +430,9 @@ const buildChangeMessage = (change) => {
   let dateInterval = '';
   // const ruleChange = '';
   if (change.to) {
-    dateInterval =
-      'du ' + new Date(change.from).toLocaleDateString() + ' au ' + new Date(change.to).toLocaleDateString();
+    dateInterval = 'du ' + formatDay(change.from) + ' au ' + formatDay(change.to);
   } else {
-    dateInterval = 'à partir du ' + new Date(change.from).toLocaleDateString();
+    dateInterval = 'à partir du ' + formatDay(change.from);
   }
 
   return (

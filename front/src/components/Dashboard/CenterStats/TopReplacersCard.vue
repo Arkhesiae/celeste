@@ -1,11 +1,11 @@
 <template>
   <v-card elevation="0" class="podium-card pa-6">
-    <div class="d-flex align-center justify-space-between ga-3 mb-2">
+    <div class="d-flex align-start justify-space-between ga-3 mb-2">
       <div class="d-flex flex-column min-width-0">
         <span class="text-body-small text-uppercase opacity-70">Podium</span>
         <span class="text-title-medium font-weight-bold">Meilleurs remplaçants</span>
       </div>
-      <UndrawWinners class="art-illustration art-illustration--static flex-none" style="width: 92px" />
+      <UndrawWinners class="art-illustration art-illustration--static flex-none mt-n3" style="width: 60px ;" />
     </div>
 
     <!-- La liste suit le classement (lecteurs d'écran) ; l'affichage met le premier au milieu (`order`) -->
@@ -41,6 +41,7 @@
           <ShapeBadge
             :shape="BADGES[index].shape"
             :tone="BADGES[index].tone"
+            :opacity="1 - index*0.3"
             size="38px"
             :aria-label="`Rang ${person.rank}`"
             role="img"
@@ -66,9 +67,9 @@ defineProps({
 // Deuxième, premier, troisième
 const ORDER = [2, 1, 3];
 const BADGES = [
-  { shape: 'hexagon', tone: 'primary' },
-  { shape: 'circle', tone: 'tertiary' },
-  { shape: 'square', tone: 'tertiary' },
+  { shape: 'hexagon', tone: 'secondary' },
+  { shape: 'hexagon', tone: 'secondary' },
+  { shape: 'hexagon', tone: 'secondary' },
 ];
 
 const shortName = ({ name, lastName }) => (lastName ? `${name} ${lastName.slice(0, 1)}.` : name);

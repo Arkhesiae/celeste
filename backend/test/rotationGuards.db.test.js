@@ -84,8 +84,8 @@ test('a deleted rotation keeps its past: planning, timeline, and it never comes 
 });
 
 test('the periods a change affects follow the same rotation rule as the planning, shared days included', () => {
-  const at = (rotationId, key) => ({ rotationId, activationDate: new Date(`${key}T00:00:00Z`) });
-  const summary = (changes) => changes.map((c) => [c.from.toISOString().slice(0, 10), c.to?.toISOString().slice(0, 10) ?? null, c.oldRule, c.newRule]);
+  const at = (rotationId, day) => ({ rotationId, day });
+  const summary = (changes) => changes.map((c) => [c.from, c.to, c.oldRule, c.newRule]);
 
   const before = [at('a', '2030-01-01'), at('b', '2030-03-01')];
   const added = [before[0], at('c', '2030-02-01'), before[1]];

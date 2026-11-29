@@ -94,7 +94,7 @@ export const usePointStore = defineStore('points', () => {
   });
 
   const emptyStore = () => {
-    points.value = [];
+    points.value = undefined;
     transactions.value = [];
   };
 

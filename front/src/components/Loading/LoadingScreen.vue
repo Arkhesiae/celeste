@@ -2,24 +2,26 @@
   <v-container class="fill-height d-flex align-center flex-wrap">
     <v-row>
       <v-col cols="12" class="d-flex justify-center align-center">
-        <div class="d-flex justify-center align-center flex-column pa-6" style="max-width: 600px">
-          <img src="@/assets/Orly1.png" class="img" />
-          <div class="progress-container">
-            <!-- <span class="text-body-large mb-2 font-weight-bold">Chargement en cours</span>
-          <p class="text-body-medium opacity-50 text-medium-emphasis mb-4">
-            Veuillez patienter pendant le chargement de vos données...
-          </p> -->
+        <!-- `loading-stack` : le fond de l'effet, les bulles passent ainsi derrière le logo -->
+        <div class="loading-stack d-flex justify-center align-center flex-column pa-6" style="max-width: 600px">
+          <!-- Image d'ambiance : la barre annonce le chargement -->
+          <img src="@/assets/Orly1.png" alt="" class="img" />
+          <div class="progress-container position-relative mt-4">
+            <!-- Effervescence, comme sur la carte des points : les formes naissent juste au-dessus de la barre et s'effacent en montant -->
+            <div class="progress-fizz">
+              <ShapeFizz :count="22" :min-size="6" :max-size="18" :duration="3800" :opacity="0.8" />
+            </div>
 
-            <!-- <span class="text-body-small text-medium-emphasis mb-4">{{ progressPercentage }}%</span> -->
-
+            <!-- Barre Material 3 : indicateur et piste séparés par un espace, bouts arrondis -->
             <v-progress-linear
               indeterminate
-              :model-value="progressPercentage"
+              variant="split"
+              rounded
+              rounded-bar
               color="primary"
               height="4"
-              class="mt-4 rounded-xl"
+              aria-label="Chargement en cours"
             />
-            <!-- <span class="text-body-small text-medium-emphasis mb-2">{{ initializationStore.lastLoaded || 'Chargement en cours' }}</span> -->
           </div>
         </div>
       </v-col>
@@ -27,63 +29,28 @@
   </v-container>
 </template>
 
-<script setup>
-import { useInitializationStore } from '@/stores/initializationStore';
-
-const initializationStore = useInitializationStore();
-
-// Calculate progress percentage based on initialization state
-const progressPercentage = computed(() => {
-  const state = initializationStore.initializationState;
-  const totalSteps = Object.keys(state).length;
-  const completedSteps = Object.values(state).filter(Boolean).length;
-  return Math.round((completedSteps / totalSteps) * 100);
-});
-</script>
-
 <style scoped>
-.v-progress-circular {
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.1);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-}
-
-.img-desktop {
-  z-index: -2;
-  width: 70%;
-  height: 100%;
-  object-fit: cover;
-  left: 25px;
-  top: 0px;
-  position: absolute;
-}
-
 .img {
   max-width: 330px;
   width: 100%;
 }
 
-.img-mobile-xs {
-  width: 300px;
-  object-fit: cover;
-  position: absolute;
-  right: -100px;
-}
-
 .progress-container {
   width: 100%;
   max-width: 200px;
+}
+
+.loading-stack {
+  isolation: isolate;
+}
+
+/* La zone de l'effet (`ShapeFizz` remplit son parent) : posée sur la barre, de sa largeur */
+.progress-fizz {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 240px;
+  pointer-events: none;
 }
 </style>

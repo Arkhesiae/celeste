@@ -39,6 +39,21 @@ export const useCenterStore = defineStore('center', () => {
     }
   };
 
+  let centersRequest = null;
+
+  /**
+   * La liste des centres, pour qui n'a pas besoin de la relire (sinon : `fetchCenters`). Ceux qui la demandent en même temps
+   * attendent la même requête.
+   */
+  const ensureCenters = async () => {
+    if (centers.value.length) return centers.value;
+
+    centersRequest ??= fetchCenters().finally(() => {
+      centersRequest = null;
+    });
+    return centersRequest;
+  };
+
   /**
    * Récupère les utilisateurs d'un centre spécifique.
    * @param {string} centerId - L'ID du centre.
@@ -203,6 +218,17 @@ export const useCenterStore = defineStore('center', () => {
     }
   };
 
+  // Fin de session : ce qui dépend du compte. La liste des centres est publique (inscription, contact) et reste
+  const emptyStore = () => {
+    currentCenter.value = null;
+    usersByCenter.value = {};
+    usersCountByCenter.value = {};
+    adminsByCenter.value = {};
+    activeRotationsByCenter.value = {};
+    loading.value = false;
+    error.value = null;
+  };
+
   return {
     // State
     centers,
@@ -216,6 +242,8 @@ export const useCenterStore = defineStore('center', () => {
 
     // Actions
     fetchCenters,
+    ensureCenters,
+    emptyStore,
     fetchCentersMap,
     fetchUsersByCenter,
     createCenter,

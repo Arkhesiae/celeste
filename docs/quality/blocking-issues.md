@@ -15,7 +15,8 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
 | 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
 | 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h | 57 |
-| 112 | A failed startup request leaves the app on the loading screen | P2 | 2-3 h | 69 |
+| 112 | One failed startup request logs the user out and leaves the loading screen | P1 | half a day | 69 |
+| 145 | Startup loses the query of the address and traps the back button | P2 | 1-2 h | new |
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
 | 114 | A full backend test run can hang | P2 | to investigate | 79 |
 | 116 | Request bodies and avatar upload | P1 | 2 h | 11 |
@@ -63,9 +64,13 @@ Cascaded children get the same cancellation mail as the demand that caused it, w
 `approveUser` and `rejectPendingUser` (`services/user/user.account.js`) ignore the result of the mail: the account is changed, the failure is only logged. The other callers read it since 2026-11-29. The announcement and new-ticket mails count their failures.
 **Fix:** return `mailSent` and say so on screen.
 
-### 112. A failed startup request leaves the app on the loading screen — P2
-`pages/loading.vue` awaits `initializeApp` (`composables/useAppInitialization.js`) and `App.vue` awaits `initializeCenters`, with no handling on screen: when one of these requests fails (500 or dropped connection), the loading page stays, with no message and no retry, and the errors are unhandled. Also, `handleResponse` (`config/api.js`) turns a 200 that is not JSON (an HTML fallback page) into `{}`, so the stores then fail with `newShifts.forEach is not a function`. Seen on 2026-11-26 in headless Edge against a stub API.
-**Fix:** show an error with a retry button on the loading page, and treat a successful non-JSON response as an error.
+### 112. One failed startup request logs the user out and leaves the loading screen — P1
+`initializeApp` runs seven loads in one `Promise.all`; any rejection (users, team, shifts, demands, active rotation, theme) calls `authStore.logOut()`, which also ends the session on the server. `pages/loading.vue` does not catch it, so the loading screen stays, with no message and no retry. Reproduced on 2026-11-29 with a 500 on the active rotation or on the demands. Read in the code, not reproduced: the other loads keep running after that reset and can write into the emptied stores; any failure of the token refresh, a network error included, also calls the server logout (`stores/authStore.js`, `initializeAuth`). `App.vue` does not handle a failure of `initializeCenters`, and `handleResponse` (`config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26).
+**Fix:** log out only when the session is refused; let the other loads fail on their own (`allSettled`) or show an error with a retry button; treat a successful non-JSON response as an error.
+
+### 145. Startup loses the query of the address and traps the back button — P2
+`router/index.js` saves `to.path` as the pending route, and `pages/loading.vue` goes there with `push` without clearing it. Reproduced on 2026-11-29: reloading `/planning/grid?center=abc&team=def&span=12#x` arrives at `/planning/grid?span=12` (center, team and hash lost); on a page opened directly, three "back" presses stay on it, because `/loading` is under it in the history and sends the user forward again.
+**Fix:** keep `to.fullPath`, leave the loading page with `replace`, and clear the pending route.
 
 ### 113. Intermittent router error when a page is opened directly — P2
 `TypeError: Invalid value used in weak set`, thrown from the setup of a component calling `useScrollRestoration()` (`front/src/layouts/alternative.vue`, from the stack of the built router chunk; the exact caller is not proven). Seen on 2026-11-27 on production builds with a **mock API**, opening `/information/patchnotes` directly in a fresh headless Edge (through the loading screen): 1 load out of 5 on the current code logged it and still showed the page; on an earlier build that also held a temporary extra page, 6 out of 6 stayed on `/loading`. `/dashboard`: 0 out of 5. Cause unknown; not checked with the real backend or another browser. May be related to #112 (stuck loading screen) and #123.

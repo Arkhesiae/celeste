@@ -13,7 +13,6 @@ export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref();
   const isLoggedIn = ref(false);
   const isAuthReady = ref(false);
-  const isCheckingAuth = ref(false);
   const initializationStore = useInitializationStore();
 
   /**
@@ -29,20 +28,23 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken.value = newAccessToken;
   };
 
+  /**
+   * Fin de session côté application, quelle qu'en soit la raison (déconnexion, jeton de rafraîchissement refusé en cours de route) :
+   * plus de compte, plus de données du compte, et la prochaine connexion les recharge.
+   */
   const clearAuth = () => {
     userData.value = {};
     accessToken.value = '';
     isLoggedIn.value = false;
+    emptyAllStores();
+    initializationStore.setAppReady(false);
   };
 
-  /**
-   * Initialise l'authentification.
-   */
-  const initializeAuth = async () => {
-    if (isAuthReady.value || isCheckingAuth.value) return;
+  // La reprise de session en cours, s'il y en a une
+  let authRequest = null;
 
+  const resumeSession = async () => {
     try {
-      isCheckingAuth.value = true;
       const data = await authService.refreshToken();
       setUser(data);
       isLoggedIn.value = true;
@@ -51,8 +53,18 @@ export const useAuthStore = defineStore('auth', () => {
       logOut();
     } finally {
       isAuthReady.value = true;
-      isCheckingAuth.value = false;
+      authRequest = null;
     }
+  };
+
+  /**
+   * Initialise l'authentification. Un appel fait pendant la reprise de session attend son résultat : sans lui, il lirait un
+   * utilisateur déconnecté.
+   */
+  const initializeAuth = async () => {
+    if (isAuthReady.value) return;
+    authRequest ??= resumeSession();
+    await authRequest;
   };
 
   /**
@@ -75,8 +87,6 @@ export const useAuthStore = defineStore('auth', () => {
    */
   const logOut = async () => {
     clearAuth();
-    emptyAllStores();
-    initializationStore.setAppReady(false);
 
     try {
       await authService.logout();
@@ -126,7 +136,6 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken,
     isLoggedIn,
     isAuthReady,
-    isCheckingAuth,
     initializeAuth,
     clearAuth,
     setAccessToken,

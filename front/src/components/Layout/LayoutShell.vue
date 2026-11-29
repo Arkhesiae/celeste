@@ -32,7 +32,6 @@
           <component :is="Component" />
         </transition>
       </router-view>
-      <!-- <LoadingScreen v-if="showLoadingScreen" class="loading-screen" /> -->
     </v-main>
 
     <BottomNavigation v-if="navigation" />
@@ -57,14 +56,12 @@ defineProps({
 const { scroll } = useScrollRestoration({ manual: true });
 
 const isDev = ref(import.meta.env.DEV);
-// const initializationStore = useInitializationStore();
 
 // Références
 const navExpanded = ref(true);
 const mobileDrawer = ref(false);
 const inScreen = ref(false);
 // const theme = ref(false);
-// const showLoadingScreen = computed(() => initializationStore.isLoading);
 
 // Fonctions
 const toggleMobileDrawer = () => {

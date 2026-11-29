@@ -3,6 +3,7 @@
 One line per item, with the date. Move items between sections as they progress.
 
 ## Planned
+- (2026-11-29) Make startup reliable (known issues #112, then #145).
 - (2026-11-29) Close the remaining migration gaps before any cut-over: cycle migration coverage and equivalence (known issue #140), demands accepted by `main` if a deployed database holds any (#139). `PlanningModification` data is not migrated (decision).
 - (2026-11-24) Store the OLAF / ICNAGENDA declaration reminders of an accepted demand (two-state tiles already in `DemandModal.vue`, local state only): fields on `Demand`, who may set them, whether the other participant sees them.
 - (2026-11-24) Decide whether the rotation mails need their own preference category, and which demand mails can be turned off (known issue #142).
@@ -27,6 +28,10 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-29) An account without a center (former known issue #144) is no longer left on the loading screen: no center data is requested, the session is closed and the global error dialog (`ErrorDialog` through `dialogStore`) tells to contact the main admin. The master admin is not concerned. Checked in a production build against a fake API; assigning a center to such an account checked on a scratch database.
+- (2026-11-29) Startup leftovers (former known issue #146): the center list and the mailing rule are no longer requested several times, shifts and demands load together, a session end also empties the ticket, message, center, statistics and work check data (public lists kept), concurrent session checks share one request, dead code removed from the loading screen and startup. The entry also counted shifts, demands and work check as duplicates: they cover different periods and were left. Checked in a production build against a fake API.
+- (2026-11-29) A login always loads the app (former known issue #143): `/loading` needs a session, the app is only marked ready with one, and any end of session (logout or refused refresh) resets it and empties the stores. Checked in a production build against a fake API.
+- (2026-11-29) Loading screen: shape fizz just above a Material 3 progress bar. Startup path and store reset checked in a production build against a fake API.
 - (2026-11-29) Mails harmonized (former known issue #126, except the mail client checks): shared rules in `email.compose.js` and shared template blocks; swaps are no longer worded as replacements; announcements greet the reader and give day and author; the unused `unacceptedDemand` template is deleted (decision); removing an announced rotation activation now mails the center (decision); a ticket reply or password reset mail that does not leave is now an error.
 - (2026-11-29) Migration scripts fixed (former known issue #141): `.env` is loaded, `migrateDayFields.js` reports and removes a twin left without its old field (backed up first; `--check` fails on it), the cycle rollback also removes `cycleAnchorDay` and the backup saves it. Checked on a scratch database.
 - (2026-11-29) Points card: « Voir tout » moved under the transaction lists, empty « Dernière activité » hidden, rising bubbles that follow the balance (floating shapes at 0 or below).

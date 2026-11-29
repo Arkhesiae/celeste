@@ -7,6 +7,9 @@ import { useShiftStore } from '@/stores/shiftStore';
 import { usePointStore } from '@/stores/pointStore';
 import { sameDateKey, sameId, toDateKey } from '@/utils/dateKey';
 
+// La règle de mailing lue il y a moins longtemps que cela vaut encore : le démarrage puis le calendrier demandent chacun leurs demandes
+const MAILING_RULE_MAX_AGE_MS = 60 * 1000;
+
 /**
  * Store Pinia pour gérer l'état des demandes (remplacement, permutation ou les deux).
  * Ce store gère toutes les opérations liées aux demands, y compris :
@@ -180,13 +183,17 @@ export const useDemandStore = defineStore('demand', () => {
 
   // ----- Récupération des données -----
 
+  let mailingRuleRead = { centerId: null, at: 0 };
+
   const checkMailingRule = async () => {
     try {
       const centerId = authStore.userData.centerId;
-      if (centerId) {
+      const isFresh = mailingRuleRead.centerId === centerId && Date.now() - mailingRuleRead.at < MAILING_RULE_MAX_AGE_MS;
+      if (centerId && !isFresh) {
         const rules = await ruleService.getAllRules(centerId);
         const mailingRule = rules.find((r) => r.name === 'Mailing administration');
         isMailingEnabled.value = mailingRule?.value?.enabled || false;
+        mailingRuleRead = { centerId, at: Date.now() };
       }
     } catch (err) {
       console.error('Erreur lors de la vérification de la règle de mailing:', err);
@@ -420,6 +427,10 @@ export const useDemandStore = defineStore('demand', () => {
 
   const emptyStore = () => {
     demands.value = [];
+    isMailingEnabled.value = false;
+    mailingRuleRead = { centerId: null, at: 0 };
+    startDate.value = null;
+    endDate.value = null;
     loading.value = false;
     error.value = null;
   };

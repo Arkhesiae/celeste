@@ -75,7 +75,14 @@ export const useStatStore = defineStore('stat', () => {
     centerStats.value = null;
   };
 
+  // Fin de session : les chiffres du centre sont ceux du compte ; les totaux sont publics (page d'accueil) et restent
+  const emptyStore = () => {
+    centerStats.value = null;
+    error.value = null;
+  };
+
   return {
+    emptyStore,
     // State
     totalUsers,
     totalCenters,

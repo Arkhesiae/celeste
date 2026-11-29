@@ -45,7 +45,7 @@ export const useWorkCheckStore = defineStore('workCheck', () => {
     }
   };
 
-  const reset = () => {
+  const emptyStore = () => {
     lastRequest++;
     daysByDate.value = {};
     windows.value = [];
@@ -54,5 +54,5 @@ export const useWorkCheckStore = defineStore('workCheck', () => {
     error.value = null;
   };
 
-  return { daysByDate, windows, limits, isLoading, error, fetchWorkCheck, reset };
+  return { daysByDate, windows, limits, isLoading, error, fetchWorkCheck, emptyStore };
 });

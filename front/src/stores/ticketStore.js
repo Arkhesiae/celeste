@@ -109,10 +109,16 @@ export const useTicketStore = defineStore('ticket', () => {
     }
   }
 
+  const emptyStore = () => {
+    tickets.value = [];
+    loading.value = false;
+  };
+
   return {
     // State
     tickets,
     loading,
+    emptyStore,
     // Getters
     unreadCount,
     sortedTickets,

@@ -224,7 +224,7 @@ watch(
 );
 
 onMounted(async () => {
-  if (!centerStore.centers.length) await centerStore.fetchCenters().catch(() => {}); // fuseau du centre
+  await centerStore.ensureCenters().catch(() => {}); // fuseau du centre
   load();
 });
 

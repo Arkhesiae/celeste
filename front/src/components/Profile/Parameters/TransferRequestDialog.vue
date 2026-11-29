@@ -105,7 +105,7 @@ const destinationName = computed(() => centers.value.find((center) => center._id
 // À l'ouverture les centres sont chargés au besoin ; à la fermeture, quelle qu'en soit la façon, la saisie repart de zéro
 watch(modelValue, (visible) => {
   if (!visible) resetForm();
-  else if (!centerStore.centers.length) centerStore.fetchCenters();
+  else centerStore.ensureCenters();
 });
 
 const resetForm = () => {

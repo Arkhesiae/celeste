@@ -67,8 +67,15 @@ export const useMessageStore = defineStore('message', () => {
     }
   }
 
+  const emptyStore = () => {
+    messages.value = [];
+    loading.value = false;
+    error.value = null;
+  };
+
   return {
     // State
+    emptyStore,
     messages,
     loading,
     error,

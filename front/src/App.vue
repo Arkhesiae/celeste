@@ -6,14 +6,23 @@
     <AssistanceDialog />
     <!-- Compte désactivé : ouverte par useDialogStore (apiFetch, quand le serveur répond ACCOUNT_INACTIVE) -->
     <InactiveAccountDialog />
+    <!-- Erreur à montrer de partout, y compris après la fin d'une session : useDialogStore().open('error', { errorTitle, errorMessage... }),
+         les propriétés sont celles d'ErrorDialog -->
+    <ErrorDialog
+      v-bind="dialogStore.props"
+      :model-value="dialogStore.isOpen('error')"
+      @update:model-value="dialogStore.close()"
+    />
   </v-app>
 </template>
 
 <script setup>
 import { useAppInitialization } from '@/composables/useAppInitialization';
+import { useDialogStore } from '@/stores/dialogStore';
 import { SafeArea } from 'capacitor-plugin-safe-area';
 
 const { initializeCenters } = useAppInitialization();
+const dialogStore = useDialogStore();
 
 // Zones de sécurité de l'appareil (encoche, barres du système) en variables CSS : `--safe-area-top`, `--safe-area-bottom`...
 const applyInsets = (insets) => {

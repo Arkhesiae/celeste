@@ -42,7 +42,7 @@ const limits = ref(null);
 
 onMounted(async () => {
   try {
-    if (!centerStore.centers.length) await centerStore.fetchCenters().catch(() => {});
+    await centerStore.ensureCenters().catch(() => {});
     const timeZone = centerStore.centers.find((c) => c._id === authStore.userData.centerId)?.timeZone || DEFAULT_TIME_ZONE;
     const today = Temporal.Now.plainDateISO(timeZone);
     const end = today.add({ days: 6 }).toString();

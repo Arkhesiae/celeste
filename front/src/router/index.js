@@ -22,7 +22,6 @@ const namesAnotherLayout = (route, layout) =>
 
 const inheritLayouts = (list, inherited = null) =>
   list.map((route) => {
-    console.log(route)
     const layout = route.meta?.layout ?? inherited;
     if (!route.children?.length)
       return !route.meta?.layout && layout ? { ...route, meta: { ...route.meta, layout } } : route;
@@ -77,7 +76,8 @@ router.addRoute({
   redirect: (to) => ({ path: '/planning/grid', query: { ...to.query, center: to.params.centerId } }),
 });
 
-// L'écran de chargement n'est pas une page publique (layout `loading`) mais s'ouvre sans compte
+// L'écran de chargement (layout `loading`) charge les données du compte connecté : sans compte, on va à la connexion comme pour toute page
+// qui n'est pas publique
 const LOADING_ROUTE = '/loading';
 
 // Accès : le compte, l'écran de chargement, les pages publiques et celles des administrateurs
@@ -122,7 +122,7 @@ router.beforeEach(async (to) => {
       }
     }
   } else {
-    if (to.path !== '/login' && !isPublicRoute(to) && to.name !== LOADING_ROUTE) {
+    if (to.path !== '/login' && !isPublicRoute(to)) {
       return '/login';
     }
   }

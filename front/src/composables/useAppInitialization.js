@@ -9,6 +9,7 @@ import { useShiftStore } from '@/stores/shiftStore';
 import { useDemandStore } from '@/stores/demandStore';
 import { useRotationStore } from '@/stores/rotationStore';
 import { useInitializationStore } from '@/stores/initializationStore';
+import { useDialogStore } from '@/stores/dialogStore';
 import { useTheme } from 'vuetify';
 
 export function useAppInitialization() {
@@ -23,6 +24,7 @@ export function useAppInitialization() {
   const demandStore = useDemandStore();
   const rotationStore = useRotationStore();
   const initializationStore = useInitializationStore();
+  const dialogStore = useDialogStore();
 
   const initializeAuth = async () => {
     if (authStore.isAuthReady) return;
@@ -39,8 +41,15 @@ export function useAppInitialization() {
     }
   };
 
+  // Un compte sans centre (centre supprimé) n'a rien à charger : l'application est celle d'un centre. L'administrateur principal,
+  // lui, les voit tous
+  const lacksCenter = () => {
+    const { centerId, isAdmin, adminType } = authStore.userData;
+    return !centerId && !(isAdmin && adminType === 'master');
+  };
+
   const initializeCenters = async () => {
-    await centerStore.fetchCenters();
+    await centerStore.ensureCenters();
   };
 
   const initializeUserList = async () => {
@@ -49,7 +58,6 @@ export function useAppInitialization() {
     } else {
       await userStore.fetchUsersByCenter(authStore.userData.centerId);
     }
-    initializationStore.updateInitializationState('users', true);
   };
 
   const initializeTeam = async () => {
@@ -68,8 +76,6 @@ export function useAppInitialization() {
       teamStore.fetchTeamOccurrencesOfUser(userId),
       teamStore.fetchCenterTeams(centerId),
     ]);
-
-    initializationStore.updateInitializationState('team', true);
   };
 
   const initializeShiftsAndSubstitutions = async () => {
@@ -82,15 +88,13 @@ export function useAppInitialization() {
       startDate: today.subtract({ months: 1 }).with({ day: 1 }).toString(),
       endDate: nextMonth.toPlainDate({ day: nextMonth.daysInMonth }).toString(),
     };
-    await shiftStore.fetchShiftsWithSubstitutions(dates);
-    initializationStore.updateInitializationState('shifts', true);
-
-    await demandStore.fetchAllDemands({
-      startDate: today.toString(),
-      endDate: today.add({ years: 1 }).toString(),
-    });
-
-    initializationStore.updateInitializationState('demands', true);
+    await Promise.all([
+      shiftStore.fetchShiftsWithSubstitutions(dates),
+      demandStore.fetchAllDemands({
+        startDate: today.toString(),
+        endDate: today.add({ years: 1 }).toString(),
+      }),
+    ]);
   };
 
   const initializeRotations = async () => {
@@ -98,27 +102,35 @@ export function useAppInitialization() {
 
     await rotationStore.fetchRotations(authStore.userData.centerId);
     await centerStore.fetchActiveRotationOfCenter(authStore.userData.centerId);
-    initializationStore.updateInitializationState('rotations', true);
   };
 
   const initializePersonalData = async () => {
     await Promise.all([pointStore.fetchUserPoints(), pointStore.fetchTransactions()]);
-
-    initializationStore.updateInitializationState('personal', true);
   };
 
   const initializeTickets = async () => {
     if (!authStore.userData.isAdmin) return;
 
     await ticketStore.fetchTickets();
-    initializationStore.updateInitializationState('tickets', true);
   };
 
   const initializeApp = async () => {
     try {
-      initializationStore.setLoading(true);
-
       await initializeAuth();
+
+      // La session est fermée et la fenêtre dit pourquoi, comme pour un compte désactivé : les pages renvoient à la connexion
+      if (authStore.isLoggedIn && lacksCenter()) {
+        dialogStore.open('error', {
+          errorTitle: 'Aucun centre',
+          errorIcon: 'mdi-alert-circle-outline',
+          errorMessage:
+            "Votre compte n'est rattaché à aucun centre : vous ne pouvez pas utiliser Céleste pour le moment. Contactez l'administrateur principal pour qu'il vous en attribue un.",
+          contactAdmin: true,
+        });
+        authStore.logOut();
+        return;
+      }
+
       const parallelTasks = [];
 
       if (authStore.isLoggedIn) {
@@ -134,22 +146,18 @@ export function useAppInitialization() {
       }
 
       await Promise.all(parallelTasks);
-      initializationStore.setAppReady(true);
+      // Prête seulement avec une session : sans compte rien n'est chargé, et elle peut finir pendant le chargement sans qu'une requête
+      // échoue (des stores absorbent les erreurs). Sinon la connexion suivante sauterait l'écran de chargement
+      if (authStore.isLoggedIn) initializationStore.setAppReady(true);
     } catch (error) {
       console.error("❌ Erreur lors de l'initialisation de l'application :", error);
       authStore.logOut();
       throw error;
-    } finally {
-      setTimeout(() => {
-        initializationStore.setLoading(false);
-      }, 1000);
     }
   };
 
   return {
     initializeApp,
     initializeCenters,
-    initializationState: initializationStore.initializationState,
-    isLoading: initializationStore.isLoading,
   };
 }

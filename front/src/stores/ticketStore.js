@@ -1,10 +1,17 @@
-import { defineStore } from 'pinia';
+// Modification importante (2026-11-29) :
+//  - un chargement qui échoue lève désormais une erreur (avant, il passait pour réussi et le `catch` des pages ne servait jamais) ;
+//    celui qui peut échouer en silence le dit à l'appel (`.catch(() => {})`) ;
+//  - le chargement et les réponses en retard sont gérés par `useLatestRequest` (une réponse arrivée après la déconnexion est ignorée) ;
+//  - les `try/catch` qui ne faisaient que relancer et deux actions jamais appelées (`createTicket`, `markReplySent`) sont supprimés.
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { computed, ref } from 'vue';
 import { ticketService } from '@/services/ticketService';
+import { useLatestRequest } from '@/composables/useLatestRequest';
 
 export const useTicketStore = defineStore('ticket', () => {
-  // State
+  // État
   const tickets = ref([]);
-  const loading = ref(false);
+  const requests = useLatestRequest();
 
   // Getters
   const unreadCount = computed(() => tickets.value.filter((ticket) => !ticket.isRead).length);
@@ -13,124 +20,58 @@ export const useTicketStore = defineStore('ticket', () => {
     [...tickets.value].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
   );
 
-  // Actions
-  async function fetchTickets() {
-    loading.value = true;
-    try {
-      tickets.value = await ticketService.fetchTickets();
-    } catch {
-      // Error handling removed
-    } finally {
-      loading.value = false;
-    }
+  // Lecture
+  function fetchTickets() {
+    return requests.run(
+      () => ticketService.fetchTickets(),
+      (data) => (tickets.value = data),
+    );
   }
 
-  async function createTicket(ticketData) {
-    loading.value = true;
-    try {
-      const createdTicket = await ticketService.createTicket(ticketData);
-      tickets.value.unshift(createdTicket);
-      return createdTicket;
-    } catch (err) {
-      console.error(err);
-      throw err;
-    } finally {
-      loading.value = false;
-    }
+  // Écritures : la modification, puis la liste relue. Une relecture ratée ne fait pas échouer une modification déjà faite
+  function changeThenReload(change) {
+    return requests.track(async () => {
+      const result = await change();
+      await fetchTickets().catch((error) => console.error('Erreur lors de la relecture des tickets :', error));
+      return result;
+    });
   }
 
-  async function markAsRead(ticketId) {
-    try {
-      const updatedTicket = await ticketService.markAsRead(ticketId);
-      await fetchTickets();
-    } catch (err) {
-      throw err;
-    }
-  }
+  const markAsRead = (ticketId) => changeThenReload(() => ticketService.markAsRead(ticketId));
+  const deleteTicket = (ticketId) => changeThenReload(() => ticketService.deleteTicket(ticketId));
+  const updateTicketStatus = (ticketId, status) =>
+    changeThenReload(() => ticketService.updateTicketStatus(ticketId, status));
+  const archiveTicket = (ticketId) => changeThenReload(() => ticketService.archiveTicket(ticketId));
+  const restoreTicket = (ticketId) => changeThenReload(() => ticketService.restoreTicket(ticketId));
 
-  async function deleteTicket(ticketId) {
-    try {
-      await ticketService.deleteTicket(ticketId);
-      await fetchTickets();
-    } catch (err) {
-      throw err;
-    }
-  }
-
-  async function updateTicketStatus(ticketId, status) {
-    try {
-      await ticketService.updateTicketStatus(ticketId, status);
-      await fetchTickets();
-    } catch (err) {
-      throw err;
-    }
-  }
-
-  async function replyToTicket(ticketId, content) {
-    try {
+  function replyToTicket(ticketId, content) {
+    return requests.track(async () => {
       const updatedTicket = await ticketService.sendTicketReply(ticketId, content);
       tickets.value = tickets.value.map((ticket) => (ticket._id === ticketId ? updatedTicket : ticket));
       return updatedTicket;
-    } catch (err) {
-      throw err;
-    }
+    });
   }
 
-  async function markReplySent(ticketId) {
-    try {
-      await ticketService.markReplySent(ticketId);
-      await fetchTickets();
-    } catch (err) {
-      throw err;
-    }
-  }
-
-  async function archiveTicket(ticketId) {
-    loading.value = true;
-    try {
-      await ticketService.archiveTicket(ticketId);
-      await fetchTickets();
-    } catch (err) {
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  }
-
-  async function restoreTicket(ticketId) {
-    loading.value = true;
-    try {
-      await ticketService.restoreTicket(ticketId);
-      await fetchTickets();
-    } catch (err) {
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  }
-
-  const emptyStore = () => {
+  // Fin de session
+  function clearAccountData() {
+    requests.cancel();
     tickets.value = [];
-    loading.value = false;
-  };
+  }
 
   return {
-    // State
     tickets,
-    loading,
-    emptyStore,
-    // Getters
     unreadCount,
     sortedTickets,
-    // Actions
+    loading: requests.isPending,
     fetchTickets,
-    createTicket,
     markAsRead,
     deleteTicket,
     replyToTicket,
     updateTicketStatus,
-    markReplySent,
     archiveTicket,
     restoreTicket,
+    clearAccountData,
   };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useTicketStore, import.meta.hot));

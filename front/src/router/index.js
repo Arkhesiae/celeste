@@ -104,7 +104,7 @@ router.beforeEach(async (to) => {
 
   if (authStore.isLoggedIn) {
     if (!initializationStore.isAppReady && to.path !== LOADING_ROUTE) {
-      initializationStore.setPendingRoute(to.path);
+      initializationStore.setPendingRoute(to.fullPath);
       return '/loading';
     }
 

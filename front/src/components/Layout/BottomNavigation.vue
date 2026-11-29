@@ -90,6 +90,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useRouter } from 'vue-router';
@@ -108,7 +109,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 // const notificationStore = useNotificationStore();
 const demandStore = useDemandStore();
-const isLoggedIn = computed(() => authStore.isLoggedIn);
+const { isLoggedIn } = storeToRefs(authStore);
 // const NOTIFICATION_COUNT = computed(() => notificationStore.unreadCount);
 const demandsCount = computed(
   () =>

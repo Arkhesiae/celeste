@@ -316,6 +316,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
 import { useUserStore } from '@/stores/userStore';
 import { useDate } from 'vuetify';
@@ -385,7 +386,7 @@ const isAccepted = computed(() => {
   return props.demand?.accepterId;
 });
 
-const isMailingEnabled = computed(() => demandStore.isMailingEnabled);
+const { isMailingEnabled } = storeToRefs(demandStore);
 const sendingMail = ref(false);
 
 const sendAdminMailAction = async () => {
@@ -578,7 +579,7 @@ const cancelOrWithdraw = () => {
   } else if (isOwner.value) {
     cancelDemand();
   } else {
-    snackbarStore.showSnackbar("Vous n'êtes pas le propriétaire ou l'accepteur", 'error');
+    snackbarStore.showNotification("Vous n'êtes pas le propriétaire ou l'accepteur", 'error', 'mdi-alert-circle');
   }
 };
 

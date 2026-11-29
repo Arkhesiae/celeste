@@ -96,6 +96,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { onMounted } from 'vue';
 import { usePointStore } from '@/stores/pointStore';
 import { useDisplay } from 'vuetify';
@@ -104,11 +105,7 @@ import { useAuthStore } from '@/stores/authStore';
 const pointStore = usePointStore();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const points = computed(() => pointStore.points);
-const transactions = computed(() => pointStore.transactions);
-const pendingTransactions = computed(() => pointStore.pendingTransactions);
-const processedTransactions = computed(() => pointStore.processedTransactions);
-const isLoading = computed(() => pointStore.isLoading);
+const { points, transactions, pendingTransactions, processedTransactions, isLoading } = storeToRefs(pointStore);
 
 // L'effervescence suit le solde : une bulle par point, `MAX_BUBBLES` au plus. À zéro ou en dessous, plus rien ne monte : quelques formes
 // flottent. Rien tant que le solde n'est pas lu

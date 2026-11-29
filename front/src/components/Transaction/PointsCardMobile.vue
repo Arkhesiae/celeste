@@ -1,10 +1,10 @@
 <script setup>
+import { storeToRefs } from 'pinia';
 import { usePointStore } from '@/stores/pointStore';
 
 const pointStore = usePointStore();
 
-const points = computed(() => pointStore.points);
-const pendingTransactions = computed(() => pointStore.pendingTransactions);
+const { points, pendingTransactions } = storeToRefs(pointStore);
 
 defineProps({});
 </script>

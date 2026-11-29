@@ -65,7 +65,8 @@
 </template>
 
 <script setup>
-import { useFundingStore } from '@/stores/financementStore';
+import { storeToRefs } from 'pinia';
+import { useFunding } from '@/composables/useFunding';
 import { useStatStore } from '@/stores/statStore';
 
 const costPercentage = computed(() => (cout, totalAnnualCosts) => {
@@ -77,21 +78,18 @@ const costPercentage = computed(() => (cout, totalAnnualCosts) => {
   return Math.min(1, Math.random() * 0.01 + 0.2 + percentage / 100);
 });
 
-const fundingStore = useFundingStore();
+const funding = useFunding();
 const statStore = useStatStore();
 
-const recurringCosts = computed(() => fundingStore.recurringCosts);
-const totalAnnualCosts = computed(() => fundingStore.totalAnnualCosts);
+const recurringCosts = computed(() => funding.recurringCosts);
+const totalAnnualCosts = computed(() => funding.totalAnnualCosts);
 
 const costPerUser = computed(() => Math.round((totalAnnualCosts.value / statStore.totalUsers) * 100) / 100);
 
-const userCount = computed(() => statStore.totalUsers);
-
-const getStats = async () => {
-  const response = await statStore.fetchStats();
-};
+const { totalUsers: userCount } = storeToRefs(statStore);
 
 onMounted(() => {
-  getStats();
+  // Sans le nombre d'utilisateurs, la carte reste affichée sans le coût par personne
+  statStore.fetchStats().catch((error) => console.error('Erreur lors de la récupération des statistiques :', error));
 });
 </script>

@@ -1,6 +1,9 @@
-import { defineStore } from 'pinia';
+// Modification importante (2026-11-29) : le suivi « dernière réponse seulement », écrit ici à la main, passe par `useLatestRequest`
+// comme les autres stores. `isLoading` et `error`, que rien ne lisait, ne sont plus exposés.
+import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref } from 'vue';
 import { userService } from '@/services/userService';
+import { useLatestRequest } from '@/composables/useLatestRequest';
 
 /**
  * Contrôle du temps de travail de l'utilisateur pour la période affichée par le calendrier : temps travaillé par jour,
@@ -12,47 +15,41 @@ export const useWorkCheckStore = defineStore('workCheck', () => {
   const daysByDate = ref({});
   const windows = ref([]);
   const limits = ref(null);
-  const isLoading = ref(false);
-  const error = ref(null);
-
-  // Une réponse plus ancienne que la dernière demande (le mois a changé entre-temps) est ignorée
-  let lastRequest = 0;
+  const requests = useLatestRequest();
 
   /**
+   * Ne lève jamais : un échec ne doit pas gêner le calendrier, les indicateurs disparaissent, rien d'autre.
    * @param {string} userId
    * @param {string} from - premier jour affiché
    * @param {string} to - dernier jour affiché
    */
-  const fetchWorkCheck = async (userId, from, to) => {
-    const request = ++lastRequest;
-    isLoading.value = true;
-    error.value = null;
+  async function fetchWorkCheck(userId, from, to) {
     try {
-      const data = await userService.fetchWorkCheck(userId, from, to);
-      if (request !== lastRequest) return;
-      daysByDate.value = Object.fromEntries(data.days.map((day) => [day.date, day]));
-      windows.value = data.windows;
-      limits.value = data.limits;
-    } catch (err) {
-      // Un échec ne doit pas gêner le calendrier : les indicateurs disparaissent, rien d'autre
-      if (request === lastRequest) {
-        error.value = err.message || 'Impossible de contrôler le temps de travail.';
+      await requests.run(
+        () => userService.fetchWorkCheck(userId, from, to),
+        (data) => {
+          daysByDate.value = Object.fromEntries(data.days.map((day) => [day.date, day]));
+          windows.value = data.windows;
+          limits.value = data.limits;
+        },
+      );
+    } catch {
+      if (requests.error.value) {
+        // l'échec est celui de la dernière demande : les indicateurs de la période précédente ne valent plus
         daysByDate.value = {};
         windows.value = [];
       }
-    } finally {
-      if (request === lastRequest) isLoading.value = false;
     }
-  };
+  }
 
-  const emptyStore = () => {
-    lastRequest++;
+  function clearAccountData() {
+    requests.cancel();
     daysByDate.value = {};
     windows.value = [];
     limits.value = null;
-    isLoading.value = false;
-    error.value = null;
-  };
+  }
 
-  return { daysByDate, windows, limits, isLoading, error, fetchWorkCheck, emptyStore };
+  return { daysByDate, windows, limits, fetchWorkCheck, clearAccountData };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useWorkCheckStore, import.meta.hot));

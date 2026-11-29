@@ -137,6 +137,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useCenterStore } from '@/stores/centerStore';
 import { useUserStore } from '@/stores/userStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
@@ -192,8 +193,8 @@ const isLoading = ref(false);
 
 // const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 // const isLocalAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'local');
-const centers = computed(() => centerStore.centers);
-const users = computed(() => userStore.users);
+const { centers } = storeToRefs(centerStore);
+const { managedUsers: users } = storeToRefs(userStore);
 // const sortOptions = [
 //   { text: 'Prénom', sortValue: 'name' },
 //   { text: 'Nom', sortValue: 'lastName' },
@@ -407,7 +408,7 @@ const confirmLastAdminRemoval = () => removeAdmin(lastAdminWarning.value.user, {
 
 const approveUser = async (user) => {
   try {
-    await userStore.approveUser(user._id);
+    await userStore.approvePendingUser(user._id);
     snackbarStore.showNotification('Utilisateur approuvé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error approving user:', error);

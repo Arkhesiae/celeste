@@ -229,7 +229,8 @@ const startAnimation = (target, current, key, duration) => {
 };
 
 const getStats = async () => {
-  await statStore.fetchStats();
+  // Sans les chiffres, la page reste affichée
+  await statStore.fetchStats().catch((error) => console.error('Erreur lors de la récupération des statistiques :', error));
 };
 
 const setupStatsObserver = async () => {

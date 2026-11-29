@@ -347,8 +347,7 @@ const cancelImpact = () => {
 };
 
 const handleTransferSuccess = () => {
-  pointStore.fetchUserPoints();
-  pointStore.fetchTransactions();
+  pointStore.refresh();
 };
 
 const safeAreaTop = computed(() => {

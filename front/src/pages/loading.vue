@@ -21,8 +21,7 @@ onMounted(async () => {
     await initializeApp();
   }
 
-  // Rediriger vers la route en attente ou dashboard par défaut
-  const pendingRoute = initializationStore.getPendingRoute() || '/dashboard';
-  router.push({ path: pendingRoute });
+  // La page demandée, sinon le tableau de bord. `replace` : « retour » ne repasse pas par l'écran de chargement
+  router.replace(initializationStore.takePendingRoute() || '/dashboard');
 });
 </script>

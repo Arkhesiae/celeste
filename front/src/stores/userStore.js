@@ -1,296 +1,163 @@
-import { defineStore } from 'pinia';
+// Modification importante (2026-11-29) : **deux listes, deux portées**.
+//  - `users` est l'**annuaire** : les comptes de mon centre (tous pour l'administrateur principal). Les noms, les avatars, les
+//    pastilles et mon propre profil en dépendent ; il n'est jamais remplacé par les comptes d'un autre centre.
+//  - `managedUsers` est la liste qu'un écran d'administration affiche (tous les comptes, ou ceux du centre choisi).
+//  Avant, une seule liste servait aux deux : ouvrir un autre centre faisait disparaître les noms des collègues.
+//  - Les écritures sont suivies d'une relecture des deux listes (une relecture ratée ne fait pas échouer une écriture faite) ;
+//  - les getters qui ne faisaient que renommer un état (`getUsers`, `isLoading`...) et les actions jamais appelées sont supprimés.
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { ref } from 'vue';
 import { userService } from '@/services/userService';
 import { useAuthStore } from '@/stores/authStore';
+import { useLatestRequest } from '@/composables/useLatestRequest';
 
 /**
  * Store Pinia pour gérer l'état des utilisateurs.
  * @module userStore
  */
 export const useUserStore = defineStore('user', () => {
-  // State
-  const users = ref([]);
-  const usersGroupedByTeam = ref([]);
-  const teamsTimeline = ref(null); // { window, teams: [{ teamId, teamName, members: [...] }] }
-  const currentUser = ref(null);
-  const loading = ref(false);
-  const error = ref(null);
   const authStore = useAuthStore();
 
+  // État
+  const users = ref([]); // annuaire
+  const managedUsers = ref([]); // liste de l'écran d'administration en cours
+  const usersGroupedByTeam = ref([]);
+  const teamsTimeline = ref(null); // { window, teams: [{ teamId, teamName, members: [...] }] }
+  const requests = useLatestRequest();
+  // Comment relire la liste affichée après une écriture ; null tant qu'aucun écran n'en a chargé
+  let loadManaged = null;
+
   // Getters
-  const getUsers = computed(() => users.value);
-  const getUsersGroupedByTeam = computed(() => usersGroupedByTeam.value);
-  const getCurrentUser = computed(() => currentUser.value);
-  const isLoading = computed(() => loading.value);
-  const getError = computed(() => error.value);
+  /** Un compte déjà chargé (sans appel réseau) : celui de la liste affichée, sinon celui de l'annuaire */
+  const getUser = (userId) =>
+    managedUsers.value.find((user) => user._id === userId) ?? users.value.find((user) => user._id === userId);
 
-  // Actions
-  /**
-   * Récupère tous les utilisateurs.
-   */
-  const fetchUsers = async () => {
+  // Lectures
+  /** L'annuaire : tous les comptes pour l'administrateur principal, sinon ceux de mon centre */
+  function fetchDirectory() {
+    const { isAdmin, adminType, centerId } = authStore.userData;
+    const isMaster = isAdmin && adminType === 'master';
+    return requests.run(
+      () => (isMaster ? userService.getUsers() : userService.fetchUsersByCenter(centerId)),
+      (data) => (users.value = data),
+      'directory',
+    );
+  }
+
+  function fetchInto(load) {
+    loadManaged = load;
+    return requests.run(load, (data) => (managedUsers.value = data), 'managed');
+  }
+
+  /** Liste d'administration : tous les comptes que le serveur m'autorise à voir (mon centre pour un administrateur local) */
+  const fetchUsers = () => fetchInto(() => userService.getUsers());
+
+  /** Liste d'administration : les comptes d'un centre */
+  const fetchUsersByCenter = (centerId) => fetchInto(() => userService.fetchUsersByCenter(centerId));
+
+  function fetchUsersAndGroupByTeam(centerId) {
+    return requests.run(
+      () => userService.fetchUsersAndGroupByTeam(centerId),
+      (data) => (usersGroupedByTeam.value = data),
+      'groups',
+    );
+  }
+
+  /** Frise des équipes d'un centre. Non bloquant : sans frise, la liste des membres reste affichée */
+  async function fetchTeamsTimeline(centerId) {
     try {
-      loading.value = true;
-      error.value = null;
-      users.value = await userService.getUsers();
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des utilisateurs';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Récupère les utilisateurs d'un centre spécifique.
-   */
-  const fetchUsersOfCenter = async () => {
-    try {
-      loading.value = true;
-      error.value = null;
-      users.value = await userService.fetchUsersByCenter(authStore.userData.centerId);
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des utilisateurs du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Récupère les utilisateurs d'un centre spécifique.
-   */
-  const fetchUsersByCenter = async (centerId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      console.log(centerId);
-      users.value = await userService.fetchUsersByCenter(centerId);
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des utilisateurs du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Récupère l'utilisateur actuellement connecté.
-   */
-  const fetchCurrentUser = async () => {
-    try {
-      loading.value = true;
-      error.value = null;
-      currentUser.value = await userService.getUserById(authStore.userData.userId);
-    } catch (err) {
-      error.value = err.message || "Erreur lors de la récupération de l'utilisateur courant";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Attribue un centre à un utilisateur.
-   * @param {string} userId - L'ID de l'utilisateur.
-   * @param {string} centerId - L'ID du centre.
-   */
-  const assignCenter = async (userId, centerId, { confirm = false } = {}) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const result = await userService.assignCenter(userId, centerId, confirm);
-      if (!result?.needsApproval) await fetchUsers();
-      return result;
-    } catch (err) {
-      error.value = err.message || "Erreur lors de l'attribution du centre";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Approuve un utilisateur.
-   * @param {string} userId - L'ID de l'utilisateur.
-   */
-  const approvePendingUser = async (userId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      await userService.approvePendingUser(userId);
-      await fetchUsers();
-    } catch (err) {
-      error.value = err.message || "Erreur lors de l'approbation de l'utilisateur";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Supprime un utilisateur.
-   * @param {string} userId - L'ID de l'utilisateur.
-   */
-  const deletePendingUser = async (userId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      await userService.deletePendingUser(userId);
-      await fetchUsers();
-    } catch (err) {
-      error.value = err.message || "Erreur lors de la suppression de l'utilisateur";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Supprime définitivement un compte (voir userService.deleteUser). Sans `confirm`, renvoie l'impact et ne retire rien.
-   * @param {string} userId - L'ID de l'utilisateur.
-   * @param {{ confirm?: boolean }} [options]
-   */
-  const deleteUser = async (userId, { confirm = false } = {}) => {
-    const result = await userService.deleteUser(userId, confirm);
-    if (!result?.needsApproval) users.value = users.value.filter((user) => user._id !== userId);
-    return result;
-  };
-
-  // La liste chargée est mise à jour sur place : elle peut être celle d'un centre, qu'un rechargement global remplacerait
-  const patchUser = (userId, changes) => {
-    users.value = users.value.map((user) => (user._id === userId ? { ...user, ...changes } : user));
-  };
-
-  /**
-   * Désactive un compte (voir userService.deactivateUser). Sans `confirm`, renvoie l'impact et ne change rien.
-   * @param {string} userId - L'ID de l'utilisateur.
-   * @param {{ confirm?: boolean }} [options]
-   */
-  const deactivateUser = async (userId, { confirm = false } = {}) => {
-    const result = await userService.deactivateUser(userId, confirm);
-    if (!result?.needsApproval) patchUser(userId, { isActive: false, currentTeam: null, pendingCenterTransfer: null });
-    return result;
-  };
-
-  /**
-   * Réactive un compte désactivé.
-   * @param {string} userId - L'ID de l'utilisateur.
-   */
-  const reactivateUser = async (userId) => {
-    await userService.reactivateUser(userId);
-    patchUser(userId, { isActive: true });
-  };
-
-  /**
-   * Rend un utilisateur administrateur.
-   * @param {string} userId - L'ID de l'utilisateur.
-   */
-  const makeAdmin = async (userId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      await userService.makeAdmin(userId);
-      await fetchUsers();
-    } catch (err) {
-      error.value = err.message || "Erreur lors de la promotion de l'utilisateur en administrateur";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Retire le statut administrateur d'un utilisateur.
-   * @param {string} userId - L'ID de l'utilisateur.
-   */
-  const removeAdmin = async (userId, { confirm = false } = {}) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const result = await userService.removeAdmin(userId, confirm);
-      if (!result?.needsApproval) await fetchUsers();
-      return result;
-    } catch (err) {
-      error.value = err.message || 'Erreur lors du retrait du statut administrateur';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Récupère les utilisateurs groupés par équipe pour un centre.
-   * @param {string} centerId - L'ID du centre.
-   */
-  const fetchUsersAndGroupByTeam = async (centerId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      usersGroupedByTeam.value = await userService.fetchUsersAndGroupByTeam(centerId);
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des utilisateurs groupés par équipe';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Charge la frise des équipes d'un centre (membres passés, actuels et à venir). Non bloquant : sans frise, la
-   * liste des membres reste affichée.
-   * @param {string} centerId - L'ID du centre.
-   */
-  const fetchTeamsTimeline = async (centerId) => {
-    try {
-      teamsTimeline.value = await userService.fetchTeamsTimeline(centerId);
+      await requests.run(
+        () => userService.fetchTeamsTimeline(centerId),
+        (data) => (teamsTimeline.value = data),
+        'timeline',
+      );
     } catch (err) {
       teamsTimeline.value = null;
       console.error('Erreur lors de la récupération de la frise des équipes :', err);
     }
-  };
+  }
 
-  const emptyStore = () => {
+  // Écritures
+  const reloadLists = () =>
+    Promise.all([fetchDirectory(), loadManaged && fetchInto(loadManaged)]).catch((error) =>
+      console.error('Erreur lors de la relecture des utilisateurs :', error),
+    );
+
+  /** Une écriture, puis les listes relues. Une réponse « à confirmer » n'a rien écrit : rien à relire */
+  function writeThenReload(write) {
+    return requests.track(async () => {
+      const result = await write();
+      if (!result?.needsApproval) await reloadLists();
+      return result;
+    });
+  }
+
+  const assignCenter = (userId, centerId, { confirm = false } = {}) =>
+    writeThenReload(() => userService.assignCenter(userId, centerId, confirm));
+  const approvePendingUser = (userId) => writeThenReload(() => userService.approvePendingUser(userId));
+  const deletePendingUser = (userId) => writeThenReload(() => userService.deletePendingUser(userId));
+  const makeAdmin = (userId) => writeThenReload(() => userService.makeAdmin(userId));
+  const removeAdmin = (userId, { confirm = false } = {}) =>
+    writeThenReload(() => userService.removeAdmin(userId, confirm));
+
+  // Les listes chargées sont mises à jour sur place, sans les relire
+  const updateLists = (change) => {
+    users.value = change(users.value);
+    managedUsers.value = change(managedUsers.value);
+  };
+  const patchUser = (userId, changes) =>
+    updateLists((list) => list.map((user) => (user._id === userId ? { ...user, ...changes } : user)));
+
+  /** Suppression définitive. Sans `confirm`, renvoie l'impact et ne retire rien */
+  async function deleteUser(userId, { confirm = false } = {}) {
+    const result = await userService.deleteUser(userId, confirm);
+    if (!result?.needsApproval) updateLists((list) => list.filter((user) => user._id !== userId));
+    return result;
+  }
+
+  /** Désactivation. Sans `confirm`, renvoie l'impact et ne change rien */
+  async function deactivateUser(userId, { confirm = false } = {}) {
+    const result = await userService.deactivateUser(userId, confirm);
+    if (!result?.needsApproval) patchUser(userId, { isActive: false, currentTeam: null, pendingCenterTransfer: null });
+    return result;
+  }
+
+  async function reactivateUser(userId) {
+    await userService.reactivateUser(userId);
+    patchUser(userId, { isActive: true });
+  }
+
+  // Fin de session
+  function clearAccountData() {
+    requests.cancel();
+    loadManaged = null;
     users.value = [];
+    managedUsers.value = [];
     usersGroupedByTeam.value = [];
     teamsTimeline.value = null;
-    currentUser.value = null;
-    loading.value = false;
-    error.value = null;
-  };
-
-  // Un utilisateur de la liste déjà chargée (sans appel réseau)
-  const getUser = (userId) => users.value.find((user) => user._id === userId);
+  }
 
   return {
-    // State
     users,
+    managedUsers,
     usersGroupedByTeam,
     teamsTimeline,
-    currentUser,
-    loading,
-    error,
-    // Getters
-    getUsers,
-    getUsersGroupedByTeam,
-    getCurrentUser,
-    isLoading,
-    getError,
-    // Actions
     getUser,
+    fetchDirectory,
     fetchUsers,
-    fetchUsersOfCenter,
     fetchUsersByCenter,
-    fetchCurrentUser,
+    fetchUsersAndGroupByTeam,
+    fetchTeamsTimeline,
     assignCenter,
     approvePendingUser,
     deletePendingUser,
+    makeAdmin,
+    removeAdmin,
     deleteUser,
     deactivateUser,
     reactivateUser,
-    makeAdmin,
-    removeAdmin,
-    fetchUsersAndGroupByTeam,
-    fetchTeamsTimeline,
-    emptyStore,
+    clearAccountData,
   };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useUserStore, import.meta.hot));

@@ -96,7 +96,7 @@ const teamStore = useTeamStore();
 const centerStore = useCenterStore();
 const authStore = useAuthStore();
 
-const teams = computed(() => [...teamStore.centerTeams].sort((a, b) => a.order - b.order));
+const teams = computed(() => [...teamStore.teamsOf(props.centerId)].sort((a, b) => a.order - b.order));
 const timeZone = computed(
   () => centerStore.centers.find((c) => c._id === props.centerId)?.timeZone || DEFAULT_TIME_ZONE,
 );
@@ -194,14 +194,15 @@ watch([selectedTeamId, startDate, span], loadGrid);
 
 // Équipe de l'utilisateur aujourd'hui (null s'il n'en a pas : administrateur principal, par exemple)
 const ownTeamId = async () => {
-  if (!teamStore.currentTeam) await teamStore.fetchCurrentTeamOfUser(authStore.userData.userId);
+  // Sans elle, la grille s'ouvre sur la première équipe
+  if (!teamStore.currentTeam) await teamStore.fetchCurrentTeamOfUser(authStore.userData.userId).catch(() => {});
   return teamStore.currentTeam?.teamId ?? null;
 };
 
 // Le jour courant change à minuit (fuseau du centre) si la grille reste ouverte
 let timer = null;
 onMounted(async () => {
-  await Promise.all([teamStore.fetchCenterTeams(props.centerId), centerStore.fetchCenters()]);
+  await Promise.all([teamStore.fetchCenterTeams(props.centerId), centerStore.ensureCenters()]);
   if (!team.value) {
     const own = await ownTeamId();
     selectedTeamId.value = teams.value.some((t) => t._id === own) ? own : (teams.value[0]?._id ?? null);

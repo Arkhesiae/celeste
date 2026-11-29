@@ -1,4 +1,5 @@
-import { defineStore } from 'pinia';
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { ref } from 'vue';
 
 /**
  * Fenêtre d'assistance (contacter un administrateur) : un seul état pour tous les points d'entrée (barre, tiroirs, alertes, création de compte),
@@ -18,3 +19,5 @@ export const useAssistanceStore = defineStore('assistance', () => {
 
   return { isOpen, open, close };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useAssistanceStore, import.meta.hot));

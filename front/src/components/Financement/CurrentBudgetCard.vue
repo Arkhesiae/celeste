@@ -95,11 +95,11 @@
 </template>
 
 <script setup>
-import { useFundingStore } from '@/stores/financementStore';
+import { useFunding } from '@/composables/useFunding';
 import { useDisplay } from 'vuetify';
 const { smAndDown } = useDisplay();
 
-const fundingStore = useFundingStore();
+const funding = useFunding();
 
 const props = defineProps({
   remainingBudget: { type: Number, required: true },
@@ -110,7 +110,7 @@ const props = defineProps({
 });
 
 const currentCampaign = computed(() => {
-  return fundingStore.campaignsWithStatus.find((c) => c.index === props.currentCampaignIndex);
+  return funding.campaignsWithStatus.find((c) => c.index === props.currentCampaignIndex);
 });
 
 const progressPercentage = computed(() => {

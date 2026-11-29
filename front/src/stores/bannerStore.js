@@ -1,144 +1,100 @@
-import { defineStore } from 'pinia';
+// Modification importante (2026-11-29) :
+//  - le store n'affiche plus de notifications : il lève ses erreurs, et la page décide du message (pages/admin/banners.vue) ;
+//  - une lecture qui échoue lève aussi (le tableau de bord, qui peut s'en passer, le dit à l'appel) ;
+//  - la fin de session vide aussi la pagination ; les getters que rien ne lisait ne sont plus exposés.
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { computed, ref } from 'vue';
 import { bannerService } from '@/services/bannerService.js';
-import { useSnackbarStore } from './snackbarStore';
+import { useLatestRequest } from '@/composables/useLatestRequest';
+
+const FIRST_PAGE = { page: 1, limit: 20, total: 0, pages: 0 };
 
 export const useBannerStore = defineStore('banner', () => {
-  const snackbarStore = useSnackbarStore();
-
-  // ── State ────────────────────────────────────────────────────────────────
-
+  // ── État ──
   const permanentBanners = ref([]);
-
   const nonPermanentBanners = ref([]);
-  const allBanners = ref([]);
+  const allBanners = ref([]); // page d'administration
+  const pagination = ref({ ...FIRST_PAGE });
+  const requests = useLatestRequest();
+  const writes = useLatestRequest();
 
-  const loading = ref(false);
-  const saving = ref(false);
+  // ── Getters ──
+  const currentBanner = computed(() => nonPermanentBanners.value[0] ?? null);
 
-  const pagination = ref({ page: 1, limit: 20, total: 0, pages: 0 });
+  // ── Lectures ──
+  function fetchActive() {
+    return requests.run(
+      () => bannerService.getActive(),
+      (data) => {
+        permanentBanners.value = data.permanentBanners ?? [];
+        nonPermanentBanners.value = data.nonPermanentBanners ?? [];
+      },
+      'active',
+    );
+  }
 
-  // ── Getters ──────────────────────────────────────────────────────────────
+  function fetchAll(params = {}) {
+    return requests.run(
+      () => bannerService.getAll(params),
+      (data) => {
+        allBanners.value = data.banners ?? [];
+        pagination.value = data.pagination ?? pagination.value;
+      },
+      'all',
+    );
+  }
 
-  const currentBanner = computed(() => {
-    return nonPermanentBanners.value[0] ?? null;
-  });
+  // ── Actions ──
+  async function acknowledge(id) {
+    await bannerService.acknowledge(id);
+    nonPermanentBanners.value = nonPermanentBanners.value.filter((banner) => banner._id !== id);
+  }
 
-  const hasBanners = computed(() => {
-    return permanentBanners.value.length > 0 || nonPermanentBanners.value.length > 0;
-  });
-  const pendingCount = computed(() => nonPermanentBanners.value.length);
-
-  // ── Actions ──────────────────────────────────────────────────────────────
-
-  const fetchActive = async () => {
-    try {
-      loading.value = true;
-      const data = await bannerService.getActive();
-      permanentBanners.value = data.permanentBanners ?? [];
-      nonPermanentBanners.value = data.nonPermanentBanners ?? [];
-    } catch (error) {
-      console.error('[Banner] Erreur lors du chargement des bannières :', error);
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const acknowledge = async (id) => {
-    try {
-      await bannerService.acknowledge(id);
-      nonPermanentBanners.value = nonPermanentBanners.value.filter((a) => a._id !== id);
-    } catch (error) {
-      console.error("[Banner] Erreur lors de l'acquittement:", error);
-    }
-  };
-
-  // ── Admin actions ────────────────────────────────────────────────────────
-
-  const fetchAll = async (params = {}) => {
-    try {
-      loading.value = true;
-      const data = await bannerService.getAll(params);
-      allBanners.value = data.banners ?? [];
-      pagination.value = data.pagination ?? pagination.value;
-    } catch (error) {
-      console.error('[Banner] Erreur admin fetch:', error);
-      throw error;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const create = async (formData) => {
-    try {
-      saving.value = true;
+  // ── Administration ──
+  const create = (formData) =>
+    writes.track(async () => {
       const data = await bannerService.create(formData);
       allBanners.value.unshift(data.banner);
-      snackbarStore.showNotification('Bannière créée avec succès', 'success', 'mdi-bullhorn');
       return data.banner;
-    } catch (error) {
-      snackbarStore.showNotification('Erreur lors de la création : ' + error.message, 'error', 'mdi-alert-circle');
-      throw error;
-    } finally {
-      saving.value = false;
-    }
-  };
+    });
 
-  const update = async (id, formData) => {
-    try {
-      saving.value = true;
+  const update = (id, formData) =>
+    writes.track(async () => {
       const data = await bannerService.update(id, formData);
-      const idx = allBanners.value.findIndex((a) => a._id === id);
-      if (idx !== -1) allBanners.value[idx] = data.banner;
-      snackbarStore.showNotification('Bannière mise à jour', 'success', 'mdi-check-circle');
+      const index = allBanners.value.findIndex((banner) => banner._id === id);
+      if (index !== -1) allBanners.value[index] = data.banner;
       return data.banner;
-    } catch (error) {
-      snackbarStore.showNotification('Erreur lors de la mise à jour : ' + error.message, 'error', 'mdi-alert-circle');
-      throw error;
-    } finally {
-      saving.value = false;
-    }
-  };
+    });
 
-  const remove = async (id) => {
-    try {
-      saving.value = true;
+  const remove = (id) =>
+    writes.track(async () => {
       await bannerService.remove(id);
-      allBanners.value = allBanners.value.filter((a) => a._id !== id);
-      snackbarStore.showNotification('Bannière supprimée', 'success', 'mdi-trash-can');
-    } catch (error) {
-      snackbarStore.showNotification('Erreur lors de la suppression : ' + error.message, 'error', 'mdi-alert-circle');
-      throw error;
-    } finally {
-      saving.value = false;
-    }
-  };
+      allBanners.value = allBanners.value.filter((banner) => banner._id !== id);
+    });
 
-  const resetStore = () => {
+  // ── Fin de session ──
+  function clearAccountData() {
+    requests.cancel();
     permanentBanners.value = [];
     nonPermanentBanners.value = [];
     allBanners.value = [];
-  };
+    pagination.value = { ...FIRST_PAGE };
+  }
 
   return {
-    // State
     permanentBanners,
-    nonPermanentBanners,
     allBanners,
-    loading,
-    saving,
-    pagination,
-    // Getters
     currentBanner,
-    hasBanners,
-    pendingCount,
-    // User actions
+    loading: requests.isPending,
+    saving: writes.isPending,
     fetchActive,
-    acknowledge,
-    // Admin actions
     fetchAll,
+    acknowledge,
     create,
     update,
     remove,
-    resetStore,
+    clearAccountData,
   };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useBannerStore, import.meta.hot));

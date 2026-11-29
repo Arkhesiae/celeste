@@ -28,16 +28,16 @@
     <v-divider class="my-4" />
     <div class="d-flex justify-space-between align-center">
       <span class="text-title-large font-weight-medium">Total Fixes</span>
-      <span class="text-title-large font-weight-bold">{{ fundingStore.totalFixedCosts }}€</span>
+      <span class="text-title-large font-weight-bold">{{ funding.totalFixedCosts }}€</span>
     </div>
   </v-card>
 </template>
 
 <script setup>
-import { useFundingStore } from '@/stores/financementStore';
+import { useFunding } from '@/composables/useFunding';
 import { computed } from 'vue';
 
-const fundingStore = useFundingStore();
+const funding = useFunding();
 
-const fixedCosts = computed(() => fundingStore.fixedCosts);
+const fixedCosts = computed(() => funding.fixedCosts);
 </script>

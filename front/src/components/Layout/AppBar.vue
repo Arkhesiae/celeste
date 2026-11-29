@@ -63,7 +63,7 @@
             <UserMenu
               :username="username"
               :email="authStore.userData.email"
-              :avatar="authStore.avatar"
+              :avatar="authStore.userData.avatar"
               :points="points"
               :current-team="currentTeam"
               @navigate-profile="navigateToProfile"
@@ -83,6 +83,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
@@ -132,13 +133,13 @@ const pointStore = usePointStore();
 const ticketStore = useTicketStore();
 
 // Computed properties
-const isLoggedIn = computed(() => authStore.isLoggedIn);
+const { isLoggedIn } = storeToRefs(authStore);
 const isAdmin = computed(() => authStore.userData.isAdmin);
 const isHomepage = computed(() => route.name === '/(public)/landing');
 const isDashboard = computed(() => route.name === '/(tabs)/dashboard');
 const username = computed(() => authStore.userData.name);
-const currentTeam = computed(() => teamStore.currentTeam);
-const points = computed(() => pointStore.points);
+const { currentTeam } = storeToRefs(teamStore);
+const { points } = storeToRefs(pointStore);
 
 // Methods
 const handleTitleClick = () => {

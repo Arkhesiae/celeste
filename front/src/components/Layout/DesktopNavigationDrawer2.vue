@@ -59,6 +59,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
 import { useDisplay } from 'vuetify';
@@ -75,7 +76,7 @@ const { smAndDown } = useDisplay();
 const route = useRoute();
 const isHome = computed(() => route.name === '/(tabs)/dashboard');
 
-const isLoggedIn = computed(() => authStore.isLoggedIn);
+const { isLoggedIn } = storeToRefs(authStore);
 const isMaster = computed(() => authStore.userData.adminType === 'master');
 const centerId = computed(() => authStore.userData.centerId);
 

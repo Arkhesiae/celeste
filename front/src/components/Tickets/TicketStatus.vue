@@ -94,7 +94,11 @@ const updateStatus = async (newStatus) => {
 
     emit('status-updated', newStatus);
   } catch (error) {
-    snackbarStore.showError('Erreur lors de la mise à jour du statut : ' + error, 'onError', 'mdi-alert-circle');
+    snackbarStore.showNotification(
+      'Erreur lors de la mise à jour du statut : ' + error.message,
+      'onError',
+      'mdi-alert-circle',
+    );
   }
 };
 </script>

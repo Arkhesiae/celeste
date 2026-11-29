@@ -123,6 +123,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
@@ -146,7 +147,7 @@ const authStore = useAuthStore();
 const assistance = useAssistanceStore();
 const userStore = useUserStore();
 
-const isLoggedIn = computed(() => authStore.isLoggedIn);
+const { isLoggedIn } = storeToRefs(authStore);
 const missingPhone = computed(() => !authStore.userData?.phone);
 
 // Les pages principales sont dans la barre du bas ; le tiroir porte le reste

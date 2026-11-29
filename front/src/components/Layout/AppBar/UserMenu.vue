@@ -86,6 +86,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { usePointStore } from '@/stores/pointStore';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useRouter } from 'vue-router';
@@ -116,7 +117,7 @@ defineProps({
 
 defineEmits(['navigate-profile', 'navigate-parameter', 'logout', 'navigate-contact']);
 
-const points = computed(() => pointStore.points);
+const { points } = storeToRefs(pointStore);
 const hasPhone = computed(() => authStore.userData.phone);
 </script>
 

@@ -323,7 +323,7 @@ const entrySaving = ref(false);
 const registerEntry = async () => {
   entrySaving.value = true;
   try {
-    const res = await planningModificationService.registerEntry(entryToRegister.value);
+    const res = await shiftStore.registerEntry(entryToRegister.value);
     if (res.needsApproval) {
       confirmationDialog.value = true;
       confirmationDialogMessage.value = res.message;
@@ -331,7 +331,6 @@ const registerEntry = async () => {
     }
 
     entryDialog.value = false;
-    shiftStore.addEntry(res.userShift[0], entryToRegister.value.date);
     entries.value = await fetchEntries();
   } catch (error) {
     snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle-outline');
@@ -343,9 +342,8 @@ const registerEntry = async () => {
 
 const confirmEntry = async () => {
   try {
-    const res = await planningModificationService.registerEntry({ ...entryToRegister.value, confirmCreation: true });
+    await shiftStore.registerEntry({ ...entryToRegister.value, confirmCreation: true });
     confirmationDialog.value = false;
-    shiftStore.addEntry(res.userShift[0], entryToRegister.value.date);
     entryToRegister.value = null;
     entryDialog.value = false;
 

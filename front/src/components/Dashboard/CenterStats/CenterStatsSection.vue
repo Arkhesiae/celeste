@@ -22,6 +22,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useId } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useStatStore } from '@/stores/statStore.js';
@@ -30,7 +31,7 @@ const authStore = useAuthStore();
 const statStore = useStatStore();
 const titleId = useId();
 
-const stats = computed(() => statStore.centerStats);
+const { centerStats: stats } = storeToRefs(statStore);
 
 const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
 

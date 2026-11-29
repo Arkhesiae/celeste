@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
 
 import { useDemandStore } from '@/stores/demandStore.js';
@@ -76,8 +77,7 @@ const pendingDemands = computed(() => [
   ...demandStore.ownPendingTrueSwitches,
 ]);
 
-const acceptedAsPoster = computed(() => demandStore.acceptedAsPoster);
-const acceptedAsAccepter = computed(() => demandStore.acceptedAsAccepter);
+const { acceptedAsPoster, acceptedAsAccepter } = storeToRefs(demandStore);
 
 // Demandes acceptées (section "A venir")
 const upcomingDemands = computed(() => {

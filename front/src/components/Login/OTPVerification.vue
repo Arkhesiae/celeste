@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { useOtpStore } from '@/stores/otpStore';
+import { useOtp } from '@/composables/useOtp';
 
 const props = defineProps({
   email: {
@@ -69,7 +69,7 @@ const props = defineProps({
 
 const emit = defineEmits(['verified', 'error', 'resend']);
 
-const otpStore = useOtpStore();
+const { sendOtp: requestOtp, verifyOtp: checkOtp } = useOtp();
 const otpValue = ref('');
 const timer = ref(0);
 const loading = ref(false);
@@ -97,7 +97,7 @@ const sendOtp = async () => {
   loading.value = true;
   error.value = '';
   try {
-    await otpStore.sendOtp(props.email);
+    await requestOtp(props.email);
     startTimer();
     emit('resend');
   } catch (err) {
@@ -120,7 +120,7 @@ const verifyOtp = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const isValid = await otpStore.verifyOtp(props.email, otpValue.value);
+    const isValid = await checkOtp(props.email, otpValue.value);
     if (isValid) {
       emit('verified', otpValue.value);
     } else {

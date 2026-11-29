@@ -146,10 +146,8 @@
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { posterDay } from '@/utils/dayFields.js';
 import { useShiftStore } from '@/stores/shiftStore';
-import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useDemandStore } from '@/stores/demandStore';
-import { planningModificationService } from '@/services/planningModificationService';
 import { getEffectiveShiftTimes, getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypes } from '@/utils/entryIcons';
 import { dayPresenceClasses } from '@/utils/dayStyle';
@@ -163,7 +161,6 @@ const props = defineProps({
 const emit = defineEmits(['open-entry-dialog', 'entry-registered']);
 
 const shiftStore = useShiftStore();
-const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const demandStore = useDemandStore();
 
@@ -272,8 +269,7 @@ const typeIcon = (type) => {
 
 const deleteAssignment = async () => {
   try {
-    const res = await planningModificationService.deleteAssignment(authStore.userData.userId, dateKey.value);
-    shiftStore.addEntry(res.userShift[0], dateKey.value);
+    await shiftStore.deleteAssignment(dateKey.value);
   } catch (err) {
     console.error(err);
     snackbarStore.showNotification(err.message, 'onError', 'mdi-alert-circle-outline');
@@ -282,8 +278,7 @@ const deleteAssignment = async () => {
 
 const undoMods = async () => {
   try {
-    const res = await planningModificationService.undoMods(authStore.userData.userId, dateKey.value);
-    shiftStore.addEntry(res.userShift[0], dateKey.value);
+    await shiftStore.restoreInitialShift(dateKey.value);
   } catch (err) {
     console.error(err);
     snackbarStore.showNotification('Erreur : ' + err.message, 'onError', 'mdi-alert-circle-outline');
@@ -333,12 +328,11 @@ const registerVIC = () =>
 
 const registerEntry = async (payload) => {
   try {
-    const res = await planningModificationService.registerEntry(payload);
+    const res = await shiftStore.registerEntry(payload);
     const updated = res?.userShift?.[0];
     if (!updated) {
       throw new Error(res?.message || 'Réponse serveur invalide');
     }
-    shiftStore.addEntry(updated, dateKey.value);
     emit('entry-registered', updated);
     snackbarStore.showNotification(
       payload.type === 'hourPatch' ? 'MDDA enregistrée' : 'Modification enregistrée',

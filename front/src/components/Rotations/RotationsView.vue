@@ -194,6 +194,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useRotationStore } from '@/stores/rotationStore';
 import { formatDay } from '@/utils/dayFields';
 import { useCenterStore } from '@/stores/centerStore.js';
@@ -224,7 +225,7 @@ const rotationStore = useRotationStore();
 
 const snackbarStore = useSnackbarStore();
 
-const centers = computed(() => centerStore.centers);
+const { centers } = storeToRefs(centerStore);
 const activateTimeZone = computed(() => centers.value.find((c) => c._id === activateParams.value.centerId)?.timeZone);
 const isAdmin = computed(() => authStore.userData.isAdmin);
 const isMaster = computed(() => authStore.userData.adminType === 'master');
@@ -243,7 +244,9 @@ const loadTeamsCount = async (centerId) => {
   }
 };
 
-const loading = computed(() => rotationStore.loading);
+// Vrai aussi avant la première lecture : l'écran ne doit pas paraître vide une seconde
+const isFirstLoad = ref(true);
+const loading = computed(() => isFirstLoad.value || rotationStore.loading);
 
 const rotations = computed(() => rotationStore.getRotationsForCenter(selectedCenterId.value)?.allRotations ?? []);
 
@@ -456,7 +459,7 @@ const handleCenterChange = async (centerId) => {
 
 onMounted(async () => {
   try {
-    await centerStore.fetchCenters();
+    await centerStore.ensureCenters();
 
     await Promise.all([rotationStore.fetchRotations(selectedCenterId.value), loadTeamsCount(selectedCenterId.value)]);
   } catch (error) {
@@ -465,6 +468,8 @@ onMounted(async () => {
       'onError',
       'mdi-alert-circle-outline',
     );
+  } finally {
+    isFirstLoad.value = false;
   }
 });
 </script>

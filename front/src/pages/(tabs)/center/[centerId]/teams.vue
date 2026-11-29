@@ -236,6 +236,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useTeamStore } from '@/stores/teamStore';
 import { useUserStore } from '@/stores/userStore';
 import { useRoute, useRouter } from 'vue-router';
@@ -258,8 +259,8 @@ const centerStore = useCenterStore();
 const authStore = useAuthStore();
 const isAdmin = computed(() => authStore.userData.isAdmin);
 const centerId = route.params.centerId;
-const teams = computed(() => teamStore.centerTeams);
-const usersGroupedByTeam = computed(() => userStore.usersGroupedByTeam);
+const teams = computed(() => teamStore.teamsOf(centerId));
+const { usersGroupedByTeam } = storeToRefs(userStore);
 const { smAndDown } = useDisplay();
 
 // Ajout de la computed property pour le nom du centre
@@ -615,9 +616,9 @@ onMounted(async () => {
       userStore.fetchTeamsTimeline(centerId),
       centerStore.fetchActiveRotationOfCenter(centerId),
       rotationStore.fetchRotations(centerId),
-      centerStore.fetchCenters(),
+      centerStore.ensureCenters(),
     ]);
-    orderedTeams.value = teams.value;
+    orderedTeams.value = [...teams.value];
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
     snackbarStore.showNotification('Erreur lors du chargement des données', 'onError');

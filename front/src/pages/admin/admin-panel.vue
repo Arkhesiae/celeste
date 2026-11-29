@@ -236,11 +236,7 @@ const visibleSections = computed(() =>
 
 const loadStats = async () => {
   try {
-    if (isMaster.value) {
-      await userStore.fetchUsers();
-    } else {
-      await userStore.fetchUsersByCenter(authStore.userData.centerId);
-    }
+    await userStore.fetchDirectory();
     await ticketStore.fetchTickets();
 
     stats.value = {

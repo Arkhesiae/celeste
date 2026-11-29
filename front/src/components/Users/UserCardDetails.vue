@@ -172,7 +172,7 @@ defineEmits(['makeAdmin', 'removeAdmin', 'assignCenter', 'delete', 'deactivate',
 const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 
 const user = computed(() => {
-  return userStore.users.find((user) => user._id === props.userId) || null;
+  return userStore.getUser(props.userId) ?? null;
 });
 
 // Désactiver / réactiver (le serveur applique la même règle) : jamais soi-même ; le master pour tout compte, un administrateur

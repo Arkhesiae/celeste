@@ -242,7 +242,12 @@ const withdrawFromDemand = async (req, res, next) => {
 
     try {
         const result = await demandService.withdrawFromDemand(demandId, userId);
-        res.status(200).json({ message: 'Désistement enregistré', demand: result.updatedDemand, newShiftData: result.shift });
+        res.status(200).json({
+            message: 'Désistement enregistré',
+            demand: result.updatedDemand,
+            newShiftData: result.shift,
+            cancelledIds: result.cancelledDemands.map((demand) => demand._id),   // les demandes qui en dépendaient
+        });
     } catch (err) {
         next(err);
     }
@@ -256,7 +261,12 @@ const cancelDemand = async (req, res, next) => {
             throw new AppError('Paramètres manquants', 400);
         }
         const result = await demandService.cancelDemand(demandId, { actorId: req.user.userId });
-        res.status(200).json({ message: 'Demande annulée avec succès', demand: result.initialCancel, shift: result.shift });
+        res.status(200).json({
+            message: 'Demande annulée avec succès',
+            demand: result.initialCancel,
+            shift: result.shift,
+            cancelledIds: result.cancelledDemands.map((demand) => demand._id),   // elle et celles annulées en cascade
+        });
     } catch (err) {
         next(err);
     }

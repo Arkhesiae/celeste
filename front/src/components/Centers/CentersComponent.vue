@@ -198,6 +198,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useCenterStore } from '@/stores/centerStore.js';
 import { useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
@@ -206,9 +207,7 @@ const router = useRouter();
 const centerStore = useCenterStore();
 const snackbarStore = useSnackbarStore();
 
-const centers = computed(() => centerStore.centers);
-const adminsByCenter = computed(() => centerStore.adminsByCenter);
-const usersCountByCenter = computed(() => centerStore.usersCountByCenter);
+const { centers, adminsByCenter, usersCountByCenter } = storeToRefs(centerStore);
 
 const sortBy = ref('');
 const selectedFilter = ref('all');
@@ -269,7 +268,6 @@ const saveCenter = async () => {
 
   try {
     await centerStore.createCenter(newCenter.value);
-    await centerStore.fetchCenters();
     addDialog.value = false;
     newCenter.value = { name: '', OACI: '', type: '', adminId: null, numberOfTeams: 12 };
     form.value.reset();
@@ -282,7 +280,6 @@ const saveCenter = async () => {
 const removeCenter = async (centerId) => {
   try {
     await centerStore.deleteCenter(centerId);
-    await centerStore.fetchCenters();
     snackbarStore.showNotification('Centre supprimé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle');

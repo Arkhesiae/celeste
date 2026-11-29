@@ -1,4 +1,5 @@
-import { defineStore } from 'pinia';
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { computed, ref } from 'vue';
 import { centerTransferService } from '@/services/centerTransferService.js';
 
 export const useCenterTransferStore = defineStore('centerTransfer', () => {
@@ -42,10 +43,24 @@ export const useCenterTransferStore = defineStore('centerTransfer', () => {
     return result;
   };
 
-  const resetStore = () => {
+  const clearAccountData = () => {
     mine.value = null;
     transfers.value = [];
   };
 
-  return { mine, transfers, loading, pendingCount, fetchMine, preview, request, cancel, fetchAll, accept, resetStore };
+  return {
+    mine,
+    transfers,
+    loading,
+    pendingCount,
+    fetchMine,
+    preview,
+    request,
+    cancel,
+    fetchAll,
+    accept,
+    clearAccountData,
+  };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useCenterTransferStore, import.meta.hot));

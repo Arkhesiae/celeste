@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { ticketService } from '@/services/ticketService';
 import { useCenterStore } from '@/stores/centerStore';
@@ -171,7 +172,7 @@ const props = defineProps({
 });
 
 const centerStore = useCenterStore();
-const centers = computed(() => centerStore.centers);
+const { centers } = storeToRefs(centerStore);
 const snackbarStore = useSnackbarStore();
 const form = ref(null);
 const isValid = ref(false);

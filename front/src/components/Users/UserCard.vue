@@ -91,11 +91,8 @@ const getCenterById = (centerId) => {
 
 const getTeamName = (team) => {
   if (!team) return 'Aucune équipe';
-  if (isMasterAdmin.value) {
-    return 'Equipe ' + teamStore.teams.find((t) => t._id === team)?.name || team;
-  } else {
-    return 'Equipe ' + teamStore.centerTeams.find((t) => t._id === team)?.name || team;
-  }
+  const known = isMasterAdmin.value ? teamStore.teams : teamStore.centerTeams;
+  return 'Equipe ' + (known.find((t) => t._id === team)?.name ?? team);
 };
 </script>
 

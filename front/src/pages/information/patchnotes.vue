@@ -292,13 +292,12 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { usePatchnotesStore } from '@/stores/patchnotesStore';
+import { PATCH_NOTES } from '@/data/patchNotes';
 import VersionSelector from '@/components/common/Selector/VersionSelector.vue';
 import EntitySelector from '@/components/common/Selector/EntitySelector.vue';
 
 const { smAndDown } = useDisplay();
 const snackbarStore = useSnackbarStore();
-const patchnotesStore = usePatchnotesStore();
 
 // État réactif
 const selectedFilter = ref('all');
@@ -338,7 +337,7 @@ function getStatus(versions) {
 }
 
 // Remplace l’accès direct à patchnotesStore.allVersions par une version enrichie
-const computedVersions = computed(() => getStatus(patchnotesStore.allVersions));
+const computedVersions = computed(() => getStatus(PATCH_NOTES));
 
 // Utilise computedVersions dans filteredVersions
 const filteredVersions = computed(() => {
@@ -378,14 +377,14 @@ const shareVersion = () => {
   } else {
     // Fallback pour les navigateurs qui ne supportent pas l'API Share
     navigator.clipboard.writeText(window.location.href);
-    snackbarStore.showMessage('Lien copié dans le presse-papiers', 'success');
+    snackbarStore.showNotification('Lien copié dans le presse-papiers', 'success');
   }
 };
 
 // Lifecycle
 onMounted(() => {
   // Sélectionner automatiquement la version actuelle
-  const currentVersion = patchnotesStore.currentVersion;
+  const currentVersion = PATCH_NOTES.find((version) => version.status === 'current');
   if (currentVersion) {
     selectedVersion.value = currentVersion;
   }

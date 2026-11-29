@@ -20,6 +20,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useCenterStore } from '@/stores/centerStore';
 import { useUserStore } from '@/stores/userStore';
 const centerStore = useCenterStore();
@@ -38,8 +39,8 @@ const emit = defineEmits(['centerAssigned']);
 
 const selectedCenter = ref(null);
 
-const centers = computed(() => centerStore.centers);
-const user = computed(() => userStore.users.find((user) => user._id === props.userId) || null);
+const { centers } = storeToRefs(centerStore);
+const user = computed(() => userStore.getUser(props.userId) ?? null);
 
 // Réinitialiser la sélection quand l'utilisateur change
 watch(

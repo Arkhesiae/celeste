@@ -105,6 +105,7 @@
 // Sous-page du profil : layout `alternative`, dont la barre porte la flèche de retour vers l'onglet
 definePage({ meta: { layout: 'alternative' } });
 
+import { storeToRefs } from 'pinia';
 import { formatDateLong as formatDate } from '@/utils/formatDate';
 import { occurrenceDays, todayKey } from '@/utils/dayFields.js';
 import { useTeamStore } from '@/stores/teamStore';
@@ -117,7 +118,7 @@ const occurrences = computed(() => {
   if (!teamStore.teamOccurrences?.allOccurrences) return [];
   return teamStore.teamOccurrences.allOccurrences.filter((o) => occurrenceDays(o).from <= todayKey());
 });
-const isLoading = computed(() => teamStore.isLoading);
+const { isLoading } = storeToRefs(teamStore);
 
 const filteredOccurrences = computed(() => {
   const filtered =

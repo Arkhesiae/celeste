@@ -1,4 +1,6 @@
-import { defineStore } from 'pinia';
+// Modification (2026-11-29) : des préférences que le serveur refuse sont annulées à l'écran (elles restaient affichées comme
+// enregistrées) ; `setUser`, utilisé seulement ici, n'est plus exposé.
+import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref } from 'vue';
 import { authService } from '@/services/authService';
 import { userService } from '@/services/userService';
@@ -103,12 +105,15 @@ export const useAuthStore = defineStore('auth', () => {
   const updateUserPreferences = async (preferences) => {
     if (!isLoggedIn.value) return;
 
+    const previousPreferences = userData.value.preferences;
     try {
       const userId = userData.value.userId;
-      const updatedPreferences = { ...userData.value.preferences, ...preferences };
+      const updatedPreferences = { ...previousPreferences, ...preferences };
+      // L'écran change tout de suite ; un refus du serveur rétablit les préférences précédentes
       userData.value.preferences = updatedPreferences;
       await userService.updateUserPreferences(userId, updatedPreferences);
     } catch (error) {
+      userData.value.preferences = previousPreferences;
       console.error('Erreur lors de la mise à jour des préférences:', error);
       throw error;
     }
@@ -139,10 +144,11 @@ export const useAuthStore = defineStore('auth', () => {
     initializeAuth,
     clearAuth,
     setAccessToken,
-    setUser,
     logIn,
     logOut,
     updateUserPreferences,
     updateAvatar,
   };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useAuthStore, import.meta.hot));

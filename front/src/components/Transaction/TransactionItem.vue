@@ -80,7 +80,6 @@
 
 <script setup>
 import { useUserStore } from '@/stores/userStore';
-import { useAuthStore } from '@/stores/authStore';
 import { API_URL } from '@/config/api';
 
 const BREAKPOINT = 500;
@@ -105,13 +104,9 @@ onUnmounted(() => {
 
 const isMobile = computed(() => width.value < BREAKPOINT);
 
-const authStore = useAuthStore();
 const userStore = useUserStore();
 
-const avatar = computed(() => {
-  const user = userStore.users.find((user) => user._id === props.transaction.userId);
-  return user ? user.avatar : '';
-});
+const avatar = computed(() => userStore.getUser(props.transaction.userId)?.avatar ?? '');
 
 const props = defineProps({
   transaction: {
@@ -122,26 +117,6 @@ const props = defineProps({
     type: String,
     default: '1',
   },
-});
-
-const userId = computed(() => {
-  return authStore.userData.userId;
-});
-
-const isSender = computed(() => {
-  console.log(props.transaction, props.transaction);
-  console.log(userId.value);
-  return props.transaction.senderId === userId.value;
-});
-
-const senderName = computed(() => {
-  const sender = userStore.users.find((user) => user.id === props.transaction.senderId);
-  return sender ? `${sender.name} ${sender.lastName}` : 'Utilisateur';
-});
-
-const receiverName = computed(() => {
-  const receiver = userStore.users.find((user) => user.id === props.transaction.receiverId);
-  return receiver ? `${receiver.name} ${receiver.lastName}` : 'Utilisateur';
 });
 
 function getInitials(name) {

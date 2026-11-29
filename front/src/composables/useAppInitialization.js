@@ -26,6 +26,9 @@ export function useAppInitialization() {
   const initializationStore = useInitializationStore();
   const dialogStore = useDialogStore();
 
+  /** Un chargement qui peut manquer au démarrage : il est signalé, et l'application s'ouvre quand même */
+  const logStartupError = (error) => console.error('Chargement ignoré au démarrage :', error);
+
   const initializeAuth = async () => {
     if (authStore.isAuthReady) return;
     await authStore.initializeAuth();
@@ -53,11 +56,7 @@ export function useAppInitialization() {
   };
 
   const initializeUserList = async () => {
-    if (authStore.userData.isAdmin && authStore.userData.adminType === 'master') {
-      await userStore.fetchUsers();
-    } else {
-      await userStore.fetchUsersByCenter(authStore.userData.centerId);
-    }
+    await userStore.fetchDirectory();
   };
 
   const initializeTeam = async () => {
@@ -72,7 +71,9 @@ export function useAppInitialization() {
     }
 
     await Promise.all([
-      teamStore.fetchCurrentTeamOfUser(userId),
+      // Sans équipe du jour, l'application reste utilisable : les stores lèvent désormais leurs erreurs, celles qu'on tolère au
+      // démarrage le sont ici
+      teamStore.fetchCurrentTeamOfUser(userId).catch(logStartupError),
       teamStore.fetchTeamOccurrencesOfUser(userId),
       teamStore.fetchCenterTeams(centerId),
     ]);
@@ -88,30 +89,24 @@ export function useAppInitialization() {
       startDate: today.subtract({ months: 1 }).with({ day: 1 }).toString(),
       endDate: nextMonth.toPlainDate({ day: nextMonth.daysInMonth }).toString(),
     };
-    await Promise.all([
-      shiftStore.fetchShiftsWithSubstitutions(dates),
-      demandStore.fetchAllDemands({
-        startDate: today.toString(),
-        endDate: today.add({ years: 1 }).toString(),
-      }),
-    ]);
+    await Promise.all([shiftStore.fetchShiftsWithSubstitutions(dates), demandStore.fetchUpcomingDemands()]);
   };
 
   const initializeRotations = async () => {
     if (!authStore.userData.centerId) return;
 
-    await rotationStore.fetchRotations(authStore.userData.centerId);
+    await rotationStore.fetchRotations(authStore.userData.centerId).catch(logStartupError);
     await centerStore.fetchActiveRotationOfCenter(authStore.userData.centerId);
   };
 
   const initializePersonalData = async () => {
-    await Promise.all([pointStore.fetchUserPoints(), pointStore.fetchTransactions()]);
+    await Promise.all([pointStore.fetchUserPoints(), pointStore.fetchTransactions()]).catch(logStartupError);
   };
 
   const initializeTickets = async () => {
     if (!authStore.userData.isAdmin) return;
 
-    await ticketStore.fetchTickets();
+    await ticketStore.fetchTickets().catch(logStartupError);
   };
 
   const initializeApp = async () => {

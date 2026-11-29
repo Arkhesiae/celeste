@@ -16,10 +16,6 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
 | 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h | 57 |
 | 112 | One failed startup request logs the user out and leaves the loading screen | P1 | half a day | 69 |
-| 147 | Another center's users or teams replace the lists used to show names | P2 | 1 day | new |
-| 148 | The demand list and the shifts can show outdated data | P2 | 1 day | new |
-| 149 | Stores hide failures, share one loading flag, and one value survives logout | P2 | 1 day | new |
-| 145 | Startup loses the query of the address and traps the back button | P2 | 1-2 h | new |
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
 | 114 | A full backend test run can hang | P2 | to investigate | 79 |
 | 116 | Request bodies and avatar upload | P1 | 2 h | 11 |
@@ -68,12 +64,8 @@ Cascaded children get the same cancellation mail as the demand that caused it, w
 **Fix:** return `mailSent` and say so on screen.
 
 ### 112. One failed startup request logs the user out and leaves the loading screen — P1
-`initializeApp` runs seven loads in one `Promise.all`; any rejection (users, team, shifts, demands, active rotation, theme) calls `authStore.logOut()`, which also ends the session on the server. `pages/loading.vue` does not catch it, so the loading screen stays, with no message and no retry. Reproduced on 2026-11-29 with a 500 on the active rotation or on the demands. Read in the code, not reproduced: the other loads keep running after that reset and can write into the emptied stores; any failure of the token refresh, a network error included, also calls the server logout (`stores/authStore.js`, `initializeAuth`). `App.vue` does not handle a failure of `initializeCenters`, and `handleResponse` (`config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26).
+`initializeApp` runs seven loads in one `Promise.all`; a rejection of the users, teams, shifts, demands, active rotation or theme load (points, transactions, rotations, tickets and the current team are tolerated since 2026-11-29) calls `authStore.logOut()`, which also ends the session on the server. `pages/loading.vue` does not catch it, so the loading screen stays, with no message and no retry. Reproduced on 2026-11-29 with a 500 on the active rotation or on the demands. Their late answers no longer refill the emptied stores (2026-11-29). Read in the code, not reproduced: any failure of the token refresh, a network error included, also calls the server logout (`stores/authStore.js`, `initializeAuth`). `App.vue` does not handle a failure of `initializeCenters`, and `handleResponse` (`config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26).
 **Fix:** log out only when the session is refused; let the other loads fail on their own (`allSettled`) or show an error with a retry button; treat a successful non-JSON response as an error.
-
-### 145. Startup loses the query of the address and traps the back button — P2
-`router/index.js` saves `to.path` as the pending route, and `pages/loading.vue` goes there with `push` without clearing it. Reproduced on 2026-11-29: reloading `/planning/grid?center=abc&team=def&span=12#x` arrives at `/planning/grid?span=12` (center, team and hash lost); on a page opened directly, three "back" presses stay on it, because `/loading` is under it in the history and sends the user forward again.
-**Fix:** keep `to.fullPath`, leave the loading page with `replace`, and clear the pending route.
 
 ### 113. Intermittent router error when a page is opened directly — P2
 `TypeError: Invalid value used in weak set`, thrown from the setup of a component calling `useScrollRestoration()` (`front/src/layouts/alternative.vue`, from the stack of the built router chunk; the exact caller is not proven). Seen on 2026-11-27 on production builds with a **mock API**, opening `/information/patchnotes` directly in a fresh headless Edge (through the loading screen): 1 load out of 5 on the current code logged it and still showed the page; on an earlier build that also held a temporary extra page, 6 out of 6 stayed on `/loading`. `/dashboard`: 0 out of 5. Cause unknown; not checked with the real backend or another browser. May be related to #112 (stuck loading screen) and #123.
@@ -102,18 +94,6 @@ Center deletion stays without a transaction for this reason (it marks the center
 ---
 
 ## A day or two
-
-### 147. Another center's users or teams replace the lists used to show names — P2
-`userStore.users` is used for names, badges and the drawer's profile, but `fetchUsersByCenter` for another center replaces it: reproduced on 2026-11-29, a colleague found by `getUser` is no longer found. Read in the code: `teamStore.centerTeams` is replaced the same way, `RotationsView` loading another center's teams only to count them.
-**Fix:** one scope per list (keyed by center, or local to the screen). See `docs/architecture/pinia-stores-review.md`, 4.5.
-
-### 148. The demand list and the shifts can show outdated data — P2
-Reproduced on 2026-11-29 (production build, fake API): `fetchAllDemands` never removes a demand the server stops returning; shifts asked for January then February, January answering last, leave January in the store. Read in the code: demands cancelled in cascade stay listed, a response arriving after logout refills an emptied store, and `recategorizeDemands` is called without `await` or `catch`.
-**Fix:** replace the loaded range, ignore late responses (`useLatestRequest` in the review, 4.1).
-
-### 149. Stores hide failures, share one loading flag, and one value survives logout — P2
-Reproduced on 2026-11-29: `fetchTickets`, `fetchUserPoints` and `fetchRotations` resolve when the request fails, so the callers' `catch` never runs; in `teamStore` a quick request turns `loading` off while a slower one runs; `userTeamTimeline` is still there after logout (missed by the cleanup of former #146). Read in the code: `rotationStore.loading` stays `true` when nothing is fetched.
-**Fix:** see the review, sections 4 and 8. Check callers before letting errors through.
 
 ### 120. Moving a team in the cycle also rewrites its past planning — P1
 A team has one start of cycle (`Center.cycleAnchorDate` + `Team.cycleOffset`, `services/team/team.cycleIndex.js`) with no effective date, and base shifts are computed, not stored. `PUT /team/:id/cycle-position` (`services/team/team.cyclePosition.js`) cleans demands and entries from today on, but the new offset also applies to every earlier day: past calendars and work checks change. Found by reading the code on 2026-11-26, not reproduced.

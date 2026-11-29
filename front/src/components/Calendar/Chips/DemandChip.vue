@@ -18,7 +18,7 @@ const acceptedAsPoster = computed(() => {
 });
 
 const accepterUser = computed(() => {
-  return userStore.users.find((u) => u._id === props.demand.accepterId);
+  return userStore.getUser(props.demand.accepterId);
 });
 </script>
 

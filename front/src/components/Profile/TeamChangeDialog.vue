@@ -221,6 +221,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { sameDateKey, pickerDayKey } from '@/utils/dateKey';
 import { occurrenceDays } from '@/utils/dayFields.js';
 import { useDate } from 'vuetify';
@@ -238,7 +239,7 @@ const emit = defineEmits(['onClose', 'onSubmit', 'update:dialogMode']);
 
 const date = useDate();
 const teamStore = useTeamStore();
-const teams = computed(() => teamStore.centerTeams);
+const { centerTeams: teams } = storeToRefs(teamStore);
 
 const currentWindow = ref(0);
 const showConfirmationDialog = ref(false);

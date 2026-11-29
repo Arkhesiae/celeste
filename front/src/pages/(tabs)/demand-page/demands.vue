@@ -58,10 +58,9 @@ const { smAndDown } = useDisplay();
 
 const showRulesDialog = ref(false);
 
+// Au retour sur la fenêtre, les demandes sont relues : d'autres ont pu les prendre entre-temps
 const refetchOnFocus = () => {
-  if (demandStore.startDate && demandStore.endDate) {
-    demandStore.fetchAllDemands({ startDate: demandStore.startDate, endDate: demandStore.endDate });
-  }
+  demandStore.fetchUpcomingDemands().catch((error) => console.error('Erreur lors de la relecture des demandes :', error));
 };
 
 onMounted(() => {

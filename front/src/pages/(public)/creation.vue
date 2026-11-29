@@ -382,6 +382,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { useCenterStore } from '@/stores/centerStore.js';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { useTeamStore } from '@/stores/teamStore.js';
@@ -451,8 +452,8 @@ const activeSidePanel = ref(null);
 
 // Computed properties
 const progressValue = computed(() => ((step.value - 1) * 100) / 8);
-const centers = computed(() => centerStore.centers);
-const centerTeams = computed(() => teamStore.centerTeams);
+const { centers } = storeToRefs(centerStore);
+const centerTeams = computed(() => teamStore.teamsOf(user.value.centerId));
 
 // Functions for handling side panel
 const showSidePanel = (panelType) => {

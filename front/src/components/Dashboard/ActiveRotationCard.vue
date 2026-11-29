@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { formatDay, activationDay } from '@/utils/dayFields.js';
 import { useDisplay } from 'vuetify';
 import { useRotationStore } from '@/stores/rotationStore.js';
@@ -60,7 +61,7 @@ const authStore = useAuthStore();
 
 const rotationsDialog = ref(false);
 
-const loading = computed(() => rotationStore.loading);
+const { loading } = storeToRefs(rotationStore);
 // Le tour de service actif du centre de l'utilisateur, au jour courant de ce centre
 const activeRotation = computed(() => rotationStore.getActiveRotationForCenter(authStore.userData.centerId));
 </script>

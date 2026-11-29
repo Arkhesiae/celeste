@@ -35,7 +35,6 @@
     </v-main>
 
     <BottomNavigation v-if="navigation" />
-    <AdditionnalSnackbar />
     <GlobalSnackbar />
   </div>
 </template>

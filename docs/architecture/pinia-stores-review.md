@@ -1,5 +1,7 @@
 # Pinia stores review (2026-11-29)
 
+**Status: applied on 2026-11-29** (steps 1 to 5 of section 8). The sections below describe the code as it was found; the rules now in force are in `CLAUDE.md` ("Pinia store rules"). See section 9 for what was done, what the review got wrong and what is left.
+
 Scope: the 22 stores of `front/src/stores/` (about 3 800 lines), the components, pages and composables that load data through them, and the global loading at startup. Installed versions: **Pinia 4.1.0**, Vue 3.5.46. No code was changed.
 
 How far to trust each statement:
@@ -266,6 +268,20 @@ Each step is useful alone and can be reviewed alone.
 | 6 | Try Pinia Colada on centers; extend only if the code gets shorter and clearer | Decision |
 
 There is **no front test** in the project. Before steps 2 and 3, add a few store tests (Vitest, `createPinia()` per test, services mocked): the six reproduced defects are ready-made cases.
+
+## 9. What was done (2026-11-29)
+
+Applied: defects A to K, the pattern of section 4 (the helper gained a `key` argument, for one "latest" per period or center, and `track` for writes), `storeToRefs` (39 plain aliases), `acceptHMRUpdate`, `getStores`, `clearAccountData`, one scope per list, the planning writes in `shiftStore`, and `patchnotes`, `funding`, `email` and `otp` moved out of the stores (18 stores left). Known issue #145 was fixed with the `initialization` row.
+
+Corrections to this review, found while applying it:
+
+- It missed **calls to members that did not exist**. A search of every `store.member` use found 10 in the old code: the demands page never reloaded on focus, approving from the user list and sharing a patch note failed, a cancel-or-withdraw error message threw, the second snackbar never showed, and the app bar's avatar and the history page's spinner read nothing. All are fixed. Two others (`emailStore.getTemplateColor` / `Label`) were in a table column that is never displayed: it was deleted.
+- "No component destructures or writes store state" still holds.
+- Defect I needed the server: cancel and withdraw now return `cancelledIds`.
+
+Left on purpose: Pinia Colada (section 7, not tried); `center` and `stat` are not split, and the mailing rule stays in `demandStore` (cosmetic); `message` keeps its half-wired feature (known issue #137, ignored by decision), only its crash is fixed; `centerTransfer` and `message` do not use the helper. There is still no front test.
+
+How it was checked: a search of every store member used (none missing), the build, a visit of 43 pages as a user, a local admin and the master before and after against a fake API (same five errors on both sides, caused by the fake data or already there; visible text identical except timestamps and one page that now keeps its `?center=`), and behaviour checks of the defects. Clicking through the forms and dialogs was not covered.
 
 ## Not verified
 

@@ -103,7 +103,7 @@ const selectedUser = ref(null);
 const selectedCenterId = ref(null);
 
 const pendingUsers = computed(() => {
-  let users = userStore.users.filter((user) => user.registrationStatus === 'pending');
+  let users = userStore.managedUsers.filter((user) => user.registrationStatus === 'pending');
 
   // Si c'est un admin local, ne montrer que les utilisateurs de son centre
   if (authStore.userData.adminType !== 'master') {
@@ -192,10 +192,10 @@ onMounted(async () => {
     if (authStore.userData.adminType === 'master') {
       await userStore.fetchUsers();
       selectedCenterId.value = null;
-      [centers.value, teams.value] = await Promise.all([centerStore.fetchCenters(), teamStore.fetchAllTeams()]);
+      [centers.value, teams.value] = await Promise.all([centerStore.ensureCenters(), teamStore.fetchAllTeams()]);
     } else {
       [centers.value, teams.value] = await Promise.all([
-        centerStore.fetchCenters(),
+        centerStore.ensureCenters(),
         teamStore.fetchCenterTeams(authStore.userData.centerId),
       ]);
       await userStore.fetchUsersByCenter(authStore.userData.centerId);

@@ -86,13 +86,16 @@ const handleAcknowledge = async () => {
   acknowledging.value = true;
   try {
     await bannerStore.acknowledge(id);
+  } catch (error) {
+    console.error("Erreur lors de l'acquittement de la bannière :", error);
   } finally {
     acknowledging.value = false;
   }
 };
 
+// Sans les bannières, le tableau de bord reste utilisable
 onMounted(() => {
-  bannerStore.fetchActive();
+  bannerStore.fetchActive().catch((error) => console.error('Erreur lors du chargement des bannières :', error));
 });
 </script>
 

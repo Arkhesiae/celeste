@@ -287,15 +287,15 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 // import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useFundingStore } from '@/stores/financementStore';
+import { useFunding } from '@/composables/useFunding';
 
 const { smAndDown } = useDisplay();
 // const snackbarStore = useSnackbarStore();
-const fundingStore = useFundingStore();
+const funding = useFunding();
 
-const campaigns = computed(() => fundingStore.campaignsWithStatus);
+const campaigns = computed(() => funding.campaignsWithStatus);
 // --- NEW: campaign management ---
-// const currentCampaign = computed(() => fundingStore.currentCampaign);
+// const currentCampaign = computed(() => funding.currentCampaign);
 const selectedCampaign = ref(null);
 
 // Initialiser avec la campagne en cours par défaut
@@ -363,13 +363,13 @@ const previousCampaignsRemainder = computed(() => {
 // const campaignAmount = computed(() => campaigns.value[currentCampaign.value].montant);
 // const initialBudget = computed(() => campaignAmount.value + previousCampaignsRemainder.value);
 // // Store data usage
-// const fixedCosts = fundingStore.fixedCosts;
-// const recurringCosts = fundingStore.recurringCosts;
-// const budgetEvolution = fundingStore.budgetEvolution;
+// const fixedCosts = funding.fixedCosts;
+// const recurringCosts = funding.recurringCosts;
+// const budgetEvolution = funding.budgetEvolution;
 
 // // Store computed usage
-// const totalFixedCosts = fundingStore.totalFixedCosts;
-// const totalAnnualCosts = fundingStore.totalAnnualCosts;
+// const totalFixedCosts = funding.totalFixedCosts;
+// const totalAnnualCosts = funding.totalAnnualCosts;
 
 // // Calculation of exhaustion date and 12 months
 // const exhaustionDate = computed(() => {

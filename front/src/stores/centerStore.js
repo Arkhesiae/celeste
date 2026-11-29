@@ -1,43 +1,34 @@
-import { defineStore } from 'pinia';
-
+// Modification importante (2026-11-29) :
+//  - créer ou supprimer un centre relit la liste **dans le store** : aucun écran ne peut plus l'oublier ;
+//  - `loading` couvre toutes les lectures en cours (une lecture rapide ne coupe plus l'indicateur d'une lente), et les réponses
+//    arrivées en retard ou après la déconnexion sont ignorées ;
+//  - les membres que rien n'utilisait (`currentCenter`, `usersByCenter`, `updateCenter`, `createTeam`...) sont supprimés.
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { ref } from 'vue';
 import { centerService } from '@/services/centerService';
-import { teamService } from '@/services/teamService';
+import { useLatestRequest } from '@/composables/useLatestRequest';
 
 /**
  * Store Pinia pour gérer l'état des centres.
  * @module centerStore
  */
 export const useCenterStore = defineStore('center', () => {
-  // State
-  const centers = ref([]);
-  const currentCenter = ref(null);
-  const loading = ref(false);
-  const error = ref(null);
-  const usersByCenter = ref({});
+  // État
+  const centers = ref([]); // liste publique
   const usersCountByCenter = ref({});
   const adminsByCenter = ref({});
   const activeRotationsByCenter = ref({});
+  const requests = useLatestRequest();
 
-  // Actions
-  /** Carte des centres du tableau de bord (voir centerService.fetchCentersMap). */
-  const fetchCentersMap = () => centerService.fetchCentersMap();
-
-  /**
-   * Récupère tous les centres.
-   */
-  const fetchCenters = async () => {
-    try {
-      loading.value = true;
-      error.value = null;
-      centers.value = await centerService.fetchCenters();
-      return centers.value;
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des centres';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  // La liste des centres
+  /** Relit tous les centres */
+  function fetchCenters() {
+    return requests.run(
+      () => centerService.fetchCenters(),
+      (data) => (centers.value = data),
+      'centers',
+    );
+  }
 
   let centersRequest = null;
 
@@ -54,205 +45,62 @@ export const useCenterStore = defineStore('center', () => {
     return centersRequest;
   };
 
-  /**
-   * Récupère les utilisateurs d'un centre spécifique.
-   * @param {string} centerId - L'ID du centre.
-   */
-  const fetchUsersByCenter = async (centerId) => {
-    try {
-      console.log('fetchUsersByCenter', centerId);
-      loading.value = true;
-      error.value = null;
-      const users = await centerService.fetchUsersByCenter(centerId);
-      usersByCenter.value[centerId] = users;
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des utilisateurs du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  /** Carte des centres du tableau de bord (voir centerService.fetchCentersMap), non conservée dans le store */
+  const fetchCentersMap = () => centerService.fetchCentersMap();
 
-  /**
-   * Crée un nouveau centre.
-   * @param {Object} centerData - Les données du nouveau centre.
-   */
-  const createCenter = async (centerData) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const newCenter = await centerService.createCenter(centerData);
-      centers.value.push(newCenter);
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la création du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  // Chiffres d'administration
+  const fetchInto = (target, load, key) => requests.run(load, (data) => (target.value = data), key);
 
-  /**
-   * Met à jour un centre.
-   * @param {string} centerId - L'ID du centre.
-   * @param {Object} centerData - Les nouvelles données du centre.
-   */
-  const updateCenter = async (centerId, centerData) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const updatedCenter = await centerService.updateCenter(centerId, centerData);
-      const index = centers.value.findIndex((c) => c._id === centerId);
-      if (index !== -1) {
-        centers.value[index] = updatedCenter;
-      }
-      if (currentCenter.value?._id === centerId) {
-        currentCenter.value = updatedCenter;
-      }
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la mise à jour du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  const fetchUsersCountByCenter = () =>
+    fetchInto(usersCountByCenter, () => centerService.fetchUsersCountByCenter(), 'counts');
+  const fetchAdminsByCenter = () => fetchInto(adminsByCenter, () => centerService.fetchAdminsByCenter(), 'admins');
+  const fetchActiveRotations = () =>
+    fetchInto(activeRotationsByCenter, () => centerService.fetchActiveRotations(), 'rotations');
 
-  /**
-   * Supprime un centre.
-   * @param {string} centerId - L'ID du centre à supprimer.
-   */
-  const deleteCenter = async (centerId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      await centerService.deleteCenter(centerId);
-      centers.value = centers.value.filter((c) => c._id !== centerId);
-      if (currentCenter.value?._id === centerId) {
-        currentCenter.value = null;
-      }
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la suppression du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  function fetchActiveRotationOfCenter(centerId) {
+    return requests.run(
+      () => centerService.fetchActiveRotationOfCenter(centerId),
+      (data) => (activeRotationsByCenter.value[centerId] = data),
+      `rotation:${centerId}`,
+    );
+  }
 
-  /**
-   * Récupère les rotations actives de tous les centres.
-   */
-  const fetchActiveRotations = async () => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const data = await centerService.fetchActiveRotations();
-      activeRotationsByCenter.value = data;
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des rotations actives';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  // Écritures
+  function writeThenReload(write) {
+    return requests.track(async () => {
+      await write();
+      await fetchCenters().catch((error) => console.error('Erreur lors de la relecture des centres :', error));
+    });
+  }
 
-  /**
-   * Récupère les rotations actives d'un centre spécifique.
-   * @param {string} centerId - L'ID du centre.
-   */
-  const fetchActiveRotationOfCenter = async (centerId) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const data = await centerService.fetchActiveRotationOfCenter(centerId);
-      activeRotationsByCenter.value[centerId] = data;
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des rotations actives du centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const fetchAdminsByCenter = async () => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const response = await centerService.fetchAdminsByCenter();
-      adminsByCenter.value = response;
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des administrateurs par centre';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const fetchUsersCountByCenter = async () => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const response = await centerService.fetchUsersCountByCenter();
-      usersCountByCenter.value = response;
-    } catch (err) {
-      error.value = err.message || "Erreur lors de la récupération du nombre d'utilisateurs par centre";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  /**
-   * Crée une équipe pour un centre.
-   * @param {Object} teamData - Les données de la nouvelle équipe.
-   * @returns {Promise<Object>} L'équipe créée.
-   */
-  const createTeam = async (teamData) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      return await teamService.createTeam(teamData);
-    } catch (err) {
-      error.value = err.message || "Erreur lors de la création de l'équipe";
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
+  const createCenter = (centerData) => writeThenReload(() => centerService.createCenter(centerData));
+  const deleteCenter = (centerId) => writeThenReload(() => centerService.deleteCenter(centerId));
 
   // Fin de session : ce qui dépend du compte. La liste des centres est publique (inscription, contact) et reste
-  const emptyStore = () => {
-    currentCenter.value = null;
-    usersByCenter.value = {};
+  function clearAccountData() {
+    requests.cancel();
     usersCountByCenter.value = {};
     adminsByCenter.value = {};
     activeRotationsByCenter.value = {};
-    loading.value = false;
-    error.value = null;
-  };
+  }
 
   return {
-    // State
     centers,
-    currentCenter,
-    loading,
-    error,
-    usersByCenter,
     usersCountByCenter,
     adminsByCenter,
     activeRotationsByCenter,
-
-    // Actions
+    loading: requests.isPending,
     fetchCenters,
     ensureCenters,
-    emptyStore,
     fetchCentersMap,
-    fetchUsersByCenter,
-    createCenter,
-    updateCenter,
-    deleteCenter,
+    fetchUsersCountByCenter,
+    fetchAdminsByCenter,
     fetchActiveRotations,
     fetchActiveRotationOfCenter,
-    fetchAdminsByCenter,
-    fetchUsersCountByCenter,
-    createTeam,
+    createCenter,
+    deleteCenter,
+    clearAccountData,
   };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useCenterStore, import.meta.hot));

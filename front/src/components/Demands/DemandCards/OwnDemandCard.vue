@@ -189,6 +189,7 @@
 </template>
 
 <script setup>
+import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
 import { formatDayMonth } from '@/utils/formatDate';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
@@ -205,7 +206,7 @@ const userStore = useUserStore();
 const demandStore = useDemandStore();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const isMailingEnabled = computed(() => demandStore.isMailingEnabled);
+const { isMailingEnabled } = storeToRefs(demandStore);
 const props = defineProps({
   demand: {
     type: Object,

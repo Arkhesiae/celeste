@@ -1,222 +1,89 @@
-import { defineStore } from 'pinia';
-import { Temporal } from 'temporal-polyfill';
+// Modification importante (2026-11-29) :
+//  - une réponse en retard est ignorée : en changeant vite de mois, le calendrier ne peut plus afficher l'ancienne période ;
+//  - la mise en forme d'un jour est sortie dans `utils/toDayEntry.js` (fonction pure) ;
+//  - les écritures du planning (modification, affectation, retour à la vacation initiale, note du jour) sont des actions de ce
+//    store : elles mettent le jour à jour elles-mêmes, aucun composant ne peut plus oublier la seconde étape ;
+//  - le dictionnaire des jours est un `shallowRef` remplacé à chaque écriture (il l'était déjà) ;
+//  - le code jamais appelé est supprimé (deux lectures utilisaient une variable qui n'existait pas), avec lui la dépendance
+//    circulaire vers `demandStore`.
+import { defineStore, acceptHMRUpdate } from 'pinia';
+import { shallowRef } from 'vue';
 import { vacationService } from '@/services/vacationService';
+import { planningModificationService } from '@/services/planningModificationService';
 import { useAuthStore } from '@/stores/authStore';
-import { parseShiftDateTime } from '@/utils/parseShiftDateTime';
-import { useDemandStore } from '@/stores/demandStore';
+import { useLatestRequest } from '@/composables/useLatestRequest';
+import { dayKeyOfEntry, toDayEntry } from '@/utils/toDayEntry';
 
 /**
- * Store Pinia pour gérer l'état des vacations.
- * Ce store gère toutes les opérations liées aux vacations, y compris :
- * - La récupération des vacations d'un utilisateur
- * - La gestion de la période de visualisation
- * - Le suivi des vacations adjacentes
- *
+ * Les vacations de l'utilisateur, jour par jour, pour la période affichée.
  * @module shiftStore
  */
 export const useShiftStore = defineStore('shift', () => {
-  const period = ref({
-    startDate: null,
-    endDate: null,
-  });
-  const loading = ref(false);
-  const error = ref(null);
-
-  const shiftsWithSubstitutions = ref([]);
   const authStore = useAuthStore();
-  const userId = computed(() => authStore.userData.userId);
 
-  // Cache persistant pour les vacations
-  const persistentVacationsMap = ref(new Map([]));
+  // État : jour `YYYY-MM-DD` -> vacation. Toujours remplacé, jamais modifié sur place
+  const persistentVacationsMap = shallowRef(new Map());
+  const requests = useLatestRequest();
 
-  /**
-   * Ajoute ou remplace une entrée dans la Map persistante
-   * Déclenche un callback uniquement si l'entrée est modifiée (overwrite)
-   *
-   * @param {string} dateKey - La clé de date (YYYY-MM-DD)
-   * @param {object} newValue - L'objet shift à insérer
-   */
-  const setEntryWithDetection = (dateKey, newValue) => {
-    const map = persistentVacationsMap.value;
+  // Lecture
+  /** @param {{ startDate: string, endDate: string }} dates */
+  async function fetchShiftsWithSubstitutions(dates) {
+    const userId = authStore.userData.userId;
+    if (!userId) return;
 
-    if (map.has(dateKey)) {
-      const oldValue = map.get(dateKey);
-      const oldSerialized = JSON.stringify(oldValue);
-      const newSerialized = JSON.stringify(newValue);
+    await requests.run(
+      () => vacationService.fetchVacationsOfUser(userId, dates),
+      (entries) => {
+        // Nouvelle map : évite de mélanger les vacations de l'agent précédent
+        persistentVacationsMap.value = new Map(
+          entries.filter(dayKeyOfEntry).map((entry) => [dayKeyOfEntry(entry), toDayEntry(entry, dayKeyOfEntry(entry))]),
+        );
+      },
+    );
+  }
 
-      if (oldSerialized !== newSerialized) {
-        // Overwrite détecté
-        console.log('✅ Overwrite détecté pour', dateKey);
-        console.log({ oldValue, newValue });
-        triggerRecategorize(dateKey);
-      }
-    }
+  /** Remplace un jour par celui que le serveur vient de recalculer */
+  function addEntry(entry, dateKey = dayKeyOfEntry(entry)) {
+    if (!entry || !dateKey) return;
+    persistentVacationsMap.value = new Map(persistentVacationsMap.value).set(dateKey, toDayEntry(entry, dateKey));
+  }
 
-    map.set(dateKey, newValue); // Ajout ou remplacement
-  };
+  // Écritures : chacune renvoie la réponse du serveur, après avoir mis le jour à jour
+  async function writeDay(dateKey, write) {
+    const response = await write();
+    const day = response?.userShift?.[0];
+    if (day && !response.needsApproval) addEntry(day, dateKey);
+    return response;
+  }
 
-  const triggerRecategorize = (dateKey) => {
-    const demandStore = useDemandStore();
-    demandStore.recategorizeDemands(dateKey);
-  };
+  /** Une réponse `needsApproval` n'a rien écrit : à confirmer avec `confirmCreation` */
+  const registerEntry = (payload) => writeDay(payload.date, () => planningModificationService.registerEntry(payload));
 
-  const addEntry = (entry, dateKey = null, targetMap = null) => {
-    if (!entry) return;
+  const deleteAssignment = (dateKey) =>
+    writeDay(dateKey, () => planningModificationService.deleteAssignment(authStore.userData.userId, dateKey));
 
-    if (!dateKey) {
-      if (!entry.date) return;
-      dateKey =
-        typeof entry.date === 'string' ? entry.date.split('T')[0] : new Date(entry.date).toISOString().split('T')[0];
-    }
+  const restoreInitialShift = (dateKey) =>
+    writeDay(dateKey, () => planningModificationService.undoMods(authStore.userData.userId, dateKey));
 
-    const {
-      date,
-      shiftData,
-      isBaseShift,
-      history,
-      type,
-      baseShift,
-      presence,
-      substitution,
-      comment,
-      startTime,
-      endTime,
-      wasPatched,
-      concurrentShifts,
-    } = entry;
+  const setDayComment = (dateKey, comment) =>
+    writeDay(dateKey, () => planningModificationService.setDayComment(dateKey, comment));
 
-    const endsNextDay = shiftData?.shift?.endsNextDay ?? false;
-    let start, end;
-    if (startTime && endTime) {
-      start = parseShiftDateTime(date || dateKey, startTime, false);
-      end = parseShiftDateTime(date || dateKey, endTime, endsNextDay);
-    }
-
-    const newValue = {
-      type,
-      baseShift,
-      shiftData,
-      startTime,
-      endTime,
-      presence,
-      substitution,
-      comment,
-      start,
-      end,
-      isBaseShift,
-      history: history,
-      wasPatched,
-      concurrentShifts: concurrentShifts ?? [],
-    };
-
-    const map = targetMap ?? persistentVacationsMap.value;
-    map.set(dateKey, newValue);
-
-    // Remplacement de référence pour déclencher la réactivité Vue (Map mutée in-place = silencieux)
-    if (!targetMap) {
-      persistentVacationsMap.value = new Map(map);
-    }
-  };
-
-  // Getters utiles
-  const hasShifts = computed(() => shiftsWithSubstitutions.value.length > 0);
-
-  const getShiftForDate = (date) => {
-    const dateStr = typeof date === 'string' ? date : date.toISOString().split('T')[0];
-    return userVacations.value.get(dateStr);
-  };
-
-  const getShiftsForPeriod = (startDate, endDate) => {
-    const shifts = [];
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const dateStr = d.toISOString().split('T')[0];
-      const shift = userVacations.value.get(dateStr);
-      if (shift) {
-        shifts.push({ date: dateStr, ...shift });
-      }
-    }
-
-    return shifts;
-  };
-
-  const fetchShiftsWithSubstitutions = async (dates) => {
-    if (!userId.value) {
-      return;
-    }
-
-    loading.value = true;
-    try {
-      error.value = null;
-      if (!dates) {
-        if (period.value.startDate && period.value.endDate) {
-          dates = {
-            startDate: period.value.startDate,
-            endDate: period.value.endDate,
-          };
-        } else {
-          const today = Temporal.Now.plainDateISO();
-          dates = {
-            startDate: today.subtract({ days: 30 }).toString(),
-            endDate: today.add({ days: 30 }).toString(),
-          };
-        }
-      }
-
-      const newShifts = await vacationService.fetchVacationsOfUser(userId.value, dates);
-      // Nouvelle map : évite de mélanger les vacations de l'agent précédent
-      const nextMap = new Map();
-      newShifts.forEach((shiftData) => {
-        addEntry(shiftData, null, nextMap);
-      });
-      persistentVacationsMap.value = nextMap;
-
-      shiftsWithSubstitutions.value = newShifts;
-
-      period.value = {
-        startDate: dates.startDate,
-        endDate: dates.endDate,
-      };
-    } catch (err) {
-      error.value = err.message || 'Erreur lors de la récupération des vacations';
-      throw err;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  const emptyStore = () => {
-    shiftsWithSubstitutions.value = [];
+  // Fin de session
+  function clearAccountData() {
+    requests.cancel();
     persistentVacationsMap.value = new Map();
-    period.value = { startDate: null, endDate: null };
-    loading.value = false;
-    error.value = null;
-  };
+  }
 
   return {
-    // State
-    period,
-    loading,
-    error,
-    shiftsWithSubstitutions,
     persistentVacationsMap,
-
-    // Computed
-
-    hasShifts,
-
-    // Actions
     fetchShiftsWithSubstitutions,
-
-    // Getters
-    getShiftForDate,
-    getShiftsForPeriod,
-
-    // Watchers
-    setEntryWithDetection,
     addEntry,
-    emptyStore,
+    registerEntry,
+    deleteAssignment,
+    restoreInitialShift,
+    setDayComment,
+    clearAccountData,
   };
 });
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useShiftStore, import.meta.hot));

@@ -27,7 +27,7 @@
             <v-icon size="16" color="onBackground" class="mr-3"> mdi-account-group </v-icon>
             <div>
               <div class="text-title-large font-weight-bold">
-                {{ emailStore.userCount }}
+                {{ announcements.userCount }}
               </div>
               <div class="text-body-medium text-medium-emphasis">Utilisateurs actifs</div>
             </div>
@@ -40,7 +40,7 @@
             <v-icon size="16" color="surfaceContainerHighest" class="mr-3"> mdi-email-check </v-icon>
             <div>
               <div class="text-title-large font-weight-bold">
-                {{ emailStore.lastSentCount }}
+                {{ announcements.lastSentCount }}
               </div>
               <div class="text-body-medium text-medium-emphasis">Emails envoyés</div>
             </div>
@@ -53,7 +53,7 @@
             <v-icon size="16" color="surfaceContainerHighest" class="mr-3"> mdi-email-alert </v-icon>
             <div>
               <div class="text-title-large font-weight-bold">
-                {{ emailStore.lastFailedCount }}
+                {{ announcements.lastFailedCount }}
               </div>
               <div class="text-body-medium text-medium-emphasis">Échecs d'envoi</div>
             </div>
@@ -68,16 +68,11 @@
       <v-card-text class="pa-0">
         <v-data-table
           :headers="historyHeaders"
-          :items="emailStore.emailHistory"
-          :loading="emailStore.loading"
+          :items="announcements.emailHistory"
+          :loading="announcements.loading"
           class="elevation-0"
           density="compact"
         >
-          <template #item.templateType="{ item }">
-            <v-chip :color="emailStore.getTemplateColor(item.templateType)" size="small" rounded="lg">
-              {{ emailStore.getTemplateLabel(item.templateType) }}
-            </v-chip>
-          </template>
           <template #item.message="{ item }">
             <div class="text-block">
               {{ item.message }}
@@ -185,7 +180,7 @@
       </template>
 
       <template #footer>
-        <v-btn color="onSurface" variant="text" :disabled="emailStore.sending" @click="announcementDialog = false">
+        <v-btn color="onSurface" variant="text" :disabled="announcements.sending" @click="announcementDialog = false">
           Annuler
         </v-btn>
         <v-spacer />
@@ -196,7 +191,7 @@
           color="onBackground"
           variant="flat"
           rounded="xl"
-          :loading="emailStore.sending"
+          :loading="announcements.sending"
           :disabled="!formValid"
           prepend-icon="mdi-send"
           class="px-4"
@@ -213,14 +208,14 @@
     <!-- Dialog de confirmation -->
     <BaseDialog v-model="confirmDialog" title="Confirmation d'envoi" icon="mdi-alert" max-width="500">
       <p>
-        Vous êtes sur le point d'envoyer une annonce à <strong>{{ emailStore.userCount }} utilisateurs</strong>.
+        Vous êtes sur le point d'envoyer une annonce à <strong>{{ announcements.userCount }} utilisateurs</strong>.
       </p>
       <p class="text-medium-emphasis">Cette action ne peut pas être annulée.</p>
 
       <template #actions>
         <v-spacer />
         <v-btn variant="text" @click="confirmDialog = false">Annuler</v-btn>
-        <v-btn color="primary" :loading="emailStore.sending" @click="confirmSend">Confirmer l'envoi</v-btn>
+        <v-btn color="primary" :loading="announcements.sending" @click="confirmSend">Confirmer l'envoi</v-btn>
       </template>
     </BaseDialog>
   </v-container>
@@ -229,12 +224,12 @@
 <script setup>
 import { formatDateTime as formatDate } from '@/utils/formatDate';
 import { useAuthStore } from '@/stores/authStore';
-import { useEmailStore } from '@/stores/emailStore';
+import { useAnnouncements } from '@/composables/useAnnouncements';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useDisplay } from 'vuetify';
 import { useCenterStore } from '@/stores/centerStore';
 
-const emailStore = useEmailStore();
+const announcements = useAnnouncements();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 const centerStore = useCenterStore();
@@ -310,7 +305,7 @@ const sendAnnouncement = () => {
 const confirmSend = async () => {
   confirmDialog.value = false;
   try {
-    await emailStore.sendAnnouncement(formData.value);
+    await announcements.sendAnnouncement(formData.value);
     announcementDialog.value = false;
   } catch (error) {
     snackbarStore.showNotification(
@@ -324,10 +319,10 @@ const confirmSend = async () => {
 
 // Lifecycle
 onMounted(async () => {
-  await emailStore.initializeStore();
+  await announcements.load();
   try {
     if (isMasterAdmin.value) {
-      await centerStore.fetchCenters();
+      await centerStore.ensureCenters();
     } else {
       formData.value.centerId = authStore.userData.centerId || '';
     }

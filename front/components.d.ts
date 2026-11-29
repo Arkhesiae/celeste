@@ -14,7 +14,6 @@ declare module 'vue' {
     AcceptanceWarningList: typeof import('./src/components/Demands/AcceptanceWarningList.vue')['default']
     ActivateRotationDialog: typeof import('./src/components/Rotations/Common/ActivateRotationDialog.vue')['default']
     ActiveRotationCard: typeof import('./src/components/Dashboard/ActiveRotationCard.vue')['default']
-    AdditionnalSnackbar: typeof import('./src/components/Layout/AdditionnalSnackbar.vue')['default']
     AddOrEditDay: typeof import('./src/components/Rotations/AddRotation/AddOrEditDay.vue')['default']
     AddRotation: typeof import('./src/components/Rotations/AddRotation/AddRotation.vue')['default']
     AdminDemandCard: typeof import('./src/components/Admin/AdminDemandCard.vue')['default']

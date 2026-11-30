@@ -137,9 +137,9 @@
 import { useDisplay } from 'vuetify';
 import { useRouter } from 'vue-router';
 import { ref, onMounted, onUnmounted, nextTick } from 'vue';
-import { useStatStore } from '@/stores/statStore';
+import { usePublicStats } from '@/queries/stats';
 
-const statStore = useStatStore();
+const { totalUsers, totalCenters, totalDemands, refresh: refreshStats } = usePublicStats();
 
 const { mdAndUp } = useDisplay();
 const router = useRouter();
@@ -228,10 +228,8 @@ const startAnimation = (target, current, key, duration) => {
   }, delay);
 };
 
-const getStats = async () => {
-  // Sans les chiffres, la page reste affichée
-  await statStore.fetchStats().catch((error) => console.error('Erreur lors de la récupération des statistiques :', error));
-};
+// Sans les chiffres, la page reste affichée
+const getStats = () => refreshStats();
 
 const setupStatsObserver = async () => {
   await nextTick();
@@ -245,9 +243,9 @@ const setupStatsObserver = async () => {
   const statsObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
-        startAnimation(statStore.totalUsers, animatedNumber, 'controllers', 1000);
-        startAnimation(statStore.totalCenters, animatedCenters, 'centers', 1500);
-        startAnimation(statStore.totalDemands, animatedReplacements, 'replacements', 2000);
+        startAnimation(totalUsers.value, animatedNumber, 'controllers', 1000);
+        startAnimation(totalCenters.value, animatedCenters, 'centers', 1500);
+        startAnimation(totalDemands.value, animatedReplacements, 'replacements', 2000);
       } else {
         animatedNumber.value = 0;
         animatedCenters.value = 0;

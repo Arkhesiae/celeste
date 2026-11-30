@@ -91,9 +91,9 @@ import { useDisplay } from 'vuetify';
 // Stores
 import { useAuthStore } from '@/stores/authStore.js';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
-import { useTeamStore } from '@/stores/teamStore.js';
-import { usePointStore } from '@/stores/pointStore.js';
-import { useTicketStore } from '@/stores/ticketStore';
+import { useMyTeam } from '@/queries/teams';
+import { useBalance } from '@/queries/points';
+import { useTickets } from '@/queries/tickets';
 import { parametersPath } from '@/utils/profilePaths.js';
 
 // Constants
@@ -112,7 +112,7 @@ defineProps({
 });
 
 const ticketCount = computed(
-  () => ticketStore.tickets.filter((ticket) => ticket.status !== 'done' && ticket.status !== 'closed').length,
+  () => tickets.value.filter((ticket) => ticket.status !== 'done' && ticket.status !== 'closed').length,
 );
 
 const missingPhone = computed(() => !authStore.userData?.phone);
@@ -128,9 +128,9 @@ const route = useRoute();
 // Stores
 const authStore = useAuthStore();
 const assistance = useAssistanceStore();
-const teamStore = useTeamStore();
-const pointStore = usePointStore();
-const ticketStore = useTicketStore();
+const { currentTeam } = useMyTeam();
+const { points } = useBalance();
+const { tickets } = useTickets();
 
 // Computed properties
 const { isLoggedIn } = storeToRefs(authStore);
@@ -138,8 +138,6 @@ const isAdmin = computed(() => authStore.userData.isAdmin);
 const isHomepage = computed(() => route.name === '/(public)/landing');
 const isDashboard = computed(() => route.name === '/(tabs)/dashboard');
 const username = computed(() => authStore.userData.name);
-const { currentTeam } = storeToRefs(teamStore);
-const { points } = storeToRefs(pointStore);
 
 // Methods
 const handleTitleClick = () => {

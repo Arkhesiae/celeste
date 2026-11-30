@@ -1,11 +1,12 @@
 import { ref } from 'vue';
 import { posterDay } from '@/utils/dayFields.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
-import { useDemandStore } from '@/stores/demandStore.js';
+import { demandService } from '@/services/demandService';
+import { useDemandActions as useDemandWrites } from '@/queries/demands';
 
 export function useDemandActions() {
   const snackbarStore = useSnackbarStore();
-  const demandStore = useDemandStore();
+  const { acceptDemand, swapShifts, cancelDemand, unacceptDemand } = useDemandWrites();
 
   const showDemandDetailsModal = ref(false);
   const selectedDemand = ref(null);
@@ -24,7 +25,7 @@ export function useDemandActions() {
 
   const handleReplacement = async (demand) => {
     try {
-      const response = await demandStore.checkUserShift(posterDay(demand));
+      const response = await demandService.checkUserShift(posterDay(demand));
       userHasShift.value = response.hasShift;
       canSwitch.value = demand.canSwitch;
       selectedDemand.value = demand;
@@ -50,12 +51,12 @@ export function useDemandActions() {
 
   const MODES = {
     replacement: {
-      send: (id, options) => demandStore.acceptDemand(id, options),
+      send: (id, options) => acceptDemand(id, options),
       done: ['Remplacement accepté', 'onRemplacement', 'mdi-account-arrow-left-outline'],
       failed: "Erreur lors de l'acceptation du remplacement : ",
     },
     switch: {
-      send: (id, options) => demandStore.swapShifts(id, options),
+      send: (id, options) => swapShifts(id, options),
       done: ['Permutation acceptée', 'onRemplacement', 'mdi-swap-horizontal'],
       failed: "Erreur lors de l'échange des shifts : ",
     },
@@ -119,10 +120,10 @@ export function useDemandActions() {
     loading.value.confirm = true;
     try {
       if (dialogOption.value === 'cancel') {
-        await demandStore.cancelDemand(selectedDemand.value._id);
+        await cancelDemand(selectedDemand.value._id);
         snackbarStore.showNotification('Demande supprimée', 'success', 'mdi-delete');
       } else {
-        await demandStore.unacceptDemand(selectedDemand.value._id);
+        await unacceptDemand(selectedDemand.value._id);
         snackbarStore.showNotification('Désistement enregistré', 'success', 'mdi-account-minus');
       }
       showConfirmationDialog.value = false;

@@ -136,7 +136,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useRotationStore } from '@/stores/rotationStore';
+import { useRotationActions } from '@/queries/rotations';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const authStore = useAuthStore();
@@ -186,7 +186,7 @@ const neverActivated = computed(() => !(props.rotation.activationDays?.length ||
 
 defineEmits(['set-activation-date', 'delete', 'toggle-expand']);
 
-const rotationStore = useRotationStore();
+const { updateDayInRotation, duplicateRotation, updateRotation } = useRotationActions();
 
 const handleDayClick = (day) => {
   selectedDay.value = day;
@@ -195,9 +195,7 @@ const handleDayClick = (day) => {
 
 const handleQuickDayEdit = async (updatedDay, { confirm = false } = {}) => {
   try {
-    const result = await rotationStore.updateDayInRotation(props.rotation._id, updatedDay, props.rotation.centerId, {
-      confirm,
-    });
+    const result = await updateDayInRotation(props.rotation._id, updatedDay, { confirm });
     if (result?.needsApproval) {
       pendingDay.value = updatedDay;
       dayConfirmationText.value = result.message;
@@ -225,7 +223,7 @@ const confirmDayEdit = async () => {
 
 const handleDuplicate = async (rotation) => {
   try {
-    await rotationStore.duplicateRotation(rotation._id, rotation.centerId);
+    await duplicateRotation(rotation._id);
     snackbarStore.showNotification('Tour de service dupliqué avec succès', 'onPrimary', 'mdi-check');
   } catch {
     snackbarStore.showNotification(
@@ -255,7 +253,7 @@ const handleNameEdit = async (updatedRotation) => {
       isEditing.value = false;
       return;
     }
-    await rotationStore.updateRotation(props.rotation._id, {
+    await updateRotation(props.rotation._id, {
       ...props.rotation,
       name: newName,
     });

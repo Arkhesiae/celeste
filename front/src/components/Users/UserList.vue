@@ -137,11 +137,10 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { useCenterStore } from '@/stores/centerStore';
-import { useUserStore } from '@/stores/userStore';
+import { useCenters } from '@/queries/centers';
+import { useUserActions, useUserList } from '@/queries/users';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useTeamStore } from '@/stores/teamStore';
+
 import { useAuthStore } from '@/stores/authStore';
 import { useDisplay } from 'vuetify';
 // import ListHeader from '@/components/common/ListHeader.vue';
@@ -164,10 +163,8 @@ const props = defineProps({
   },
 });
 
-const centerStore = useCenterStore();
-const teamStore = useTeamStore();
+const { centers, findCenter: getCenterById } = useCenters();
 const authStore = useAuthStore();
-const userStore = useUserStore();
 const snackbarStore = useSnackbarStore();
 const { smAndDown } = useDisplay();
 
@@ -177,7 +174,12 @@ const selectedUser = ref('');
 const sortBy = ref('');
 const sortDirection = ref('asc');
 const searchQuery = ref('');
-const selectedCenterId = ref(null);
+// `null` : tous les centres (administrateur principal)
+const selectedCenterId = ref(
+  props.centerId ?? (authStore.userData.adminType === 'master' ? null : authStore.userData.centerId),
+);
+const { users, refresh: refreshUsers } = useUserList(() => selectedCenterId.value ?? 'all');
+const actions = useUserActions();
 const userDialog = ref(false);
 const showUserList = ref(false);
 const isLoading = ref(false);
@@ -193,8 +195,6 @@ const isLoading = ref(false);
 
 // const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 // const isLocalAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'local');
-const { centers } = storeToRefs(centerStore);
-const { managedUsers: users } = storeToRefs(userStore);
 // const sortOptions = [
 //   { text: 'Prénom', sortValue: 'name' },
 //   { text: 'Nom', sortValue: 'lastName' },
@@ -257,10 +257,6 @@ const sortedAndFilteredUsers = computed(() => {
   });
 });
 
-const getCenterById = (centerId) => {
-  return centers.value.find((center) => center._id === centerId) || null;
-};
-
 const openCenterDialog = (userId) => {
   console.log(userId);
   selectedUser.value = userId;
@@ -276,7 +272,7 @@ const assigning = ref(false);
 const sendAssignment = async ({ userId, centerId }, { confirm = false } = {}) => {
   assigning.value = true;
   try {
-    const result = await userStore.assignCenter(userId, centerId, { confirm });
+    const result = await actions.assignCenter(userId, centerId, { confirm });
     if (result?.needsApproval) {
       assignmentRequest.value = { userId, centerId };
       assignmentImpact.value = result;
@@ -303,7 +299,7 @@ const deleting = ref(false);
 // Premier appel : rien n'est supprimé, le serveur dit ce qui le serait ; la suppression n'a lieu qu'après la confirmation
 const deleteUser = async (user) => {
   try {
-    const result = await userStore.deleteUser(user._id);
+    const result = await actions.deleteUser(user._id);
     userDialog.value = false;
     deletionImpact.value = result.impact;
     deletionDialog.value = true;
@@ -316,7 +312,7 @@ const deleteUser = async (user) => {
 const confirmDeletion = async () => {
   deleting.value = true;
   try {
-    await userStore.deleteUser(deletionImpact.value.user._id, { confirm: true });
+    await actions.deleteUser(deletionImpact.value.user._id, { confirm: true });
     deletionDialog.value = false;
     snackbarStore.showNotification('Utilisateur supprimé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
@@ -334,7 +330,7 @@ const deactivating = ref(false);
 // Comme la suppression : le premier appel ne change rien et dit ce que la désactivation ferait
 const deactivateUser = async (user) => {
   try {
-    const result = await userStore.deactivateUser(user._id);
+    const result = await actions.deactivateUser(user._id);
     userDialog.value = false;
     deactivationImpact.value = result.impact;
     deactivationDialog.value = true;
@@ -347,7 +343,7 @@ const deactivateUser = async (user) => {
 const confirmDeactivation = async () => {
   deactivating.value = true;
   try {
-    await userStore.deactivateUser(deactivationImpact.value.user._id, { confirm: true });
+    await actions.deactivateUser(deactivationImpact.value.user._id, { confirm: true });
     deactivationDialog.value = false;
     snackbarStore.showNotification('Compte désactivé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
@@ -360,7 +356,7 @@ const confirmDeactivation = async () => {
 
 const reactivateUser = async (user) => {
   try {
-    await userStore.reactivateUser(user._id);
+    await actions.reactivateUser(user._id);
     snackbarStore.showNotification('Compte réactivé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error reactivating user:', error);
@@ -370,7 +366,7 @@ const reactivateUser = async (user) => {
 
 const makeAdmin = async (user) => {
   try {
-    await userStore.makeAdmin(user._id);
+    await actions.makeAdmin(user._id);
     snackbarStore.showNotification('Statut admin octroyé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error making user admin:', error);
@@ -387,7 +383,7 @@ const lastAdminText = computed(() =>
 
 const removeAdmin = async (user, { confirm = false } = {}) => {
   try {
-    const result = await userStore.removeAdmin(user._id, { confirm });
+    const result = await actions.removeAdmin(user._id, { confirm });
     if (result?.needsApproval) {
       lastAdminWarning.value = result;
       lastAdminDialog.value = true;
@@ -408,7 +404,7 @@ const confirmLastAdminRemoval = () => removeAdmin(lastAdminWarning.value.user, {
 
 const approveUser = async (user) => {
   try {
-    await userStore.approvePendingUser(user._id);
+    await actions.approvePendingUser(user._id);
     snackbarStore.showNotification('Utilisateur approuvé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error approving user:', error);
@@ -422,14 +418,9 @@ const openUserDialog = (userId) => {
   userDialog.value = true;
 };
 
-const handleCenterChange = async (centerId) => {
+const handleCenterChange = async () => {
   try {
-    if (centerId) {
-      await teamStore.fetchCenterTeams(centerId);
-      await userStore.fetchUsersByCenter(centerId);
-    } else {
-      await userStore.fetchUsers();
-    }
+    await refreshUsers(true);
     snackbarStore.showNotification('Utilisateurs chargés', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Erreur lors du chargement des utilisateurs:', error);
@@ -440,17 +431,7 @@ const handleCenterChange = async (centerId) => {
 onMounted(async () => {
   isLoading.value = true;
   try {
-    if (props.centerId) {
-      await userStore.fetchUsersByCenter(props.centerId);
-      selectedCenterId.value = props.centerId;
-    } else if (authStore.userData.adminType === 'master') {
-      await userStore.fetchUsers();
-      selectedCenterId.value = null;
-    } else {
-      console.log(authStore.userData.centerId);
-      await userStore.fetchUsersByCenter(authStore.userData.centerId);
-      selectedCenterId.value = authStore.userData.centerId;
-    }
+    await refreshUsers(true);
     snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
     isLoading.value = false;
     setTimeout(() => {

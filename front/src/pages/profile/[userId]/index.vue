@@ -147,7 +147,6 @@
 
     <TransferDialog
       v-model="transferDialog"
-      @transfer-success="handleTransferSuccess"
     />
 
     <TeamChangeDialog
@@ -200,10 +199,9 @@
 <script setup>
 import { computed, onMounted, ref, onUnmounted } from 'vue';
 import { useDisplay } from 'vuetify';
-import { useTeamStore } from '@/stores/teamStore.js';
+import { useTeamActions } from '@/queries/teams';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
-import { usePointStore } from '@/stores/pointStore.js';
 import TransferDialog from '@/components/Profile/TransferDialog.vue';
 import PointsCard from '@/components/Profile/PointsCard.vue';
 
@@ -214,10 +212,9 @@ import { parametersPath, transactionHistoryPath } from '@/utils/profilePaths.js'
 const router = useRouter();
 
 const { smAndDown } = useDisplay();
-const teamStore = useTeamStore();
+const { assignUserToTeam } = useTeamActions();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
-const pointStore = usePointStore();
 
 const transferDialog = ref(false);
 const dialogMode = ref('');
@@ -296,7 +293,7 @@ const handleTeamChange = async (data, conflictToReplace) => {
       toDate: data.toDate,
       replaceOccurrenceId: conflictToReplace?._id,
     };
-    const result = await teamStore.assignUserToTeam(userId.value, payload);
+    const result = await assignUserToTeam(userId.value, payload);
 
     // 409 : des demandes / entrées de calendrier seraient annulées → confirmation détaillée
     if (result?.needsApproval) {
@@ -326,7 +323,7 @@ const confirmTeamChange = async () => {
 
   try {
     isLoading.value = true;
-    await teamStore.assignUserToTeam(userId.value, { ...payload, confirmed: true });
+    await assignUserToTeam(userId.value, { ...payload, confirmed: true });
     snackbarStore.showNotification(
       `Changement d'équipe validé à partir du ${payload.fromDate.substring(0, 10)}`,
       'onPrimary',
@@ -344,10 +341,6 @@ const cancelImpact = () => {
   showImpactDialog.value = false;
   impactApproval.value = null;
   pendingTeamChange.value = null;
-};
-
-const handleTransferSuccess = () => {
-  pointStore.refresh();
 };
 
 const safeAreaTop = computed(() => {

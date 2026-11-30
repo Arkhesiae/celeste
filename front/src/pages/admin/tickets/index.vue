@@ -5,9 +5,9 @@
 </template>
 
 <script setup>
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTickets } from '@/queries/tickets';
 
-const ticketStore = useTicketStore();
+const { sortedTickets } = useTickets();
 
 const props = defineProps({
   filters: {
@@ -22,7 +22,7 @@ const props = defineProps({
 
 defineEmits(['open-ticket']);
 
-const openTickets = computed(() => ticketStore.sortedTickets.filter((ticket) => !ticket.archived));
+const openTickets = computed(() => sortedTickets.value.filter((ticket) => !ticket.archived));
 
 const filteredTickets = computed(() => {
   let tickets = openTickets.value;

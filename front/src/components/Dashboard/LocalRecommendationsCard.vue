@@ -43,14 +43,14 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useCenterStore } from '@/stores/centerStore.js';
+import { useCenters } from '@/queries/centers';
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const centerStore = useCenterStore();
+const { findCenter } = useCenters();
 
 const getCenterName = computed(() => {
-  return centerStore.centers.find((center) => center._id === authStore.userData.centerId)?.name;
+  return findCenter(authStore.userData.centerId)?.name;
 });
 
 const vacationTable = [

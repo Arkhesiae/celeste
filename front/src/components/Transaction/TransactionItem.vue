@@ -79,7 +79,7 @@
 </template>
 
 <script setup>
-import { useUserStore } from '@/stores/userStore';
+import { useDirectory } from '@/queries/users';
 import { API_URL } from '@/config/api';
 
 const BREAKPOINT = 500;
@@ -104,9 +104,9 @@ onUnmounted(() => {
 
 const isMobile = computed(() => width.value < BREAKPOINT);
 
-const userStore = useUserStore();
+const { getUser } = useDirectory();
 
-const avatar = computed(() => userStore.getUser(props.transaction.userId)?.avatar ?? '');
+const avatar = computed(() => getUser(props.transaction.userId)?.avatar ?? '');
 
 const props = defineProps({
   transaction: {

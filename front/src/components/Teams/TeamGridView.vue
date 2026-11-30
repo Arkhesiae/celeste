@@ -63,9 +63,11 @@
 <script setup>
 import { Temporal } from 'temporal-polyfill';
 import { useDisplay } from 'vuetify';
-import { useTeamStore } from '@/stores/teamStore';
-import { useCenterStore } from '@/stores/centerStore';
-import { useAuthStore } from '@/stores/authStore';
+import { useQuery } from '@pinia/colada';
+import { KEYS } from '@/queries/shared';
+import { useCenterTeams, useMyTeam } from '@/queries/teams';
+import { teamService } from '@/services/teamService';
+import { useCenters } from '@/queries/centers';
 
 // Grille d'une équipe (membres × jours) : la page /planning/grid et la fenêtre de la page des équipes l'utilisent toutes deux.
 // Le composant ne touche pas à l'adresse : il signale ses choix par `change`, la page décide de les garder dans la requête.
@@ -90,16 +92,13 @@ const emit = defineEmits(['change']);
 
 const SPANS = [6, 12, 24];
 const MOBILE_SPAN = 6;
-const DEFAULT_TIME_ZONE = 'Europe/Paris';
 
-const teamStore = useTeamStore();
-const centerStore = useCenterStore();
-const authStore = useAuthStore();
+const { timeZoneOf, refresh: refreshCenters } = useCenters();
 
-const teams = computed(() => [...teamStore.teamsOf(props.centerId)].sort((a, b) => a.order - b.order));
-const timeZone = computed(
-  () => centerStore.centers.find((c) => c._id === props.centerId)?.timeZone || DEFAULT_TIME_ZONE,
-);
+const { teams: centerTeams, refresh: refreshTeams } = useCenterTeams(() => props.centerId);
+const { currentTeam, refresh: refreshMyTeam } = useMyTeam();
+const teams = computed(() => [...centerTeams.value].sort((a, b) => a.order - b.order));
+const timeZone = computed(() => timeZoneOf(props.centerId));
 
 // Sur mobile, une seule durée : 6 jours
 const { smAndDown } = useDisplay();
@@ -117,9 +116,6 @@ const team = computed(() => teams.value.find((t) => t._id === selectedTeamId.val
 // Dates en chaînes YYYY-MM-DD : le jour courant est celui du fuseau du centre
 const today = ref(null);
 const startDate = ref(null);
-const grid = ref(null);
-const loading = ref(false);
-const errorMessage = ref('');
 
 const endDate = computed(() =>
   startDate.value
@@ -162,47 +158,40 @@ const goToToday = () => {
   startDate.value = today.value;
 };
 
-let demandId = 0;
-const loadGrid = async () => {
-  if (!selectedTeamId.value || !startDate.value) return;
-  const current = ++demandId;
-  loading.value = true;
-  errorMessage.value = '';
-  try {
-    // Trois périodes d'un coup (précédente, courante, suivante) pour que le glissement ait déjà ses données
-    const first = Temporal.PlainDate.from(startDate.value).subtract({ days: span.value }).toString();
-    const last = Temporal.PlainDate.from(startDate.value)
-      .add({ days: 2 * span.value - 1 })
-      .toString();
-    const data = await teamStore.fetchTeamGrid(selectedTeamId.value, first, last);
-    if (current === demandId) grid.value = data;
-  } catch (error) {
-    if (current === demandId) {
-      grid.value = null;
-      errorMessage.value = error.message || 'Erreur lors du chargement de la grille';
-    }
-  } finally {
-    if (current === demandId) loading.value = false;
-  }
-};
-
-watch(selectedTeamId, () => {
-  grid.value = null; // ne pas afficher les membres de l'équipe précédente pendant le chargement
+// Trois périodes d'un coup (précédente, courante, suivante) pour que le glissement ait déjà ses données. Rangée avec le
+// planning : une modification la fait relire
+const gridQuery = useQuery(() => {
+  const teamId = selectedTeamId.value;
+  const from = startDate.value;
+  const shift = (days) => from && Temporal.PlainDate.from(from).add({ days }).toString();
+  const first = shift(-span.value);
+  const last = shift(2 * span.value - 1);
+  return {
+    key: [...KEYS.planning, 'team-grid', teamId ?? '', first ?? '', last ?? ''],
+    query: () => teamService.getTeamGrid(teamId, first, last),
+    enabled: !!teamId && !!from,
+    // La grille précédente reste pendant la lecture, sauf celle d'une autre équipe
+    placeholderData: (previous) => (previous?.team?._id === teamId ? previous : undefined),
+  };
 });
-
-watch([selectedTeamId, startDate, span], loadGrid);
+const grid = computed(() => gridQuery.data.value ?? null);
+const loading = gridQuery.isLoading;
+const errorMessage = computed(() => {
+  const error = gridQuery.error.value;
+  return error ? error.message || 'Erreur lors du chargement de la grille' : '';
+});
 
 // Équipe de l'utilisateur aujourd'hui (null s'il n'en a pas : administrateur principal, par exemple)
 const ownTeamId = async () => {
   // Sans elle, la grille s'ouvre sur la première équipe
-  if (!teamStore.currentTeam) await teamStore.fetchCurrentTeamOfUser(authStore.userData.userId).catch(() => {});
-  return teamStore.currentTeam?.teamId ?? null;
+  await refreshMyTeam();
+  return currentTeam.value?.teamId ?? null;
 };
 
 // Le jour courant change à minuit (fuseau du centre) si la grille reste ouverte
 let timer = null;
 onMounted(async () => {
-  await Promise.all([teamStore.fetchCenterTeams(props.centerId), centerStore.ensureCenters()]);
+  await Promise.all([refreshTeams(), refreshCenters()]);
   if (!team.value) {
     const own = await ownTeamId();
     selectedTeamId.value = teams.value.some((t) => t._id === own) ? own : (teams.value[0]?._id ?? null);

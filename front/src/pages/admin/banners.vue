@@ -41,7 +41,7 @@
         <v-chip size="small" color="primary" label>{{ activeAnnouncements.length }}</v-chip>
       </v-card-title>
       <v-card-text class="pa-4">
-        <div v-if="store.loading" class="d-flex justify-center pa-8">
+        <div v-if="loading" class="d-flex justify-center pa-8">
           <v-progress-circular indeterminate color="primary" size="32" />
         </div>
 
@@ -299,13 +299,13 @@
       </template>
 
       <template #footer>
-          <v-btn variant="text" color="onSurface" :disabled="store.saving" @click="closeDialog"> Annuler </v-btn>
+          <v-btn variant="text" color="onSurface" :disabled="saving" @click="closeDialog"> Annuler </v-btn>
           <v-spacer />
           <v-btn
             color="primary"
             variant="flat"
             rounded="xl"
-            :loading="store.saving"
+            :loading="saving"
             :disabled="!formValid"
             @click="submitForm"
           >
@@ -330,17 +330,20 @@
 <script setup>
 import { formatDateTime } from '@/utils/formatDate';
 import { useAuthStore } from '@/stores/authStore';
-import { useBannerStore } from '@/stores/bannerStore';
-import { useCenterStore } from '@/stores/centerStore';
+import { useAllBanners, useBannerActions } from '@/queries/banners';
+import { useCenters } from '@/queries/centers';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const authStore = useAuthStore();
-const store = useBannerStore();
-const centerStore = useCenterStore();
+const { allBanners, loading, refresh: refreshBanners } = useAllBanners();
+const { create, update, remove } = useBannerActions();
+const saving = ref(false);
+const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
 
 /** Une action sur les bannières : son message de réussite, ou celui de l'échec ; renvoie `true` si elle a réussi */
 const runBannerAction = async (action, successMessage, failureMessage, successIcon = 'mdi-check-circle') => {
+  saving.value = true;
   try {
     await action();
     if (successMessage) snackbarStore.showNotification(successMessage, 'success', successIcon);
@@ -348,11 +351,12 @@ const runBannerAction = async (action, successMessage, failureMessage, successIc
   } catch (error) {
     snackbarStore.showNotification(`${failureMessage} : ${error.message}`, 'error', 'mdi-alert-circle');
     return false;
+  } finally {
+    saving.value = false;
   }
 };
 
 const isMasterAdmin = computed(() => authStore.userData.adminType === 'master');
-const centers = computed(() => centerStore.centers ?? []);
 
 // ── Type config ───────────────────────────────────────────────────────────
 const typeConfig = {
@@ -370,15 +374,15 @@ const typeOptions = [
 ];
 
 // ── Computed lists ────────────────────────────────────────────────────────
-const activeAnnouncements = computed(() => store.allBanners.filter((a) => a.isActive));
-const inactiveAnnouncements = computed(() => store.allBanners.filter((a) => !a.isActive));
+const activeAnnouncements = computed(() => allBanners.value.filter((a) => a.isActive));
+const inactiveAnnouncements = computed(() => allBanners.value.filter((a) => !a.isActive));
 
 // ── Stats ─────────────────────────────────────────────────────────────────
 const statCards = computed(() => [
   {
     key: 'total',
     label: 'Total',
-    value: store.allBanners.length,
+    value: allBanners.value.length,
     icon: 'mdi-bullhorn',
     color: 'primary',
   },
@@ -392,14 +396,14 @@ const statCards = computed(() => [
   {
     key: 'permanent',
     label: 'Permanentes',
-    value: store.allBanners.filter((a) => a.isPermanent).length,
+    value: allBanners.value.filter((a) => a.isPermanent).length,
     icon: 'mdi-pin',
     color: 'secondary',
   },
   {
     key: 'acknowledged',
     label: 'Acquittements',
-    value: store.allBanners.reduce((sum, a) => sum + (a.acknowledgedBy?.length ?? 0), 0),
+    value: allBanners.value.reduce((sum, a) => sum + (a.acknowledgedBy?.length ?? 0), 0),
     icon: 'mdi-account-check',
     color: 'tertiary',
   },
@@ -464,13 +468,13 @@ const submitForm = async () => {
   };
 
   const done = editingId.value
-    ? await runBannerAction(() => store.update(editingId.value, payload), 'Bannière mise à jour', 'Erreur lors de la mise à jour')
-    : await runBannerAction(() => store.create(payload), 'Bannière créée avec succès', 'Erreur lors de la création', 'mdi-bullhorn');
+    ? await runBannerAction(() => update(editingId.value, payload), 'Bannière mise à jour', 'Erreur lors de la mise à jour')
+    : await runBannerAction(() => create(payload), 'Bannière créée avec succès', 'Erreur lors de la création', 'mdi-bullhorn');
   if (done) closeDialog();
 };
 
 const toggleActive = async (ann) => {
-  await runBannerAction(() => store.update(ann._id, { isActive: !ann.isActive }), 'Bannière mise à jour', 'Erreur lors de la mise à jour');
+  await runBannerAction(() => update(ann._id, { isActive: !ann.isActive }), 'Bannière mise à jour', 'Erreur lors de la mise à jour');
 };
 
 const confirmDelete = (ann) => {
@@ -480,7 +484,7 @@ const confirmDelete = (ann) => {
 };
 
 const executeDelete = async () => {
-  const done = await runBannerAction(() => store.remove(deletingAnnouncement.value._id), 'Bannière supprimée', 'Erreur lors de la suppression', 'mdi-trash-can');
+  const done = await runBannerAction(() => remove(deletingAnnouncement.value._id), 'Bannière supprimée', 'Erreur lors de la suppression', 'mdi-trash-can');
   if (!done) return;
   deleteDialog.value = false;
   deletingAnnouncement.value = null;
@@ -488,10 +492,7 @@ const executeDelete = async () => {
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(async () => {
-  await runBannerAction(() => store.fetchAll(), null, 'Erreur lors du chargement des bannières');
-  if (isMasterAdmin.value) {
-    await centerStore.ensureCenters();
-  }
+  await runBannerAction(() => refreshBanners(true), null, 'Erreur lors du chargement des bannières');
 });
 </script>
 

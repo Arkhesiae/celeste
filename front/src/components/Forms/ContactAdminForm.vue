@@ -156,10 +156,9 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { ticketService } from '@/services/ticketService';
-import { useCenterStore } from '@/stores/centerStore';
+import { useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 
 const { smAndDown } = useDisplay();
@@ -171,8 +170,7 @@ const props = defineProps({
   },
 });
 
-const centerStore = useCenterStore();
-const { centers } = storeToRefs(centerStore);
+const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
 const form = ref(null);
 const isValid = ref(false);

@@ -15,7 +15,8 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
 | 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
 | 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h | 57 |
-| 112 | One failed startup request logs the user out and leaves the loading screen | P1 | half a day | 69 |
+| 150 | A front build run from a lowercase drive path (`c:...`) produces an app that does not start | P2 | 1 h | new |
+| 112 | A network error at session resume ends the session | P2 | 2 h | 69 |
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
 | 114 | A full backend test run can hang | P2 | to investigate | 79 |
 | 116 | Request bodies and avatar upload | P1 | 2 h | 11 |
@@ -59,13 +60,17 @@ Cascaded children get the same cancellation mail as the demand that caused it, w
 `setTeamCyclePosition` (`services/team/team.cyclePosition.js`) sanitizes every affected member from the date with no end. A member whose time in the moved team is bounded (a reinforcement, or a move to another team later on) also loses demands and shift entries on days outside the team. Found by reading the code on 2026-11-26, older than the fix of former #72.
 **Fix:** sanitize only the periods where the member holds a moved team (`buildTeamSegments`, clipped to the date).
 
+### 150. A front build run from a lowercase drive path (`c:...`) produces an app that does not start — P2
+Windows only. When the working directory of `vite build` has a lowercase drive letter, Pinia and vue-router are bundled twice (two `pinia-*.js` chunks, two `RouterView`) and the app stays blank (`TypeError: Invalid value used in weak set`, in the layouts plugin). The same sources built from `C:...` work. Reproduced on 2026-11-30 with Node `spawnSync` and `cwd: 'c:\...'`, on the code before and after the Pinia Colada move (so it is not caused by it); a Git Bash or PowerShell `cd` normalises the letter and does not show it. The Docker (Linux) build is not concerned. `vite dev` was not checked.
+**Fix:** to investigate (`front/vite.config.js`: normalise the root, or `resolve.dedupe`); until then, build from a path with an uppercase drive letter.
+
 ### 111. An administrator is not told when an approval or rejection mail fails — P3
 `approveUser` and `rejectPendingUser` (`services/user/user.account.js`) ignore the result of the mail: the account is changed, the failure is only logged. The other callers read it since 2026-11-29. The announcement and new-ticket mails count their failures.
 **Fix:** return `mailSent` and say so on screen.
 
-### 112. One failed startup request logs the user out and leaves the loading screen — P1
-`initializeApp` runs seven loads in one `Promise.all`; a rejection of the users, teams, shifts, demands, active rotation or theme load (points, transactions, rotations, tickets and the current team are tolerated since 2026-11-29) calls `authStore.logOut()`, which also ends the session on the server. `pages/loading.vue` does not catch it, so the loading screen stays, with no message and no retry. Reproduced on 2026-11-29 with a 500 on the active rotation or on the demands. Their late answers no longer refill the emptied stores (2026-11-29). Read in the code, not reproduced: any failure of the token refresh, a network error included, also calls the server logout (`stores/authStore.js`, `initializeAuth`). `App.vue` does not handle a failure of `initializeCenters`, and `handleResponse` (`config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26).
-**Fix:** log out only when the session is refused; let the other loads fail on their own (`allSettled`) or show an error with a retry button; treat a successful non-JSON response as an error.
+### 112. A network error at session resume ends the session — P2
+Read in the code, not reproduced: any failure of the token refresh, a network error included, calls the server logout (`front/src/stores/authStore.js`, `initializeAuth`). `handleResponse` (`front/src/config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26). The other half of this issue (one failed startup read logging the user out) was fixed on 2026-11-30: the startup reads are settled independently.
+**Fix:** log out only when the session is refused, otherwise offer a retry; treat a successful non-JSON response as an error.
 
 ### 113. Intermittent router error when a page is opened directly — P2
 `TypeError: Invalid value used in weak set`, thrown from the setup of a component calling `useScrollRestoration()` (`front/src/layouts/alternative.vue`, from the stack of the built router chunk; the exact caller is not proven). Seen on 2026-11-27 on production builds with a **mock API**, opening `/information/patchnotes` directly in a fresh headless Edge (through the loading screen): 1 load out of 5 on the current code logged it and still showed the page; on an earlier build that also held a temporary extra page, 6 out of 6 stayed on `/loading`. `/dashboard`: 0 out of 5. Cause unknown; not checked with the real backend or another browser. May be related to #112 (stuck loading screen) and #123.

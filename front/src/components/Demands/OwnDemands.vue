@@ -41,12 +41,11 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
 
-import { useDemandStore } from '@/stores/demandStore.js';
+import { useDemands } from '@/queries/demands';
 
-const demandStore = useDemandStore();
+const { acceptedAsPoster, acceptedAsAccepter, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches } = useDemands();
 
 // Props
 defineProps({});
@@ -72,12 +71,11 @@ const ownFilterOptions = [
 const emit = defineEmits(['openDetails', 'cancelDemand', 'withdrawDemand']);
 
 const pendingDemands = computed(() => [
-  ...demandStore.ownPendingHybridSubstitutions,
-  ...demandStore.ownPendingTrueSubstitutions,
-  ...demandStore.ownPendingTrueSwitches,
+  ...ownPendingHybridSubstitutions.value,
+  ...ownPendingTrueSubstitutions.value,
+  ...ownPendingTrueSwitches.value,
 ]);
 
-const { acceptedAsPoster, acceptedAsAccepter } = storeToRefs(demandStore);
 
 // Demandes acceptées (section "A venir")
 const upcomingDemands = computed(() => {

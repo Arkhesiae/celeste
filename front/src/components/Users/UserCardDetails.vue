@@ -152,12 +152,12 @@
 <script setup>
 import { computed } from 'vue';
 import { useAuthStore } from '@/stores/authStore';
-import { useCenterStore } from '@/stores/centerStore';
-import { useUserStore } from '@/stores/userStore';
+import { useCenters } from '@/queries/centers';
+import { useDirectory } from '@/queries/users';
 
 const authStore = useAuthStore();
-const centerStore = useCenterStore();
-const userStore = useUserStore();
+const { findCenter } = useCenters();
+const { getUser } = useDirectory();
 const props = defineProps({
   userId: {
     type: String,
@@ -172,7 +172,7 @@ defineEmits(['makeAdmin', 'removeAdmin', 'assignCenter', 'delete', 'deactivate',
 const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 
 const user = computed(() => {
-  return userStore.getUser(props.userId) ?? null;
+  return getUser(props.userId) ?? null;
 });
 
 // Désactiver / réactiver (le serveur applique la même règle) : jamais soi-même ; le master pour tout compte, un administrateur
@@ -184,6 +184,6 @@ const canManageAccount = computed(() => {
 });
 
 const getCenterName = computed(() => {
-  return centerStore.centers.find((center) => center._id === user.value?.centerId) || null;
+  return findCenter(user.value?.centerId);
 });
 </script>

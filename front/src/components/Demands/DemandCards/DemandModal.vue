@@ -316,23 +316,23 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
-import { useUserStore } from '@/stores/userStore';
+import { useDirectory } from '@/queries/users';
 import { useDate } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { API_URL } from '@/config/api';
 import { useAuthStore } from '@/stores/authStore';
-import { useRotationStore } from '@/stores/rotationStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { useRotations } from '@/queries/rotations';
+import { useMailingRule, useDemandActions } from '@/queries/demands';
 import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 
-const userStore = useUserStore();
+const { getUser: getUserById } = useDirectory();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const date = useDate();
-const rotationStore = useRotationStore();
-const demandStore = useDemandStore();
+const { rotations: myRotations } = useRotations(() => authStore.userData.centerId);
+const { isMailingEnabled } = useMailingRule();
+const { sendAdminMail: sendMailToAdmin, fetchDemand, consultDemand } = useDemandActions();
 
 const emit = defineEmits([
   'handle-replacement',
@@ -352,7 +352,6 @@ const props = defineProps({
 
 const modelValue = defineModel({ type: Boolean, required: true });
 
-const getUserById = userStore.getUser;
 
 let intervalId;
 
@@ -386,14 +385,13 @@ const isAccepted = computed(() => {
   return props.demand?.accepterId;
 });
 
-const { isMailingEnabled } = storeToRefs(demandStore);
 const sendingMail = ref(false);
 
 const sendAdminMailAction = async () => {
   if (!props.demand?._id) return;
   sendingMail.value = true;
   try {
-    const response = await demandStore.sendAdminMail(props.demand._id);
+    const response = await sendMailToAdmin(props.demand._id);
     if (response?.demand) {
       emit('update-demand', response.demand);
     }
@@ -475,12 +473,8 @@ const formatType = (type) => {
 
 const getShiftNameById = (shift) => {
   if (shift.name) return shift.name;
-  const rotation = rotationStore.findRotationOfShift(shift._id);
-  if (rotation) {
-    const day = rotation.days.find((day) => day._id === shift._id);
-    return day?.name || 'No shift';
-  }
-  return 'No shift';
+  const day = myRotations.value.flatMap((rotation) => rotation.days ?? []).find((day) => day._id === shift._id);
+  return day?.name || 'No shift';
 };
 
 // Demande liée : un clic charge celle dont cette demande dépend et la montre à la place (l'hôte la reçoit par `update-demand`) ;
@@ -491,7 +485,7 @@ const loadingParentId = ref(null);
 const openParent = async (parentId) => {
   loadingParentId.value = parentId;
   try {
-    const parent = await demandStore.fetchDemand(parentId);
+    const parent = await fetchDemand(parentId);
     trail.value.push(props.demand);
     emit('update-demand', parent);
   } catch (error) {
@@ -557,7 +551,7 @@ watch(
   async (newVal) => {
     if (newVal && props.demand && props.demand.isNew) {
       try {
-        await demandStore.consultDemand(props.demand._id);
+        await consultDemand(props.demand._id);
       } catch (error) {
         console.error('Erreur lors du marquage comme consulté:', error);
       }

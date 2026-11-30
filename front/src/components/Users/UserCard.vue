@@ -65,13 +65,14 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
-import { useCenterStore } from '@/stores/centerStore';
-import { useTeamStore } from '@/stores/teamStore';
+import { useCenters } from '@/queries/centers';
+import { useAllTeams, useMyCenterTeams } from '@/queries/teams';
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const centerStore = useCenterStore();
-const teamStore = useTeamStore();
+const { findCenter: getCenterById } = useCenters();
+const { teams: allTeams } = useAllTeams();
+const { teams: myTeams } = useMyCenterTeams();
 
 defineProps({
   user: {
@@ -85,13 +86,9 @@ defineEmits(['click', 'approve', 'makeAdmin', 'removeAdmin', 'assignCenter', 'de
 const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 // const isLocalAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'local');
 
-const getCenterById = (centerId) => {
-  return centerStore.centers.find((center) => center._id === centerId) || null;
-};
-
 const getTeamName = (team) => {
   if (!team) return 'Aucune équipe';
-  const known = isMasterAdmin.value ? teamStore.teams : teamStore.centerTeams;
+  const known = isMasterAdmin.value ? allTeams.value : myTeams.value;
   return 'Equipe ' + (known.find((t) => t._id === team)?.name ?? team);
 };
 </script>

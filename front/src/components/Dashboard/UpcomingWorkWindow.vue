@@ -24,35 +24,26 @@
 <script setup>
 import { Temporal } from 'temporal-polyfill';
 import { useAuthStore } from '@/stores/authStore.js';
-import { userService } from '@/services/userService.js';
-import { useCenterStore } from '@/stores/centerStore.js';
-
-const DEFAULT_TIME_ZONE = 'Europe/Paris';
+import { useQuery } from '@pinia/colada';
+import { workCheckQuery } from '@/queries/planning';
+import { useCenters } from '@/queries/centers';
 
 const authStore = useAuthStore();
-const centerStore = useCenterStore();
+const { timeZoneOf } = useCenters();
 
-// Chargé ici et non dans `workCheckStore` : ce store garde la période du calendrier affiché, que cette tuile ne doit ni changer ni suivre
-// « Aujourd'hui » est le jour du centre, comme pour le serveur, pas celui du navigateur
-const start = ref('');
-
-const windows = ref([]);
-const daysByDate = ref({});
-const limits = ref(null);
-
-onMounted(async () => {
-  try {
-    await centerStore.ensureCenters().catch(() => {});
-    const timeZone = centerStore.centers.find((c) => c._id === authStore.userData.centerId)?.timeZone || DEFAULT_TIME_ZONE;
-    const today = Temporal.Now.plainDateISO(timeZone);
-    const end = today.add({ days: 6 }).toString();
-    const data = await userService.fetchWorkCheck(authStore.userData.userId, today.toString(), end);
-    start.value = today.toString();
-    windows.value = data.windows;
-    daysByDate.value = Object.fromEntries(data.days.map((day) => [day.date, day]));
-    limits.value = data.limits;
-  } catch {
-    // Pas de contrôle possible : la tuile reste cachée
-  }
-});
+// Sa propre période : celle du calendrier (`useWorkCheck`) ne doit ni changer ni être suivie. « Aujourd'hui » est le jour du
+// centre, comme pour le serveur, pas celui du navigateur
+const today = computed(() => Temporal.Now.plainDateISO(timeZoneOf(authStore.userData.centerId)));
+const start = computed(() => today.value.toString());
+const { data } = useQuery(() =>
+  workCheckQuery({
+    userId: authStore.userData.userId,
+    from: start.value,
+    to: today.value.add({ days: 6 }).toString(),
+  }),
+);
+const windows = computed(() => data.value?.windows ?? []);
+const daysByDate = computed(() => Object.fromEntries((data.value?.days ?? []).map((day) => [day.date, day])));
+// Sans réponse, la tuile reste cachée
+const limits = computed(() => data.value?.limits ?? null);
 </script>

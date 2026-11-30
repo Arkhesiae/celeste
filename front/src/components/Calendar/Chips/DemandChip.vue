@@ -1,11 +1,11 @@
 <script setup>
 import { getDemandIcon } from '@/utils/demandToIcon';
 import { useAuthStore } from '@/stores/authStore';
-import { useUserStore } from '@/stores/userStore';
+import { useDirectory } from '@/queries/users';
 import { API_URL } from '@/config/api';
 
 const authStore = useAuthStore();
-const userStore = useUserStore();
+const { getUser } = useDirectory();
 const props = defineProps({
   demand: { type: Object, required: true },
   text: { type: String },
@@ -18,7 +18,7 @@ const acceptedAsPoster = computed(() => {
 });
 
 const accepterUser = computed(() => {
-  return userStore.getUser(props.demand.accepterId);
+  return getUser(props.demand.accepterId);
 });
 </script>
 

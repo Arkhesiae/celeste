@@ -82,28 +82,31 @@
 </template>
 
 <script setup>
-import { useUserStore } from '@/stores/userStore';
+import { useUserActions, useUserList } from '@/queries/users';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useAuthStore } from '@/stores/authStore';
-import { useTeamStore } from '@/stores/teamStore';
-import { useCenterStore } from '@/stores/centerStore';
+import { useAllTeams, useMyCenterTeams } from '@/queries/teams';
+import { useCenters } from '@/queries/centers';
 
-const userStore = useUserStore();
 const snackbarStore = useSnackbarStore();
 const authStore = useAuthStore();
-const teamStore = useTeamStore();
-const centerStore = useCenterStore();
+const { centers, refresh: refreshCenters } = useCenters();
 
-const centers = ref([]);
-const teams = ref([]);
 const confirmDialog = ref(false);
 const confirmMessage = ref('');
 const confirmAction = ref('');
 const selectedUser = ref(null);
-const selectedCenterId = ref(null);
+const isMaster = computed(() => authStore.userData.adminType === 'master');
+// `null` : tous les centres (administrateur principal)
+const selectedCenterId = ref(isMaster.value ? null : authStore.userData.centerId);
+const { users: listedUsers, refresh: refreshUsers } = useUserList(() => selectedCenterId.value ?? 'all');
+const { approvePendingUser, deletePendingUser } = useUserActions();
+const { teams: allTeams } = useAllTeams();
+const { teams: myTeams } = useMyCenterTeams();
+const teams = computed(() => (isMaster.value ? allTeams.value : myTeams.value));
 
 const pendingUsers = computed(() => {
-  let users = userStore.managedUsers.filter((user) => user.registrationStatus === 'pending');
+  let users = listedUsers.value.filter((user) => user.registrationStatus === 'pending');
 
   // Si c'est un admin local, ne montrer que les utilisateurs de son centre
   if (authStore.userData.adminType !== 'master') {
@@ -154,10 +157,10 @@ const handleConfirmAction = async () => {
 
   try {
     if (confirmAction.value === 'approve') {
-      await userStore.approvePendingUser(selectedUser.value._id);
+      await approvePendingUser(selectedUser.value._id);
       snackbarStore.showNotification('Inscription approuvée', 'onSuccess', 'mdi-check-circle');
     } else {
-      await userStore.deletePendingUser(selectedUser.value._id);
+      await deletePendingUser(selectedUser.value._id);
       snackbarStore.showNotification('Inscription rejetée', 'onSuccess', 'mdi-check-circle');
     }
   } catch (error) {
@@ -173,13 +176,9 @@ const handleConfirmAction = async () => {
   }
 };
 
-const handleCenterChange = async (centerId) => {
+const handleCenterChange = async () => {
   try {
-    if (centerId) {
-      await userStore.fetchUsersByCenter(centerId);
-    } else {
-      await userStore.fetchUsers();
-    }
+    await refreshUsers(true);
     snackbarStore.showNotification('Utilisateurs chargés', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Erreur lors du chargement des utilisateurs:', error);
@@ -189,21 +188,7 @@ const handleCenterChange = async (centerId) => {
 
 onMounted(async () => {
   try {
-    if (authStore.userData.adminType === 'master') {
-      await userStore.fetchUsers();
-      selectedCenterId.value = null;
-      [centers.value, teams.value] = await Promise.all([centerStore.ensureCenters(), teamStore.fetchAllTeams()]);
-    } else {
-      [centers.value, teams.value] = await Promise.all([
-        centerStore.ensureCenters(),
-        teamStore.fetchCenterTeams(authStore.userData.centerId),
-      ]);
-      await userStore.fetchUsersByCenter(authStore.userData.centerId);
-      selectedCenterId.value = authStore.userData.centerId;
-    }
-
-    console.log(centers.value);
-    console.log(teams.value);
+    await Promise.all([refreshUsers(true), refreshCenters(true)]);
 
     snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
   } catch (error) {

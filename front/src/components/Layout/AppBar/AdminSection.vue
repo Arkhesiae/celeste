@@ -60,9 +60,9 @@ import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { useRouter } from 'vue-router';
 
-import { useUserStore } from '@/stores/userStore';
+import { useDirectory } from '@/queries/users';
 const { smAndDown } = useDisplay();
-const userStore = useUserStore();
+const { users } = useDirectory();
 const authStore = useAuthStore();
 const router = useRouter();
 // Props
@@ -86,7 +86,7 @@ const isAdminPanel = computed(() => {
 });
 
 const pendingUsersCount = computed(() => {
-  return userStore.users.filter((user) => user.registrationStatus === 'pending').length;
+  return users.value.filter((user) => user.registrationStatus === 'pending').length;
 });
 // Emits
 defineEmits(['navigate-rules', 'navigate-tickets', 'navigate-email']);

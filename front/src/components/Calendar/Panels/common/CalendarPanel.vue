@@ -103,7 +103,7 @@
 
       <v-tooltip
         v-if="
-          !demandStore.hasOwnPendingDemand(selectedDate) && !demandStore.hasAcceptedAsPoster(selectedDate)
+          !hasOwnPendingDemand(selectedDate) && !hasAcceptedAsPoster(selectedDate)
         "
         text="Proposer un échange"
         location="bottom"
@@ -127,7 +127,7 @@
 
       <v-tooltip
         v-if="
-          !demandStore.hasOwnPendingDemand(selectedDate) && !demandStore.hasAcceptedAsPoster(selectedDate)
+          !hasOwnPendingDemand(selectedDate) && !hasAcceptedAsPoster(selectedDate)
         "
         text="Demander un remplacement"
         location="bottom"
@@ -220,8 +220,8 @@
 
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
-import { useDemandStore } from '@/stores/demandStore';
-import { useShiftStore } from '@/stores/shiftStore';
+import { useDemands } from '@/queries/demands';
+import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useAuthStore } from '@/stores/authStore';
 import { planningModificationService } from '@/services/planningModificationService';
 import { useSnackbarStore } from '@/stores/snackbarStore';
@@ -229,10 +229,11 @@ import { getDemandIcon } from '@/utils/demandToIcon.js';
 import { useDate } from 'vuetify';
 import { sameDateKey, toDateKey } from '@/utils/dateKey';
 
-const demandStore = useDemandStore();
+const { hasOwnPendingDemand, hasAcceptedAsPoster, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches, acceptedAsAccepter: allAcceptedAsAccepter, acceptedAsPoster: allAcceptedAsPoster, availableSubstitutions: allSubstitutions, availableSwitches: allSwitches, otherDemands: allOtherDemands } = useDemands();
+const { shiftsByDay } = useShifts();
+const { registerEntry: sendEntry } = usePlanningActions();
 const snackbarStore = useSnackbarStore();
 const authStore = useAuthStore();
-const shiftStore = useShiftStore();
 
 const props = defineProps({
   selectedDate: {
@@ -267,7 +268,7 @@ const emit = defineEmits(['openRemplaDialog', 'openDrawer', 'cancel', 'openAbsen
 
 const getVacation = computed(() => {
   if (!props.selectedDate) return null;
-  return shiftStore.persistentVacationsMap.get(toDateKey(props.selectedDate));
+  return shiftsByDay.value.get(toDateKey(props.selectedDate));
 });
 
 const isRestDay = computed(() => getVacation.value?.shiftData?.shift?.type === 'rest');
@@ -283,7 +284,7 @@ const disabled = computed(() => {
 const disabledReason = computed(() => {
   if (inPast.value) return 'Date passée';
   if (isRestDay.value) return 'Jour de repos';
-  if (demandStore.hasAcceptedAsPoster(props.selectedDate)) {
+  if (hasAcceptedAsPoster(props.selectedDate)) {
     return 'Vous êtes remplacé ce jour';
   }
   if (!isShift.value) return 'Aucun shift valide';
@@ -323,7 +324,7 @@ const entrySaving = ref(false);
 const registerEntry = async () => {
   entrySaving.value = true;
   try {
-    const res = await shiftStore.registerEntry(entryToRegister.value);
+    const res = await sendEntry(entryToRegister.value);
     if (res.needsApproval) {
       confirmationDialog.value = true;
       confirmationDialogMessage.value = res.message;
@@ -342,7 +343,7 @@ const registerEntry = async () => {
 
 const confirmEntry = async () => {
   try {
-    await shiftStore.registerEntry({ ...entryToRegister.value, confirmCreation: true });
+    await sendEntry({ ...entryToRegister.value, confirmCreation: true });
     confirmationDialog.value = false;
     entryToRegister.value = null;
     entryDialog.value = false;
@@ -369,15 +370,15 @@ const cancelEntry = () => {
 
 const pendingDemand = computed(() =>
   [
-    ...demandStore.ownPendingHybridSubstitutions,
-    ...demandStore.ownPendingTrueSubstitutions,
-    ...demandStore.ownPendingTrueSwitches,
+    ...ownPendingHybridSubstitutions.value,
+    ...ownPendingTrueSubstitutions.value,
+    ...ownPendingTrueSwitches.value,
   ].find((d) => sameDateKey(posterDay(d), props.selectedDate)),
 );
 
 const acceptedAsAccepter = computed(() => {
   if (!props.selectedDate) return null;
-  return demandStore.acceptedAsAccepter.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
+  return allAcceptedAsAccepter.value.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
 });
 
 const lastAccepted = computed(() => {
@@ -387,7 +388,7 @@ const lastAccepted = computed(() => {
 
 const acceptedAsPoster = computed(() => {
   if (!props.selectedDate) return null;
-  return demandStore.acceptedAsPoster.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
+  return allAcceptedAsPoster.value.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
 });
 
 const lastOwnDemand = computed(() => {
@@ -405,15 +406,15 @@ const substitutionsDemands = computed(() => {
 });
 
 const availableSubstitutions = computed(() =>
-  demandStore.availableSubstitutions.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
+  allSubstitutions.value.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
 );
 
 const availableSwitches = computed(() =>
-  demandStore.availableSwitches.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
+  allSwitches.value.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
 );
 
 const otherDemands = computed(() =>
-  demandStore.otherDemands.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
+  allOtherDemands.value.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
 );
 
 watch(

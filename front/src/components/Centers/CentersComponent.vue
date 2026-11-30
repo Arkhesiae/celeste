@@ -63,7 +63,7 @@
 
     <v-row>
       <v-col cols="12" class="d-flex justify-space-between align-center">
-        <v-progress-circular v-if="centerStore.loading" indeterminate color="primary" class="d-flex justify-center" />
+        <v-progress-circular v-if="isLoading" indeterminate color="primary" class="d-flex justify-center" />
       </v-col>
       <v-col v-for="center in filteredAndSortedCenters" :key="center._id" cols="12" md="6" lg="4" height="100%">
         <v-card class="pa-0 ma-0" variant="flat" height="100%" @click="navigateToTeams(center._id)">
@@ -198,16 +198,32 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { useCenterStore } from '@/stores/centerStore.js';
+import { useQuery } from '@pinia/colada';
+import { useCenters, useCenterActions } from '@/queries/centers';
+import { centerService } from '@/services/centerService';
 import { useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 
 const router = useRouter();
-const centerStore = useCenterStore();
+const { centers, isLoading, refresh: refreshCenters } = useCenters();
+const { createCenter, deleteCenter } = useCenterActions();
 const snackbarStore = useSnackbarStore();
 
-const { centers, adminsByCenter, usersCountByCenter } = storeToRefs(centerStore);
+// Les chiffres de l'administration, que seule cette page affiche
+const adminData = (key, load) => {
+  const query = useQuery({ key, query: load });
+  return { data: computed(() => query.data.value ?? {}), refresh: query.refresh };
+};
+const { data: usersCountByCenter, refresh: refreshCounts } = adminData(['centers', 'user-counts'], () =>
+  centerService.fetchUsersCountByCenter(),
+);
+const { data: adminsByCenter, refresh: refreshAdmins } = adminData(['centers', 'admins'], () =>
+  centerService.fetchAdminsByCenter(),
+);
+// Rangé avec les tours de service : leurs écritures le périment aussi
+const { data: activeRotations, refresh: refreshActiveRotations } = adminData(['rotations', 'all-active'], () =>
+  centerService.fetchActiveRotations(),
+);
 
 const sortBy = ref('');
 const selectedFilter = ref('all');
@@ -235,7 +251,7 @@ const oaciModel = computed({
   },
 });
 
-const activeRotationOfCenter = computed(() => (centerId) => centerStore.activeRotationsByCenter[centerId]);
+const activeRotationOfCenter = computed(() => (centerId) => activeRotations.value[centerId]);
 
 const filteredAndSortedCenters = computed(() => {
   let filtered = centers.value;
@@ -267,7 +283,7 @@ const saveCenter = async () => {
   if (!valid) return;
 
   try {
-    await centerStore.createCenter(newCenter.value);
+    await createCenter(newCenter.value);
     addDialog.value = false;
     newCenter.value = { name: '', OACI: '', type: '', adminId: null, numberOfTeams: 12 };
     form.value.reset();
@@ -279,7 +295,7 @@ const saveCenter = async () => {
 
 const removeCenter = async (centerId) => {
   try {
-    await centerStore.deleteCenter(centerId);
+    await deleteCenter(centerId);
     snackbarStore.showNotification('Centre supprimé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle');
@@ -299,12 +315,10 @@ const navigateToTeams = (centerId) => {
 
 onMounted(async () => {
   try {
-    await Promise.all([
-      centerStore.fetchCenters(),
-      centerStore.fetchUsersCountByCenter(),
-      centerStore.fetchAdminsByCenter(),
-      centerStore.fetchActiveRotations(),
-    ]);
+    // `true` : une erreur est levée, pour être signalée ici
+    await Promise.all(
+      [refreshCenters, refreshCounts, refreshAdmins, refreshActiveRotations].map((refresh) => refresh(true)),
+    );
     snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
   } catch {
     snackbarStore.showNotification('Erreur lors du chargement des données', 'onError', 'mdi-alert-circle');

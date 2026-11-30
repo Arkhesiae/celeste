@@ -64,8 +64,9 @@
 </template>
 
 <script setup>
-import { useCenterStore } from '@/stores/centerStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { centerService } from '@/services/centerService';
+import { useQuery } from '@pinia/colada';
+import { KEYS } from '@/queries/shared';
 
 /*
  * Carte des centres (Leaflet), SANS service de tuiles : le fond est un fichier local de contours de pays
@@ -77,14 +78,16 @@ import { useDemandStore } from '@/stores/demandStore';
 const LOCATION_POLL_MS = 8000; // la position des centres est cherchée en arrière-plan : on revient la chercher
 const LOCATION_POLL_MAX = 6;
 
-const centerStore = useCenterStore();
-const demandStore = useDemandStore();
-
 const mapElement = ref(null);
-const loading = ref(false);
 const mapError = ref(false);
-const centers = ref([]);
-const pendingLocations = ref(0);
+// Rangée avec les demandes (elle les compte) : une action sur l'une d'elles la fait relire
+const {
+  data: mapData,
+  isLoading: loading,
+  refetch,
+} = useQuery({ key: [...KEYS.demands, 'centers-map'], query: () => centerService.fetchCentersMap() });
+const centers = computed(() => mapData.value?.centers ?? []);
+const pendingLocations = computed(() => mapData.value?.pendingLocations ?? 0);
 const selectedId = ref(null);
 
 const selected = computed(() => centers.value.find((center) => center._id === selectedId.value) ?? null);
@@ -100,7 +103,6 @@ let markersLayer = null;
 let resizeObserver = null;
 let pollTimer = null;
 let pollCount = 0;
-let refreshTimer = null;
 let hasFitted = false;
 
 const tone = (center) => (center.open > 0 ? 'open' : center.accepted > 0 ? 'taken' : 'idle');
@@ -193,55 +195,35 @@ const initMap = async () => {
   }
 };
 
-const load = async () => {
-  loading.value = true;
-  try {
-    const data = await centerStore.fetchCentersMap();
-    centers.value = data.centers;
-    pendingLocations.value = data.pendingLocations;
-    if (selectedId.value && !selected.value) selectedId.value = null;
-    drawMarkers();
-    if (!hasFitted) fitToCenters();
-    schedulePoll();
-  } catch (error) {
-    console.error('Erreur lors du chargement de la carte des centres:', error);
-  } finally {
-    loading.value = false;
-  }
+/** Les marqueurs, dès que la carte et les centres sont là */
+const draw = () => {
+  if (!map || !mapData.value) return;
+  if (selectedId.value && !selected.value) selectedId.value = null;
+  drawMarkers();
+  if (!hasFitted) fitToCenters();
+  schedulePoll();
 };
+watch(mapData, draw);
 
 /** Des centres n'ont pas encore de position : le serveur la cherche en arrière-plan, on revient voir (quelques fois) */
 const schedulePoll = () => {
   clearTimeout(pollTimer);
   if (pendingLocations.value > 0 && pollCount < LOCATION_POLL_MAX) {
     pollCount++;
-    pollTimer = setTimeout(async () => {
-      const wasFitted = hasFitted;
+    pollTimer = setTimeout(() => {
       hasFitted = false; // de nouveaux centres localisés : recadrer
-      await load();
-      if (!centers.value.length) hasFitted = wasFitted;
+      refetch();
     }, LOCATION_POLL_MS);
   }
 };
 
-// Les demandes changent (création, acceptation, annulation) : recompter, sans enchaîner les appels
-watch(
-  () => demandStore.demands,
-  () => {
-    clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(load, 800);
-  },
-  { deep: false },
-);
-
 onMounted(async () => {
   await initMap();
-  load();
+  draw();
 });
 
 onBeforeUnmount(() => {
   clearTimeout(pollTimer);
-  clearTimeout(refreshTimer);
   resizeObserver?.disconnect();
   map?.remove();
   map = null;

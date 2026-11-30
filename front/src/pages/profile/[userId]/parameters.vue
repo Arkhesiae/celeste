@@ -49,11 +49,11 @@
 
         <SettingsSection title="Mutation">
           <!-- Demande en cours : elle peut être annulée tant que l'administrateur du centre d'arrivée ne l'a pas acceptée -->
-          <template v-if="transferStore.mine" #intro>
+          <template v-if="mine" #intro>
             <v-alert color="secondary" rounded="xl" icon="mdi-swap-horizontal" class="mb-2">
-              <div class="font-weight-bold">Mutation vers {{ transferStore.mine.toCenter.name }} en attente</div>
+              <div class="font-weight-bold">Mutation vers {{ mine.toCenter.name }} en attente</div>
               <div class="text-body-small">
-                Demandée le {{ formatDay(transferStore.mine.requestedAt) }} · motif : {{ transferStore.mine.reason }}
+                Demandée le {{ formatDay(mine.requestedAt) }} · motif : {{ mine.reason }}
               </div>
               <div class="text-body-small mt-1">
                 L'administrateur de ce centre doit l'accepter. D'ici là, vos équipes, vos points et vos remplacements sont figés.
@@ -61,7 +61,7 @@
             </v-alert>
           </template>
           <SettingsRow
-            v-if="transferStore.mine"
+            v-if="mine"
             icon="mdi-close-circle-outline"
             title="Annuler la demande de mutation"
             :loading="cancellingTransfer"
@@ -141,18 +141,17 @@ definePage({ meta: { layout: 'alternative' } });
 import { birthDayOf, formatDay } from '@/utils/dayFields.js';
 import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useCenterTransferStore } from '@/stores/centerTransferStore';
+import { useMyTransfer, useTransferActions } from '@/queries/centerTransfers';
 import { useDarkMode } from '@/composables/useDarkMode';
 
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
-const transferStore = useCenterTransferStore();
+// La demande de mutation en cours, s'il y en a une
+const { mine } = useMyTransfer();
+const { cancel: cancelTransferRequest } = useTransferActions();
 const { isDark } = useDarkMode();
 
 const birthDay = computed(() => birthDayOf(authStore.userData));
-
-// La demande de mutation en cours, s'il y en a une
-onMounted(() => transferStore.fetchMine().catch(() => {}));
 
 // Les dialogues signalent leur résultat par `success` / `error` avec un message
 const notifySuccess = (message) => snackbarStore.showNotification(message, 'onPrimary', 'mdi-check-circle');
@@ -170,7 +169,7 @@ const cancellingTransfer = ref(false);
 const cancelTransfer = async () => {
   cancellingTransfer.value = true;
   try {
-    await transferStore.cancel();
+    await cancelTransferRequest();
     notifySuccess('Demande de mutation annulée');
   } catch (error) {
     notifyError(error.message || "Impossible d'annuler la demande");

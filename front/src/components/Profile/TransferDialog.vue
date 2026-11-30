@@ -53,13 +53,13 @@
 </template>
 
 <script setup>
-import { userService } from '@/services/userService.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useAuthStore } from '@/stores/authStore.js';
-import { usePointStore } from '@/stores/pointStore.js';
-import { useCenterStore } from '@/stores/centerStore.js';
-const pointStore = usePointStore();
-const centerStore = useCenterStore();
+import { usePointActions } from '@/queries/points';
+import { useDirectory } from '@/queries/users';
+import { useCenters } from '@/queries/centers';
+const { transferPoints } = usePointActions();
+const { findCenter } = useCenters();
 const modelValue = defineModel({ type: Boolean, required: true });
 
 const emit = defineEmits(['transfer-success']);
@@ -67,37 +67,22 @@ const emit = defineEmits(['transfer-success']);
 const transferAmount = ref(0);
 const transferRecipient = ref('');
 const isLoading = ref(false);
-const isLoadingUsers = ref(false);
-const availableUsers = ref([]);
 const snackbarStore = useSnackbarStore();
 const authStore = useAuthStore();
 
-// Les destinataires sont relus à chaque ouverture
-watch(modelValue, (isOpen) => {
-  if (isOpen) fetchAvailableUsers();
-});
-
-const fetchAvailableUsers = async () => {
+// Les destinataires : l'annuaire (tous pour l'administrateur principal, sinon mon centre), sans moi, relu à chaque ouverture
+const { users, isLoading: isLoadingUsers, refresh: refreshUsers } = useDirectory();
+const availableUsers = computed(() =>
+  users.value.filter((user) => user._id !== authStore.userData.userId && user.isActive !== false),
+);
+watch(modelValue, async (isOpen) => {
+  if (!isOpen) return;
   try {
-    isLoadingUsers.value = true;
-    let users;
-
-    // Si c'est un administrateur maître, récupérer tous les utilisateurs
-    if (authStore.userData.isAdmin && authStore.userData.adminType === 'master') {
-      users = await userService.getUsers();
-    } else {
-      // Sinon, récupérer seulement les utilisateurs du centre
-      users = await userService.fetchUsersByCenter(authStore.userData.centerId);
-    }
-
-    // Filtrer l'utilisateur courant de la liste
-    availableUsers.value = users.filter((user) => user._id !== authStore.userData.userId && user.isActive !== false);
+    await refreshUsers(true);
   } catch {
     snackbarStore.showNotification('Erreur lors de la récupération des utilisateurs', 'onError', 'mdi-alert-circle');
-  } finally {
-    isLoadingUsers.value = false;
   }
-};
+});
 
 const validateTransferForm = () => {
   if (!transferAmount.value || transferAmount.value <= 0) {
@@ -117,7 +102,7 @@ const confirmTransfer = async () => {
 
   try {
     isLoading.value = true;
-    await pointStore.transferPoints(transferRecipient.value, transferAmount.value);
+    await transferPoints(transferRecipient.value, transferAmount.value);
     snackbarStore.showNotification('Transfert de points effectué', 'onPrimary', 'mdi-check');
     closeDialog();
     console.log('Success');
@@ -136,10 +121,7 @@ const closeDialog = () => {
   transferRecipient.value = '';
 };
 
-const getCenterName = (centerId) => {
-  const center = centerStore.centers.find((center) => center._id === centerId);
-  return center?.name;
-};
+const getCenterName = (centerId) => findCenter(centerId)?.name;
 
 const getUserSubtitle = (user) => {
   if (user && authStore.userData.isAdmin) {

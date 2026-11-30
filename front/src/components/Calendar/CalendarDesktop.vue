@@ -43,16 +43,16 @@
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { posterDay } from '@/utils/dayFields.js';
 import { Temporal } from 'temporal-polyfill';
-import { useShiftStore } from '@/stores/shiftStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { useShifts } from '@/queries/planning';
+import { useDemands } from '@/queries/demands';
 import { getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypeOf } from '@/utils/entryIcons';
 import { dayKindOf } from '@/utils/dayStyle';
 import { sameDateKey, toDateKey } from '@/utils/dateKey';
 import { useWorkIndicators } from '@/composables/useWorkIndicators';
 
-const demandStore = useDemandStore();
-const shiftStore = useShiftStore();
+const { shiftsByDay } = useShifts();
+const { availableSubstitutions, availableSwitches, otherDemands, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches, acceptedAsAccepter, acceptedAsPoster } = useDemands();
 
 const props = defineProps({
   calendarDays: Array,
@@ -99,7 +99,7 @@ const isToday = (dateStr) => {
 
 const shiftDataMap = computed(() => {
   const map = new Map();
-  for (const [key, value] of shiftStore.persistentVacationsMap) {
+  for (const [key, value] of shiftsByDay.value) {
     // Remplacé, l'agent ne tient plus de vacation : la tuile montre celle qu'il a cédée (barrée)
     const shown = value?.shiftData?.shift ?? (value?.presence === 'replaced' ? value.substitution?.gave?.shift : null);
     map.set(key, {
@@ -127,25 +127,25 @@ const getShiftData = (dateStr) => shiftDataMap.value.get(dateStr) ?? {};
 
 const hasAvailableSubstitutions = (dateStr) =>
   dateStr
-    ? demandStore.availableSubstitutions.some((demand) => sameDateKey(posterDay(demand), dateStr))
+    ? availableSubstitutions.value.some((demand) => sameDateKey(posterDay(demand), dateStr))
     : false;
 const hasAvailableSwitches = (dateStr) =>
   dateStr
-    ? demandStore.availableSwitches.some((demand) => sameDateKey(posterDay(demand), dateStr))
+    ? availableSwitches.value.some((demand) => sameDateKey(posterDay(demand), dateStr))
     : false;
 const hasOtherDemands = (dateStr) =>
   dateStr
-    ? demandStore.otherDemands.some((demand) => sameDateKey(posterDay(demand), dateStr))
+    ? otherDemands.value.some((demand) => sameDateKey(posterDay(demand), dateStr))
     : false;
 
 const demandsMap = computed(() => {
   const map = new Map();
   const all = [
-    ...demandStore.ownPendingHybridSubstitutions,
-    ...demandStore.ownPendingTrueSubstitutions,
-    ...demandStore.ownPendingTrueSwitches,
-    ...demandStore.acceptedAsAccepter,
-    ...demandStore.acceptedAsPoster,
+    ...ownPendingHybridSubstitutions.value,
+    ...ownPendingTrueSubstitutions.value,
+    ...ownPendingTrueSwitches.value,
+    ...acceptedAsAccepter.value,
+    ...acceptedAsPoster.value,
   ].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
   for (const demand of all) {

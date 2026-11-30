@@ -197,7 +197,7 @@
 
 <script setup>
 import { occurrenceDays, formatDay } from '@/utils/dayFields.js';
-import { useTeamStore } from '@/stores/teamStore.js';
+import { useMyTeamOccurrences, useTeamActions, useUserTeamTimeline } from '@/queries/teams';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
 
@@ -217,27 +217,26 @@ const promptDialog = (mode) => {
 };
 
 const authStore = useAuthStore();
-const teamStore = useTeamStore();
 const userId = computed(() => authStore.userData.userId);
+const { teamOccurrences } = useMyTeamOccurrences();
+const { userTeamTimeline } = useUserTeamTimeline(userId);
+const { deleteTeamOccurrence } = useTeamActions();
 
-// Frise des équipes de l'utilisateur (une ligne par équipe), rechargée quand ses occurrences changent
-const timelineWindow = computed(() => teamStore.userTeamTimeline?.window ?? null);
+// Frise des équipes de l'utilisateur (une ligne par équipe)
+const timelineWindow = computed(() => userTeamTimeline.value?.window ?? null);
 const timelineRows = computed(() =>
-  (teamStore.userTeamTimeline?.teams ?? []).map((team) => ({
+  (userTeamTimeline.value?.teams ?? []).map((team) => ({
     key: team.teamId,
     label: `Équipe ${team.teamName ?? '?'}`,
     segments: team.segments,
   })),
 );
-const loadTimeline = () => (userId.value ? teamStore.fetchUserTeamTimeline(userId.value) : null);
-onMounted(loadTimeline);
-watch(() => teamStore.teamOccurrences, loadTimeline);
 const hasCenter = computed(() => !!authStore.userData.centerId);
 
-const permanentTeam = computed(() => teamStore.teamOccurrences?.permanentTeam);
-const temporaryTeam = computed(() => teamStore.teamOccurrences?.temporaryTeam);
-const allOccurrences = computed(() => teamStore.teamOccurrences?.allOccurrences);
-const nextOccurrences = computed(() => teamStore.teamOccurrences?.nextOccurrences);
+const permanentTeam = computed(() => teamOccurrences.value?.permanentTeam);
+const temporaryTeam = computed(() => teamOccurrences.value?.temporaryTeam);
+const allOccurrences = computed(() => teamOccurrences.value?.allOccurrences);
+const nextOccurrences = computed(() => teamOccurrences.value?.nextOccurrences);
 
 const formattedPermanentTeamDate = computed(() => {
   return formatDay(occurrenceDays(permanentTeam.value).from);
@@ -256,7 +255,7 @@ const handleDeleteOccurrence = (occurrenceId) => {
 
 const confirmDelete = async () => {
   try {
-    const result = await teamStore.deleteTeamOccurrence(userId.value, occurrenceToDelete.value);
+    const result = await deleteTeamOccurrence(userId.value, occurrenceToDelete.value);
 
     // 409 : des demandes / entrées de calendrier seraient annulées → confirmation détaillée
     if (result?.needsApproval) {
@@ -276,7 +275,7 @@ const confirmDelete = async () => {
 const confirmDeleteWithImpact = async () => {
   try {
     impactLoading.value = true;
-    await teamStore.deleteTeamOccurrence(userId.value, occurrenceToDelete.value, true);
+    await deleteTeamOccurrence(userId.value, occurrenceToDelete.value, true);
   } catch (error) {
     console.error("Erreur lors de la suppression de l'occurrence :", error);
   } finally {

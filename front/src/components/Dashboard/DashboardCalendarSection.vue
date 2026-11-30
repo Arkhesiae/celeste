@@ -59,8 +59,8 @@
 import { useCalendar } from '@/composables/useCalendar';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
-import { useShiftStore } from '@/stores/shiftStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { useShifts } from '@/queries/planning';
+import { useDemandActions } from '@/queries/demands';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { toDateKey } from '@/utils/dateKey';
 
@@ -79,21 +79,21 @@ const showDrawer = ref(false);
 const selectedDate = ref(null);
 const showDemandForm = ref(false);
 
-const shiftStore = useShiftStore();
-const demandStore = useDemandStore();
+const { shiftsByDay } = useShifts();
+const { createDemand: sendDemand } = useDemandActions();
 const snackbarStore = useSnackbarStore();
 
 const { selectedMonth, selectedYear, navigateMonth, goToToday } = useCalendarNavigation();
 
 const calendarMobile = ref(null);
 const { calendarDays, previousDays, nextDays } = useCalendar(selectedYear, selectedMonth);
-const { fetchMonthData } = useCalendarData(
+useCalendarData(
   calendarDays,
   computed(() => ({ previousDays: previousDays.value, nextDays: nextDays.value })),
 );
 
 const vacationsOfUser = computed(() => {
-  return shiftStore.persistentVacationsMap;
+  return shiftsByDay.value;
 });
 
 const selectedVacation = computed(() => {
@@ -171,7 +171,7 @@ const handleSubmit = async (demand) => {
       acceptedSwitches: demand.acceptedSwitches,
     };
 
-    await demandStore.createDemand(requestData);
+    await sendDemand(requestData);
     snackbarStore.showNotification('Demande créée !', 'onPrimary', 'mdi-check');
     subInProgress.value = false;
     closeRemplaDialog();
@@ -185,12 +185,6 @@ const handleSubmit = async (demand) => {
 const handleOpenDrawer = (type) => {
   showDrawer.value = true;
 };
-
-onMounted(async () => {
-  if (calendarDays.value && calendarDays.value.length > 0) {
-    await fetchMonthData();
-  }
-});
 </script>
 
 <style scoped>

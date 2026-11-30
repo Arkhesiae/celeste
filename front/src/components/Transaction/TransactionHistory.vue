@@ -86,15 +86,12 @@
 
 <script setup>
 // Historique des transactions (filtres, liste, transactions en attente) : la sous-page du profil et la fenêtre du tableau de bord l'affichent
-import { storeToRefs } from 'pinia';
-import { usePointStore } from '@/stores/pointStore';
+import { useTransactions } from '@/queries/points';
 
 import TransactionItem from '@/components/Transaction/TransactionItem.vue';
 
-const pointStore = usePointStore();
+const { transactions, pendingTransactions, loading: isLoading } = useTransactions();
 const selectedTransactionType = ref('all');
-
-const { transactions, pendingTransactions, isLoading } = storeToRefs(pointStore);
 
 const filteredTransactions = computed(() => {
   const filtered =
@@ -102,7 +99,8 @@ const filteredTransactions = computed(() => {
       ? transactions.value
       : transactions.value.filter((t) => t.flow === selectedTransactionType.value);
 
-  const sorted = filtered.sort((b, a) => {
+  // Une copie : `sort` modifierait la liste lue par la requête
+  const sorted = [...filtered].sort((b, a) => {
     const dateA = a.effectiveDate;
     const dateB = b.effectiveDate;
 
@@ -117,10 +115,6 @@ const filteredTransactions = computed(() => {
   });
 
   return sorted;
-});
-
-onMounted(() => {
-  pointStore.fetchTransactions().catch((error) => console.error("Erreur lors du chargement de l'historique :", error));
 });
 </script>
 

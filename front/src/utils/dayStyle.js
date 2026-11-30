@@ -19,7 +19,7 @@ export function dayKindOf({ type, shiftType = null, variation = null } = {}) {
 }
 
 /**
- * Nature d'un jour d'après son entrée dans la store des vacations (`shiftStore.persistentVacationsMap`) ; `null` si le jour n'y est pas.
+ * Nature d'un jour d'après son entrée parmi les vacations (`useShifts().shiftsByDay`) ; `null` si le jour n'y est pas.
  * Remplacé, l'agent ne tient plus de vacation : on prend celle qu'il a cédée, comme le calendrier.
  */
 export function dayKindOfEntry(entry) {

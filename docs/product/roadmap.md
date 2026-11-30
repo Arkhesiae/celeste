@@ -3,8 +3,9 @@
 One line per item, with the date. Move items between sections as they progress.
 
 ## Planned
-- (2026-11-29) Pinia, what remains: front store tests (Vitest), then decide on Pinia Colada on one area (`docs/architecture/pinia-stores-review.md`, sections 7 and 9).
-- (2026-11-29) Make startup reliable (known issue #112).
+- (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
+- (2026-11-30) Session resume: do not end the session on a network error (known issue #112, what remains).
+- (2026-11-30) Windows: make the front build independent of the drive letter case (known issue #150).
 - (2026-11-29) Close the remaining migration gaps before any cut-over: cycle migration coverage and equivalence (known issue #140), demands accepted by `main` if a deployed database holds any (#139). `PlanningModification` data is not migrated (decision).
 - (2026-11-24) Store the OLAF / ICNAGENDA declaration reminders of an accepted demand (two-state tiles already in `DemandModal.vue`, local state only): fields on `Demand`, who may set them, whether the other participant sees them.
 - (2026-11-24) Decide whether the rotation mails need their own preference category, and which demand mails can be turned off (known issue #142).
@@ -29,6 +30,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-11-30) Server data moved to Pinia Colada: 13 stores and `useLatestRequest` replaced by `front/src/queries/` (5 stores of application state left), writes re-read what they change, startup no longer logs out on a failed read, fewer requests per page.
 - (2026-11-29) Pinia stores reworked (former known issues #145, #147 to #149): late answers ignored, errors reach callers, one list per scope, cancelled and finished demands leave the list, session end empties everything, 10 calls to missing store members fixed, four stores turned into data modules or composables, recent Pinia API. Cancel and withdraw responses now list the cancelled demands.
 - (2026-11-29) Review of the 22 Pinia stores and their loaders written in `docs/architecture/pinia-stores-review.md`.
 - (2026-11-29) The deactivated-account dialog is now the global error dialog (`InactiveAccountDialog.vue` removed).

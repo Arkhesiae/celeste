@@ -54,10 +54,10 @@
 <script setup>
 // import { ticketService } from '@/services/ticketService';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTicketActions } from '@/queries/tickets';
 
 const snackbarStore = useSnackbarStore();
-const ticketStore = useTicketStore();
+const { replyToTicket } = useTicketActions();
 
 const props = defineProps({
   ticket: {
@@ -94,7 +94,7 @@ const sendReply = async () => {
   isLoading.value = true;
 
   try {
-    await ticketStore.replyToTicket(props.ticket?._id, replyContent.value);
+    await replyToTicket(props.ticket?._id, replyContent.value);
 
     snackbarStore.showNotification('Réponse envoyée avec succès', 'success', 'mdi-check-circle');
 

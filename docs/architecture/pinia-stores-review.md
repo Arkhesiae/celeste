@@ -283,6 +283,26 @@ Left on purpose: Pinia Colada (section 7, not tried); `center` and `stat` are no
 
 How it was checked: a search of every store member used (none missing), the build, a visit of 43 pages as a user, a local admin and the master before and after against a fake API (same five errors on both sides, caused by the fake data or already there; visible text identical except timestamps and one page that now keeps its `?center=`), and behaviour checks of the defects. Clicking through the forms and dialogs was not covered.
 
+## 10. Move to Pinia Colada (2026-11-30)
+
+Section 7 was applied: every store that cached server data was replaced by queries in `front/src/queries/` (rules in `CLAUDE.md`, "Server data goes through Pinia Colada"). Sections 1 to 9 describe the stores as they were.
+
+| | Before | After |
+|---|---|---|
+| Pinia stores | 18 | 5 (`auth`, `assistance`, `dialog`, `initialization`, `snackbar`) |
+| `front/src` | | about 1,180 lines fewer |
+| Requests, dashboard / teams page / admin panel (fake API) | 20 / 18 / 17 | 16 / 12 / 11 |
+
+Gone with the stores: the "latest request" helper, the merge of demand periods and the removal of vanished demands, `recategorizeDemands` (the server returns the list categorized), local patches of user and ticket lists, the mailing-rule timer, the two user lists (a list per scope), and the hand-written reloads of the heatmap, the centers map and the team grid.
+
+Behaviour that changed:
+- a write now returns once the screens it affects are read again, so its confirmation can appear a little later;
+- every screen re-reads stale data on mount, window focus and reconnection. A re-read of the demand list marks it as seen (as the demands page did on focus), so "new" marks can disappear sooner;
+- changing month re-reads the demands only when they are older than 5 s; the list covers one period, from the previous month to one year ahead, widened when the calendar leaves it;
+- a failed startup read no longer ends the session.
+
+How it was checked: the build; a visit of 43 pages as a visitor, a user, a local admin and the master against a fake API, compared with the previous commit (same visible text apart from times; the same two older console errors, three fewer on the dashboard); `useWrite` run in Node against the real libraries; browser checks of failed startup reads, the end of a session (account data emptied, public list kept, no request afterwards, a late answer ignored), the next account, a write followed by its re-read, and calendar navigation; static searches for names a composable does not return and for template names no longer defined (the latter found one, in the rotations page, fixed); lint (no new error). Not checked: a real backend, a device, and most forms and dialogs by clicking. There is still no front test in the repository.
+
 ## Not verified
 
 The fake API stands in for the backend; nothing was run on a device or against real data. The proposed code was checked in isolation, not integrated into the stores. Components were read where they load or use store data, not reviewed in full.

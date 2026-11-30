@@ -2,10 +2,10 @@
   <v-container>
     <MainTitle title="Mutations" subtitle="Demandes de changement de centre" />
 
-    <v-progress-linear v-if="transferStore.loading" indeterminate color="primary" />
+    <v-progress-linear v-if="loading" indeterminate color="primary" />
 
     <v-card
-      v-else-if="!transferStore.transfers.length"
+      v-else-if="!transfers.length"
       variant="flat"
       color="surfaceContainer"
       class="pa-8 text-center"
@@ -18,7 +18,7 @@
     </v-card>
 
     <v-row v-else>
-      <v-col v-for="transfer in transferStore.transfers" :key="transfer.userId" cols="12" md="6">
+      <v-col v-for="transfer in transfers" :key="transfer.userId" cols="12" md="6">
         <v-card variant="flat" color="surfaceContainer" class="pa-4 h-100">
           <div class="d-flex align-center ga-3">
             <UserAvatar :size="40" :avatar="transfer.avatar ?? undefined" :name="transfer.name" />
@@ -79,11 +79,12 @@
 </template>
 
 <script setup>
-import { useCenterTransferStore } from '@/stores/centerTransferStore';
+import { useTransferActions, useTransferRequests } from '@/queries/centerTransfers';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { formatDay } from '@/utils/dayFields.js';
 
-const transferStore = useCenterTransferStore();
+const { transfers, loading, refresh: refreshTransfers } = useTransferRequests();
+const { accept: acceptTransfer } = useTransferActions();
 const snackbarStore = useSnackbarStore();
 
 const confirmDialog = ref(false);
@@ -104,7 +105,7 @@ const accept = async () => {
   const transfer = selected.value;
   if (!transfer) return;
   try {
-    await transferStore.accept(transfer.userId);
+    await acceptTransfer(transfer.userId);
     snackbarStore.showNotification('Mutation acceptée', 'onPrimary', 'mdi-check-circle');
   } catch (error) {
     snackbarStore.showNotification(error.message || "Impossible d'accepter la mutation", 'onError', 'mdi-close-circle');
@@ -113,7 +114,7 @@ const accept = async () => {
   }
 };
 
-onMounted(() => transferStore.fetchAll().catch((error) => {
+onMounted(() => refreshTransfers(true).catch((error) => {
   snackbarStore.showNotification(error.message || 'Impossible de charger les mutations', 'onError', 'mdi-close-circle');
 }));
 </script>

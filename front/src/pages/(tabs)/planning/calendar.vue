@@ -31,7 +31,7 @@
           @inspect-window="inspectWindow"
         />
 
-        <WorkLegend v-if="workCheckStore.limits" :limits="workCheckStore.limits" class="mt-4 px-2" />
+        <WorkLegend v-if="workLimits" :limits="workLimits" class="mt-4 px-2" />
       </v-col>
 
       <v-col v-if="!mdAndDown" cols="auto" style="width: 400px !important; max-width: 400px !important">
@@ -46,12 +46,12 @@
           />
 
           <WorkWindowTile
-            v-if="workCheckStore.limits"
+            v-if="workLimits"
             :active="windowMode"
             :window-start="windowStart"
-            :windows="workCheckStore.windows"
-            :days-by-date="workCheckStore.daysByDate"
-            :limits="workCheckStore.limits"
+            :windows="workWindows"
+            :days-by-date="workDays"
+            :limits="workLimits"
             @update:active="setWindowMode"
             @update:window-start="windowStart = $event"
           />
@@ -75,12 +75,12 @@
             @withdraw="handleWithdraw"
           />
           <WorkWindowTile
-            v-if="windowStart && workCheckStore.limits && windowMode"
+            v-if="windowStart && workLimits && windowMode"
             headerless
             :window-start="windowStart"
-            :windows="workCheckStore.windows"
-            :days-by-date="workCheckStore.daysByDate"
-            :limits="workCheckStore.limits"
+            :windows="workWindows"
+            :days-by-date="workDays"
+            :limits="workLimits"
             @update:window-start="windowStart = $event"
           />
         </div>
@@ -132,18 +132,18 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
-import { useDemandStore } from '@/stores/demandStore.js';
-import { useShiftStore } from '@/stores/shiftStore.js';
+import { useShifts } from '@/queries/planning';
+import { useDemandActions } from '@/queries/demands';
 import { useCalendar } from '@/composables/useCalendar';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
 import { toDateKey } from '@/utils/dateKey';
 import { Temporal } from 'temporal-polyfill';
-import { useWorkCheckStore } from '@/stores/workCheckStore.js';
+import { useWorkCheck } from '@/queries/planning';
 
 /** Constantes */
 const DIALOG_MODES = {
@@ -152,9 +152,9 @@ const DIALOG_MODES = {
 
 /**  Initialisation des stores */
 const authStore = useAuthStore();
-const demandStore = useDemandStore();
+const { shiftsByDay } = useShifts();
+const { createDemand: sendDemand } = useDemandActions();
 const snackbarStore = useSnackbarStore();
-const shiftStore = useShiftStore();
 const demandDeps = ref(null);
 
 /**  États */
@@ -163,7 +163,7 @@ const selectedDate = ref(null);
 const selectionMode = ref('day');
 const period = ref(null); // fenêtre de 7 jours mise en évidence dans le calendrier : { start, end }
 const windowStart = ref(null); // premier jour de la fenêtre de 7 jours affichée dans la tuile
-const workCheckStore = useWorkCheckStore();
+const { daysByDate: workDays, windows: workWindows, limits: workLimits } = useWorkCheck();
 const showDemandForm = ref(false);
 const showBottomSheet = ref(false);
 const dialogMode = ref(DIALOG_MODES.REMPLACEMENT);
@@ -176,7 +176,7 @@ const { selectedMonth, selectedYear, navigateMonth, goToToday } = useCalendarNav
 
 const { calendarDays, previousDays, nextDays } = useCalendar(selectedYear, selectedMonth);
 // Sur mobile, les mois voisins sont chargés avec le mois affiché pour que le glissement les montre déjà remplis
-const { fetchMonthData } = useCalendarData(
+useCalendarData(
   calendarDays,
   computed(() => (smAndDown.value ? { previousDays: previousDays.value, nextDays: nextDays.value } : null)),
 );
@@ -191,7 +191,7 @@ const onNavigateMonth = (direction) => {
 // Utilisation des composables
 
 const vacationsOfUser = computed(() => {
-  return shiftStore.persistentVacationsMap;
+  return shiftsByDay.value;
 });
 
 // Computed properties
@@ -309,7 +309,7 @@ const handleSubmit = async (demand) => {
       isTrueSwitch: demand.isTrueSwitch,
     };
 
-    await demandStore.createDemand(requestData);
+    await sendDemand(requestData);
     snackbarStore.showNotification('Demande créée !', 'onPrimary', 'mdi-check');
     subInProgress.value = false;
     showDemandForm.value = false;
@@ -358,16 +358,6 @@ watch(
   },
   { immediate: true },
 );
-
-// Lifecycle hooks
-onMounted(async () => {
-  try {
-    await fetchMonthData();
-  } catch (err) {
-    snackbarStore.showNotification('Erreur lors du chargement initial', 'error', 'mdi-alert-outline');
-    console.error('Erreur onMounted:', err);
-  }
-});
 </script>
 
 <style>

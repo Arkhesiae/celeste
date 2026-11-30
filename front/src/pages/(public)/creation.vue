@@ -382,10 +382,9 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { useCenterStore } from '@/stores/centerStore.js';
+import { useCenters } from '@/queries/centers';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
-import { useTeamStore } from '@/stores/teamStore.js';
+import { usePublicTeams } from '@/queries/teams';
 import { accountCreationService } from '@/services/accountCreationService.js';
 import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
@@ -395,9 +394,8 @@ import ContactAdminForm from '@/components/Forms/ContactAdminForm.vue';
 
 const router = useRouter();
 const assistance = useAssistanceStore();
-const centerStore = useCenterStore();
+const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
-const teamStore = useTeamStore();
 
 // Form data
 const user = ref({
@@ -429,7 +427,6 @@ const stepErrors = ref({ 1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '', 8: '' 
 
 // Loading states
 const loadingCenters = ref(false);
-const loadingTeams = ref(false);
 const isSubmitting = ref(false);
 const checkingEmail = ref(false);
 const showLegacyAlert = ref(false);
@@ -452,8 +449,15 @@ const activeSidePanel = ref(null);
 
 // Computed properties
 const progressValue = computed(() => ((step.value - 1) * 100) / 8);
-const { centers } = storeToRefs(centerStore);
-const centerTeams = computed(() => teamStore.teamsOf(user.value.centerId));
+// Pas encore connecté : la liste publique
+const {
+  teams: centerTeams,
+  isLoading: loadingTeams,
+  error: teamsError,
+} = usePublicTeams(() => user.value.centerId);
+watch(teamsError, (error) => {
+  if (error) stepErrors.value[5] = 'Erreur lors de la récupération des équipes';
+});
 
 // Functions for handling side panel
 const showSidePanel = (panelType) => {
@@ -467,24 +471,9 @@ const itemProps = (item) => ({
   subtitle: item.OACI,
 });
 
-const fetchCenterTeams = async () => {
-  if (!user.value.centerId) return;
-
-  loadingTeams.value = true;
-  try {
-    await teamStore.fetchCenterTeams(user.value.centerId, { publicList: true }); // pas encore connecté
-  } catch {
-    stepErrors.value[5] = 'Erreur lors de la récupération des équipes';
-    console.error('Erreur lors de la récupération des équipes', 'error');
-  } finally {
-    loadingTeams.value = false;
-  }
-};
-
 // Event handlers
 const onCenterSelect = () => {
   validateStep(1);
-  fetchCenterTeams();
   user.value.team = ''; // Reset team when center changes
 };
 

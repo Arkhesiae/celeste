@@ -221,11 +221,10 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { sameDateKey, pickerDayKey } from '@/utils/dateKey';
 import { occurrenceDays } from '@/utils/dayFields.js';
 import { useDate } from 'vuetify';
-import { useTeamStore } from '@/stores/teamStore';
+import { useMyCenterTeams, useMyTeamOccurrences } from '@/queries/teams';
 
 const props = defineProps({
   dialogMode: {
@@ -238,8 +237,8 @@ const modelValue = defineModel({ type: Boolean, required: true });
 const emit = defineEmits(['onClose', 'onSubmit', 'update:dialogMode']);
 
 const date = useDate();
-const teamStore = useTeamStore();
-const { centerTeams: teams } = storeToRefs(teamStore);
+const { teams } = useMyCenterTeams();
+const { teamOccurrences } = useMyTeamOccurrences();
 
 const currentWindow = ref(0);
 const showConfirmationDialog = ref(false);
@@ -328,12 +327,12 @@ const updateFormattedDate = (val) => {
 
 // Renfort déjà prévu qui chevauche la période choisie (jours `YYYY-MM-DD`, comparés tels quels)
 const enRenfortConflict = computed(() => {
-  if (!selectedDates.value.startDate || !selectedDates.value.endDate || !teamStore.teamOccurrences?.allOccurrences)
+  if (!selectedDates.value.startDate || !selectedDates.value.endDate || !teamOccurrences.value?.allOccurrences)
     return null;
   const start = pickerDayKey(selectedDates.value.startDate);
   const end = pickerDayKey(selectedDates.value.endDate);
   return (
-    teamStore.teamOccurrences.allOccurrences.find((occurrence) => {
+    teamOccurrences.value.allOccurrences.find((occurrence) => {
       const { from, to } = occurrenceDays(occurrence);
       return !!to && from <= end && to >= start;
     }) || null
@@ -341,10 +340,10 @@ const enRenfortConflict = computed(() => {
 });
 
 const conflict = computed(() => {
-  if (!selectedDates.value.startDate || !teamStore.teamOccurrences?.allOccurrences || props.dialogMode === 'Renfort')
+  if (!selectedDates.value.startDate || !teamOccurrences.value?.allOccurrences || props.dialogMode === 'Renfort')
     return null;
   return (
-    teamStore.teamOccurrences?.allOccurrences.find(
+    teamOccurrences.value?.allOccurrences.find(
       (occurrence) =>
         sameDateKey(occurrenceDays(occurrence).from, pickerDayKey(selectedDates.value.startDate)) &&
         !occurrenceDays(occurrence).to,

@@ -64,12 +64,12 @@ import { useRoute } from 'vue-router';
 import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useDemandStore } from '@/stores/demandStore';
+import { useDemands } from '@/queries/demands';
 import { tabTarget } from '@/router/tabMemory.js';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath } from '@/utils/profilePaths.js';
 
-const demandStore = useDemandStore();
+const { availableSubstitutions, availableSwitches, otherDemands } = useDemands();
 const authStore = useAuthStore();
 const assistance = useAssistanceStore();
 const { smAndDown } = useDisplay();
@@ -82,9 +82,9 @@ const centerId = computed(() => authStore.userData.centerId);
 
 const demandsCount = computed(
   () =>
-    demandStore.availableSubstitutions.length +
-    demandStore.availableSwitches.length +
-    demandStore.otherDemands.length,
+    availableSubstitutions.value.length +
+    availableSwitches.value.length +
+    otherDemands.value.length,
 );
 
 // `show: false` retire l'entrée. « Mon centre » dépend du centre : un administrateur principal sans centre choisit d'abord un centre

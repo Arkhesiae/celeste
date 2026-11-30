@@ -17,7 +17,7 @@
     </v-alert>
 
     <v-alert
-      v-if="!teamStore.currentTeam"
+      v-if="!teamUnknown && !currentTeam"
       color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
@@ -35,7 +35,7 @@
     </v-alert>
 
     <v-alert
-      v-if="teamStore.currentTeam && !teamStore.currentTeam.cycleStartDate"
+      v-if="currentTeam && !currentTeam.cycleStartDate"
       color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
@@ -54,7 +54,7 @@
     </v-alert>
 
     <v-alert
-      v-if="!activeRotation"
+      v-if="!rotationUnknown && !activeRotation"
       color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
@@ -77,15 +77,14 @@
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
-import { useTeamStore } from '@/stores/teamStore';
-import { useRotationStore } from '@/stores/rotationStore';
+import { useMyTeam } from '@/queries/teams';
+import { useRotations } from '@/queries/rotations';
 import { useRouter } from 'vue-router';
 
 const authStore = useAuthStore();
-const teamStore = useTeamStore();
-const rotationStore = useRotationStore();
+const { currentTeam, isPending: teamUnknown } = useMyTeam();
+const { activeRotation, isPending: rotationUnknown } = useRotations(() => authStore.userData.centerId);
 const router = useRouter();
 const assistance = useAssistanceStore();
 
-const activeRotation = computed(() => rotationStore.getActiveRotationForCenter(authStore.userData.centerId));
 </script>

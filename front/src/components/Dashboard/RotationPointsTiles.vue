@@ -31,12 +31,12 @@ import { Swiper, SwiperSlide } from 'swiper/vue';
 import { FreeMode } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/free-mode';
-import { useRotationStore } from '@/stores/rotationStore.js';
+import { useRotations } from '@/queries/rotations';
 import { useAuthStore } from '@/stores/authStore.js';
 
 const { smAndDown } = useDisplay();
-const rotationStore = useRotationStore();
 const authStore = useAuthStore();
+const { activeDays } = useRotations(() => authStore.userData.centerId);
 const titleId = useId();
 
 /**
@@ -44,11 +44,7 @@ const titleId = useId();
  * chargement
  */
 const days = computed(() => {
-  const active = rotationStore.getActiveRotationForCenter(authStore.userData.centerId);
-  // La liste des périodes ne porte pas les jours : ils sont lus sur le tour lui-même
-  const rotation = active ? rotationStore.findRotationById(active._id) : null;
-
-  return (rotation?.days ?? [])
+  return activeDays.value
     .map((shift, index) => {
       const hours = shift.default?.startTime ? ` : ${shift.default.startTime} - ${shift.default.endTime}` : '';
       return {

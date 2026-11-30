@@ -27,7 +27,7 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-  // Entrée de la frise pour cette équipe : { members: [{ userId, name, lastName, segments }] } (voir userStore.teamsTimeline)
+  // Entrée de la frise pour cette équipe : { members: [{ userId, name, lastName, segments }] } (voir useTeamMembers, queries/users.js)
   timeline: {
     type: Object,
     default: null,

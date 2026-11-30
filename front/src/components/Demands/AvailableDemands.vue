@@ -14,7 +14,7 @@
   </v-row>
   <v-row v-if="visible">
     <v-col cols="12">
-      <div v-if="demandStore.loading" class="d-flex justify-center align-center py-8">
+      <div v-if="loading" class="d-flex justify-center align-center py-8">
         <v-progress-circular indeterminate color="primary" size="36" />
       </div>
       <div v-else-if="demands.length === 0" class="d-flex flex-column align-center ga-4 py-6">
@@ -39,9 +39,9 @@
 <script setup>
 import { sameDateKey } from '@/utils/dateKey';
 import { posterDay } from '@/utils/dayFields.js';
-import { useDemandStore } from '@/stores/demandStore.js';
+import { useDemands } from '@/queries/demands';
 
-const demandStore = useDemandStore();
+const { loading, availableSubstitutions, availableSwitches, otherDemands } = useDemands();
 const props = defineProps({
   selectedDate: {
     type: [Date, String, null],
@@ -52,19 +52,19 @@ const props = defineProps({
 const visible = ref(false);
 
 const allRequests = computed(() => [
-  ...demandStore.availableSubstitutions,
-  ...demandStore.availableSwitches,
-  ...demandStore.otherDemands,
+  ...availableSubstitutions.value,
+  ...availableSwitches.value,
+  ...otherDemands.value,
 ]);
 
-const compatibles = computed(() => [...demandStore.availableSubstitutions, ...demandStore.availableSwitches]);
+const compatibles = computed(() => [...availableSubstitutions.value, ...availableSwitches.value]);
 
 const filters = computed(() => {
   const list = [
     { label: 'Compatibles', value: 'compatibles', count: compatibles.value.length },
-    { label: 'Remplaçables', value: 'remplacables', count: demandStore.availableSubstitutions.length },
-    { label: 'Permutables', value: 'permutables', count: demandStore.availableSwitches.length },
-    { label: 'Incompatibles', value: 'incompatibles', color: 'error', count: demandStore.otherDemands.length },
+    { label: 'Remplaçables', value: 'remplacables', count: availableSubstitutions.value.length },
+    { label: 'Permutables', value: 'permutables', count: availableSwitches.value.length },
+    { label: 'Incompatibles', value: 'incompatibles', color: 'error', count: otherDemands.value.length },
     { label: 'Toutes', value: 'all', count: allRequests.value.length },
   ];
 
@@ -109,13 +109,13 @@ const demands = computed(() => {
       result = compatibles.value;
       break;
     case 'remplacables':
-      result = demandStore.availableSubstitutions;
+      result = availableSubstitutions.value;
       break;
     case 'permutables':
-      result = demandStore.availableSwitches;
+      result = availableSwitches.value;
       break;
     case 'incompatibles':
-      result = demandStore.otherDemands;
+      result = otherDemands.value;
       break;
     default:
       result = allRequests.value;

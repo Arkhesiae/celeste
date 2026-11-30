@@ -90,10 +90,11 @@
 
 <script setup>
 import { useDisplay } from 'vuetify';
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTickets, useTicketActions } from '@/queries/tickets';
 const { smAndDown, xs } = useDisplay();
 
-const ticketStore = useTicketStore();
+const { tickets: allTickets } = useTickets();
+const { updateTicketStatus } = useTicketActions();
 
 defineProps({
   tickets: {
@@ -115,7 +116,7 @@ const showSelector = ref(false);
 const openSelector = (ticketId) => {
   selectedTicket.value = ticketId;
   showSelector.value = true;
-  selectedTicketStatus.value = { value: ticketStore.tickets.find((ticket) => ticket._id === ticketId).status };
+  selectedTicketStatus.value = { value: allTickets.value.find((ticket) => ticket._id === ticketId).status };
 };
 
 const statusOptions = [
@@ -126,7 +127,7 @@ const statusOptions = [
 
 const updateStatus = async (newStatus) => {
   try {
-    await ticketStore.updateTicketStatus(selectedTicket.value, newStatus.value);
+    await updateTicketStatus(selectedTicket.value, newStatus.value);
 
     showSelector.value = false;
   } catch (error) {

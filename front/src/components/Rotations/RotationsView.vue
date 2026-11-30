@@ -194,13 +194,12 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { useRotationStore } from '@/stores/rotationStore';
+import { useRotations, useRotationActions } from '@/queries/rotations';
 import { formatDay } from '@/utils/dayFields';
-import { useCenterStore } from '@/stores/centerStore.js';
+import { useCenters } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useTeamStore } from '@/stores/teamStore';
+import { useCenterTeams } from '@/queries/teams';
 
 import { useDisplay } from 'vuetify';
 import { pickerDayKey } from '@/utils/dateKey';
@@ -219,45 +218,39 @@ const props = defineProps({
 });
 
 const { smAndDown } = useDisplay();
-const centerStore = useCenterStore();
 const authStore = useAuthStore();
-const rotationStore = useRotationStore();
+const { centers, timeZoneOf } = useCenters();
+const { saveRotation: createRotation, deleteRotation: removeRotation, setActiveRotation, removeActivationDate: removeDate } =
+  useRotationActions();
 
 const snackbarStore = useSnackbarStore();
 
-const { centers } = storeToRefs(centerStore);
-const activateTimeZone = computed(() => centers.value.find((c) => c._id === activateParams.value.centerId)?.timeZone);
+const activateTimeZone = computed(() =>
+  activateParams.value.centerId ? timeZoneOf(activateParams.value.centerId) : undefined,
+);
 const isAdmin = computed(() => authStore.userData.isAdmin);
 const isMaster = computed(() => authStore.userData.adminType === 'master');
 
 const selectedCenterId = ref(props.centerId ?? authStore.userData.centerId);
 
 // Nombre d'équipes du centre affiché : sert à avertir qu'un tour de service n'a pas autant de jours que d'équipes
-const teamStore = useTeamStore();
-const teamsCount = ref(null);
-const loadTeamsCount = async (centerId) => {
-  teamsCount.value = null;
-  try {
-    teamsCount.value = (await teamStore.fetchCenterTeams(centerId))?.length ?? null;
-  } catch {
-    teamsCount.value = null; // inconnu : pas d'avertissement plutôt qu'un faux positif
-  }
-};
+const { data: displayedTeams } = useCenterTeams(selectedCenterId);
+// Inconnu : pas d'avertissement plutôt qu'un faux positif
+const teamsCount = computed(() => displayedTeams.value?.length ?? null);
 
-// Vrai aussi avant la première lecture : l'écran ne doit pas paraître vide une seconde
-const isFirstLoad = ref(true);
-const loading = computed(() => isFirstLoad.value || rotationStore.loading);
-
-const rotations = computed(() => rotationStore.getRotationsForCenter(selectedCenterId.value)?.allRotations ?? []);
-
-const sortedRotations = computed(
-  () => rotationStore.getRotationsForCenter(selectedCenterId.value)?.sortedRotations ?? [],
+const { rotations, sortedRotations, activeRotation: currentActive, loading, error } = useRotations(selectedCenterId);
+watch(
+  error,
+  (failure) => {
+    if (!failure) return;
+    snackbarStore.showNotification(
+      'Erreur lors de la récupération des tours de service : ' + failure.message,
+      'onError',
+      'mdi-alert-circle-outline',
+    );
+  },
+  { immediate: true },
 );
-
-const currentActive = computed(() => {
-  if (!sortedRotations.value) return null;
-  return sortedRotations.value.find((rotation) => rotation.status === 'active') || null;
-});
 
 const isRotationActive = (rotation) => {
   return currentActive.value && currentActive.value._id === rotation._id;
@@ -284,7 +277,7 @@ const pendingActivation = ref({ rotation: null, date: null, changes: [], centerI
 const saveRotation = async (newRotation) => {
   try {
     newRotation.centerId = selectedCenterId.value;
-    await rotationStore.saveRotation(newRotation);
+    await createRotation(newRotation);
     snackbarStore.showNotification('Tour de service créé', 'onPrimary', 'mdi-file-check-outline');
     closeAddDialog();
   } catch (error) {
@@ -314,7 +307,7 @@ const deleteRotation = async (rotationId) => {
 
 const confirmDelete = async () => {
   try {
-    await rotationStore.deleteRotation(rotationToDelete.value, selectedCenterId.value);
+    await removeRotation(rotationToDelete.value);
     snackbarStore.showNotification('Tour de service supprimé', 'onPrimary', 'mdi-check');
     showConfirmationDialog.value = false;
     rotationToDelete.value = null;
@@ -336,11 +329,7 @@ const setActivationDate = async (startDate) => {
   }
   try {
     const inputDate = pickerDayKey(startDate);
-    const result = await rotationStore.setActiveRotation(
-      activateParams.value.rotationId,
-      inputDate,
-      activateParams.value.centerId,
-    );
+    const result = await setActiveRotation(activateParams.value.rotationId, inputDate);
 
     if (result.needsApproval) {
       showConfirmChangeDialog.value = true;
@@ -371,11 +360,7 @@ const removeActivationDate = async () => {
   try {
     const inputDate = pickerDayKey(date);
 
-    const result = await rotationStore.removeActivationDate(
-      removeParams.value.rotationId,
-      inputDate,
-      removeParams.value.centerId,
-    );
+    const result = await removeDate(removeParams.value.rotationId, inputDate);
 
     if (result.needsApproval) {
       showConfirmChangeDialog.value = true;
@@ -400,12 +385,9 @@ const removeActivationDate = async () => {
 
 const confirmChange = async () => {
   try {
-    const { type, rotationId, date, centerId } = pendingActivation.value;
-
-    const result =
-      type === 'add'
-        ? await rotationStore.setActiveRotation(rotationId, date, centerId, { confirm: true })
-        : await rotationStore.removeActivationDate(rotationId, date, centerId, { confirm: true });
+    const { type, rotationId, date } = pendingActivation.value;
+    const apply = type === 'add' ? setActiveRotation : removeDate;
+    const result = await apply(rotationId, date, { confirm: true });
 
     onActivationSuccess(result);
   } catch (error) {
@@ -452,26 +434,9 @@ const closeAddDialog = () => {
   showAddDialog.value = false;
 };
 
-const handleCenterChange = async (centerId) => {
+const handleCenterChange = (centerId) => {
   selectedCenterId.value = centerId;
-  await Promise.all([rotationStore.fetchRotations(centerId), loadTeamsCount(centerId)]);
 };
-
-onMounted(async () => {
-  try {
-    await centerStore.ensureCenters();
-
-    await Promise.all([rotationStore.fetchRotations(selectedCenterId.value), loadTeamsCount(selectedCenterId.value)]);
-  } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la récupération des tours de service : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
-  } finally {
-    isFirstLoad.value = false;
-  }
-});
 </script>
 
 <style scoped>

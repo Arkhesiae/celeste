@@ -41,7 +41,6 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
 import { useDisplay } from 'vuetify';
 import { Swiper, SwiperSlide } from 'swiper/vue';
@@ -49,9 +48,9 @@ import { Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
 
-import { useDemandStore } from '@/stores/demandStore.js';
+import { useDemands } from '@/queries/demands';
 
-const demandStore = useDemandStore();
+const { acceptedAsPoster, acceptedAsAccepter, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches } = useDemands();
 
 // Props
 defineProps({});
@@ -62,12 +61,11 @@ const ownFilter = ref('tous');
 const emit = defineEmits(['openDetails', 'cancelDemand', 'withdrawDemand']);
 
 const pendingDemands = computed(() => [
-  ...demandStore.ownPendingHybridSubstitutions,
-  ...demandStore.ownPendingTrueSubstitutions,
-  ...demandStore.ownPendingTrueSwitches,
+  ...ownPendingHybridSubstitutions.value,
+  ...ownPendingTrueSubstitutions.value,
+  ...ownPendingTrueSwitches.value,
 ]);
 
-const { acceptedAsPoster, acceptedAsAccepter } = storeToRefs(demandStore);
 
 // Demandes acceptées (section "A venir")
 const upcomingDemands = computed(() => {

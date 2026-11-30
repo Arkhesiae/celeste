@@ -27,11 +27,11 @@
 </template>
 
 <script setup>
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTicketActions } from '@/queries/tickets';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useTheme } from 'vuetify';
 
-const ticketStore = useTicketStore();
+const { updateTicketStatus } = useTicketActions();
 const snackbarStore = useSnackbarStore();
 const theme = useTheme();
 
@@ -90,7 +90,7 @@ const getStatusLabel = (status) => {
 
 const updateStatus = async (newStatus) => {
   try {
-    await ticketStore.updateTicketStatus(props.ticketId, newStatus);
+    await updateTicketStatus(props.ticketId, newStatus);
 
     emit('status-updated', newStatus);
   } catch (error) {

@@ -189,24 +189,22 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { posterDay } from '@/utils/dayFields.js';
 import { formatDayMonth } from '@/utils/formatDate';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
-import { useTeamStore } from '@/stores/teamStore';
-import { useUserStore } from '@/stores/userStore';
+import { useMyCenterTeams } from '@/queries/teams';
+import { useDirectory } from '@/queries/users';
 import { useAuthStore } from '@/stores/authStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { useMailingRule } from '@/queries/demands';
 import { useDisplay } from 'vuetify';
 import { API_URL } from '@/config/api';
 import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 
-const teamStore = useTeamStore();
-const userStore = useUserStore();
-const demandStore = useDemandStore();
+const { getTeam: getTeamById } = useMyCenterTeams();
+const { getUser: getUserById } = useDirectory();
+const { isMailingEnabled } = useMailingRule();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const { isMailingEnabled } = storeToRefs(demandStore);
 const props = defineProps({
   demand: {
     type: Object,
@@ -264,8 +262,6 @@ const onMenuSelect = ({ value }) => {
 };
 
 
-const getTeamById = teamStore.getCenterTeam;
-const getUserById = userStore.getUser;
 
 const accepter = computed(() => {
   if (!props.demand?.accepterId) return null;

@@ -186,7 +186,7 @@ const props = defineProps({
     default: 64,
   },
 
-  // ── Contrôle du temps de travail (voir stores/workCheckStore.js) ──────────────────────────────────────────────
+  // ── Contrôle du temps de travail (voir queries/planning.js) ──────────────────────────────────────────────
   /** Deux vacations ce jour-là : ce qu'il faut savoir ('' : rien), voir utils/concurrentShifts.js */
   conflict: {
     type: String,
@@ -216,10 +216,9 @@ const props = defineProps({
 
 import { Temporal } from 'temporal-polyfill';
 
-import { useCenterStore } from '@/stores/centerStore';
-const DEFAULT_TIME_ZONE = 'Europe/Paris';
+import { useCenters } from '@/queries/centers';
 
-const centerStore = useCenterStore();
+const { timeZoneOf } = useCenters();
 const centerId = 'aze';
 
 const emit = defineEmits(['select', 'inspect-window']);
@@ -244,7 +243,7 @@ const variationLabel = computed(() => {
   return variation;
 });
 
-const timeZone = computed(() => centerStore.centers.find((c) => c._id === centerId)?.timeZone || DEFAULT_TIME_ZONE);
+const timeZone = computed(() => timeZoneOf(centerId));
 
 const today = Temporal.Now.plainDateISO(timeZone.value).toString();
 

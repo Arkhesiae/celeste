@@ -38,8 +38,8 @@
 import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useUserStore } from '@/stores/userStore.js';
-import { useCenterTransferStore } from '@/stores/centerTransferStore.js';
+import { useDirectory } from '@/queries/users';
+import { useTransferRequests } from '@/queries/centerTransfers';
 
 defineOptions({
   name: 'UsersSections',
@@ -57,18 +57,14 @@ const route = useRoute();
 const router = useRouter();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const userStore = useUserStore();
-const transferStore = useCenterTransferStore();
-
+const { users } = useDirectory();
 // Les demandes de mutation à accepter donnent leur pastille à l'onglet « Mutations »
-onMounted(() => {
-  if (isAdmin.value) transferStore.fetchAll().catch(() => {});
-});
+const { pendingCount } = useTransferRequests();
 
 const isAdmin = computed(() => authStore.userData.isAdmin);
 
 const pendingUsersCount = computed(
-  () => userStore.users.filter((user) => user.registrationStatus === 'pending').length,
+  () => users.value.filter((user) => user.registrationStatus === 'pending').length,
 );
 
 const sections = computed(() => [
@@ -85,7 +81,7 @@ const sections = computed(() => [
     path: `${props.basePath}/mutations`,
     title: 'Mutations',
     icon: 'mdi-swap-horizontal',
-    badge: transferStore.pendingCount,
+    badge: pendingCount.value,
   },
 ]);
 

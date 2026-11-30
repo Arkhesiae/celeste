@@ -2,23 +2,19 @@
 import { useRouter } from 'vue-router';
 import OTPVerification from '@/components/Login/OTPVerification.vue';
 import { API_URL, handleResponse } from '@/config/api.js';
-import { useCenterStore } from '@/stores/centerStore';
+import { useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 const { smAndDown } = useDisplay();
 
 const router = useRouter();
 const step = ref(1);
-const centerStore = useCenterStore();
+const { centers } = useCenters();
 // Étape 1 : Identification
 const form = ref({
   email: '',
   center: '',
 });
 const step1Error = ref('');
-
-const centers = computed(() => {
-  return centerStore.centers;
-});
 
 // Étape 2 : Affichage infos + choix email
 const oldAccount = ref(null);

@@ -32,12 +32,11 @@
 </template>
 
 <script setup>
-import { useMessageStore } from '@/stores/messageStore';
+import { messageService } from '@/services/messageService';
 import { useAuthStore } from '@/stores/authStore';
 import { useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
-const messageStore = useMessageStore();
 const authStore = useAuthStore();
 const router = useRouter();
 const snackbarStore = useSnackbarStore();
@@ -56,7 +55,7 @@ onMounted(async () => {
     return;
   }
   try {
-    await messageStore.fetchMessages();
+    await messageService.fetchMessages();
   } catch {
     snackbarStore.showNotification('Erreur lors du chargement des messages', 'error', 'mdi-alert-circle');
   }

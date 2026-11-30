@@ -166,13 +166,13 @@
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
 import { computed, onMounted, ref, onUnmounted } from 'vue';
-import { useUserStore } from '@/stores/userStore.js';
+import { useDirectory } from '@/queries/users';
 import { useDate } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { useShifts } from '@/queries/planning';
+import { useDemandActions } from '@/queries/demands';
 import { useAuthStore } from '@/stores/authStore';
-import { useTeamStore } from '@/stores/teamStore';
-import { useShiftStore } from '@/stores/shiftStore';
+import { useMyCenterTeams } from '@/queries/teams';
 import { API_URL } from '@/config/api';
 import { useDisplay } from 'vuetify';
 import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
@@ -205,11 +205,11 @@ const emit = defineEmits([
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const userStore = useUserStore();
+const { getUser: getUserById } = useDirectory();
 const snackbarStore = useSnackbarStore();
-const teamStore = useTeamStore();
-const demandStore = useDemandStore();
-const shiftStore = useShiftStore();
+const { getTeam: getTeamById } = useMyCenterTeams();
+const { shiftsByDay } = useShifts();
+const { markInterest: sendInterest } = useDemandActions();
 const date = useDate();
 const loading = ref({
   accept: false,
@@ -270,7 +270,7 @@ const compatiblePairsText = computed(() => {
 
 /** Retourne true si l'utilisateur est déjà compatible pour cette date (sa vacation actuelle fait partie des variations compatibles) */
 const isUserAlreadyCompatibleForDate = (dateStr, variations) => {
-  const map = shiftStore.persistentVacationsMap;
+  const map = shiftsByDay.value;
   const vacation = (map?.value ?? map)?.get?.(dateStr);
   if (!vacation || !variations?.length) return false;
   const userVar = vacation.selectedVariation;
@@ -280,7 +280,7 @@ const isUserAlreadyCompatibleForDate = (dateStr, variations) => {
 
 /** Pour compatiblePairsByFetcherDate : true si la vacation actuelle de l'utilisateur correspond à une fetcherVariation des pairs */
 const isUserAlreadyCompatibleForPairsDate = (dateStr, pairs) => {
-  const map = shiftStore.persistentVacationsMap;
+  const map = shiftsByDay.value;
   const vacation = (map?.value ?? map)?.get?.(dateStr);
   if (!vacation || !pairs?.length) return false;
   const userVar = vacation.selectedVariation;
@@ -327,8 +327,6 @@ const canSwitch = computed(() => {
   return props.demand?.canSwitch;
 });
 
-const getTeamById = teamStore.getCenterTeam;
-const getUserById = userStore.getUser;
 
 const poster = computed(() => {
   if (!props.demand?.posterId) return null;
@@ -488,7 +486,7 @@ const onMenuSelect = ({ value }) => {
 const handleInterest = async () => {
   loading.value.interest = true;
   try {
-    const response = await demandStore.markInterest(props.demand._id);
+    const response = await sendInterest(props.demand._id);
     if (response.message === 'Interest added') {
       snackbarStore.showNotification('Intérêt marqué', 'onPrimary', 'mdi-check');
     }

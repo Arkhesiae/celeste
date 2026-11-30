@@ -95,7 +95,7 @@ import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useRouter } from 'vue-router';
 import { computed } from 'vue';
-import { useDemandStore } from '@/stores/demandStore';
+import { useDemands } from '@/queries/demands';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 import { tabTarget } from '@/router/tabMemory.js';
@@ -108,14 +108,14 @@ const { smAndDown } = useDisplay();
 const router = useRouter();
 const authStore = useAuthStore();
 // const notificationStore = useNotificationStore();
-const demandStore = useDemandStore();
+const { availableSubstitutions, availableSwitches, otherDemands } = useDemands();
 const { isLoggedIn } = storeToRefs(authStore);
 // const NOTIFICATION_COUNT = computed(() => notificationStore.unreadCount);
 const demandsCount = computed(
   () =>
-    demandStore.availableSubstitutions.length +
-    demandStore.availableSwitches.length +
-    demandStore.otherDemands.length,
+    availableSubstitutions.value.length +
+    availableSwitches.value.length +
+    otherDemands.value.length,
 );
 
 // Calendrier et grille de l'équipe sont deux vues d'un même planning (voir PlanningSwitch.vue)

@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import { useWorkCheckStore } from '@/stores/workCheckStore';
+import { useWorkCheck } from '@/queries/planning';
 import { buildWindowLines, describeWindowIssue, windowStartingAt } from '@/utils/workWindows';
 
 /**
@@ -9,20 +9,20 @@ import { buildWindowLines, describeWindowIssue, windowStartingAt } from '@/utils
  * @param {import('vue').Ref<{ start: string|null, end: string|null }|null>} periodRef - période choisie, ou null
  */
 export function useWorkIndicators(periodRef) {
-  const store = useWorkCheckStore();
-  const lines = computed(() => buildWindowLines(store.windows));
+  const { daysByDate, windows, limits } = useWorkCheck();
+  const lines = computed(() => buildWindowLines(windows.value));
 
   /** Résultat du serveur pour un jour (temps travaillé, repos avant la vacation), ou null */
-  const workOf = (dateStr) => store.daysByDate[dateStr] ?? null;
+  const workOf = (dateStr) => daysByDate.value[dateStr] ?? null;
 
   /** Lignes à tracer sous un jour, chacune avec sa phrase d'explication */
   const linesFor = (dateStr) =>
     (lines.value.get(dateStr) ?? []).map((line) => {
-      const first = windowStartingAt(store.windows, line.windows[0]);
+      const first = windowStartingAt(windows.value, line.windows[0]);
       return {
         ...line,
         label:
-          first && store.limits ? describeWindowIssue(first, line.issue, store.limits, line.windows.length - 1) : '',
+          first && limits.value ? describeWindowIssue(first, line.issue, limits.value, line.windows.length - 1) : '',
       };
     });
 

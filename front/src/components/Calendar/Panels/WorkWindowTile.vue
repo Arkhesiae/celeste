@@ -145,7 +145,7 @@
 import { computed } from 'vue';
 import { Temporal } from 'temporal-polyfill';
 import { formatDayRange, formatDayShort, formatHours, windowStartingAt } from '@/utils/workWindows';
-import { useShiftStore } from '@/stores/shiftStore';
+import { useShifts } from '@/queries/planning';
 import { DAY_KIND_LABELS, dayKindClass, dayKindOfEntry } from '@/utils/dayStyle';
 
 /**
@@ -219,13 +219,13 @@ const momentLabel = (value) => {
 
 // Barres de la couleur du jour, comme le calendrier : vacation (primaire), VIC (secondaire), congé, autre affectation. Un jour
 // que la store des vacations n'a pas chargé (hors du mois affiché) garde la couleur de la vacation.
-const shiftStore = useShiftStore();
+const { shiftsByDay } = useShifts();
 
 const windowDays = computed(() =>
   Array.from({ length: 7 }, (_, index) => {
     const date = Temporal.PlainDate.from(props.windowStart).add({ days: index });
     const workedMinutes = props.daysByDate[date.toString()]?.workedMinutes ?? 0;
-    const kind = dayKindOfEntry(shiftStore.persistentVacationsMap.get(date.toString())) ?? 'work';
+    const kind = dayKindOfEntry(shiftsByDay.value.get(date.toString())) ?? 'work';
     return {
       date: date.toString(),
       letter: LETTERS[date.dayOfWeek - 1],

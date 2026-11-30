@@ -13,9 +13,9 @@
 </route>
 
 <script setup>
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTickets } from '@/queries/tickets';
 
-const ticketStore = useTicketStore();
+const { sortedTickets } = useTickets();
 
 const props = defineProps({
   filters: {
@@ -30,7 +30,7 @@ const props = defineProps({
 
 defineEmits(['open-ticket']);
 
-const archivedTickets = computed(() => ticketStore.sortedTickets.filter((ticket) => ticket.archived));
+const archivedTickets = computed(() => sortedTickets.value.filter((ticket) => ticket.archived));
 
 const filteredTickets = computed(() => {
   let tickets = archivedTickets.value.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

@@ -150,12 +150,12 @@
 <script setup>
 import { formatDay } from '@/utils/dayFields';
 import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
-import { useRotationStore } from '@/stores/rotationStore';
+import { useRotations } from '@/queries/rotations';
 import { dayKindClass, dayKindOf } from '@/utils/dayStyle';
 
 const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' }; // 03/04/2026
 
-const rotationStore = useRotationStore();
+
 
 const emit = defineEmits(['confirm', 'cancel']);
 
@@ -167,6 +167,8 @@ const props = defineProps({
 });
 
 const changeIndex = ref(0);
+
+const { findRotation } = useRotations(() => props.pendingActivation?.centerId);
 
 const modelValue = defineModel({ type: Boolean, default: false });
 
@@ -196,15 +198,9 @@ const impactSummary = computed(() =>
     .join(' · '),
 );
 
-const rotationName = (rotationId) => {
-  const rotation = rotationStore.findRotationById(rotationId);
-  return rotation?.name || '';
-};
+const rotationName = (rotationId) => findRotation(rotationId)?.name || '';
 
-const rotationDays = (rotationId) => {
-  const rotation = rotationStore.findRotationById(rotationId);
-  return rotation?.days || [];
-};
+const rotationDays = (rotationId) => findRotation(rotationId)?.days || [];
 
 const differentLength = (change) => {
   return rotationDays(change.oldRule).length !== rotationDays(change.newRule).length;

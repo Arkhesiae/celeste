@@ -15,11 +15,9 @@
 </template>
 
 <script setup>
-import { useAppInitialization } from '@/composables/useAppInitialization';
 import { useDialogStore } from '@/stores/dialogStore';
 import { SafeArea } from 'capacitor-plugin-safe-area';
 
-const { initializeCenters } = useAppInitialization();
 const dialogStore = useDialogStore();
 
 // Zones de sécurité de l'appareil (encoche, barres du système) en variables CSS : `--safe-area-top`, `--safe-area-bottom`...
@@ -43,10 +41,7 @@ const watchSafeArea = async () => {
   }
 };
 
-onMounted(async () => {
-  await watchSafeArea();
-  await initializeCenters();
-});
+onMounted(watchSafeArea);
 </script>
 
 <style>

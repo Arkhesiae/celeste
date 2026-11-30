@@ -65,9 +65,8 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { useFunding } from '@/composables/useFunding';
-import { useStatStore } from '@/stores/statStore';
+import { usePublicStats } from '@/queries/stats';
 
 const costPercentage = computed(() => (cout, totalAnnualCosts) => {
   if (!cout || !totalAnnualCosts) return 0;
@@ -79,17 +78,12 @@ const costPercentage = computed(() => (cout, totalAnnualCosts) => {
 });
 
 const funding = useFunding();
-const statStore = useStatStore();
+// Sans le nombre d'utilisateurs, la carte reste affichée sans le coût par personne
+const { totalUsers: userCount } = usePublicStats();
 
 const recurringCosts = computed(() => funding.recurringCosts);
 const totalAnnualCosts = computed(() => funding.totalAnnualCosts);
 
-const costPerUser = computed(() => Math.round((totalAnnualCosts.value / statStore.totalUsers) * 100) / 100);
+const costPerUser = computed(() => Math.round((totalAnnualCosts.value / userCount.value) * 100) / 100);
 
-const { totalUsers: userCount } = storeToRefs(statStore);
-
-onMounted(() => {
-  // Sans le nombre d'utilisateurs, la carte reste affichée sans le coût par personne
-  statStore.fetchStats().catch((error) => console.error('Erreur lors de la récupération des statistiques :', error));
-});
 </script>

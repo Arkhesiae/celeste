@@ -8,10 +8,11 @@
 import vuetify from './vuetify';
 import pinia from '@/stores';
 import router from '@/router';
+import { PiniaColada } from '@pinia/colada';
 import { scrollRestorationOptions } from '@/router/scrollRestoration.js';
 import { ScrollRestoration } from 'vue-router/experimental';
 
 export function registerPlugins(app) {
-  // Le plugin de défilement s'installe avant le routeur
-  app.use(vuetify).use(ScrollRestoration, scrollRestorationOptions(router)).use(router).use(pinia);
+  // Le plugin de défilement s'installe avant le routeur, Pinia Colada après Pinia
+  app.use(vuetify).use(ScrollRestoration, scrollRestorationOptions(router)).use(router).use(pinia).use(PiniaColada);
 }

@@ -58,12 +58,13 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
+import { useQuery } from '@pinia/colada';
+import { KEYS } from '@/queries/shared';
+import { demandService } from '@/services/demandService';
 import { VHeatmap } from 'vuetify/labs/VHeatmap';
 import { useAuthStore } from '@/stores/authStore';
-import { useCenterStore } from '@/stores/centerStore';
-import { useDemandStore } from '@/stores/demandStore';
+import { useCenters } from '@/queries/centers';
 
-const DEFAULT_TIME_ZONE = 'Europe/Paris';
 const MONTHS = 6;
 const WEEKDAYS = [
   { key: 'lun', label: 'L' },
@@ -98,13 +99,10 @@ const THRESHOLDS = [
 ];
 
 const authStore = useAuthStore();
-const centerStore = useCenterStore();
-const demandStore = useDemandStore();
+const { timeZoneOf } = useCenters();
 
 const centerId = computed(() => authStore.userData.centerId);
-const timeZone = computed(
-  () => centerStore.centers.find((c) => c._id === centerId.value)?.timeZone || DEFAULT_TIME_ZONE,
-);
+const timeZone = computed(() => timeZoneOf(centerId.value));
 const todayKey = computed(() => Temporal.Now.plainDateISO(timeZone.value).toString());
 
 // Période : du premier jour du mois en cours au dernier jour du 6e mois
@@ -114,8 +112,17 @@ const last = computed(() => {
   return end.with({ day: end.daysInMonth });
 });
 
-const loading = ref(false);
-const days = ref([]); // [{ date, open, accepted }]
+// Rangée avec les demandes : une action sur l'une d'elles la fait recompter
+const { data, isLoading: loading } = useQuery(() => {
+  const id = centerId.value;
+  const dates = { startDate: first.value.toString(), endDate: last.value.toString() };
+  return {
+    key: [...KEYS.demands, 'heatmap', id ?? '', dates.startDate, dates.endDate],
+    query: () => demandService.fetchDemandHeatmap(id, dates),
+    enabled: !!id,
+  };
+});
+const days = computed(() => data.value ?? []); // [{ date, open, accepted }]
 
 /** Intensité 1..4 d'après le nombre de demandes du jour */
 const level = (count) => Math.min(Math.max(count, 1), 4);
@@ -192,43 +199,6 @@ const summary = computed(() => {
         : null,
   };
 });
-
-let demandId = 0;
-const load = async () => {
-  if (!centerId.value) return;
-  const current = ++demandId;
-  loading.value = true;
-  try {
-    const data = await demandStore.fetchDemandHeatmap(centerId.value, {
-      startDate: first.value.toString(),
-      endDate: last.value.toString(),
-    });
-    if (current === demandId) days.value = data;
-  } catch (error) {
-    console.error('Erreur lors du chargement de la charge des demandes:', error);
-    if (current === demandId) days.value = [];
-  } finally {
-    if (current === demandId) loading.value = false;
-  }
-};
-
-// Les demandes changent (création, acceptation, annulation) : recompter, sans enchaîner les appels
-let timer = null;
-watch(
-  () => demandStore.demands,
-  () => {
-    clearTimeout(timer);
-    timer = setTimeout(load, 600);
-  },
-  { deep: false },
-);
-
-onMounted(async () => {
-  await centerStore.ensureCenters().catch(() => {}); // fuseau du centre
-  load();
-});
-
-onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <style scoped>

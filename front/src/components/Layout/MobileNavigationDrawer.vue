@@ -127,7 +127,7 @@ import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useUserStore } from '@/stores/userStore.js';
+import { useDirectory } from '@/queries/users';
 import { API_URL } from '@/config/api.js';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath } from '@/utils/profilePaths.js';
@@ -145,7 +145,7 @@ const router = useRouter();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 const assistance = useAssistanceStore();
-const userStore = useUserStore();
+const { users } = useDirectory();
 
 const { isLoggedIn } = storeToRefs(authStore);
 const missingPhone = computed(() => !authStore.userData?.phone);
@@ -163,7 +163,7 @@ const externalLinks = [
   { title: 'Olafatco', href: 'https://olafatco.dsna.aviation-civile.gouv.fr/gerer-la-licence' },
 ];
 
-const userInfo = computed(() => userStore.users.find((user) => user._id === authStore.userData.userId));
+const userInfo = computed(() => users.value.find((user) => user._id === authStore.userData.userId));
 const firstName = computed(() => {
   const name = userInfo.value?.name ?? '';
   return name.charAt(0).toUpperCase() + name.slice(1);

@@ -44,8 +44,7 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { useCenterStore } from '@/stores/centerStore.js';
+import { useCenters } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 
@@ -59,14 +58,13 @@ defineOptions({
   },
 });
 
-const centerStore = useCenterStore();
+const { centers, refresh: refreshCenters } = useCenters();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 
 const demands = ref([]);
 const isLoading = ref(false);
 const selectedCenterId = ref(null);
-const { centers } = storeToRefs(centerStore);
 
 const sortedDemands = computed(() => {
   return [...demands.value].sort((a, b) => {
@@ -100,7 +98,7 @@ const fetchCenterDemands = async (centerId) => {
 
 onMounted(async () => {
   try {
-    await centerStore.ensureCenters();
+    await refreshCenters(true);
 
     // Charger les demandes en fonction du type d'admin
     if (authStore.userData.adminType === 'master') {

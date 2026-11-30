@@ -227,12 +227,12 @@ import { useAuthStore } from '@/stores/authStore';
 import { useAnnouncements } from '@/composables/useAnnouncements';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useDisplay } from 'vuetify';
-import { useCenterStore } from '@/stores/centerStore';
+import { useCenters } from '@/queries/centers';
 
 const announcements = useAnnouncements();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const centerStore = useCenterStore();
+const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
 const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 // États
@@ -264,7 +264,6 @@ const toggleScopeMode = () => {
 };
 
 // Centers for local mode
-const centers = computed(() => centerStore.centers || []);
 
 // Méthodes
 
@@ -320,15 +319,7 @@ const confirmSend = async () => {
 // Lifecycle
 onMounted(async () => {
   await announcements.load();
-  try {
-    if (isMasterAdmin.value) {
-      await centerStore.ensureCenters();
-    } else {
-      formData.value.centerId = authStore.userData.centerId || '';
-    }
-  } catch {
-    // ignore; UI will just show empty selector
-  }
+  if (!isMasterAdmin.value) formData.value.centerId = authStore.userData.centerId || '';
 });
 </script>
 

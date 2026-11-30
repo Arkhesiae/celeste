@@ -236,36 +236,34 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { useTeamStore } from '@/stores/teamStore';
-import { useUserStore } from '@/stores/userStore';
+import { useCenterTeams, useTeamActions } from '@/queries/teams';
+import { useTeamMembers } from '@/queries/users';
 import { useRoute, useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { VueDraggable } from 'vue-draggable-plus';
-import { useRotationStore } from '@/stores/rotationStore';
-import { useCenterStore } from '@/stores/centerStore';
+import { useRotations } from '@/queries/rotations';
+import { useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { Temporal } from 'temporal-polyfill';
 import { toDateKey } from '@/utils/dateKey';
 
-const teamStore = useTeamStore();
-const userStore = useUserStore();
 const router = useRouter();
 const route = useRoute();
 const snackbarStore = useSnackbarStore();
-const rotationStore = useRotationStore();
-const centerStore = useCenterStore();
+const { findCenter, timeZoneOf, refresh: refreshCenters } = useCenters();
 const authStore = useAuthStore();
 const isAdmin = computed(() => authStore.userData.isAdmin);
 const centerId = route.params.centerId;
-const teams = computed(() => teamStore.teamsOf(centerId));
-const { usersGroupedByTeam } = storeToRefs(userStore);
+const { activeDays: activeRotationDays, refresh: refreshRotations } = useRotations(centerId);
+const { teams, refresh: refreshTeams } = useCenterTeams(centerId);
+const { usersGroupedByTeam, teamsTimeline, refresh: refreshMembers } = useTeamMembers(centerId);
+const { addTeam, deleteTeam, renameTeam: saveTeamName, updateTeamCyclePosition, updateTeamsOrder } = useTeamActions();
 const { smAndDown } = useDisplay();
 
 // Ajout de la computed property pour le nom du centre
 const centerName = computed(() => {
-  const center = centerStore.centers.find((c) => c._id === centerId);
+  const center = findCenter(centerId);
   return center ? center.name : centerId;
 });
 
@@ -328,9 +326,9 @@ const teamMembers = computed(() => (teamId) => {
 });
 
 // Frise des équipes (membres passés, actuels et à venir sur ~1 an) ; null tant que non chargée
-const timelineWindow = computed(() => userStore.teamsTimeline?.window ?? null);
+const timelineWindow = computed(() => teamsTimeline.value?.window ?? null);
 const timelineOfTeam = (teamId) =>
-  userStore.teamsTimeline?.teams?.find((team) => String(team.teamId) === String(teamId)) ?? null;
+  teamsTimeline.value?.teams?.find((team) => String(team.teamId) === String(teamId)) ?? null;
 
 const teamRenforts = computed(() => (teamId) => {
   return usersGroupedByTeam.value.find((team) => team.teamId === teamId)?.renforts || [];
@@ -345,7 +343,7 @@ const addNewTeam = async () => {
   if (!newTeamName.value) return;
 
   try {
-    await teamStore.addTeam(centerId, newTeamName.value);
+    await addTeam(centerId, newTeamName.value);
     snackbarStore.showNotification('Equipe ajoutée', 'onPrimary', 'mdi-check');
     addTeamDialog.value = false;
     newTeamName.value = '';
@@ -367,7 +365,7 @@ const notifyDeletionError = (error) => {
 // Le premier appel ne change rien : il dit ce que la suppression ferait
 const removeTeam = async (teamId) => {
   try {
-    deletionImpact.value = await teamStore.deleteTeam(teamId);
+    deletionImpact.value = await deleteTeam(teamId);
     deletionDialog.value = true;
   } catch (error) {
     notifyDeletionError(error);
@@ -378,27 +376,18 @@ const confirmTeamDeletion = async () => {
   deletingTeam.value = true;
   try {
     // La fenêtre n'autorise la confirmation d'un manque d'équipes qu'une fois sa case cochée
-    await teamStore.deleteTeam(deletionImpact.value.team._id, {
+    await deleteTeam(deletionImpact.value.team._id, {
       confirm: true,
       acknowledgeShortage: Boolean(deletionImpact.value.shortage),
     });
     deletionDialog.value = false;
     snackbarStore.showNotification('Équipe supprimée', 'onPrimary', 'mdi-check');
-    // Les listes de membres et la frise ne comptent plus l'équipe
-    await Promise.all([userStore.fetchUsersAndGroupByTeam(centerId), userStore.fetchTeamsTimeline(centerId)]);
   } catch (error) {
     notifyDeletionError(error);
   } finally {
     deletingTeam.value = false;
   }
 };
-
-// Jours du tour de service actif : « Jour 3 · J3 » (nom de la vacation quand elle est connue)
-const activeRotationDays = computed(() => {
-  const { allRotations = [], sortedRotations = [] } = rotationStore.getRotationsForCenter(centerId) ?? {};
-  const activeId = sortedRotations.find((r) => r.status === 'active')?._id;
-  return allRotations.find((r) => r._id === activeId)?.days ?? [];
-});
 
 // Tuiles du sélecteur : un jour du tour actif avec la vacation correspondante quand elle est connue
 const cycleDays = computed(() => {
@@ -451,7 +440,7 @@ const saveCyclePosition = async (swap, confirmed = false) => {
 
   cycleSaving.value = true;
   try {
-    const result = await teamStore.updateTeamCyclePosition(selectedTeam.value._id, {
+    const result = await updateTeamCyclePosition(selectedTeam.value._id, {
       day: selectedCycleDay.value,
       date: Temporal.Now.plainDateISO(centerTimeZone.value).toString(),
       swap,
@@ -481,8 +470,6 @@ const saveCyclePosition = async (swap, confirmed = false) => {
       'onError',
       'mdi-alert-circle-outline',
     );
-    // Conflit de dernière minute (une autre personne a modifié le cycle) : recharger pour afficher les occupants à jour
-    if (error.code === 'CYCLE_POSITION_TAKEN') teamStore.fetchCenterTeams(centerId);
   } finally {
     cycleSaving.value = false;
   }
@@ -498,7 +485,7 @@ const renameTeam = async () => {
   if (!selectedTeamForEdit.value || !editedTeamName.value) return;
 
   try {
-    await teamStore.renameTeam(selectedTeamForEdit.value._id, editedTeamName.value);
+    await saveTeamName(selectedTeamForEdit.value._id, editedTeamName.value);
     snackbarStore.showNotification("Nom de l'équipe mis à jour", 'onPrimary', 'mdi-check');
     editTeamNameDialog.value = false;
   } catch (error) {
@@ -509,8 +496,7 @@ const renameTeam = async () => {
 
 const onDragEnd = async () => {
   try {
-    // Mettre à jour l'ordre des équipes dans le store
-    await teamStore.updateTeamsOrder(orderedTeams.value.map((team) => team._id));
+    await updateTeamsOrder(orderedTeams.value.map((team) => team._id));
     snackbarStore.showNotification('Ordre des équipes mis à jour', 'onPrimary', 'mdi-sort');
   } catch (error) {
     console.error("Erreur lors de la mise à jour de l'ordre des équipes:", error);
@@ -529,10 +515,10 @@ const closeReorderDialog = async () => {
 };
 
 // Fuseau horaire du centre (Temporal) : « aujourd'hui » et les jours de cycle en dépendent
-const centerTimeZone = computed(() => centerStore.centers.find((c) => c._id === centerId)?.timeZone || 'Europe/Paris');
+const centerTimeZone = computed(() => timeZoneOf(centerId));
 
 // Jours du tour de service actif ; 0 si aucun tour n'est actif
-const rotationLength = computed(() => centerStore.activeRotationsByCenter[centerId]?.days?.length ?? 0);
+const rotationLength = computed(() => activeRotationDays.value.length);
 
 // Longueur du cycle : celle du tour actif ; sans tour, autant de jours que d'équipes (une équipe par jour)
 const cycleLength = computed(() => rotationLength.value || teams.value.length);
@@ -580,7 +566,7 @@ const getCurrentCycleDay = (team) => {
 
 // Il faut autant d'équipes que de jours dans le tour de service actif
 const teamCountWarning = computed(() => {
-  const total = centerStore.activeRotationsByCenter[centerId]?.days?.length;
+  const total = rotationLength.value;
   if (!total || teams.value.length === total) return '';
   return (
     `Le centre a ${teams.value.length} équipe(s) pour un tour de service actif de ${total} jour(s) : ` +
@@ -611,12 +597,10 @@ const openMembersPanel = (team) => {
 onMounted(async () => {
   try {
     await Promise.all([
-      teamStore.fetchCenterTeams(centerId),
-      userStore.fetchUsersAndGroupByTeam(centerId),
-      userStore.fetchTeamsTimeline(centerId),
-      centerStore.fetchActiveRotationOfCenter(centerId),
-      rotationStore.fetchRotations(centerId),
-      centerStore.ensureCenters(),
+      refreshTeams(true),
+      refreshMembers(true),
+      refreshRotations(true),
+      refreshCenters(true),
     ]);
     orderedTeams.value = [...teams.value];
   } catch (error) {

@@ -49,21 +49,18 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { formatDay, activationDay } from '@/utils/dayFields.js';
 import { useDisplay } from 'vuetify';
-import { useRotationStore } from '@/stores/rotationStore.js';
+import { useRotations } from '@/queries/rotations';
 import { useAuthStore } from '@/stores/authStore.js';
 
 const { smAndDown } = useDisplay();
-const rotationStore = useRotationStore();
 const authStore = useAuthStore();
+// Le tour de service actif du centre de l'utilisateur, au jour courant de ce centre
+const { activeRotation, loading } = useRotations(() => authStore.userData.centerId);
 
 const rotationsDialog = ref(false);
 
-const { loading } = storeToRefs(rotationStore);
-// Le tour de service actif du centre de l'utilisateur, au jour courant de ce centre
-const activeRotation = computed(() => rotationStore.getActiveRotationForCenter(authStore.userData.centerId));
 </script>
 
 <style scoped>

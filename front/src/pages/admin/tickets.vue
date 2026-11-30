@@ -1,6 +1,6 @@
 <template>
   <v-container>
-    <MainTitle title="Tickets" :subtitle="`${ticketStore.unreadCount} ticket(s) non lu(s)`">
+    <MainTitle title="Tickets" :subtitle="`${unreadCount} ticket(s) non lu(s)`">
       <template #actions>
         <div class="d-flex ga-2 align-center">
           <div class="d-flex align-center ga-2 btn-group">
@@ -102,7 +102,7 @@
                 :is="Component"
                 :key="route.path"
                 :filters="filters"
-                :loading="ticketStore.loading"
+                :loading="loading"
                 @open-ticket="openTicketDetails"
               />
             </transition>
@@ -143,12 +143,18 @@ definePage({
   },
 });
 
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTickets, useTicketActions } from '@/queries/tickets';
 import { useAuthStore } from '@/stores/authStore';
 import { useRouter, useRoute } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
-const ticketStore = useTicketStore();
+const { unreadCount, loading, refresh: refreshTickets } = useTickets();
+const {
+  markAsRead: markTicketAsRead,
+  deleteTicket,
+  archiveTicket,
+  restoreTicket,
+} = useTicketActions();
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
@@ -188,7 +194,7 @@ const openTicketDetails = (ticket) => {
 
 const markAsRead = async (ticketId) => {
   try {
-    await ticketStore.markAsRead(ticketId);
+    await markTicketAsRead(ticketId);
   } catch {
     snackbarStore.showNotification('Erreur lors du marquage du ticket', 'error', 'mdi-alert-circle');
   }
@@ -205,7 +211,7 @@ const confirmDeleteAction = async () => {
 
   deleting.value = true;
   try {
-    await ticketStore.deleteTicket(ticketToDelete.value._id);
+    await deleteTicket(ticketToDelete.value._id);
     snackbarStore.showNotification('Ticket supprimé', 'onPrimary', 'mdi-delete');
     deleteDialog.value = false;
   } catch {
@@ -218,7 +224,7 @@ const confirmDeleteAction = async () => {
 
 const handleArchive = async (ticket) => {
   try {
-    await ticketStore.archiveTicket(ticket._id);
+    await archiveTicket(ticket._id);
     snackbarStore.showNotification('Ticket archivé', 'success', 'mdi-archive');
     ticketDialog.value = false;
   } catch (error) {
@@ -232,7 +238,7 @@ const handleArchive = async (ticket) => {
 
 const handleRestore = async (ticket) => {
   try {
-    await ticketStore.restoreTicket(ticket._id);
+    await restoreTicket(ticket._id);
     snackbarStore.showNotification('Ticket restauré', 'success', 'mdi-archive-arrow-up');
     ticketDialog.value = false;
   } catch (error) {
@@ -265,7 +271,7 @@ onMounted(async () => {
   }
 
   try {
-    await ticketStore.fetchTickets();
+    await refreshTickets(true);
   } catch {
     snackbarStore.showNotification('Erreur lors du chargement des tickets', 'error', 'mdi-alert-circle');
   }

@@ -295,9 +295,9 @@
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
 import { formatPairsForDate, formatDateLabel, formatDateSuffix } from '@/utils/compatiblePairsFormat';
-import { useShiftStore } from '@/stores/shiftStore';
+import { useShifts } from '@/queries/planning';
 
-const shiftStore = useShiftStore();
+const { shiftsByDay } = useShifts();
 
 const props = defineProps({
   days: {
@@ -405,7 +405,7 @@ const isRestWorkFixable = computed(() => props.demand?.potentiallyCompatible ===
 const TOOLTIP_NOT_FIXABLE = 'Ne peut pas être levée en modifiant une vacation élémentaire.';
 
 const isUserAlreadyCompatibleForDate = (dateStr, variations) => {
-  const map = shiftStore.persistentVacationsMap;
+  const map = shiftsByDay.value;
   const vacation = (map?.value ?? map)?.get?.(dateStr);
   if (!vacation || !variations?.length) return false;
   const userVar = vacation.selectedVariation;
@@ -414,7 +414,7 @@ const isUserAlreadyCompatibleForDate = (dateStr, variations) => {
 };
 
 const isUserAlreadyCompatibleForPairsDate = (dateStr, pairs) => {
-  const map = shiftStore.persistentVacationsMap;
+  const map = shiftsByDay.value;
   const vacation = (map?.value ?? map)?.get?.(dateStr);
   if (!vacation || !pairs?.length) return false;
   const userVar = vacation.selectedVariation;

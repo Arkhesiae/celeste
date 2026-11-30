@@ -61,7 +61,7 @@
 <script setup>
 import { Temporal } from 'temporal-polyfill';
 import { formatDay, activationDay } from '@/utils/dayFields.js';
-import { useCenterStore } from '@/stores/centerStore.js';
+import { useCenters } from '@/queries/centers';
 
 const props = defineProps({
   currentActive: {
@@ -76,7 +76,7 @@ const props = defineProps({
 
 const emit = defineEmits(['removeActivationDate']);
 
-const centerStore = useCenterStore();
+const { timeZoneOf } = useCenters();
 
 const STATES = {
   active: { label: 'En cours', icon: 'mdi-play-circle-outline' },
@@ -86,10 +86,7 @@ const STATES = {
 
 const SHORT_DATE = { day: 'numeric', month: 'short', year: 'numeric' };
 
-const todayOf = (centerId) => {
-  const timeZone = centerStore.centers.find((c) => c._id === centerId)?.timeZone || 'Europe/Paris';
-  return Temporal.Now.plainDateISO(timeZone);
-};
+const todayOf = (centerId) => Temporal.Now.plainDateISO(timeZoneOf(centerId));
 
 const daysBetween = (from, to) => Temporal.PlainDate.from(from).until(to, { largestUnit: 'days' }).days;
 const dayCount = (count) => `${count} jour${count > 1 ? 's' : ''}`;

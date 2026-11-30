@@ -48,28 +48,11 @@ import { useScrollRestoration } from 'vue-router/experimental';
 definePage({ meta: { tab: 'demands' } });
 useScrollRestoration();
 
-import { useDemandStore } from '@/stores/demandStore.js';
-
 import { useDisplay } from 'vuetify';
-
-const demandStore = useDemandStore();
 
 const { smAndDown } = useDisplay();
 
 const showRulesDialog = ref(false);
-
-// Au retour sur la fenêtre, les demandes sont relues : d'autres ont pu les prendre entre-temps
-const refetchOnFocus = () => {
-  demandStore.fetchUpcomingDemands().catch((error) => console.error('Erreur lors de la relecture des demandes :', error));
-};
-
-onMounted(() => {
-  window.addEventListener('focus', refetchOnFocus);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('focus', refetchOnFocus);
-});
 </script>
 
 <style scoped>

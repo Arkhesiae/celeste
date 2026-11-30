@@ -64,12 +64,12 @@ definePage({
 
 import { UNLIMITED_POINTS_THRESHOLD } from '@/config/limits.js';
 import { useAuthStore } from '@/stores/authStore';
-import { useUserStore } from '@/stores/userStore';
-import { useTicketStore } from '@/stores/ticketStore';
+import { useDirectory } from '@/queries/users';
+import { useTickets } from '@/queries/tickets';
 
 const authStore = useAuthStore();
-const userStore = useUserStore();
-const ticketStore = useTicketStore();
+const { users, isPending: usersPending } = useDirectory();
+const { tickets, isPending: ticketsPending } = useTickets();
 
 // Couleur de l'administration : la secondaire, avec la tertiaire en appoint
 const RADAR_TONES = ['secondary', 'secondary', 'tertiary'];
@@ -80,8 +80,13 @@ const subtitle = computed(
 );
 
 // Les chiffres ne sont affichés qu'une fois lus : un « 0 » affiché pendant le chargement dirait qu'il n'y a rien à traiter
-const loaded = ref(false);
-const stats = ref({ totalUsers: 0, pendingUsers: 0, pendingTickets: 0 });
+const loaded = computed(() => !usersPending.value && !ticketsPending.value);
+const stats = computed(() => ({
+  // Sans les administrateurs créés au démarrage : ils ne comptent pas dans les statistiques
+  totalUsers: users.value.filter((user) => !(user.points >= UNLIMITED_POINTS_THRESHOLD)).length,
+  pendingUsers: users.value.filter((user) => user.registrationStatus === 'pending').length,
+  pendingTickets: tickets.value.filter((ticket) => ticket.status !== 'closed').length,
+}));
 
 const quickStats = computed(() => [
   {
@@ -234,24 +239,6 @@ const visibleSections = computed(() =>
   })),
 );
 
-const loadStats = async () => {
-  try {
-    await userStore.fetchDirectory();
-    await ticketStore.fetchTickets();
-
-    stats.value = {
-      // Sans les administrateurs créés au démarrage : ils ne comptent pas dans les statistiques
-      totalUsers: userStore.users.filter((user) => !(user.points >= UNLIMITED_POINTS_THRESHOLD)).length,
-      pendingUsers: userStore.users.filter((user) => user.registrationStatus === 'pending').length,
-      pendingTickets: ticketStore.tickets.filter((ticket) => ticket.status !== 'closed').length,
-    };
-    loaded.value = true;
-  } catch (error) {
-    console.error('Erreur lors du chargement des statistiques:', error);
-  }
-};
-
-onMounted(loadStats);
 </script>
 
 <style scoped>

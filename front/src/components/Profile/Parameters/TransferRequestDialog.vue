@@ -78,17 +78,18 @@
 </template>
 
 <script setup>
-import { useCenterStore } from '@/stores/centerStore';
+import { useCenters } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore';
-import { useCenterTransferStore } from '@/stores/centerTransferStore';
+import { useTransferActions } from '@/queries/centerTransfers';
+import { centerTransferService } from '@/services/centerTransferService';
 
 const modelValue = defineModel({ type: Boolean, default: false });
 
 const emit = defineEmits(['success', 'error']);
 
-const centerStore = useCenterStore();
+const { centers: allCenters, refresh: refreshCenters } = useCenters();
 const authStore = useAuthStore();
-const transferStore = useCenterTransferStore();
+const { request } = useTransferActions();
 
 const form = ref(null);
 const valid = ref(false);
@@ -99,13 +100,13 @@ const reason = ref('');
 const impact = ref({ demands: 0, entries: 0, points: 0, negativePoints: false });
 
 // Tous les centres sauf le sien
-const centers = computed(() => centerStore.centers.filter((center) => center._id !== authStore.userData.centerId));
+const centers = computed(() => allCenters.value.filter((center) => center._id !== authStore.userData.centerId));
 const destinationName = computed(() => centers.value.find((center) => center._id === selectedCenter.value)?.name ?? '');
 
 // À l'ouverture les centres sont chargés au besoin ; à la fermeture, quelle qu'en soit la façon, la saisie repart de zéro
 watch(modelValue, (visible) => {
   if (!visible) resetForm();
-  else centerStore.ensureCenters();
+  else refreshCenters();
 });
 
 const resetForm = () => {
@@ -125,7 +126,7 @@ const next = async () => {
 
   loading.value = true;
   try {
-    impact.value = await transferStore.preview();
+    impact.value = await centerTransferService.preview();
     step.value = 'confirm';
   } catch (error) {
     emit('error', error.message || 'Une erreur est survenue');
@@ -137,7 +138,7 @@ const next = async () => {
 const submit = async () => {
   loading.value = true;
   try {
-    await transferStore.request({ toCenterId: selectedCenter.value, reason: reason.value.trim() });
+    await request({ toCenterId: selectedCenter.value, reason: reason.value.trim() });
     emit('success', 'Votre demande de mutation a été envoyée avec succès');
     close();
   } catch (error) {

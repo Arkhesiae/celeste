@@ -105,20 +105,17 @@
 // Sous-page du profil : layout `alternative`, dont la barre porte la flèche de retour vers l'onglet
 definePage({ meta: { layout: 'alternative' } });
 
-import { storeToRefs } from 'pinia';
 import { formatDateLong as formatDate } from '@/utils/formatDate';
 import { occurrenceDays, todayKey } from '@/utils/dayFields.js';
-import { useTeamStore } from '@/stores/teamStore';
+import { useMyTeamOccurrences } from '@/queries/teams';
 // import { useRouter } from 'vue-router';
 
-const teamStore = useTeamStore();
+const { teamOccurrences, loading: isLoading } = useMyTeamOccurrences();
 const selectedChangeType = ref('all');
 
 const occurrences = computed(() => {
-  if (!teamStore.teamOccurrences?.allOccurrences) return [];
-  return teamStore.teamOccurrences.allOccurrences.filter((o) => occurrenceDays(o).from <= todayKey());
+  return (teamOccurrences.value?.allOccurrences ?? []).filter((o) => occurrenceDays(o).from <= todayKey());
 });
-const { isLoading } = storeToRefs(teamStore);
 
 const filteredOccurrences = computed(() => {
   const filtered =
@@ -126,7 +123,7 @@ const filteredOccurrences = computed(() => {
       ? occurrences.value
       : occurrences.value.filter((o) => o.type === selectedChangeType.value);
 
-  return filtered.sort((a, b) => {
+  return [...filtered].sort((a, b) => {
     return (occurrenceDays(b).from ?? '').localeCompare(occurrenceDays(a).from ?? '');
   });
 });

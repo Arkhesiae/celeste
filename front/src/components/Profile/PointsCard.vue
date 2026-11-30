@@ -96,16 +96,14 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
-import { onMounted } from 'vue';
-import { usePointStore } from '@/stores/pointStore';
+import { useBalance, useTransactions } from '@/queries/points';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 
-const pointStore = usePointStore();
+const { points } = useBalance();
+const { transactions, pendingTransactions, processedTransactions, loading: isLoading } = useTransactions();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const { points, transactions, pendingTransactions, processedTransactions, isLoading } = storeToRefs(pointStore);
 
 // L'effervescence suit le solde : une bulle par point, `MAX_BUBBLES` au plus. À zéro ou en dessous, plus rien ne monte : quelques formes
 // flottent. Rien tant que le solde n'est pas lu
@@ -126,15 +124,6 @@ const fizzDuration = computed(() =>
   Math.min(Math.max(Math.round(FIZZ_DURATION_BY_POINT / Math.max(fizzCount.value, 1)), MIN_FIZZ_DURATION), MAX_FIZZ_DURATION),
 );
 
-
-onMounted(() => {
-  // pointStore.fetchUserPoints();
-  try {
-    // pointStore.fetchTransactions();
-  } catch (error) {
-    console.error('Erreur lors de la récupération des transactions:', error);
-  }
-});
 </script>
 
 <style scoped>

@@ -146,7 +146,7 @@
 <script setup>
 import { formatDateTime as formatDate } from '@/utils/formatDate';
 import { computed, ref } from 'vue';
-import { useTicketStore } from '@/stores/ticketStore';
+import { useTickets } from '@/queries/tickets';
 // import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useDisplay } from 'vuetify';
 import TicketStatus from './TicketStatus.vue';
@@ -156,7 +156,7 @@ import TicketStatus from './TicketStatus.vue';
 
 const { xs } = useDisplay();
 
-const ticketStore = useTicketStore();
+const { tickets } = useTickets();
 // const snackbarStore = useSnackbarStore();
 
 const showReplyDialog = ref(false);
@@ -169,7 +169,7 @@ const props = defineProps({
 });
 
 const ticket = computed(() => {
-  return ticketStore.tickets.find((ticket) => ticket._id === props.ticketId);
+  return tickets.value.find((ticket) => ticket._id === props.ticketId);
 });
 
 const modelValue = defineModel({ type: Boolean, default: false });

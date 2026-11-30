@@ -7,7 +7,7 @@ export const dayKeyOfEntry = (entry) => {
 };
 
 /**
- * La forme sous laquelle le calendrier garde un jour (voir `shiftStore`) à partir de la réponse du serveur.
+ * La forme sous laquelle le calendrier garde un jour (voir `queries/planning.js`) à partir de la réponse du serveur.
  * @param {object} entry - un jour de `computeUserShifts`
  * @param {string} dateKey - son jour `YYYY-MM-DD`
  */

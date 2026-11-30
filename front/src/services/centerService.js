@@ -74,18 +74,6 @@ export const centerService = {
   },
 
   /**
-   * Récupère la rotation active d'un centre spécifique.
-   * @param {string} centerId - L'ID du centre.
-   * @returns {Promise<Object>} La rotation active du centre.
-   */
-  async fetchActiveRotationOfCenter(centerId) {
-    const response = await apiFetch(`/center/${centerId}/active-rotation`, {
-      method: 'GET',
-    });
-    return response;
-  },
-
-  /**
    * Récupère les administrateurs d'un centre spécifique.
    * @returns {Promise<Object>} Les administrateurs du centre.
    */

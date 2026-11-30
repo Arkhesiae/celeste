@@ -10,12 +10,12 @@
         style="bottom: 40px; left: 16px; transform: scale(12); filter: blur(0px); z-index: -1;"
       />
 
-      <div v-if="teamStore.currentTeam" class="d-flex flex-column align-end pa-2">
+      <div v-if="currentTeam" class="d-flex flex-column align-end pa-2">
         <div class="d-flex align-center flex-column justify-space-between ga-2">
           <v-avatar color="background" size="48">
             <v-icon icon="mdi-crowd" size="24" />
           </v-avatar>
-          <div class="text-body-large font-weight-bold">Equipe {{ teamStore.currentTeam.name }}</div>
+          <div class="text-body-large font-weight-bold">Equipe {{ currentTeam.name }}</div>
         </div>
       </div>
       <div v-else class="text-center text-medium-emphasis">Aucune équipe assignée</div>
@@ -24,9 +24,9 @@
 </template>
 
 <script setup>
-import { useTeamStore } from '@/stores/teamStore.js';
+import { useMyTeam } from '@/queries/teams';
 
-const teamStore = useTeamStore();
+const { currentTeam } = useMyTeam();
 </script>
 
 <style scoped>

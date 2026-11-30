@@ -145,9 +145,9 @@
 <script setup>
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { posterDay } from '@/utils/dayFields.js';
-import { useShiftStore } from '@/stores/shiftStore';
+import { useShifts, usePlanningActions } from '@/queries/planning';
+import { useDemands } from '@/queries/demands';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useDemandStore } from '@/stores/demandStore';
 import { getEffectiveShiftTimes, getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypes } from '@/utils/entryIcons';
 import { dayPresenceClasses } from '@/utils/dayStyle';
@@ -160,9 +160,10 @@ const props = defineProps({
 
 const emit = defineEmits(['open-entry-dialog', 'entry-registered']);
 
-const shiftStore = useShiftStore();
 const snackbarStore = useSnackbarStore();
-const demandStore = useDemandStore();
+const { shiftsByDay } = useShifts();
+const { acceptedAsAccepter: myAcceptedAsAccepter, acceptedAsPoster: myAcceptedAsPoster, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches } = useDemands();
+const { deleteAssignment: sendAssignmentDeletion, restoreInitialShift: sendRestoration, registerEntry: sendEntry } = usePlanningActions();
 
 // ─── Date key ─────────────────────────────────────────────────────────────────
 
@@ -170,7 +171,7 @@ const dateKey = computed(() => toDateKey(props.date));
 
 // ─── Vacation data ────────────────────────────────────────────────────────────
 
-const vacation = computed(() => (dateKey.value ? shiftStore.persistentVacationsMap.get(dateKey.value) : null));
+const vacation = computed(() => (dateKey.value ? shiftsByDay.value.get(dateKey.value) : null));
 
 // ─── Derived state ────────────────────────────────────────────────────────────
 
@@ -248,12 +249,12 @@ const dayType = computed(() => {
 });
 
 const hasNoDemand = computed(() => {
-  const acceptedAsAccepter = demandStore.acceptedAsAccepter.filter((d) => sameDateKey(posterDay(d), props.date));
-  const acceptedAsPoster = demandStore.acceptedAsPoster.filter((d) => sameDateKey(posterDay(d), props.date));
+  const acceptedAsAccepter = myAcceptedAsAccepter.value.filter((d) => sameDateKey(posterDay(d), props.date));
+  const acceptedAsPoster = myAcceptedAsPoster.value.filter((d) => sameDateKey(posterDay(d), props.date));
   const pendingDemand = [
-    ...demandStore.ownPendingHybridSubstitutions,
-    ...demandStore.ownPendingTrueSubstitutions,
-    ...demandStore.ownPendingTrueSwitches,
+    ...ownPendingHybridSubstitutions.value,
+    ...ownPendingTrueSubstitutions.value,
+    ...ownPendingTrueSwitches.value,
   ].find((d) => sameDateKey(posterDay(d), props.date));
   return !pendingDemand && !acceptedAsPoster?.length && !acceptedAsAccepter?.length;
 });
@@ -269,7 +270,7 @@ const typeIcon = (type) => {
 
 const deleteAssignment = async () => {
   try {
-    await shiftStore.deleteAssignment(dateKey.value);
+    await sendAssignmentDeletion(dateKey.value);
   } catch (err) {
     console.error(err);
     snackbarStore.showNotification(err.message, 'onError', 'mdi-alert-circle-outline');
@@ -278,7 +279,7 @@ const deleteAssignment = async () => {
 
 const undoMods = async () => {
   try {
-    await shiftStore.restoreInitialShift(dateKey.value);
+    await sendRestoration(dateKey.value);
   } catch (err) {
     console.error(err);
     snackbarStore.showNotification('Erreur : ' + err.message, 'onError', 'mdi-alert-circle-outline');
@@ -328,7 +329,7 @@ const registerVIC = () =>
 
 const registerEntry = async (payload) => {
   try {
-    const res = await shiftStore.registerEntry(payload);
+    const res = await sendEntry(payload);
     const updated = res?.userShift?.[0];
     if (!updated) {
       throw new Error(res?.message || 'Réponse serveur invalide');

@@ -3,7 +3,7 @@
     <!-- ── Permanent banners (always visible, no dismiss) ────────────────── -->
     <TransitionGroup name="banner-slide" tag="div">
       <div
-        v-for="ann in bannerStore.permanentBanners"
+        v-for="ann in permanentBanners"
         :key="ann._id"
         class="announcement-banner permanent"
         :class="`type-${ann.type}`"
@@ -60,15 +60,12 @@
 </template>
 
 <script setup>
-import { useBannerStore } from '@/stores/bannerStore.js';
+import { useActiveBanners, useBannerActions } from '@/queries/banners';
 
-const bannerStore = useBannerStore();
+const { permanentBanners, currentBanner } = useActiveBanners();
+const { acknowledge } = useBannerActions();
 
 const acknowledging = ref(false);
-
-const currentBanner = computed(() => {
-  return bannerStore.currentBanner;
-});
 
 const typeIcon = (type) => {
   const icons = {
@@ -81,22 +78,17 @@ const typeIcon = (type) => {
 };
 
 const handleAcknowledge = async () => {
-  const id = bannerStore.currentBanner?._id;
+  const id = currentBanner.value?._id;
   if (!id) return;
   acknowledging.value = true;
   try {
-    await bannerStore.acknowledge(id);
+    await acknowledge(id);
   } catch (error) {
     console.error("Erreur lors de l'acquittement de la bannière :", error);
   } finally {
     acknowledging.value = false;
   }
 };
-
-// Sans les bannières, le tableau de bord reste utilisable
-onMounted(() => {
-  bannerStore.fetchActive().catch((error) => console.error('Erreur lors du chargement des bannières :', error));
-});
 </script>
 
 <style scoped>

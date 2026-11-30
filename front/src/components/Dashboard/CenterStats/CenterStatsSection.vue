@@ -22,16 +22,15 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia';
 import { useId } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useStatStore } from '@/stores/statStore.js';
+import { useCenterStats } from '@/queries/stats';
 
 const authStore = useAuthStore();
-const statStore = useStatStore();
 const titleId = useId();
 
-const { centerStats: stats } = storeToRefs(statStore);
+// Le master sans centre n'a pas de chiffres à montrer
+const { centerStats: stats } = useCenterStats(() => authStore.userData.centerId);
 
 const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
 
@@ -39,15 +38,6 @@ const subtitle = computed(() => {
   const { members, teams } = stats.value.center;
   return `12 derniers mois · ${plural(members, 'membre')} · ${plural(teams, 'équipe')}`;
 });
-
-// Le master sans centre n'a pas de chiffres à montrer
-watch(
-  () => authStore.userData.centerId,
-  (centerId) => {
-    if (centerId) statStore.fetchCenterStats(centerId);
-  },
-  { immediate: true },
-);
 </script>
 
 <style scoped>

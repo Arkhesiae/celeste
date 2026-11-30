@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import { useShiftStore } from '@/stores/shiftStore';
+import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { CALENDAR_COMMENT_MAX_LENGTH } from '@/config/limits.js';
 import { toDateKey } from '@/utils/dateKey';
@@ -42,11 +42,12 @@ const props = defineProps({
 
 const open = defineModel({ type: Boolean, default: false });
 
-const shiftStore = useShiftStore();
+const { shiftsByDay } = useShifts();
+const { setDayComment: saveDayComment } = usePlanningActions();
 const snackbarStore = useSnackbarStore();
 
 const dateKey = computed(() => toDateKey(props.date));
-const current = computed(() => shiftStore.persistentVacationsMap.get(dateKey.value)?.comment ?? '');
+const current = computed(() => shiftsByDay.value.get(dateKey.value)?.comment ?? '');
 
 const text = ref('');
 const saving = ref(false);
@@ -63,7 +64,7 @@ const canSave = computed(() => text.value.trim() !== current.value && text.value
 const send = async (comment) => {
   saving.value = true;
   try {
-    await shiftStore.setDayComment(dateKey.value, comment);
+    await saveDayComment(dateKey.value, comment);
     open.value = false;
   } catch (err) {
     console.error(err);

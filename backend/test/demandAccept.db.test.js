@@ -117,11 +117,39 @@ test('impossible acceptances are refused, confirmed or not', async (t) => {
 
   await refused(demand, await other.user(other.odd), 'DEMAND_OTHER_CENTER');
   await refused(demand, await other.user(other.odd, { isAdmin: true, adminType: 'master' }), 'DEMAND_OTHER_CENTER');
-  await refused(demand, await user(odd, { teams: [] }), 'ACCEPTER_WITHOUT_TEAM');
   const past = await post(await user(even), 2);
   await moveDemand(past, -2);
   await refused(past, await user(odd), 'DEMAND_PAST');
   await stillOpen(demand);
+});
+
+// TEMPORARY(teamless-accept)
+test('without a team that day: a replacement is accepted and can be withdrawn, a swap is still refused', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const { J, even, user, post } = await setup();
+  const poster = await user(even);
+  const noTeamMarker = [{ teamId: null, fromDay: day(-100), fromDate: utc(day(-100)), toDay: null, toDate: null }];
+
+  for (const [offset, teams] of [[2, []], [4, noTeamMarker]]) {
+    const accepter = await user(even, { teams });
+    const demand = await post(poster, offset);
+    await assert.rejects(
+      swapShifts(String(demand._id), String(accepter._id), { confirmed: true }),
+      /pas de vacation à échanger/,
+    );
+
+    await acceptDemand(String(demand._id), String(accepter._id));
+    const [taken] = await computeUserShifts([day(offset)], accepter._id);
+    assert.deepEqual(
+      [String(taken.shiftData.shift._id), String(taken.shiftData.team._id), taken.isWorked, taken.substitution.kind],
+      [String(J._id), String(even._id), true, 'replacing'],
+    );
+    assert.equal((await computeUserShifts([day(offset)], poster._id))[0].presence, 'replaced');
+
+    await withdrawFromDemand(String(demand._id), String(accepter._id));
+    assert.equal((await computeUserShifts([day(offset)], accepter._id))[0].isWorked, false);
+    await stillOpen(demand);
+  }
 });
 
 test('the past-demand rule says the same in code and as a query: yesterday is past, today is not', async (t) => {

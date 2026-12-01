@@ -9,7 +9,6 @@ import { sameId, idOf } from '../../utils/ids.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 import { AppError } from '../../error/AppError.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
-import { getTeamAtDay } from '../team/team.atDay.js';
 import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { generateMapFromDemands } from '../planning/planning.shiftsMap.js';
 import { categorize } from './compatibility/compatibility.categorize.js';
@@ -69,7 +68,9 @@ export async function assertCanAccept (demand, userId, { isSwitch = false, sessi
 
     await assertDemandNotPast(demand);
     const day = posterDayOf(demand);
-    if (!getTeamAtDay(user.teams, day)) refuse("Vous n'appartenez à aucune équipe ce jour-là", 'ACCEPTER_WITHOUT_TEAM');
+    // TEMPORARY(teamless-accept): sans équipe ce jour-là, on peut quand même accepter un remplacement (en attendant une
+    // fonctionnalité à venir ; avant : refus `ACCEPTER_WITHOUT_TEAM`). Une permutation exige toujours une vacation à céder.
+    // Une équipe assignée ensuite sur ce jour retire l'accepteur, comme tout changement de planning
     if (await hasOpenDemandOn(userId, day, { session })) refuse('Vous avez déjà une demande ouverte ce jour');
 
     await assertDemandStillValid(demand, day, session);

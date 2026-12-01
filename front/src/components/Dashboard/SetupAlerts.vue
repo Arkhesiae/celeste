@@ -2,7 +2,7 @@
   <div>
     <v-alert
       v-if="!authStore.userData.centerId"
-      color="error"
+      color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
       icon="mdi-alert-outline"
@@ -18,7 +18,7 @@
 
     <v-alert
       v-if="!teamUnknown && !currentTeam"
-      color="error"
+      color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
       icon="mdi-alert-circle-outline"
@@ -27,7 +27,8 @@
       <AlertContent title="Aucune équipe assignée" chevron>
         <template #default>
           <div class="text-medium-emphasis">
-            Vous n'avez pas d'équipe assignée. Vous ne pourrez pas effectuer de remplacements ou de permutations.
+            Vous n'avez pas d'équipe assignée. Vous pouvez accepter des remplacements, mais vous ne pourrez ni publier de
+            demande ni permuter faute de vacation à échanger.
           </div>
           <div>Pour assigner une équipe, veuillez vous rendre sur la page profil.</div>
         </template>
@@ -36,7 +37,7 @@
 
     <v-alert
       v-if="currentTeam && !currentTeam.cycleStartDate"
-      color="error"
+      color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
       icon="mdi-alert-outline"
@@ -55,7 +56,7 @@
 
     <v-alert
       v-if="!rotationUnknown && !activeRotation"
-      color="error"
+      color="error"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
       icon="mdi-alert-outline"

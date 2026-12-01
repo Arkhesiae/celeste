@@ -30,6 +30,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-01) Temporary, for a future feature: a user without a team that day can accept a replacement (swaps and publishing unchanged); dashboard « no team » alert reworded. Found #157.
 - (2026-12-01) XP onboarding: progress bar per level, other chapters locked until « Prise en main » is done (the variant quest is given where the rotation has none), card also on the profile.
 - (2026-12-01) Experimental XP onboarding: card on top of the dashboard, 20 quests in four chapters (first steps, missions, accepted-demand feats, point milestones), levels, and a « Légende » badge at full XP shown next to names. Found #156.
 - (2026-12-01) Icons added by a new file now appear in a running front dev server (the icon plugin only rescanned edited files).

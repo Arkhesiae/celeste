@@ -62,7 +62,7 @@ export function usePointActions() {
   return {
     transferPoints: useWrite(
       (toUserId, amount, description = '') => pointService.transferPoints(toUserId, amount, description),
-      [KEYS.points, KEYS.users, KEYS.stats],
+      [KEYS.points, KEYS.users, KEYS.stats, KEYS.onboarding],
     ),
   };
 }

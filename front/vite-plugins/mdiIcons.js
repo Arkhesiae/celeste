@@ -48,6 +48,16 @@ export default function mdiIcons() {
     return new Set([...found].filter((name) => exportName(name) in mdiPaths));
   };
 
+  const pickUp = async (file, read, server) => {
+    if (!/\.(vue|js)$/.test(file) || file.includes('node_modules')) return;
+    const fresh = namesIn(await read()).filter((name) => exportName(name) in mdiPaths && !names.has(name));
+    if (!fresh.length) return;
+    fresh.forEach((name) => names.add(name));
+    const module = server.moduleGraph.getModuleById(RESOLVED_ID);
+    if (module) server.moduleGraph.invalidateModule(module);
+    server.ws.send({ type: 'full-reload' });
+  };
+
   return {
     name: 'mdi-icons',
     configResolved(config) {
@@ -62,17 +72,13 @@ export default function mdiIcons() {
       const icons = Object.fromEntries([...names].sort().map((name) => [name, mdiPaths[exportName(name)]]));
       return `export default ${JSON.stringify(icons)};`;
     },
-    // En développement : une icône nouvelle dans un fichier modifié recharge la page
+    // En développement : une icône nouvelle dans un fichier modifié ou ajouté recharge la page. Vite n'appelle `handleHotUpdate`
+    // que pour les modifications : les ajouts (composant créé, changement de branche) sont suivis par le surveillant de fichiers
     handleHotUpdate({ file, read, server }) {
-      if (!/\.(vue|js)$/.test(file) || file.includes('node_modules')) return;
-      return read().then((text) => {
-        const fresh = namesIn(text).filter((name) => exportName(name) in mdiPaths && !names.has(name));
-        if (!fresh.length) return;
-        fresh.forEach((name) => names.add(name));
-        const module = server.moduleGraph.getModuleById(RESOLVED_ID);
-        if (module) server.moduleGraph.invalidateModule(module);
-        server.ws.send({ type: 'full-reload' });
-      });
+      return pickUp(file, read, server);
+    },
+    configureServer(server) {
+      server.watcher.on('add', (file) => pickUp(file, () => fs.promises.readFile(file, 'utf8'), server));
     },
   };
 }

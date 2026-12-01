@@ -122,13 +122,14 @@
 
 <script setup>
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { ticketService } from '@/services/ticketService';
+import { useTicketActions } from '@/queries/tickets';
 import { useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 
 const { smAndDown } = useDisplay();
 
 const { centers } = useCenters();
+const { createTicket } = useTicketActions();
 const snackbarStore = useSnackbarStore();
 const form = ref(null);
 const isValid = ref(false);
@@ -158,7 +159,7 @@ const handleSubmit = async () => {
 
   loading.value = true;
   try {
-    await ticketService.createTicket({
+    await createTicket({
       type: formData.type,
       subject: formData.subject,
       email: formData.email,

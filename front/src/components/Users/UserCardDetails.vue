@@ -8,6 +8,7 @@
           </v-avatar>
           <div class="min-width-0">
             <div class="text-headline-small">{{ user.name }} {{ user.lastName.toUpperCase() }}</div>
+            <XpBadge :earned="user.onboarding?.completedAt" />
             <div class="text-body-large text-medium-emphasis">
               {{ user.email }}
             </div>

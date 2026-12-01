@@ -30,6 +30,12 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-01) XP onboarding: progress bar per level, other chapters locked until « Prise en main » is done (the variant quest is given where the rotation has none), card also on the profile.
+- (2026-12-01) Experimental XP onboarding: card on top of the dashboard, 20 quests in four chapters (first steps, missions, accepted-demand feats, point milestones), levels, and a « Légende » badge at full XP shown next to names. Found #156.
+- (2026-12-01) Icons added by a new file now appear in a running front dev server (the icon plugin only rescanned edited files).
+- (2026-12-01) Dashboard on mobile: more space above « Mon centre », the same as between the other sections.
+- (2026-12-01) Dashboard: the right column starts level with the left one (the « Mon centre » illustration no longer sets its title row height).
+- (2026-12-01) Dashboard: « Mes demandes à venir » is hidden, title included, when there is no demand to show.
 - (2026-12-01) Points chart: month names, zero line, demand icons (replacement or swap), lines fading at both sides, placed lower.
 - (2026-12-01) Points card: background chart of the balance (past, estimate from pending transfers, red line at the minimum balance). Found #155.
 - (2026-12-01) New-demand mail tailored to its recipient: swap or replacement (never « Hybride »), their own points, only the shift they would give for a swap, also in the plain-text version; one preview per case.

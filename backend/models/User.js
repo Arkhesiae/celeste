@@ -94,6 +94,11 @@ const userSchema = new mongoose.Schema({
         birthDay : dayField,   // jumeau « jour » de birthDate (migration en cours)
     },
     lastLogin: Date,
+    // Parcours de découverte (« XP », expérimental) : écrit seulement par services/onboarding/
+    onboarding: {
+        quests: { type: [String], default: undefined },   // quêtes acquises, jamais reprises
+        completedAt: { type: Date },                      // date du badge, montré aux collègues
+    },
     isActive: {
         type: Boolean,
         default: true

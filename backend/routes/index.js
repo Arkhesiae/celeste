@@ -16,6 +16,7 @@ import calendarEntryRouter from './calendarEntry.routes.js';
 import statRouter from './stat.routes.js';
 import bannerRouter from './banner.routes.js';
 import centerTransferRouter from './centerTransfer.routes.js';
+import onboardingRouter from './onboarding.routes.js';
 
 const router = express.Router();
 
@@ -37,5 +38,6 @@ router.use('/calendar-entry', calendarEntryRouter);
 router.use('/stat', statRouter);
 router.use('/banner', bannerRouter);
 router.use('/center-transfer', centerTransferRouter);
+router.use('/onboarding', onboardingRouter);
 
 export default router;

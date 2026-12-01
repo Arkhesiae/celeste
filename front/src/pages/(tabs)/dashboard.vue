@@ -14,6 +14,9 @@
         <Donations></Donations>
       </Transition> -->
 
+      <!-- Parcours de découverte (expérimental) -->
+      <XpCard v-if="authStore.userData.centerId" class="mb-4" @transfer="transferDialog = true" />
+
       <SetupAlerts />
 
       <!-- Bannières publiées par les administrateurs -->
@@ -46,10 +49,12 @@
           <CenterStatsSection class="mt-8" />
         </v-col>
 
-        <v-col :class="smAndDown ? '' : 'right-col'">
-          <div class="d-flex align-center justify-space-between ga-4 mb-4">
-            <span class="text-title-large font-weight-medium pa-0"> Mon centre </span>
-            <UndrawAircraft class="art-illustration art-illustration--static" style="width: 100px" />
+        <!-- Sur mobile, empilée sous la colonne de gauche : le même écart qu'entre ses sections -->
+        <v-col :class="smAndDown ? 'mt-8' : 'right-col'">
+          <!-- L'illustration est hors du flux, posée sur le bas du titre : la ligne a la hauteur du titre, comme dans la colonne de gauche -->
+          <div class="position-relative mb-4">
+            <span class="d-block text-title-large font-weight-medium pa-0"> Mon centre </span>
+            <UndrawAircraft class="art-illustration" style="width: 100px; right: 0; bottom: 0" />
           </div>
 
           <LocalRecommendationsCard />

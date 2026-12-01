@@ -21,10 +21,11 @@ export const KEYS = {
   banners: ['banners'],
   transfers: ['transfers'],
   rules: ['rules'],
+  onboarding: ['onboarding'],
 };
 
 /** Ce que périme un changement de planning (demande, modification, tour de service) */
-export const PLANNING_CHANGE = [KEYS.planning, KEYS.demands, KEYS.stats];
+export const PLANNING_CHANGE = [KEYS.planning, KEYS.demands, KEYS.stats, KEYS.onboarding];
 /** Ce que périme un changement sur les personnes ou leurs équipes */
 export const PEOPLE_CHANGE = [...PLANNING_CHANGE, KEYS.users, KEYS.teams, KEYS.transfers, KEYS.centerAdmin];
 

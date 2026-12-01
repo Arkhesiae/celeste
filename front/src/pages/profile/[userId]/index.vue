@@ -11,8 +11,9 @@
               <div class="d-flex align-center">
                 <UserAvatar :size="64" class="mr-4" />
                 <div>
-                  <div class="text-body-large">
+                  <div class="d-flex align-center ga-2 text-body-large">
                     {{ authStore.userData.name }}
+                    <XpBadge :earned="hasBadge" />
                   </div>
                   <div class="text-body-small text-medium-emphasis">
                     {{ authStore.userData.email }}
@@ -43,6 +44,13 @@
         >
           Numéro de téléphone manquant
         </v-alert>
+      </v-col>
+    </v-row>
+
+    <!-- Parcours de découverte (expérimental), le même que sur le tableau de bord -->
+    <v-row v-if="authStore.userData.centerId" :class="smAndDown ? 'px-4' : ''">
+      <v-col cols="12">
+        <XpCard @transfer="transferDialog = true" @team="openAddDialog('Changement')" />
       </v-col>
     </v-row>
 
@@ -208,12 +216,14 @@ import PointsCard from '@/components/Profile/PointsCard.vue';
 import { useRouter } from 'vue-router';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath, transactionHistoryPath } from '@/utils/profilePaths.js';
+import { useOnboarding } from '@/queries/onboarding';
 
 const router = useRouter();
 
 const { smAndDown } = useDisplay();
 const { assignUserToTeam } = useTeamActions();
 const authStore = useAuthStore();
+const { hasBadge } = useOnboarding();
 const snackbarStore = useSnackbarStore();
 
 const transferDialog = ref(false);

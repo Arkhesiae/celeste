@@ -27,6 +27,8 @@ export const useTickets = defineQuery(() => {
 export function useTicketActions() {
   const write = (action) => useWrite(action, [KEYS.tickets]);
   return {
+    // Possible sans connexion ; connecté, il peut valider la quête « assistance » du parcours de découverte
+    createTicket: useWrite((ticket) => ticketService.createTicket(ticket), [KEYS.tickets, KEYS.onboarding]),
     markAsRead: write((ticketId) => ticketService.markAsRead(ticketId)),
     deleteTicket: write((ticketId) => ticketService.deleteTicket(ticketId)),
     replyToTicket: write((ticketId, content) => ticketService.sendTicketReply(ticketId, content)),

@@ -1,6 +1,6 @@
 <template>
-  <!-- Mobile: Swiper -->
-  <div class="d-flex justify-space-between align-start w-100 flex-column ga-4" style="max-width: 100%;">
+  <!-- Rien, titre compris, quand aucune demande n'est à afficher. Mobile : Swiper -->
+  <div v-if="demandList.length" class="d-flex justify-space-between align-start w-100 flex-column ga-4" style="max-width: 100%;">
     <span class="text-title-large font-weight-medium pa-0"> Mes demandes à venir </span>
 
     <div v-if="smAndDown" class="w-100">

@@ -30,6 +30,7 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
 | 125 | A switch's points do not start from the rotation | P3 | 1 h, after a decision | 86 |
 | 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision | new |
+| 156 | Some XP quests reward real actions that can be done just to earn them | P2 | 1-3 h, after a decision | new |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -133,6 +134,14 @@ The client may send `confirmed: true` at any time; the server does not check tha
 
 ### 125. A switch's points do not start from the rotation — P3
 **Replacement fixed 2026-11-30:** `DemandForm.vue` starts the replacement slider at the `default.points` of the day given away. **What remains:** each accepted switch still starts at 0, and the server stores what the form sends. **Decide** whether a switch should start from the points of the shift taken.
+
+### 156. Some XP quests reward real actions that can be done just to earn them — P2
+The experimental onboarding (`config/onboarding.js`, `services/onboarding/`) reads real data, so a quest is earned by really doing the action.
+- **Real effects:** publishing or accepting a demand commits colleagues and sends mails; « assistance » sends a ticket to the center's administrators and the main one; « transfer » and the point milestones move real points; « Au fond du donjon » asks to go down to the minimum balance.
+- **Easy to game:** two colleagues can send points back and forth to reach every milestone, `-40` included; a quest stays earned after the demand, entry or transfer is undone.
+- **The first chapter gates the rest** (owner's decision), and it includes « assistance »: every user has to send a ticket to the administrators before any other quest counts or shows.
+- **The badge needs all 20 quests** (50 accepted demands, a balance of -40 and one of +100), so almost nobody will get it. A point milestone is only seen if the balance holds when the dashboard is read.
+- **Fix:** needs decisions: whether the badge needs only the onboarding chapters (the others being bonus feats), whether the point milestones stay, and whether « assistance » should only ask to open the window (that needs a write from the client).
 
 ### 126. Mails never checked in real mail clients — P3
 No mail has been checked in Gmail, Outlook or Apple Mail, light or dark. On 2026-11-29 eight of them were looked at in headless Edge only, which says nothing about those clients (Outlook uses its own layout engine, and some clients recolor in dark mode).

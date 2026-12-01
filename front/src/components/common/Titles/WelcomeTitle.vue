@@ -22,21 +22,26 @@
           >{{ userName }}</span
         >
       </div>
-      <span
-        :style="{ fontSize: subtitleFontSize + 'px !important' }"
-        style="font-weight: 600; text-overflow: ellipsis; overflow: hidden; white-space: nowrap"
-        class="opacity-50"
-      >
-        Tableau de bord
-      </span>
+      <div class="d-flex align-center ga-2">
+        <span
+          :style="{ fontSize: subtitleFontSize + 'px !important' }"
+          style="font-weight: 600; text-overflow: ellipsis; overflow: hidden; white-space: nowrap"
+          class="opacity-50"
+        >
+          Tableau de bord
+        </span>
+        <XpBadge :earned="hasBadge" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { useDisplay } from 'vuetify';
+import { useOnboarding } from '@/queries/onboarding';
 
 const { smAndDown } = useDisplay();
+const { hasBadge } = useOnboarding();
 
 const avatarSize = computed(() => {
   return smAndDown.value ? 32 : 48;

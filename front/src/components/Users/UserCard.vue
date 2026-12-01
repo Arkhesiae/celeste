@@ -13,7 +13,10 @@
             {{ user.name.charAt(0) }}{{ user.lastName.charAt(0) }}
           </v-avatar>
           <div>
-            <div class="text-body-large">{{ user.name }} {{ user.lastName.toUpperCase() }}</div>
+            <div class="d-flex align-center ga-2 text-body-large">
+              {{ user.name }} {{ user.lastName.toUpperCase() }}
+              <XpBadge :earned="user.onboarding?.completedAt" />
+            </div>
             <div class="text-body-small text-medium-emphasis">
               {{ user.email }}
             </div>

@@ -78,7 +78,13 @@
                 @show-history="transactionsDialog = true"
               />
 
-              <DashboardCalendarSection />
+              <DashboardCalendarSection
+                @open-demand="openDemand"
+                @replace-demand="(demand) => demandDeps.handleReplacement(demand)"
+                @switch-demand="(demand) => demandDeps.handleSwitch(demand)"
+                @cancel-demand="(demand) => demandDeps.handleCancel(demand)"
+                @withdraw-demand="(demand) => demandDeps.handleWithdraw(demand)"
+              />
             </div>
 
             <!-- <DashboardTeamCard /> -->

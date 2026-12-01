@@ -25,10 +25,11 @@ const ticketSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  // Anciens tickets seulement : tout ticket va désormais aux administrateurs du centre et au principal, ce champ n'est plus écrit.
+  // `master` = ticket adressé au seul administrateur principal, qui reste caché aux administrateurs du centre
   adminType: {
     type: String,
-    enum: ['master', 'local'],
-    required: true
+    enum: ['master', 'local']
   },
   centerId: {
     type: mongoose.Schema.Types.ObjectId,

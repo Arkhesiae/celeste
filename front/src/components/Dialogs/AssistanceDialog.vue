@@ -2,7 +2,7 @@
   <GenericDialog v-model="assistance.isOpen" title="Contacter un administrateur" max-width="840">
     <template #content>
       <p class="text-body-medium text-medium-emphasis mb-4">Besoin d'aide ? Envoyez un message à un administrateur.</p>
-      <ContactAdminForm admins="both" />
+      <ContactAdminForm />
     </template>
   </GenericDialog>
 </template>

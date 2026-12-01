@@ -1,9 +1,19 @@
 <template>
-  <GenericDialog v-model="modelValue" :title="dialogTitle" max-width="600px" @close="closeDialog">
+  <!-- Pendant l'envoi, la fenêtre ne se ferme pas : le résultat serait perdu -->
+  <GenericDialog
+    ref="dialogFrame"
+    v-model="modelValue"
+    :title="dialogTitle"
+    max-width="600px"
+    :persistent="phase === 'publishing'"
+    :show-close-button="phase !== 'publishing'"
+    @close="closeDialog"
+  >
     <template #actions> </template>
 
     <template #content>
-      <v-window v-model="currentWindow" class="pt-1 pa-0" height="100">
+      <DemandPublishStage v-if="phase !== 'edit'" :phase="phase" :summary="publishedSummary" :error="publishError" />
+      <v-window v-else v-model="currentWindow" class="pt-1 pa-0" height="100">
         <v-window-item :value="0">
           <div class="d-flex align-center text-primary justify-end mb-2 mx-2">
             <span class="text-body-medium font-weight-bold">{{ formattedDate }}</span>
@@ -204,28 +214,50 @@
             </v-form>
           </template>
         </v-window-item>
+
+        <!-- Dernière étape : ce qui va être publié -->
+        <v-window-item :value="2">
+          <DemandSummary :summary="summary" />
+        </v-window-item>
       </v-window>
     </template>
 
+    <!-- Les boutons sont dans le v-card-actions de GenericDialog : taille et style par défaut de plugins/vuetify.js -->
+    <!-- La rangée reste en place (vide) pendant l'envoi : la fenêtre ne change pas de hauteur à l'arrivée du résultat -->
     <template #footer>
-      <!-- Les boutons sont dans le v-card-actions de GenericDialog : taille et style par défaut de plugins/vuetify.js -->
-      
+      <v-btn v-if="phase === 'published'" block size="default" color="primary" variant="flat" @click="closeDialog">
+        Fermer
+      </v-btn>
+      <template v-else-if="phase === 'failed'">
+        <v-btn size="default" variant="text" @click="closeDialog">Fermer</v-btn>
+        <v-btn size="default" class="flex-grow-1" color="primary" variant="flat" @click="phase = 'edit'">
+          Revenir au récapitulatif
+        </v-btn>
+      </template>
+      <template v-else-if="phase === 'edit'">
         <template v-if="currentWindow === 0">
           <v-spacer />
           <v-btn variant="text" :disabled="isNextButtonDisabled" @click="currentWindow = 1"> Suivant </v-btn>
         </template>
-        <template v-else>
+        <template v-else-if="currentWindow === 1">
           <v-btn variant="text" color="secondary" @click="currentWindow = 0"> Retour </v-btn>
+          <v-btn variant="text" :disabled="!canPublish" @click="currentWindow = 2"> Suivant </v-btn>
+        </template>
+        <template v-else>
+          <v-btn size="default" variant="text" color="secondary" @click="currentWindow = 1"> Retour </v-btn>
           <v-btn
-            :prepend-icon="dialogMode === 'switch' ? 'mdi-swap-horizontal' : 'mdi-account-arrow-left-outline'"
-            :disabled="!formValid || !selectedShift || submitting"
-            :loading="submitting"
+            size="default"
+            class="flex-grow-1"
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-send"
+            :disabled="!canPublish"
             @click="submit"
           >
-            Poster la demande
+            Publier la demande
           </v-btn>
         </template>
-     
+      </template>
     </template>
   </GenericDialog>
 
@@ -242,23 +274,31 @@
 import { useDate } from 'vuetify';
 import { toDateKey } from '@/utils/dateKey';
 import { demandService } from '@/services/demandService';
+import { useDemandActions } from '@/queries/demands';
+import { DEFAULT_SHIFT_POINTS, MAX_SHIFT_POINTS } from '@/config/limits';
+
+/** Durée minimale de l'animation de publication : le résultat s'affiche quand elle est finie ET que le serveur a répondu */
+const PUBLISH_ANIMATION_MS = 2600;
 
 const modelValue = defineModel({ type: Boolean, required: true });
 
 const props = defineProps({
   dialogMode: { type: String, required: true },
   date: { type: String },
-  submitting: { type: Boolean, required: true },
   selectedShift: { type: Object },
 });
 
-const emit = defineEmits(['onSubmit', 'update:date']);
+// `published` : le serveur a enregistré la demande ; la fenêtre reste ouverte jusqu'à ce que l'utilisateur la ferme
+const emit = defineEmits(['published', 'update:date']);
 
 const dateUtil = useDate();
+const dialogFrame = ref(null);
+const { createDemand } = useDemandActions();
 
 const pointsPerSwitch = ref({});
-const defaultPoints = ref(10);
-const MAX_POINTS = 30; // borne du curseur : trois fois les points par défaut
+// Les points réglés pour ce jour sur la page des tours de service (les variantes valent ceux du jour)
+const defaultPoints = computed(() => props.selectedShift?.shift?.default?.points ?? DEFAULT_SHIFT_POINTS);
+const MAX_POINTS = MAX_SHIFT_POINTS;
 const acceptedSwitches = ref([]);
 
 const acceptedSwitchesWithPoints = computed(() =>
@@ -282,18 +322,27 @@ const currentWindow = ref(0);
 const formValid = ref(false);
 const selectedVariant = ref('');
 const showConfirmationDialog = ref(false);
+const phase = ref('edit'); // 'edit' | 'publishing' | 'published' | 'failed'
+const publishError = ref('');
+const publishedSummary = ref(null); // le récapitulatif au moment de l'envoi : la relecture du planning ne le change pas
 
 // Computed
 
-const displayShiftHours = computed(() => {
-  const variation = props.selectedShift?.selectedVariation;
-  if (!variation) return { startTime: '', endTime: '' };
-  return { startTime: variation.startTime, endTime: variation.endTime };
-});
+const findVariation = (variationId) =>
+  props.selectedShift?.shift?.variations?.find((variation) => variation._id === variationId);
 
-const displayShiftEndsNextDay = computed(() => {
-  return props.selectedShift?.selectedVariation?.endsNextDay ?? false;
-});
+// La variante du calendrier, si c'en est une de cette vacation (le calendrier porte aussi « vic » et « disp »)
+const calendarVariantId = computed(() => findVariation(props.selectedShift?.selectedVariation?._id)?._id ?? '');
+
+// Les horaires de la variante choisie, sinon ceux par défaut de la vacation
+const chosenHours = computed(() => findVariation(selectedVariant.value) ?? props.selectedShift?.shift?.default);
+
+const displayShiftHours = computed(() => ({
+  startTime: chosenHours.value?.startTime ?? '',
+  endTime: chosenHours.value?.endTime ?? '',
+}));
+
+const displayShiftEndsNextDay = computed(() => chosenHours.value?.endsNextDay ?? false);
 
 const shiftName = computed(() => props.selectedShift?.shift?.name || 'Aucun shift sélectionné');
 
@@ -306,7 +355,9 @@ const dialogTitle = computed(() =>
 );
 
 const preselectedVariantHint = computed(() =>
-  props.selectedShift?.selectedVariation ? 'Variante pré-remplie depuis votre calendrier.' : '',
+  calendarVariantId.value && selectedVariant.value === calendarVariantId.value
+    ? 'Variante pré-remplie depuis votre calendrier.'
+    : '',
 );
 
 // Jours de référence : ceux du tour de service actif à la date demandée, tels que le serveur les a évalués
@@ -403,6 +454,10 @@ const closeDialog = () => {
 };
 
 const resetForm = () => {
+  publication += 1;
+  phase.value = 'edit';
+  publishError.value = '';
+  pointsPerSwitch.value = {};
   currentWindow.value = 0;
   formValid.value = false;
   acceptedSwitches.value = [];
@@ -411,16 +466,84 @@ const resetForm = () => {
   localDate.value = '';
 };
 
-const buildSubmitPayload = () => ({
-  ...demand.value,
-  date: localDate.value,
-  selectedShift: {
-    ...props.selectedShift,
+/** La demande telle que le serveur l'attend */
+const buildRequest = () => ({
+  posterShift: {
+    date: localDate.value,
+    shift: props.selectedShift.shift,
+    teamId: props.selectedShift.teamObject?._id,
     selectedVariation: selectedVariant.value || null,
   },
+  comment: demand.value.comment,
+  points: demand.value.points,
   acceptedSwitches: acceptedSwitchesWithPoints.value,
   isTrueSwitch: props.dialogMode === 'switch',
 });
+
+const canPublish = computed(() => Boolean(formValid.value && props.selectedShift));
+
+// Ce que montre la dernière étape : exactement ce que `buildRequest` envoie
+const summary = computed(() => {
+  const variation = findVariation(selectedVariant.value);
+  const hours = chosenHours.value;
+  const isSwitch = props.dialogMode === 'switch';
+  const type = isSwitch
+    ? { typeLabel: 'Permutation', typeIcon: 'mdi-swap-horizontal' }
+    : acceptedSwitches.value.length
+      ? { typeLabel: 'Remplacement ou permutation', typeIcon: 'mdi-swap-horizontal' }
+      : { typeLabel: 'Remplacement', typeIcon: 'mdi-account-arrow-left-outline' };
+
+  return {
+    ...type,
+    shiftName: shiftName.value,
+    dateLabel: formattedDate.value,
+    teamName: props.selectedShift?.teamObject?.name ?? '',
+    hours: hours?.startTime ? `${hoursOf(hours)}${hours.endsNextDay ? ' (+1)' : ''}` : '',
+    hasVariations: Boolean(hasVariations.value),
+    variationName: variation?.name ?? '',
+    replacementPoints: isSwitch ? null : demand.value.points,
+    switches: acceptedSwitchesWithPoints.value.map(({ shift: dayId, points }) => {
+      const day = rotationDays.value.find((candidate) => candidate._id === dayId);
+      return {
+        id: dayId,
+        points,
+        name: day?.name ?? getSwitchName(dayId),
+        hours: day?.hours ?? '',
+        compatible: day?.compatible ?? true,
+        statusLabel: day?.statusLabel ?? '',
+        statusIcon: day?.statusIcon,
+      };
+    }),
+    comment: demand.value.comment.trim(),
+  };
+});
+
+// Une publication abandonnée (fenêtre fermée par la page) ne doit pas écrire dans le formulaire suivant
+let publication = 0;
+
+const publish = async () => {
+  if (phase.value === 'publishing') return;
+  const current = ++publication;
+  const request = buildRequest();
+  publishedSummary.value = summary.value;
+  publishError.value = '';
+  phase.value = 'publishing';
+
+  // Sans animation (« réduire les animations »), rien ne justifie d'attendre
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const animation = new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : PUBLISH_ANIMATION_MS));
+  const [answer] = await Promise.allSettled([createDemand(request), animation]);
+  if (current !== publication) return;
+
+  if (answer.status === 'rejected') {
+    console.error('Erreur lors de la création de la demande:', answer.reason);
+    publishError.value = answer.reason?.message ?? '';
+    phase.value = 'failed';
+    return;
+  }
+  phase.value = 'published';
+  emit('published');
+};
 
 const isZeroPoints = () =>
   props.dialogMode === 'switch'
@@ -433,15 +556,17 @@ const submit = () => {
     return;
   }
 
-  emit('onSubmit', buildSubmitPayload());
+  publish();
 };
 
 const confirmSubmit = () => {
   showConfirmationDialog.value = false;
-  emit('onSubmit', buildSubmitPayload());
+  publish();
 };
 
 // Watchers
+
+watch([currentWindow, phase], () => dialogFrame.value?.scrollToTop());
 
 watch(
   [() => demand.value.points, () => localDate.value, () => acceptedSwitchesWithPoints.value],
@@ -471,6 +596,7 @@ watch(
   async (value) => {
     if (value) {
       localDate.value = props.date;
+      selectedVariant.value = calendarVariantId.value;
       demand.value.points = props.dialogMode === 'substitution' ? defaultPoints.value : 0;
 
       try {

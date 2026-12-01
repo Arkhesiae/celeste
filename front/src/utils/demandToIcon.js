@@ -73,7 +73,7 @@ export function getDemandIcon(demand, userId) {
   let hybridResolution = null;
 
   if (demand.type === DEMAND_TYPE.HYBRID) {
-    hybridResolution = demand.accepterShift ? 'Switch' : 'Demand';
+    hybridResolution = demand.accepterShift ? 'Switch' : 'Substitution';
   }
 
   const key = buildIconKey(demandType, status, hybridResolution, role);

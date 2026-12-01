@@ -18,6 +18,7 @@ import { notifyCenterTransferAccepted } from '../services/email/email.centerTran
 import { notifyRotationChange } from '../services/email/email.rotationChange.js';
 import { notifyTicketReceived } from '../services/email/email.ticketReceived.js';
 import { createNewTicket } from '../services/ticket/ticket.create.js';
+import { getAllTickets } from '../services/ticket/ticket.read.js';
 import { sendTicketReply } from '../services/ticket/ticket.reply.js';
 import { requestPasswordReset } from '../services/auth/auth.passwordReset.js';
 import { updateActivationDate } from '../services/rotation/rotation.activation.js';
@@ -82,7 +83,7 @@ test('a new ticket gets its number at creation and only an account is acknowledg
   const c = await center('C');
   await user(c._id, 'master@x.fr', { isAdmin: true, adminType: 'master' });
   await user(c._id, 'known@x.fr');
-  const data = { adminType: 'master', type: 'assistance', subject: 'S', message: 'M' };
+  const data = { type: 'assistance', subject: 'S', message: 'M', centerId: c._id };
 
   logs.length = 0;
   const known = await createNewTicket({ ...data, email: 'known@x.fr' });
@@ -92,6 +93,39 @@ test('a new ticket gets its number at creation and only an account is acknowledg
   logs.length = 0;
   await createNewTicket({ ...data, email: 'stranger@x.fr' });
   assert.ok(!sentTo().some((line) => line.includes('stranger@x.fr')));
+});
+
+test('every ticket goes to the local admins of its center and to the main admin', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const c = await center('T');
+  const bare = await center('B'); // sans administrateur local
+  const master = (await User.findOne({ isAdmin: true, adminType: 'master' }))
+    ?? (await user(c._id, 'master2@x.fr', { isAdmin: true, adminType: 'master' }));
+  await user(c._id, 'local@x.fr', { isAdmin: true, adminType: 'local' });
+  await user(c._id, 'gone@x.fr', { isAdmin: true, adminType: 'local', isActive: false });
+  const data = { type: 'assistance', subject: 'S', message: 'M', email: 'someone@x.fr' };
+  const mailedTo = (address) => sentTo().some((line) => line.includes(address));
+
+  logs.length = 0;
+  const ticket = await createNewTicket({ ...data, centerId: c._id });
+  assert.ok(mailedTo('local@x.fr') && mailedTo(master.email));
+  assert.ok(!mailedTo('gone@x.fr'));
+  assert.equal((await Ticket.findById(ticket._id)).adminType, undefined);
+
+  logs.length = 0;
+  await createNewTicket({ ...data, centerId: bare._id });
+  assert.ok(mailedTo(master.email));
+  assert.ok(!mailedTo('local@x.fr'));
+
+  await assert.rejects(createNewTicket({ ...data, centerId: new mongoose.Types.ObjectId() }), { status: 404 });
+
+  // Un ancien ticket adressé au seul principal reste caché à l'administrateur du centre
+  const old = await Ticket.create({ title: 'privé', content: 'C', type: 'other', senderEmail: 'a@x.fr', centerId: c._id, adminType: 'master' });
+  const local = await User.findOne({ email: 'local@x.fr' });
+  const seenBy = async (who) => (await getAllTickets(who._id)).map((entry) => String(entry._id));
+  assert.deepEqual(await seenBy(local), [String(ticket._id)]);
+  const all = await seenBy(master);
+  assert.ok(all.includes(String(ticket._id)) && all.includes(String(old._id)));
 });
 
 /** Le service d'activation n'attend pas les mails : on attend qu'ils apparaissent dans la console */

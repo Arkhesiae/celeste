@@ -60,11 +60,12 @@
 import { SHAPE_TONES } from '@/utils/artShapes.js';
 
 const props = defineProps({
-  // Ce qui déclenche l'onde : le survol (ou le focus clavier) ou le clic
+  // Ce qui déclenche l'onde : le survol (ou le focus clavier), le clic, ou rien (`continuous` : dès l'affichage, relancée sans fin ; `fade`
+  // doit rester vrai)
   trigger: {
     type: String,
     default: 'hover',
-    validator: (value) => ['hover', 'click'].includes(value),
+    validator: (value) => ['hover', 'click', 'continuous'].includes(value),
   },
   // Nombre de cercles
   rings: {
@@ -164,6 +165,7 @@ onMounted(() => {
   });
   observer.observe(root.value);
   readRadius();
+  if (props.trigger === 'continuous') start();
 });
 
 // Coins arrondis de l'élément du slot, relus au début de l'effet : `constrain` y découpe le dessin
@@ -192,7 +194,7 @@ const cycleMs = () => props.stagger * (props.rings - 1) + props.appear + props.h
 const scheduleEnd = () => {
   clearTimeout(endTimer);
   endTimer = setTimeout(() => {
-    if (props.loop && props.trigger === 'hover' && hovered) {
+    if (props.trigger === 'continuous' || (props.loop && props.trigger === 'hover' && hovered)) {
       runId.value += 1;
       scheduleEnd();
     } else {

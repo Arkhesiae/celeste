@@ -4,39 +4,9 @@
       <v-card-text>
         <v-row>
           <v-col cols="12" md="6">
-            <div class="mb-4">
-              <!-- <div class="text-title-small mb-2">Administrateur à contacter</div> -->
-              <v-chip-group v-model="formData.adminType" mandatory color="surface" base-color="surface" class="mb-2">
-                <v-chip
-                  v-for="admin in adminsChip"
-                  :key="admin.type"
-                  :value="admin.type"
-                  variant="flat"
-                  rounded="lg"
-                  class="ma-1"
-                >
-                  <v-icon start :color="admin.type === 'master' ? 'primary' : 'secondary'">
-                    {{ admin.type === 'master' ? 'mdi-star-four-points' : 'mdi-shield-account' }}
-                  </v-icon>
-                  {{ admin.name }}
-                  <v-tooltip
-                    :text="
-                      admin.type === 'master'
-                        ? 'Votre ticket sera envoyé à l\'administrateur principal'
-                        : 'Votre ticket sera envoyé à votre administrateur local mais sera également visible par l\'administrateur principal'
-                    "
-                    location="top"
-                  >
-                    <template #activator="{ props }">
-                      <v-icon v-bind="props" end size="small" class="ml-1"> mdi-information-outline </v-icon>
-                    </template>
-                  </v-tooltip>
-                </v-chip>
-              </v-chip-group>
-              <div v-if="!formData.adminType" class="text-body-small text-error">
-                Veuillez sélectionner un administrateur
-              </div>
-            </div>
+            <p class="text-body-small text-medium-emphasis">
+              Votre ticket sera transmis à l'administrateur local du centre choisi et à l'administrateur principal.
+            </p>
 
             <div class="my-6">
               <VersionSelector
@@ -59,12 +29,7 @@
                   />
                 </template>
               </VersionSelector>
-              <div
-                v-if="formData.adminType && formData.adminType !== 'master' && !formData.center"
-                class="text-body-small text-error mt-4"
-              >
-                Le centre est obligatoire pour un administrateur local
-              </div>
+              <div v-if="!formData.center" class="text-body-small text-error mt-4">Le centre est obligatoire</div>
             </div>
             <v-select
               v-model="formData.type"
@@ -163,47 +128,16 @@ import { useDisplay } from 'vuetify';
 
 const { smAndDown } = useDisplay();
 
-const props = defineProps({
-  admins: {
-    type: String,
-    required: true,
-  },
-});
-
 const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
 const form = ref(null);
 const isValid = ref(false);
 const loading = ref(false);
 
-const admins = ref([
-  { name: 'Admin Principal', type: 'master' },
-  { name: 'Admin Local', type: 'local' },
-]);
-
-const adminsChip = computed(() => {
-  if (props.admins === 'both' || !props.admins) {
-    return admins.value;
-  } else if (props.admins === 'master') {
-    return admins.value.filter((admin) => admin.type === 'master');
-  } else if (props.admins === 'local') {
-    return admins.value.filter((admin) => admin.type === 'local');
-  }
-});
-
-// Computed property pour vérifier si le formulaire peut être envoyé
-const canSubmit = computed(() => {
-  // Vérifier que tous les champs requis sont remplis
-  const hasRequiredFields = formData.type && formData.subject && formData.email && formData.message;
-
-  // Vérifier qu'un admin est sélectionné
-  const hasAdminSelected = !!formData.adminType;
-
-  // Si l'admin n'est pas master, le centre est obligatoire
-  const hasValidCenter = formData.adminType === 'master' || (formData.adminType && formData.center);
-
-  return hasRequiredFields && hasAdminSelected && hasValidCenter;
-});
+// Tous les champs sont requis, le centre compris
+const canSubmit = computed(
+  () => !!(formData.type && formData.subject && formData.email && formData.message && formData.center),
+);
 
 const ticketTypes = [
   { title: "Demande d'assistance", value: 'assistance' },
@@ -212,7 +146,6 @@ const ticketTypes = [
 ];
 
 const formData = reactive({
-  adminType: '',
   type: null,
   subject: '',
   email: '',
@@ -223,31 +156,14 @@ const formData = reactive({
 const handleSubmit = async () => {
   if (!form.value.validate()) return;
 
-  // Validation personnalisée
-  if (!formData.adminType) {
-    snackbarStore.showNotification('Veuillez sélectionner un administrateur', 'error', 'mdi-alert-circle');
-    return;
-  }
-
-  // Si l'admin n'est pas master, le centre est obligatoire
-  if (formData.adminType !== 'master' && !formData.center) {
-    snackbarStore.showNotification(
-      'Le centre est obligatoire pour un administrateur local',
-      'error',
-      'mdi-alert-circle',
-    );
-    return;
-  }
-
   loading.value = true;
   try {
     await ticketService.createTicket({
-      adminType: formData.adminType,
       type: formData.type,
       subject: formData.subject,
       email: formData.email,
       message: formData.message,
-      centerId: formData.center?._id,
+      centerId: formData.center._id,
     });
 
     snackbarStore.showNotification('Ticket envoyé !', 'onPrimary', 'mdi-email-fast-outline');
@@ -261,24 +177,13 @@ const handleSubmit = async () => {
 };
 
 const resetForm = () => {
-  formData.adminType = '';
-  formData.type = 'aze';
+  formData.type = null;
   formData.subject = '';
   formData.center = null;
   formData.email = '';
   formData.message = '';
   form.value.reset();
 };
-
-onMounted(async () => {
-  try {
-    // TODO: Récupérer la liste des administrateurs depuis l'API
-    // const response = await userStore.fetchAdmins();
-    // admins.value = response;
-  } catch {
-    snackbarStore.showNotification('Erreur lors du chargement des administrateurs', 'error', 'mdi-alert-circle');
-  }
-});
 </script>
 
 <style scoped>

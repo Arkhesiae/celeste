@@ -21,10 +21,9 @@ export const getAllTickets = async (userId, archived = false) => {
   const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
   let query = { deleted: false, archived };
 
-  if (user.isAdmin && user.adminType === 'master') {
-    query.adminType = { $in: ['master', 'local'] };
-  } else {
-    query.adminType = 'local';
+  // Le principal voit tout ; un administrateur local les tickets de son centre, sauf les anciens adressés au seul principal
+  if (!(user.isAdmin && user.adminType === 'master')) {
+    query.adminType = { $ne: 'master' };
     query.centerId = user.centerId;
   }
 

@@ -232,7 +232,6 @@ export const MAIL_SAMPLES = {
     label: 'Nouveau ticket (admin)',
     group: 'Support',
     data: {
-      isLocal: true,
       ticketId: '1c2a9f',
       typeLabel: 'Assistance',
       authorName: 'Camille DUPONT',

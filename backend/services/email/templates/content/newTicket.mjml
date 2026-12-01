@@ -1,5 +1,5 @@
 {{> adminHello }}
-{{#if isLocal}}{{> title text="Nouveau ticket local" }}{{else}}{{> title text="Nouveau ticket" }}{{/if}}
+{{> title text="Nouveau ticket" }}
 <mj-section><mj-column>
   <mj-text>Un nouveau ticket a été créé.</mj-text>
 </mj-column></mj-section>

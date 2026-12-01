@@ -30,18 +30,16 @@
       :selected-date="selectedDate"
       @open-rempla-dialog="openDemandForm"
       @open-drawer="handleOpenDrawer"
-      @cancel="handleCancel"
-      @withdraw="handleWithdraw"
+      @cancel="emit('cancel-demand', $event)"
+      @withdraw="emit('withdraw-demand', $event)"
     />
   </v-bottom-sheet>
 
   <DemandForm
     v-model="showDemandForm"
-    :submitting="subInProgress"
     :dialog-mode="dialogMode"
     :date="selectedDate"
     :selected-shift="selectedVacation"
-    @on-submit="handleSubmit"
   />
 
   <!-- Drawers -->
@@ -49,9 +47,9 @@
     :model-value="showDrawer"
     :selected-date="selectedDate"
     @update:model-value="showDrawer = $event"
-    @handle-replacement="handleReplacement"
-    @handle-switch="handleSwitch"
-    @open-details="openDemand"
+    @handle-replacement="emit('replace-demand', $event)"
+    @handle-switch="emit('switch-demand', $event)"
+    @open-details="emit('open-demand', $event)"
   />
 </template>
 
@@ -60,8 +58,6 @@ import { useCalendar } from '@/composables/useCalendar';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
 import { useShifts } from '@/queries/planning';
-import { useDemandActions } from '@/queries/demands';
-import { useSnackbarStore } from '@/stores/snackbarStore';
 import { toDateKey } from '@/utils/dateKey';
 
 const DIALOG_MODES = {
@@ -69,9 +65,8 @@ const DIALOG_MODES = {
   SWITCH: 'switch',
 };
 
-const emit = defineEmits(['open-demand']);
-
-const subInProgress = ref(false);
+// Les actions sur une demande sont traitées par la page, qui porte les fenêtres de détail et de confirmation (`DemandDependencies`)
+const emit = defineEmits(['open-demand', 'replace-demand', 'switch-demand', 'cancel-demand', 'withdraw-demand']);
 
 const dialogMode = ref(DIALOG_MODES.REMPLACEMENT);
 const showBottomSheet = ref(false);
@@ -80,8 +75,6 @@ const selectedDate = ref(null);
 const showDemandForm = ref(false);
 
 const { shiftsByDay } = useShifts();
-const { createDemand: sendDemand } = useDemandActions();
-const snackbarStore = useSnackbarStore();
 
 const { selectedMonth, selectedYear, navigateMonth, goToToday } = useCalendarNavigation();
 
@@ -122,64 +115,9 @@ const handleSelectDate = (dateStr) => {
   }
 };
 
-const handleCancel = (demandId) => {
-  demandDeps.value.handleCancel(demandId);
-};
-
-const handleWithdraw = (demandId) => {
-  demandDeps.value.handleWithdraw(demandId);
-};
-
 const openDemandForm = (mode) => {
   dialogMode.value = mode;
   showDemandForm.value = true;
-};
-
-const closeRemplaDialog = () => {
-  showDemandForm.value = false;
-  dialogMode.value = null;
-};
-
-const handleReplacement = () => {
-  showDrawer.value = false;
-  showDemandForm.value = true;
-};
-
-const handleSwitch = () => {
-  showDrawer.value = false;
-  showDemandForm.value = true;
-};
-
-const openDemand = (demandId) => {
-  emit('open-demand', demandId);
-};
-
-const handleSubmit = async (demand) => {
-  try {
-    subInProgress.value = true;
-    const posterShift = {
-      date: demand.date,
-      shift: demand.selectedShift.shift,
-      teamId: demand.selectedShift.teamObject._id,
-      selectedVariation: demand.selectedShift.selectedVariation || null,
-    };
-
-    const requestData = {
-      posterShift,
-      comment: demand.comment,
-      points: demand.points,
-      acceptedSwitches: demand.acceptedSwitches,
-    };
-
-    await sendDemand(requestData);
-    snackbarStore.showNotification('Demande créée !', 'onPrimary', 'mdi-check');
-    subInProgress.value = false;
-    closeRemplaDialog();
-  } catch (error) {
-    console.error('Erreur lors de la création de la demande:', error);
-    snackbarStore.showNotification('Erreur lors de la création de la demande', 'onError', 'mdi-alert-circle');
-    subInProgress.value = false;
-  }
 };
 
 const handleOpenDrawer = (type) => {

@@ -110,11 +110,10 @@
 
     <DemandForm
       v-model="showDemandForm"
-      :submitting="subInProgress"
       :dialog-mode="dialogMode"
       :date="selectedDate"
       :selected-shift="selectedVacation"
-      @on-submit="handleSubmit"
+      @published="showBottomSheet = false"
     />
 
     <!-- Drawers -->
@@ -136,9 +135,7 @@ import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
 import { useShifts } from '@/queries/planning';
-import { useDemandActions } from '@/queries/demands';
 import { useCalendar } from '@/composables/useCalendar';
-import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
 import { toDateKey } from '@/utils/dateKey';
@@ -153,8 +150,6 @@ const DIALOG_MODES = {
 /**  Initialisation des stores */
 const authStore = useAuthStore();
 const { shiftsByDay } = useShifts();
-const { createDemand: sendDemand } = useDemandActions();
-const snackbarStore = useSnackbarStore();
 const demandDeps = ref(null);
 
 /**  États */
@@ -168,7 +163,6 @@ const showDemandForm = ref(false);
 const showBottomSheet = ref(false);
 const dialogMode = ref(DIALOG_MODES.REMPLACEMENT);
 const showDrawer = ref(false);
-const subInProgress = ref(false);
 
 const { mobile, smAndDown, mdAndDown } = useDisplay();
 
@@ -288,43 +282,6 @@ const inspectWindow = (start) => {
   if (mdAndDown.value) {
     selectedDate.value = null;
     showBottomSheet.value = true;
-  }
-};
-
-const handleSubmit = async (demand) => {
-  try {
-    subInProgress.value = true;
-    const posterShift = {
-      date: demand.date,
-      shift: demand.selectedShift.shift,
-      teamId: demand.selectedShift.teamObject._id,
-      selectedVariation: demand.selectedShift.selectedVariation || null,
-    };
-
-    const requestData = {
-      posterShift,
-      comment: demand.comment,
-      points: demand.points,
-      acceptedSwitches: demand.acceptedSwitches,
-      isTrueSwitch: demand.isTrueSwitch,
-    };
-
-    await sendDemand(requestData);
-    snackbarStore.showNotification('Demande créée !', 'onPrimary', 'mdi-check');
-    subInProgress.value = false;
-    showDemandForm.value = false;
-    showBottomSheet.value = false;
-    return true;
-  } catch (error) {
-    console.error('Erreur lors de la création de la demande:', error);
-    snackbarStore.showNotification(
-      'Erreur lors de la création de la demande : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
-    showDemandForm.value = false;
-    showBottomSheet.value = false;
-    return false;
   }
 };
 

@@ -1,3 +1,4 @@
+import { assertId } from '../utils/validation.js';
 import { AppError } from '../error/AppError.js';
 import * as ticketService from '../services/ticket/index.js';
 
@@ -21,16 +22,13 @@ const getTickets = async (req, res, next) => {
 // Créer un nouveau ticket
 const createTicket = async (req, res, next) => {
   try {
-    const { adminType, type, subject, email, message, centerId } = req.body;
-    
-    // Validation des données requises
-    if (!adminType || !type || !subject || !email || !message) {
-      throw new AppError('Tous les champs sont requis: adminType, type, subject, email, message, centerId', 400);
-    }
+    const { type, subject, email, message, centerId } = req.body;
 
-    if (adminType === 'local' && !centerId) {
-      throw new AppError('Le centre est requis pour un administrateur local', 400);
+    // Validation des données requises
+    if (!type || !subject || !email || !message || !centerId) {
+      throw new AppError('Tous les champs sont requis: type, subject, email, message, centerId', 400);
     }
+    assertId(centerId, 'Centre invalide');
 
     // Validation du format email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,13 +36,7 @@ const createTicket = async (req, res, next) => {
       throw new AppError('Format d\'email invalide', 400);
     }
 
-    // Validation des types autorisés
-    const validAdminTypes = ['master', 'local'];
-    if (!validAdminTypes.includes(adminType)) {
-      throw new AppError('Type d\'admin invalide', 400);
-    }
-
-    const ticketData = { adminType, type, subject, email, message, centerId };
+    const ticketData = { type, subject, email, message, centerId };
     const newTicket = await ticketService.createNewTicket(ticketData);
     
     res.status(201).json(newTicket);

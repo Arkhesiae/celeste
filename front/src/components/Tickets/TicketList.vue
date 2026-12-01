@@ -22,10 +22,6 @@
                 <!-- Chips avec responsive design -->
                 <div class="d-flex align-center ga-1">
                   <div class="pr-16 align-center d-flex ga-1">
-                    <v-chip v-if="ticket.adminType === 'local' && !xs" size="x-small" rounded="lg" color="primary">
-                      Local
-                    </v-chip>
-
                     <v-chip v-if="ticket.centerId?.name" size="x-small" rounded="lg" color="onBackground">
                       {{ ticket.centerId?.name }}
                     </v-chip>

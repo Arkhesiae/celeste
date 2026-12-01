@@ -65,6 +65,8 @@ declare module 'vue' {
     DemandForm: typeof import('./src/components/Demands/DemandForm.vue')['default']
     DemandHeatmapCard: typeof import('./src/components/Dashboard/DemandHeatmapCard.vue')['default']
     DemandModal: typeof import('./src/components/Demands/DemandCards/DemandModal.vue')['default']
+    DemandPublishStage: typeof import('./src/components/Demands/DemandPublishStage.vue')['default']
+    DemandSummary: typeof import('./src/components/Demands/DemandSummary.vue')['default']
     DesktopNavigationDrawer2: typeof import('./src/components/Layout/DesktopNavigationDrawer2.vue')['default']
     DevelopmentCostsCard: typeof import('./src/components/Financement/DevelopmentCostsCard.vue')['default']
     Donations: typeof import('./src/components/Financement/Donations.vue')['default']

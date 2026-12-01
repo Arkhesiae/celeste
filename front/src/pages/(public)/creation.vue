@@ -319,7 +319,7 @@
                   Vous ne trouvez pas votre organisme dans la liste ? Contactez un administrateur pour ajouter votre
                   organisme à notre plateforme.
                 </p>
-                <ContactAdminForm admins="master" color="transparent" />
+                <ContactAdminForm color="transparent" />
               </div>
 
               <div v-else-if="activeSidePanel === 'privacy'" class="privacy-content">

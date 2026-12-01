@@ -6,10 +6,16 @@
     :max-width="maxWidth"
     :persistent="persistent"
     :retain-focus="retainFocus"
+    scrollable
     @after-enter="handleAfterEnter"
     @after-leave="handleAfterLeave"
   >
-    <v-card :class="smAndDown ? '' : 'rounded-xxl'" class="pt-0 pb-4 px-0 overflow-y-hidden">
+    <!-- En plein écran, le bas de la fenêtre laisse la place de la zone de sécurité de l'appareil -->
+    <v-card
+      :class="smAndDown ? '' : 'rounded-xxl'"
+      :style="smAndDown ? { paddingBottom: 'calc(var(--safe-area-bottom, 0px) + 16px) !important' } : undefined"
+      class="pt-0 pb-4 px-0 overflow-y-hidden"
+    >
       <!-- Header -->
       <div
         ref="headerRef"
@@ -57,14 +63,16 @@
         <div class="flex-grow-1 flex-shrink-0">
           <slot name="content" />
         </div>
-        <!-- v-card-actions dans un v-dialog : les boutons du slot prennent la taille et le style par défaut (plugins/vuetify.js) -->
-        <v-card-actions
-          v-if="$slots.footer"
-          class="generic-dialog__footer justify-space-between pa-0 ma-0 mt-6 flex-shrink-0"
-        >
-          <slot name="footer" />
-        </v-card-actions>
       </v-card-text>
+
+      <!-- Actions fixes en bas de la fenêtre (Material 3) : hors de la zone qui défile.
+           v-card-actions dans un v-dialog : les boutons du slot prennent la taille et le style par défaut (plugins/vuetify.js) -->
+      <v-card-actions
+        v-if="$slots.footer"
+        class="generic-dialog__footer justify-space-between px-6 pt-4 pb-0 ma-0 flex-grow-0 flex-shrink-0"
+      >
+        <slot name="footer" />
+      </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
@@ -121,6 +129,14 @@ const handleAfterLeave = (): void => {
     observer?.unobserve(sentinel.value);
   }
 };
+
+/** Pour une fenêtre à étapes : chaque étape s'ouvre en haut, quel que soit le défilement de la précédente */
+defineExpose({
+  scrollToTop: (): void => {
+    const area = (contentRef.value as unknown as { $el?: HTMLElement } | null)?.$el;
+    if (area) area.scrollTop = 0;
+  },
+});
 
 onMounted(() => {
   observer = new IntersectionObserver(

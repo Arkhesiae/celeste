@@ -30,6 +30,12 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-01) Fixed #154: a hybrid demand accepted as a replacement shows its icon again (`getDemandIcon` and the aliases of `plugins/vuetify.js` use the same names).
+- (2026-12-01) Fixed #153: the dashboard day panel's drawer now accepts (replacement or swap) and opens a colleague's demand, and is no longer drawn off-screen on a scrolled desktop dashboard (`position-relative` removed from `UnifiedDrawer`). Found #154.
+- (2026-12-01) Fixed #151 (« Annuler » and « Se désister » of the dashboard day panel now reach the dashboard's demand dialogs) and #152 (the demand form pre-fills the calendar's variation and shows the hours of the chosen variation, or the default ones). Found #153.
+- (2026-11-30) Dialogs built on `GenericDialog`: the footer buttons stay fixed at the bottom and only the content scrolls; the demand form's publish and result buttons moved there, and each of its steps opens at the top.
+- (2026-11-30) Demand form: replacement points start from the rotation day's points, third summary step, publication animation and result screen; the form publishes itself (fixes swaps posted from the dashboard being saved as replacements). Found #151 and #152.
+- (2026-11-30) Assistance: no more choice of administrator; every ticket goes to the local admins of the selected center and to the main admin (the main admin alone when the center has none).
 - (2026-11-30) Server data moved to Pinia Colada: 13 stores and `useLatestRequest` replaced by `front/src/queries/` (5 stores of application state left), writes re-read what they change, startup no longer logs out on a failed read, fewer requests per page.
 - (2026-11-29) Pinia stores reworked (former known issues #145, #147 to #149): late answers ignored, errors reach callers, one list per scope, cancelled and finished demands leave the list, session end empties everything, 10 calls to missing store members fixed, four stores turned into data modules or composables, recent Pinia API. Cancel and withdraw responses now list the cancelled demands.
 - (2026-11-29) Review of the 22 Pinia stores and their loaders written in `docs/architecture/pinia-stores-review.md`.

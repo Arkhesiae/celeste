@@ -6,25 +6,22 @@ import { sendNewTicketEmail } from '../email/email.newTicket.js';
 import { notifyTicketReceived } from '../email/email.ticketReceived.js';
 import { populateTicket } from './ticket.read.js';
 import { activeAccount } from '../../utils/accounts.js';
-
-const MASTER_ADMIN_EMAIL = process.env.MASTER_ADMIN_EMAIL;
+import { findLiveCenter } from '../center/center.find.js';
 
 /**
- * Crée un nouveau ticket
+ * Crée un nouveau ticket, transmis aux administrateurs locaux du centre choisi **et** à l'administrateur principal (seul à le
+ * recevoir quand le centre n'a pas d'administrateur local)
  * @param {Object} ticketData - Données du ticket
  * @returns {Promise<Object>} Ticket créé avec population
  */
 export const createNewTicket = async (ticketData) => {
-  const { adminType, type, subject, email, message, centerId } = ticketData;
+  const { type, subject, email, message, centerId } = ticketData;
+  await findLiveCenter(centerId);
 
   const masterAdmin = await User.findOne({ isAdmin: true, adminType: 'master' });
   if (!masterAdmin) throw new AppError('Aucun admin master trouvé', 404);
 
-  let localAdmins = [];
-  if (adminType === 'local') {
-    localAdmins = await User.find({ isAdmin: true, adminType: 'local', centerId, ...activeAccount() }).select('email');
-    if (!localAdmins.length) throw new AppError('Aucun admin local trouvé pour ce centre', 404);
-  }
+  const localAdmins = await User.find({ isAdmin: true, adminType: 'local', centerId, ...activeAccount() }).select('email');
 
   const sender = await User.findOne({ email });
 
@@ -38,7 +35,6 @@ export const createNewTicket = async (ticketData) => {
     type,
     senderEmail: email,
     centerId,
-    adminType,
     senderId: sender?._id || null,
   });
 
@@ -50,11 +46,9 @@ export const createNewTicket = async (ticketData) => {
     lastName: sender?.lastName || '',
   };
 
-  let adminEmails = [MASTER_ADMIN_EMAIL];
-  if (adminType === 'local') {
-    const localEmails = localAdmins.map(a => a.email).filter(e => e);
-    adminEmails = [...localEmails, ...adminEmails];
-  }
+  // `MASTER_ADMIN_EMAIL` est l'adresse de support si elle est donnée ; sinon celle du compte principal
+  const masterEmail = process.env.MASTER_ADMIN_EMAIL || masterAdmin.email;
+  const adminEmails = [...new Set([...localAdmins.map((admin) => admin.email), masterEmail].filter(Boolean))];
 
   try {
     await sendNewTicketEmail(adminEmails, populatedTicket, userData);

@@ -8,10 +8,6 @@
               <v-icon :icon="getTicketIcon(ticket.type)" :color="getTicketColor(ticket.type)" size="small" />
 
               <span class="text-title-large title">{{ ticket.title }}</span>
-              <v-chip v-if="ticket.adminType === 'local' && !xs" size="x-small" rounded="lg" color="primary">
-                Local
-              </v-chip>
-
               <v-chip v-if="ticket.centerId?.name" size="x-small" rounded="lg" color="onBackground">
                 {{ ticket.centerId?.name }}
               </v-chip>
@@ -148,13 +144,10 @@ import { formatDateTime as formatDate } from '@/utils/formatDate';
 import { computed, ref } from 'vue';
 import { useTickets } from '@/queries/tickets';
 // import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useDisplay } from 'vuetify';
 import TicketStatus from './TicketStatus.vue';
 // import StatusChip from './StatusChip.vue';
 // import EmailButton from './EmailButton.vue';
 // import ReplyDialog from './ReplyDialog.vue';
-
-const { xs } = useDisplay();
 
 const { tickets } = useTickets();
 // const snackbarStore = useSnackbarStore();

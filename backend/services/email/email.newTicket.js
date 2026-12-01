@@ -13,12 +13,9 @@ import { buildMail, plainText, ticketTypeLabel } from './email.compose.js';
  */
 async function sendNewTicketEmail(adminEmails, ticket, author) {
   const center = await Center.findById(ticket.centerId);
-  // Ticket local (pour les administrateurs du centre) ou global (pour le master)
-  const isLocal = ticket.adminType === 'local';
   const centerLabel = center?.name ? `${center.name}${center.OACI ? ` (${center.OACI})` : ''}` : '';
 
   const data = {
-    isLocal,
     ticketId: ticket.shortId || ticket._id.toString().slice(-6),
     typeLabel: ticketTypeLabel(ticket.type),
     authorName: fullName(author),
@@ -30,12 +27,12 @@ async function sendNewTicketEmail(adminEmails, ticket, author) {
   };
 
   return emailService.sendBulkEmail(adminEmails, buildMail({
-    subject: isLocal && center?.name ? `Nouveau ticket local - ${center.name}` : 'Nouveau ticket',
+    subject: center?.name ? `Nouveau ticket - ${center.name}` : 'Nouveau ticket',
     template: 'newTicket',
     data,
     text: plainText(
       null,
-      isLocal ? 'Un ticket a été créé pour votre centre.' : 'Un ticket a été créé.',
+      'Un nouveau ticket a été créé.',
       [
         `Ticket #${data.ticketId} (${data.typeLabel})`,
         `Sujet : ${data.title}`,

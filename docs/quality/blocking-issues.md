@@ -28,7 +28,7 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 122 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day | 22 |
 | 123 | Navigation restructuring only partly verified | P2 | 1 day of testing | 56 |
 | 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
-| 125 | A workshift's points are read by nothing | P2 | 1-2 h, after a decision | 86 |
+| 125 | A switch's points do not start from the rotation | P3 | 1 h, after a decision | 86 |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -126,8 +126,8 @@ The client may send `confirmed: true` at any time; the server does not check tha
 ### 124. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
-### 125. A workshift's points are read by nothing — P2
-The points of a shift and of its variations (`default.points`, `Variation.points`) are chosen in the rotation's day form and stored, but no demand uses them: `DemandForm.vue` starts a replacement at its own fixed value (`defaultPoints = 10`), offers 0 for each switch, and the server stores what the form sends. **Decide** whether the demand form should start from the points of the shift given away (or taken).
+### 125. A switch's points do not start from the rotation — P3
+**Replacement fixed 2026-11-30:** `DemandForm.vue` starts the replacement slider at the `default.points` of the day given away. **What remains:** each accepted switch still starts at 0, and the server stores what the form sends. **Decide** whether a switch should start from the points of the shift taken.
 
 ### 126. Mails never checked in real mail clients — P3
 No mail has been checked in Gmail, Outlook or Apple Mail, light or dark. On 2026-11-29 eight of them were looked at in headless Edge only, which says nothing about those clients (Outlook uses its own layout engine, and some clients recolor in dark mode).

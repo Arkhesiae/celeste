@@ -3,7 +3,7 @@
     :model-value="modelValue"
     scrim="rgba(0, 0, 0, 0.5)"
     content-class="overlay"
-    class="position-relative align-end justify-end"
+    class="align-end justify-end"
     @update:model-value="handleClose"
   >
     <v-slide-x-reverse-transition appear>

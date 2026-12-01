@@ -37,7 +37,8 @@ Files (all under `backend/`):
 Who calls what:
 
 - **User pool** (who gets the e-mail for a new demand, `demand.userPool.js`): `categorize` only. It reads `limit`,
-  `canSwitch` and `rest`.
+  `canSwitch` and `rest`. A person can either swap or replace, never both; the mail shows only theirs, and for a swap the pool
+  passes `heldShift`, their shift of that day, so that the mail names the one exchange offered to them.
 - **Demand lists and detail** (`demand.list.js`, `demand.compatibility.js`): `categorizeWithVariations`, which is
   `categorize` plus the optional variation exploration (off by default, see section 5).
 - **Switch dialog** (`GET /demand/compatible-switches/:date`, `getCompatibleSwitches`): for each non-rest day of

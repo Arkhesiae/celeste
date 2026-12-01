@@ -17,7 +17,6 @@ const demand = {
   teamName: 'Équipe B',
   points: 12,
   comment: '',
-  acceptedSwitches: [],
 };
 
 export const MAIL_SAMPLES = {
@@ -128,14 +127,15 @@ export const MAIL_SAMPLES = {
       newUserCreatedAt: '24/11/2026',
     },
   },
+  // Une même demande hybride se lit différemment selon le destinataire : un aperçu par cas
   availableDemand: {
-    label: 'Nouvelle demande disponible',
+    label: 'Nouvelle demande : à remplacer',
     group: 'Demandes',
-    data: { ...demand, userName: 'Camille', posterName: 'Alex MARTIN', posterContact: alex, canSwitch: true, canReplace: true },
+    data: { ...demand, userName: 'Camille', posterName: 'Alex MARTIN', posterContact: alex },
   },
   availableDemandSwitch: {
     template: 'availableDemand',
-    label: 'Nouvelle demande : permutation',
+    label: 'Nouvelle demande : à permuter',
     group: 'Demandes',
     data: {
       ...demand,
@@ -144,12 +144,8 @@ export const MAIL_SAMPLES = {
       posterContact: alex,
       typeText: 'Permutation',
       demandType: 'switch',
-      canSwitch: true,
       comment: 'Plutôt un matin le week-end suivant.',
-      acceptedSwitches: [
-        { shift: 'Soir', startTime: '14:00', endTime: '22:00', points: 10 },
-        { shift: 'Matin', startTime: '06:30', endTime: '14:30', points: 12 },
-      ],
+      exchange: { shift: 'Soir', startTime: '14:00', endTime: '22:00', points: 4 },
     },
   },
   acceptedDemand: {

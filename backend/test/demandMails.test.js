@@ -110,6 +110,34 @@ test('withdrawal, reminder, available demand and administration request', () => 
   assertClean(admin);
 });
 
+test('a new hybrid demand tells each person only what they can do', () => {
+  const open = demand({
+    accepterId: null,
+    acceptedSwitches: [
+      { points: 4, shift: { _id: 's1', name: 'Soir', default: { startTime: '14:00', endTime: '22:00' } } },
+      { points: 7, shift: { _id: 's2', name: 'Nuit', default: { startTime: '22:00', endTime: '06:00' } } },
+    ],
+  });
+  const user = { email: 'x@example.com', name: 'X' };
+
+  const replace = buildAvailableDemandMail({ ...user, canSwitch: false, canReplace: true }, open);
+  assert.equal(replace.subject, 'Nouvelle demande - Remplacement');
+  assert.match(replace.text, /en remplaçant l’auteur, pour 12 points/);
+  assert.match(replace.html, /en remplaçant l'utilisateur/);
+  assert.doesNotMatch(body(replace), /Soir|Nuit|permut/i);
+
+  const heldShift = { shift: { _id: 's1', name: 'Soir', variations: [{ _id: 'v2', name: ' B' }] }, selectedVariation: 'v2', startTime: '15:00', endTime: '23:00' };
+  const swap = buildAvailableDemandMail({ ...user, canSwitch: true, canReplace: false, heldShift }, open);
+  assert.equal(swap.subject, 'Nouvelle demande - Permutation');
+  assert.match(swap.text, /votre vacation Soir B \(15:00 - 23:00\) contre Matin, pour 4 points/);
+  assert.match(swap.html, /points pour vous/);
+  assert.match(swap.html, />\s*4\s*</);
+  assert.doesNotMatch(swap.html, />\s*12\s*</);
+  assert.doesNotMatch(swap.text, /12 points/);
+  assert.doesNotMatch(body(swap), /Nuit|rempla/i);
+  [replace, swap].forEach(assertClean);
+});
+
 test('an announcement greets each person and says when and by whom', () => {
   const mails = buildAnnouncementMails(
     [{ email: 'a@example.com', name: 'Alex' }, { email: 'b@example.com' }],

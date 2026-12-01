@@ -30,6 +30,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-01) New-demand mail tailored to its recipient: swap or replacement (never « Hybride »), their own points, only the shift they would give for a swap, also in the plain-text version; one preview per case.
 - (2026-12-01) Fixed #154: a hybrid demand accepted as a replacement shows its icon again (`getDemandIcon` and the aliases of `plugins/vuetify.js` use the same names).
 - (2026-12-01) Fixed #153: the dashboard day panel's drawer now accepts (replacement or swap) and opens a colleague's demand, and is no longer drawn off-screen on a scrolled desktop dashboard (`position-relative` removed from `UnifiedDrawer`). Found #154.
 - (2026-12-01) Fixed #151 (« Annuler » and « Se désister » of the dashboard day panel now reach the dashboard's demand dialogs) and #152 (the demand form pre-fills the calendar's variation and shows the hours of the chosen variation, or the default ones). Found #153.

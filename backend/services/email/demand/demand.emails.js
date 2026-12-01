@@ -2,6 +2,7 @@ import * as emailService from '../email.transport.js';
 import { posterDayOf } from '../../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../../utils/dates/format.js';
 import { fullName, shortName } from '../../../utils/names.js';
+import { sameId } from '../../../utils/ids.js';
 import { getEffectiveShiftTimes } from '../../../utils/shifts/getEffectiveShiftTimes.js';
 import { buildMail, demandTypeText, effectiveDemandType, plainText } from '../email.compose.js';
 
@@ -51,13 +52,35 @@ const demandCard = (demand, type) => {
 const hoursText = ({ startTime, endTime }) => (startTime ? ` (${startTime} - ${endTime})` : '');
 
 /**
- * Nouvelle demande, pour une personne du pool.
- * @param {Object} user - { email, name, canSwitch, canReplace }
+ * La permutation proposée à une personne : la vacation qu'elle donnerait (ses horaires réels) et les points de cette option.
+ * L'option se retrouve comme dans `categorize` : par identifiant, ou par nom de vacation.
+ */
+const exchangeOf = ({ heldShift }, { acceptedSwitches }) => {
+  const offer = acceptedSwitches.find(({ shift }) => sameId(shift, heldShift.shift) || shift.name === heldShift.shift.name);
+  return {
+    shift: heldShift.shift.name + variationNameOf(heldShift),
+    startTime: heldShift.startTime,
+    endTime: heldShift.endTime,
+    points: offer.points ?? 0,
+  };
+};
+
+const pointsText = (points) => `${points} point${points > 1 ? 's' : ''}`;
+
+/**
+ * Nouvelle demande, pour une personne du pool. Le mail ne dit que ce qu'elle peut faire, permuter ou remplacer (jamais les
+ * deux) : le type, les points et l'échange sont les siens.
+ * @param {Object} user - { email, name, canSwitch, canReplace } et, si elle peut permuter, `heldShift` : sa vacation du jour
+ *   telle que dans la map du planning ({ shift, selectedVariation, startTime, endTime })
  * @param {Object} demand - posterId, posterShift.shift, posterShift.teamId et acceptedSwitches.shift peuplés
  */
 export function buildAvailableDemandMail (user, demand) {
   const posterName = shortName(demand.posterId) || 'Un collègue';
-  const card = demandCard(demand, demand.type);
+  const card = demandCard(demand, user.canSwitch ? 'switch' : 'substitution');
+  const exchange = user.canSwitch ? exchangeOf(user, demand) : null;
+  const offerText = exchange
+    ? `Vous pouvez l’accepter en permutant : votre vacation ${exchange.shift}${hoursText(exchange)} contre ${card.shift}, pour ${pointsText(exchange.points)}.`
+    : `Vous pouvez l’accepter en remplaçant l’auteur, pour ${pointsText(card.points)}.`;
   return buildMail({
     to: user.email,
     subject: `Nouvelle demande - ${card.typeText}`,
@@ -68,19 +91,13 @@ export function buildAvailableDemandMail (user, demand) {
       posterName,
       posterContact: contactOf(demand.posterId),
       comment: demand.comment,
-      acceptedSwitches: demand.acceptedSwitches.map(({ shift, points }) => ({
-        shift: shift.name,
-        points,
-        startTime: shift.default.startTime,
-        endTime: shift.default.endTime,
-      })),
-      canSwitch: Boolean(user.canSwitch),
-      canReplace: Boolean(user.canReplace),
+      exchange,
     },
     text: plainText(
       user.name,
       `${posterName} a publié une nouvelle demande (${card.typeText.toLowerCase()}) pour le ${card.demandDate} : ${card.shift}${hoursText(card)}.`,
-      'Vous pouvez potentiellement l’accepter : connectez-vous à Céleste pour en voir le détail.',
+      offerText,
+      'Connectez-vous à Céleste pour en voir le détail.',
     ),
   });
 }

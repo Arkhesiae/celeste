@@ -29,6 +29,7 @@ Whatever the ease, **#119 comes before any production deploy**.
 | 123 | Navigation restructuring only partly verified | P2 | 1 day of testing | 56 |
 | 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
 | 125 | A switch's points do not start from the rotation | P3 | 1 h, after a decision | 86 |
+| 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision | new |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -85,6 +86,10 @@ Read in the code, not reproduced: any failure of the token refresh, a network er
 ---
 
 ## Half a day
+
+### 155. The points chart is wrong before a balance reset or a deleted transfer — P3
+No past balance is stored: `front/src/utils/pointsTrack.js` rebuilds it from today's balance by undoing completed transfers. Two things change balances or history without a matching transfer: accepting a center transfer sets `points` to 0 (`backend/services/centerTransfer/centerTransfer.accept.js:35`), and deleting an account for good removes its transfers, colleagues' balances unchanged (`backend/services/user/user.delete.js:53`). What the past line shows from before either one is shifted by the missing amount; today's balance and the estimate are right. Read from the code on 2026-12-01.
+**Decide** whether to record these (a reset as a history entry, or a stored balance per transfer), or to start the line at the last reset.
 
 ### 117. No brute-force protection or throttling — P1
 `package.json` has no `express-rate-limit` or `helmet`. `/auth/login`, `/auth/reset-password`, `/otp/verify` (6-digit codes) and `/otp/send` are open to unlimited guessing, and OTP verification has no attempt limit. The routes that must stay public (a screen needs them before an account exists) stay open to abuse until this is done: `POST /api/ticket/create` (spam and mail flooding to administrators), `POST /api/user/check-email`, `GET /api/user/info/:email`, `POST /api/user/create`, `POST /api/otp/*` (account enumeration, OTP guessing), and the scrapeable but harmless `GET /api/team/public/:centerId`, `GET /api/center`, `GET /api/stat*`. Because there is no limit, `previewUserPeriodImpact` (an N+1 walk of `dependsOn` children, with a period without `to` matching all future rows) is cheap to trigger and comparatively expensive to serve.

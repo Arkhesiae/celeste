@@ -12,8 +12,9 @@
           </v-btn> -->
         </div>
 
-        <!-- Les points et le transfert, sur un fond effervescent : les bulles naissent juste au-dessus des transactions et s'effacent en montant -->
-        <div class="points-fizz">
+        <!-- Les points et le transfert, sur un fond effervescent : les bulles naissent juste au-dessus des transactions et s'effacent en montant. Tout au fond, la courbe des points -->
+        <div class="points-fizz" :class="{ 'points-fizz--track': hasTrack }">
+          <PointsTrack v-if="hasTrack" :balance="points" :transactions="transactions" />
           <ShapeFizz :count="fizzCount" :duration="fizzDuration" :floating="isBalanceEmpty" />
 
           <!-- Section des points -->
@@ -99,11 +100,18 @@
 import { useBalance, useTransactions } from '@/queries/points';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
+import PointsTrack from '@/components/Profile/PointsTrack.vue';
+import { UNLIMITED_POINTS_THRESHOLD } from '@/config/limits';
 
 const { points } = useBalance();
-const { transactions, pendingTransactions, processedTransactions, loading: isLoading } = useTransactions();
+const { transactions, pendingTransactions, processedTransactions, loading: isLoading, isPending } = useTransactions();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
+
+// La courbe attend le solde et l’historique (« pas encore lu » n’est pas « aucune transaction ») ; un compte de service n’en a pas
+const hasTrack = computed(
+  () => typeof points.value === 'number' && points.value < UNLIMITED_POINTS_THRESHOLD && !isPending.value,
+);
 
 // L'effervescence suit le solde : une bulle par point, `MAX_BUBBLES` au plus. À zéro ou en dessous, plus rien ne monte : quelques formes
 // flottent. Rien tant que le solde n'est pas lu
@@ -135,6 +143,11 @@ const fizzDuration = computed(() =>
 .points-fizz {
   position: relative;
   isolation: isolate;
+}
+
+/* La courbe est posée bas : il lui faut de la place sous le bouton, avec le nom des mois */
+.points-fizz--track {
+  padding-bottom: 64px;
 }
 
 .transaction-button {

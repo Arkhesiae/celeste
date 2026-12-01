@@ -18,6 +18,8 @@ const toOwnTransaction = (transaction, userId) => {
     description: transaction.description || (transaction.type === 'transfer' ? 'Transfert de points' : 'Remplacement'),
     date: formatDate(transaction.createdAt),
     effectiveDate: formatDate(transaction.effectiveDate),
+    // L’instant tel quel, pour la courbe des points
+    effectiveAt: transaction.effectiveDate ?? transaction.createdAt,
     userId: other?._id,
     userName: other?.name + ' ' + other?.lastName,
   };

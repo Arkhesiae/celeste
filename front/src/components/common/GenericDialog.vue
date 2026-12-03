@@ -38,9 +38,9 @@
               class="mr-1"
               @click="handleClose"
             />
-            <span :class="smAndDown ? 'text-body-large' : 'text-title-large'" class="font-weight-medium">
+            <h2 :class="smAndDown ? 'text-body-large' : 'text-title-large'" class="font-weight-medium ma-0">
               {{ title }}
-            </span>
+            </h2>
           </div>
 
           <v-btn

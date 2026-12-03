@@ -5,12 +5,13 @@
         <v-btn v-if="backButton" icon="mdi-arrow-left" variant="text" @click="goBack" />
         <div class="d-flex flex-column" :style="{ maxWidth: titleMaxWidth + 'px' }">
           <div class="d-flex align-center">
-            <span
-              :style="{ fontSize: smAndDown ? '20px' : '32px' }"
-              class="font-weight-bold"
+            <h1
+              :class="smAndDown ? 'text-title-large' : 'text-headline-large'"
+              class="font-weight-bold ma-0"
               style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap"
-              >{{ title }}</span
             >
+              {{ title }}
+            </h1>
           </div>
           <span
             :style="{ fontSize: smAndDown ? '10px' : '12px' }"

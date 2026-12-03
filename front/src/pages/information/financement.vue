@@ -233,10 +233,10 @@
     <!-- <v-row>
       <v-col cols="12" class="pa-2">
         <v-card elevation="0" class="pa-6" color="surfaceContainer">
-          <h3 class="text-title-large font-weight-medium mb-4">
+          <h2 class="text-title-large font-weight-medium mb-4">
             <v-icon icon="mdi-chart-line" color="info" class="mr-2" />
             Évolution du Budget
-          </h3>
+          </h2>
 
           <div class="budget-timeline">
             <div v-for="(point, index) in budgetEvolution" :key="index" class="timeline-point"
@@ -261,7 +261,7 @@
         <v-card elevation="0" class="pa-6" color="surfaceContainer">
           <div class="text-center">
             <v-icon icon="mdi-heart" color="error" size="48" class="mb-4" />
-            <h3 class="text-headline-small font-weight-bold mb-2">Soutenez le projet</h3>
+            <h2 class="text-headline-small font-weight-bold mb-2">Soutenez le projet</h2>
             <p class="text-medium-emphasis mb-6">
               Votre soutien nous permet de maintenir et améliorer l'application pour tous les utilisateurs.
             </p>

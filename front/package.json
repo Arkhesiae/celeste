@@ -25,6 +25,7 @@
     "@capacitor/haptics": "^8.0.0",
     "@capacitor/ios": "^8.0.1",
     "@capgo/capacitor-native-biometric": "^8.3.1",
+    "@fontsource/google-sans": "^5.3.2",
     "@pinia/colada": "^1.4.9",
     "capacitor-plugin-safe-area": "^5.0.0",
     "leaflet": "^1.9.4",

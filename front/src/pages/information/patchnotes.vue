@@ -186,7 +186,7 @@
           <div v-if="selectedVersion.improvements?.length > 0" class="mb-6">
             <div class="d-flex align-center mb-4">
               <v-icon icon="mdi-plus-circle" color="success" size="16" class="mr-3" />
-              <h3 class="text-title-large font-weight-medium">Améliorations</h3>
+              <h2 class="text-title-large font-weight-medium">Améliorations</h2>
             </div>
             <v-list class="bg-transparent">
               <v-list-item
@@ -211,7 +211,7 @@
           <div v-if="selectedVersion.bugFixes?.length > 0" class="mb-6">
             <div class="d-flex align-center mb-4">
               <v-icon icon="mdi-bug-check" color="pendingDemand" size="16" class="mr-3" />
-              <h3 class="text-title-large font-weight-medium">Corrections de bugs</h3>
+              <h2 class="text-title-large font-weight-medium">Corrections de bugs</h2>
             </div>
             <v-list class="bg-transparent">
               <v-list-item
@@ -236,7 +236,7 @@
           <div v-if="selectedVersion.technicalNotes?.length > 0" class="mb-6">
             <div class="d-flex align-center mb-4">
               <v-icon icon="mdi-cog" color="info" size="16" class="mr-3" />
-              <h3 class="text-title-large font-weight-medium">Notes techniques</h3>
+              <h2 class="text-title-large font-weight-medium">Notes techniques</h2>
             </div>
             <v-list class="bg-transparent">
               <v-list-item
@@ -259,7 +259,7 @@
 
           <!-- Liens -->
           <div v-if="selectedVersion.links?.length > 0" class="mb-6">
-            <h3 class="text-title-large font-weight-medium mb-3">Liens utiles</h3>
+            <h2 class="text-title-large font-weight-medium mb-3">Liens utiles</h2>
             <div class="d-flex flex-wrap ga-2">
               <v-btn
                 v-for="link in selectedVersion.links"
@@ -280,7 +280,7 @@
         <v-card v-else elevation="0" class="pa-6" color="surfaceContainer">
           <div class="text-center">
             <v-icon icon="mdi-file-document-outline" size="64" color="medium-emphasis" class="mb-4" />
-            <h3 class="text-title-large font-weight-medium mb-2">Sélectionnez une version</h3>
+            <h2 class="text-title-large font-weight-medium mb-2">Sélectionnez une version</h2>
             <p class="text-medium-emphasis">Choisissez une version dans la liste pour voir ses détails</p>
           </div>
         </v-card>

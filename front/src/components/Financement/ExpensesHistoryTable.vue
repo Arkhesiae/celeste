@@ -1,6 +1,6 @@
 <template>
   <div class="pa-0 rounded-xl">
-    <h3 class="text-title-large font-weight-medium mb-4">Historique des dépenses</h3>
+    <h2 class="text-title-large font-weight-medium mb-4">Historique des dépenses</h2>
     <v-table class="pa-4 ma-0 rounded-xl bg-surfaceContainerLow">
       <thead>
         <tr>

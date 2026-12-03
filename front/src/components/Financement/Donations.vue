@@ -6,7 +6,7 @@
           <v-icon icon="mdi-fire" size="36" color="primary" />
         </v-sheet>
 
-        <h1 class="campaign-title text-center mb-3">Un an déjà</h1>
+        <h2 class="campaign-title text-center mb-3">Un an déjà</h2>
 
         <p class="campaign-desc text-center text-medium-emphasis text-body-large">
           Votre don, quel que soit son montant, permet de financer des actions concrètes pour les familles dans le

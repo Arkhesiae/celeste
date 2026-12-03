@@ -1,14 +1,14 @@
 <template>
   <v-card elevation="0" class="pa-6" color="surfaceContainer">
-    <h3 class="text-title-large font-weight-medium mb-4">
+    <h2 class="text-title-large font-weight-medium mb-4">
       <v-icon icon="mdi-code-braces" color="success" class="mr-2" />
       Coûts de Développement
-    </h3>
+    </h2>
     <v-card elevation="0" class="pa-6" color="surfaceContainer">
       <div class="d-flex align-center mb-4">
         <v-icon icon="mdi-robot" color="primary" class="mr-3" size="32" />
         <div>
-          <h3 class="text-title-large font-weight-medium">Développement assisté par IA</h3>
+          <h2 class="text-title-large font-weight-medium">Développement assisté par IA</h2>
           <p class="text-body-small text-medium-emphasis">Accélération éthique du développement</p>
         </div>
       </div>
@@ -44,7 +44,7 @@
     <v-row>
       <v-col cols="12" md="6">
         <div class="mb-4">
-          <h4 class="text-body-large font-weight-medium mb-2">Développement Initial</h4>
+          <h3 class="text-body-large font-weight-medium mb-2">Développement Initial</h3>
           <div class="d-flex justify-space-between align-center mb-2">
             <span>Conception et architecture</span>
             <span class="font-weight-bold">2 500€</span>
@@ -70,7 +70,7 @@
       </v-col>
       <v-col cols="12" md="6">
         <div class="mb-4">
-          <h4 class="text-body-large font-weight-medium mb-2">Maintenance Continue</h4>
+          <h3 class="text-body-large font-weight-medium mb-2">Maintenance Continue</h3>
           <div class="d-flex justify-space-between align-center mb-2">
             <span>Développement de nouvelles fonctionnalités</span>
             <span class="font-weight-bold">800€/mois</span>

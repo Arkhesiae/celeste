@@ -12,6 +12,7 @@ import App from './App.vue';
 // Composables
 import { createApp } from 'vue';
 
+import './styles/fonts.css';
 import './styles/transitions.css';
 import './styles/tile.css';
 import './styles/day.css';

@@ -12,9 +12,9 @@
       </v-btn>
 
       <div class="d-flex flex-column align-center mb-6">
-        <h1 class="text-display-medium font-weight-bold">
+        <h2 class="text-display-medium font-weight-bold">
           {{ getShiftName }}
-        </h1>
+        </h2>
         <div>
           <HourRange :hours="getShiftHours" :ends-next-day="getShiftEndsNextDay" />
         </div>

@@ -1,13 +1,13 @@
 <template>
   <v-card elevation="0" class="pa-6" color="surfaceContainerLow">
     <div class="d-flex align-center justify-space-between mb-8">
-      <span
-        class="text-body-medium font-weight-medium"
-        style="font-family: 'Roboto', sans-serif; font-weight: 700 !important ; font-size: 1.2rem"
+      <h2
+        class="text-body-medium font-weight-medium my-0"
+        style="font-weight: 700 !important ; font-size: 1.2rem"
       >
         <v-icon icon="mdi-calendar-month" color="secondary" class="mr-2" size="16" />
         Coûts Récurrents
-      </span>
+      </h2>
     </div>
 
     <v-list class="bg-transparent">

@@ -7,7 +7,7 @@
 @use 'sass:string';
 @use 'vuetify/settings' with (
   $body-font-family: string.unquote('"Roboto", sans-serif'),
-  $heading-font-family: string.unquote('"Roboto", sans-serif'),
+  $heading-font-family: string.unquote('"Google Sans", "Roboto", sans-serif'),
   $btn-group-named-sizes: (
     'x-small': (
       'gap': 18px,

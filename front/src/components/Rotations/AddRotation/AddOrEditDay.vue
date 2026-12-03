@@ -61,7 +61,7 @@
 
               <div class="d-flex justify-space-between flex-column align-center">
                 <div>
-                  <v-card-title class="text-body-large text-body-small ma-0 pa-0">
+                  <v-card-title class="text-body-small ma-0 pa-0">
                     {{ hourType === 'variable' ? 'Amplitude totale' : 'Amplitude' }}
                   </v-card-title>
                   <div class="d-flex align-center flex-wrap ga-1">

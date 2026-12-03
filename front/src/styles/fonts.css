@@ -1,0 +1,31 @@
+/* Google Sans (hébergée avec l'application : pas de requête vers un tiers, et elle marche hors ligne dans Capacitor) pour les titres
+   et la navigation ; le texte courant reste en Roboto. Les titres Material 3 de Vuetify (display, headline, title-large) la prennent
+   par `$heading-font-family` (settings.scss) ; ici le reste : les autres titres et la navigation. */
+@import '@fontsource/google-sans/latin-400.css';
+@import '@fontsource/google-sans/latin-500.css';
+@import '@fontsource/google-sans/latin-700.css';
+
+:root {
+  --font-display: 'Google Sans', 'Roboto', sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+[class*='text-display-'],
+[class*='text-headline-'],
+[class*='text-title-'],
+.v-toolbar-title,
+.v-card-title,
+.v-app-bar,
+.v-toolbar,
+.v-navigation-drawer,
+.v-navigation-drawer .v-list-item,
+.v-bottom-navigation,
+.v-bottom-navigation .v-btn,
+.v-tab {
+  font-family: var(--font-display);
+}

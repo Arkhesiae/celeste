@@ -226,7 +226,7 @@
                           </v-avatar>
                         </div>
 
-                        <p class="text-body-large text-label-medium">Votre compte a été créé</p>
+                        <p class="text-label-medium">Votre compte a été créé</p>
 
                         <p class="text-body-small text-medium-emphasis mb-8">
                           Bienvenue {{ user.name }}. Vous pouvez maintenant vous connecter pour accéder à toutes les

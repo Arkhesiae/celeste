@@ -12,23 +12,23 @@ import { findLiveCenter } from '../center/center.find.js';
 import { isPastDemand } from '../demand/demand.past.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 
-const PERIOD_MONTHS = 12;
-const CHART_MONTHS = 6;
+export const PERIOD_MONTHS = 12;
+export const CHART_MONTHS = 6;
 const PODIUM_SIZE = 3;
 
 // Une demande dont le jour est passé : pourvue (reprise), ou restée sans repreneur. Le statut `open` compte avec `expired` : la tâche qui
 // expire les demandes ne passe que toutes les 30 minutes. Les demandes annulées ne comptent ni d'un côté ni de l'autre.
-const FILLED = ['accepted', 'completed'];
-const UNFILLED = ['open', 'expired'];
+export const FILLED = ['accepted', 'completed'];
+export const UNFILLED = ['open', 'expired'];
 
 /** Une demande prise en échange d'une vacation est une permutation ; sinon c'est un remplacement (quel que soit son type de départ) */
-const isSwap = (demand) => Boolean(demand.accepterShift?.shift);
+export const isSwap = (demand) => Boolean(demand.accepterShift?.shift);
 
 /** Rang « à égalité » : 1, 1, 3. `entries` est déjà trié du plus grand au plus petit */
-const withRanks = (entries) =>
+export const withRanks = (entries) =>
     entries.map((entry) => ({ ...entry, rank: 1 + entries.filter((other) => other.count > entry.count).length }));
 
-const increment = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
+export const increment = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
 
 /**
  * Sauf `upcomingOpen`, les comptes de demandes portent sur celles dont le jour (de la vacation d'origine) est passé, dans le fuseau du
@@ -131,7 +131,7 @@ export async function getCenterStats (centerId, viewerId) {
 }
 
 /** La vacation la plus demandée, par nom : chaque rotation a ses propres documents `Shift`, un même « J » en a donc plusieurs */
-async function mostRequestedShift (countsById) {
+export async function mostRequestedShift (countsById) {
     if (!countsById.size) return null;
     const shifts = await Shift.find({ _id: { $in: [...countsById.keys()] } }).select('name').lean();
 

@@ -1,7 +1,7 @@
 <template>
   <v-card elevation="0" color="surfaceContainer" class="pa-6 d-flex flex-column ga-4">
     <div class="d-flex flex-column">
-      <span class="text-body-small text-uppercase text-disabled">Demandes par jour de semaine</span>
+      <span class="text-body-small text-uppercase text-disabled">{{ label }}</span>
       <span class="text-title-medium font-weight-bold">{{ title }}</span>
     </div>
 
@@ -40,6 +40,7 @@ const props = defineProps({
   weekdays: { type: Array, required: true },
   // { name, count } ou null
   topShift: { type: Object, default: null },
+  label: { type: String, default: 'Demandes par jour de semaine' },
 });
 
 const NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];

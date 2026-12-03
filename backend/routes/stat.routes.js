@@ -17,6 +17,9 @@ router.get('/', statController.getStats);
 // Toutes les routes ci-dessous exigent un utilisateur connecté (jeton valide, compte actif)
 router.use(verifyToken);
 
+// Les chiffres de l'appelant (profil) : pas d'identifiant dans l'adresse, c'est toujours lui
+router.get('/me', statController.getMyStats);
+
 // Chiffres d'un centre (tableau de bord) : ils nomment des personnes, donc membres du centre ou administrateur principal
 router.get('/center/:centerId', authorizeCenterParam('centerId'), statController.getCenterStats);
 

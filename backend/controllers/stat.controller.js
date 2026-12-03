@@ -38,6 +38,15 @@ export const getStats = async (req, res, next) => {
   }
 };
 
+/** Les chiffres de l'appelant pour son profil */
+export const getMyStats = async (req, res, next) => {
+  try {
+    res.json(await statService.getMyStats(req.user.userId));
+  } catch (error) {
+    next(error);
+  }
+};
+
 /** Chiffres d'un centre pour son tableau de bord (le centre est contrôlé par la garde de la route) */
 export const getCenterStats = async (req, res, next) => {
   try {

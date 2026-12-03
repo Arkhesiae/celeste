@@ -24,4 +24,12 @@ export const statService = {
   async getCenterStats(centerId) {
     return apiFetch(`/stat/center/${centerId}`, { method: 'GET' });
   },
+
+  /**
+   * Les chiffres de l'utilisateur connecté pour son profil.
+   * @returns {Promise<Object>} voir backend/services/stat/stat.user.js
+   */
+  async getMyStats() {
+    return apiFetch('/stat/me', { method: 'GET' });
+  },
 };

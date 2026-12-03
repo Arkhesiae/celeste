@@ -72,6 +72,13 @@
       </v-row>
     </v-slide-y-transition>
 
+    <!-- Les chiffres personnels : sous la carte des points et celle de l'équipe -->
+    <v-row v-if="authStore.userData.centerId" :class="smAndDown ? 'px-4' : 'mt-8'">
+      <v-col cols="12">
+        <MyStatsSection />
+      </v-col>
+    </v-row>
+
     <v-row :class="smAndDown ? 'px-4' : 'mt-16'">
       <v-col v-for="item in items" :key="item.id" cols="12" md="4">
         <!-- spaced="end" : le libellé prend la place disponible et le chevron (append) est poussé au bord -->

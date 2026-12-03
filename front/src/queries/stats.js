@@ -3,6 +3,7 @@ import { computed, toValue } from 'vue';
 import { useQuery } from '@pinia/colada';
 import { statService } from '@/services/statService';
 import { KEYS } from '@/queries/shared';
+import { useAuthStore } from '@/stores/authStore.js';
 
 /** Les totaux publics du site (page d'accueil, financement) */
 export function usePublicStats() {
@@ -27,4 +28,15 @@ export function useCenterStats(centerId) {
     return { key: [...KEYS.stats, id ?? ''], query: () => statService.getCenterStats(id), enabled: !!id };
   });
   return { ...query, centerStats: computed(() => query.data.value ?? null) };
+}
+
+/** Les chiffres de l'utilisateur connecté (profil) ; `null` tant qu'ils ne sont pas lus, ou s'ils ne peuvent pas l'être */
+export function useMyStats() {
+  const authStore = useAuthStore();
+  const query = useQuery(() => {
+    const userId = authStore.userData.userId;
+    // Sans centre il n'y a rien à compter
+    return { key: [...KEYS.stats, 'me', userId ?? ''], query: () => statService.getMyStats(), enabled: !!userId && !!authStore.userData.centerId };
+  });
+  return { ...query, myStats: computed(() => query.data.value ?? null) };
 }

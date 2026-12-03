@@ -217,6 +217,17 @@
 
         <!-- Dernière étape : ce qui va être publié -->
         <v-window-item :value="2">
+          <!-- Les points : le refus (le bouton de publication est alors inactif), ou le solde prévisionnel, qui n'empêche rien -->
+          <v-alert v-if="forecast?.refused" type="error" class="mb-3" rounded="24" title="Pas assez de points">
+            Le jour de cette vacation, votre solde sera de {{ forecast.balanceOnDay }} points (transferts en attente compris) : cette demande vous ferait passer sous le minimum de {{ forecast.minimum }}.
+          </v-alert>
+          <v-alert v-else-if="forecast?.atRisk" type="warning" class="mb-3" rounded="24" title="Solde prévisionnel insuffisant">
+            <!-- Le texte dans la couleur du texte : celle de l’avertissement se lit mal sur son fond, en thème clair -->
+            <span class="text-onSurface">
+              Votre solde pourrait descendre à {{ forecast.lowest }} points, sous le minimum de {{ forecast.minimum }}, en comptant
+              {{ forecastDetail }}. Un transfert qui passerait sous le minimum est annulé : les points ne seraient pas versés.
+            </span>
+          </v-alert>
           <DemandSummary :summary="summary" />
         </v-window-item>
       </v-window>
@@ -251,7 +262,7 @@
             color="primary"
             variant="flat"
             prepend-icon="mdi-send"
-            :disabled="!canPublish"
+            :disabled="!canPublish || loadingForecast || Boolean(forecast?.refused)"
             @click="submit"
           >
             Publier la demande
@@ -274,7 +285,7 @@
 import { useDate } from 'vuetify';
 import { toDateKey } from '@/utils/dateKey';
 import { demandService } from '@/services/demandService';
-import { useDemandActions } from '@/queries/demands';
+import { useDemandActions, usePointsForecast } from '@/queries/demands';
 import { DEFAULT_SHIFT_POINTS, MAX_SHIFT_POINTS } from '@/config/limits';
 
 /** Durée minimale de l'animation de publication : le résultat s'affiche quand elle est finie ET que le serveur a répondu */
@@ -478,6 +489,31 @@ const buildRequest = () => ({
   points: demand.value.points,
   acceptedSwitches: acceptedSwitchesWithPoints.value,
   isTrueSwitch: props.dialogMode === 'switch',
+});
+
+// Les points ne sont vérifiés qu'au récapitulatif, quand ils sont réglés (pas à chaque cran d'un curseur)
+const { forecast, loading: loadingForecast } = usePointsForecast(() => {
+  if (!modelValue.value || currentWindow.value !== 2 || !localDate.value) return null;
+  return {
+    date: toDateKey(localDate.value),
+    // L'option la plus chère, comme le serveur (`demandCost`)
+    cost: Math.max(demand.value.points, ...acceptedSwitchesWithPoints.value.map(({ points }) => points)),
+  };
+});
+
+const forecastDetail = computed(() => {
+  const { openDemands, pending } = forecast.value;
+  const parts = ['cette demande'];
+  if (openDemands.count) {
+    parts.push(
+      openDemands.count > 1
+        ? `vos ${openDemands.count} demandes ouvertes (jusqu’à ${openDemands.points} points)`
+        : `votre demande ouverte (jusqu’à ${openDemands.points} points)`,
+    );
+  }
+  if (pending.sent) parts.push(`les points à verser (${pending.sent})`);
+  if (pending.received) parts.push(`les points à recevoir (${pending.received})`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts[0];
 });
 
 const canPublish = computed(() => Boolean(formValid.value && props.selectedShift));

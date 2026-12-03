@@ -2,8 +2,9 @@
   <v-card
     color="surfaceContainer"
     flat
-    :style="{ opacity: opacity }"
+    :style="{ opacity: transaction.belowMinimum ? 1 : opacity }"
     class="transaction-item pa-2 px-3 d-flex align-center justify-space-between"
+    :class="{ 'transaction-item--short': transaction.belowMinimum }"
   >
     <div v-if="!isMobile" class="d-flex align-center flex-shrink-1">
       <div class="d-flex align-center justify-center avatar-container mr-2">
@@ -56,8 +57,21 @@
         >
           Effectuée
         </v-chip>
+        <!-- Jamais la couleur seule : l'icône et le texte le disent aussi -->
         <v-chip
-          v-if="transaction.status === 'pending'"
+          v-if="transaction.belowMinimum"
+          color="error"
+          rounded="lg"
+          size="x-small"
+          class="ml-2"
+          prepend-icon="mdi-alert-circle-outline"
+          label
+          :title="`Ferait passer votre solde sous ${MIN_POINTS_BALANCE} : le transfert serait annulé`"
+        >
+          Sous {{ MIN_POINTS_BALANCE }}
+        </v-chip>
+        <v-chip
+          v-else-if="transaction.status === 'pending'"
           color="pendingDemand"
           rounded="lg"
           size="x-small"
@@ -69,7 +83,7 @@
         <v-chip v-if="transaction.status === 'cancelled'" color="error" rounded="lg" size="x-small" class="ml-2" label>
           Annulée
         </v-chip>
-        <span class="text-body-large font-weight-black">
+        <span class="text-body-large font-weight-black" :class="{ 'text-error': transaction.belowMinimum }">
           {{ transaction.flow === 'received' ? '+' : '-' }}{{ transaction.amount }}
         </span>
       </div>
@@ -81,6 +95,7 @@
 <script setup>
 import { useDirectory } from '@/queries/users';
 import { API_URL } from '@/config/api';
+import { MIN_POINTS_BALANCE } from '@/config/limits';
 
 const BREAKPOINT = 500;
 const cardRef = ref(null);
@@ -135,6 +150,12 @@ function getInitials(name) {
   border-radius: 16px !important;
   border-bottom: none;
 }
+/* Un transfert qui ferait passer sous le minimum : teinté et cerné de la couleur d’erreur */
+.transaction-item--short {
+  background: rgba(var(--v-theme-error), 0.12) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--v-theme-error));
+}
+
 .avatar-fallback {
   background: #bdbdbd;
   color: #fff;

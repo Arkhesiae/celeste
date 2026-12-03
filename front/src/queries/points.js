@@ -5,12 +5,14 @@ import { pointService } from '@/services/pointService';
 import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, useWrite } from '@/queries/shared';
 import formatDate from '@/utils/formatDate';
+import { applyPendingTransfers } from '@/utils/pointsTrack';
 
 /** Une transaction du serveur, vue de l'utilisateur `userId` */
 const toOwnTransaction = (transaction, userId) => {
   const sent = transaction.sender._id === userId;
   const other = sent ? transaction.receiver : transaction.sender;
   return {
+    id: transaction._id,
     flow: sent ? 'sent' : 'received',
     amount: transaction.amount,
     status: transaction.status,
@@ -48,12 +50,24 @@ export const useBalance = defineQuery(() => {
 export function useTransactions() {
   const authStore = useAuthStore();
   const query = useQuery(() => transactionsQuery(authStore.userData.userId));
-  const transactions = listOf(query);
+  const read = listOf(query);
+  const { points } = useBalance();
+  // `belowMinimum` : un transfert en attente qui ferait passer le solde sous le minimum (il serait alors annulé)
+  const transactions = computed(() => {
+    if (typeof points.value !== 'number') return read.value;
+    const short = new Set(applyPendingTransfers(points.value, read.value).short.map(({ id }) => id));
+    return read.value.map((transaction) => (short.has(transaction.id) ? { ...transaction, belowMinimum: true } : transaction));
+  });
   return {
     ...query,
     loading: firstLoad(query),
     transactions,
-    pendingTransactions: computed(() => transactions.value.filter((t) => t.status === 'pending')),
+    // Celles qui passeraient sous le minimum d'abord : les listes n'en montrent que deux
+    pendingTransactions: computed(() =>
+      transactions.value
+        .filter((t) => t.status === 'pending')
+        .sort((a, b) => Number(Boolean(b.belowMinimum)) - Number(Boolean(a.belowMinimum))),
+    ),
     processedTransactions: computed(() => transactions.value.filter((t) => t.status === 'completed')),
   };
 }

@@ -7,17 +7,7 @@ import { computeUserShifts } from "../planning/planning.userShifts.js";
 import { getTeamAtDay } from "../team/team.atDay.js";
 import { AppError } from "../../error/AppError.js";
 import { assertDayNotPast } from "./demand.past.js";
-import { MIN_POINTS_BALANCE } from "../../config/points.js";
-
-const maximumTransactionPoints = (points, acceptedSwitches) => {
-    let maxPoints = points;
-    acceptedSwitches.forEach((s) => {
-        if (s.points > maxPoints) {
-            maxPoints = s.points;
-        }
-    });
-    return maxPoints;
-}
+import { assertCanAffordDemand, demandCost } from './demand.pointsForecast.js';
 
 export async function createDemand(data) {
     const {
@@ -31,15 +21,12 @@ export async function createDemand(data) {
 
     // Validate user
     const user = await findOrThrow(User, posterId, { message: 'Utilisateur non trouvé' });
-    const maxPoints = maximumTransactionPoints(points, acceptedSwitches)
-    if (user.points - maxPoints < MIN_POINTS_BALANCE) {
-        throw new AppError("Vous ne pouvez pas poster cette demande, vous n'avez pas assez de points", 400);
-    }
 
     // Validate shift
     const givenDay = toCalendarDay(posterShift.date);
     if (!givenDay) throw new AppError('Date de vacation invalide', 400);
     await assertDayNotPast(givenDay, user.centerId);
+    await assertCanAffordDemand(user, givenDay.toString(), demandCost(points, acceptedSwitches));
     const [computedShift] = await computeUserShifts([givenDay.toString()], posterId);
     const shiftData = computedShift.shiftData;
 

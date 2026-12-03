@@ -18,3 +18,4 @@ export * from './demand.compatibility.js';
 export * from './demand.heatmap.js';
 export * from './demand.switches.js';
 export * from './demand.userPool.js';
+export * from './demand.pointsForecast.js';

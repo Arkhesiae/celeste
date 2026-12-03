@@ -123,6 +123,27 @@ export function useMailingRule() {
   return { isMailingEnabled };
 }
 
+/**
+ * Les points face à une demande à publier ; `next` renvoie `{ date, cost }`, ou null tant qu'il n'y a rien à vérifier. Toujours relu :
+ * le solde et les engagements changent sans que ce formulaire le sache
+ */
+export function usePointsForecast(next) {
+  const authStore = useAuthStore();
+  const query = useQuery(() => {
+    const request = next();
+    return {
+      key: [...KEYS.demands, 'forecast', authStore.userData.userId ?? '', request?.date ?? '', request?.cost ?? 0],
+      query: () => demandService.fetchPointsForecast(request.date, request.cost),
+      enabled: !!request,
+      staleTime: 0,
+    };
+  }); 
+  return {
+    forecast: computed(() => (next() ? query.data.value : undefined)),
+    loading: firstLoad(query),
+  };
+}
+
 export function useDemandActions() {
   const queryCache = useQueryCache();
   const { demands } = useDemands();

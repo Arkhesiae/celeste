@@ -154,6 +154,23 @@ const checkUserShift = async (req, res, next) => {
     }
 };
 
+// Avant de publier : `date` = jour de la vacation, `cost` = l'option la plus chère de la demande
+const getPointsForecast = async (req, res, next) => {
+    try {
+        const { date, cost } = req.query;
+        if (!isValidDate(date)) {
+            throw new AppError('La date est invalide', 400);
+        }
+        const points = typeof cost === 'string' && cost.trim() !== '' ? Number(cost) : NaN;
+        if (!Number.isInteger(points) || points < 0) {
+            throw new AppError('Nombre de points invalide', 400);
+        }
+        res.status(200).json(await demandService.getPointsForecast(req.user.userId, { day: date, cost: points }));
+    } catch (err) {
+        next(err);
+    }
+};
+
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
 const createDemand = async (req, res, next) => {
@@ -379,6 +396,7 @@ export {
     getDemand,
     getAllCenterDemands,
     getDemandHeatmap,
+    getPointsForecast,
     consultDemand,
     getCompatibility,
     getAvailableUsers,

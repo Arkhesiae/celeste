@@ -28,6 +28,8 @@ router.get('/user/:userId', demandController.getUserDemands);
 
 // Vérifications sur le planning de l'appelant
 router.get('/check-shift/:date', demandController.checkUserShift);
+// Les points de l'appelant face à une demande qu'il s'apprête à publier
+router.get('/points-forecast', demandController.getPointsForecast);
 router.get('/compatible-switches/:date', demandController.getCompatibleSwitches);
 
 // POST bien que ce soit une lecture : le corps porte une liste d'ids, trop longue pour une URL

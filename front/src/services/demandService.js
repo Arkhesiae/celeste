@@ -37,6 +37,15 @@ export const demandService = {
   },
 
   /**
+   * Les points de l'utilisateur face à une demande qu'il s'apprête à publier : refus et solde prévisionnel.
+   * @param {string} date - Jour de la vacation (YYYY-MM-DD)
+   * @param {number} cost - Points de l'option la plus chère de la demande
+   */
+  async fetchPointsForecast(date, cost) {
+    return apiFetch(`/demand/points-forecast?date=${date}&cost=${cost}`, { method: 'GET' });
+  },
+
+  /**
    * Crée une nouvelle demande.
    * @param {Object} demandData - Les données de la nouvelle demande.
    * @returns {Promise<Object>} La demande créée.

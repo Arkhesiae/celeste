@@ -88,7 +88,6 @@
 <script setup>
 import { useBalance } from '@/queries/points';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useRouter } from 'vue-router';
 import { parametersPath } from '@/utils/profilePaths.js';
 
 const authStore = useAuthStore();

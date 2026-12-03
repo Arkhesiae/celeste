@@ -258,7 +258,6 @@
   </v-container>
 </template>
 <script setup>
-import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';

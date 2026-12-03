@@ -58,7 +58,6 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useDemands } from '@/queries/demands';
 

@@ -238,7 +238,6 @@
 <script setup>
 import { useCenterTeams, useTeamActions } from '@/queries/teams';
 import { useTeamMembers } from '@/queries/users';
-import { useRoute, useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useRotations } from '@/queries/rotations';

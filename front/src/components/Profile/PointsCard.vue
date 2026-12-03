@@ -100,7 +100,6 @@
 import { useBalance, useTransactions } from '@/queries/points';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
-import PointsTrack from '@/components/Profile/PointsTrack.vue';
 import { UNLIMITED_POINTS_THRESHOLD } from '@/config/limits';
 
 const { points } = useBalance();

@@ -386,11 +386,8 @@ import { useCenters } from '@/queries/centers';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { usePublicTeams } from '@/queries/teams';
 import { accountCreationService } from '@/services/accountCreationService.js';
-import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
-import OTPVerification from '@/components/Login/OTPVerification.vue';
-import ContactAdminForm from '@/components/Forms/ContactAdminForm.vue';
 
 const router = useRouter();
 const assistance = useAssistanceStore();

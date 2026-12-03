@@ -70,7 +70,6 @@
 </template>
 
 <script setup>
-import AcceptanceWarningList from '@/components/Demands/AcceptanceWarningList.vue';
 import { useDemandActions } from '@/composables/useDemandActions.js';
 
 const {

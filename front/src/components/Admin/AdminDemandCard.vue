@@ -119,7 +119,6 @@ import { posterDay } from '@/utils/dayFields.js';
 
 import { useDate } from 'vuetify';
 import { API_URL } from '@/config/api';
-import LogoCopy from '@/components/Assets/LogoCopy.vue';
 import { getVisibleDemandComment } from '@/utils/demandComment';
 
 const props = defineProps({

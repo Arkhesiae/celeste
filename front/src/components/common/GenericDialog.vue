@@ -78,7 +78,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
 import { useDisplay } from 'vuetify';
 
 const modelValue = defineModel<boolean>({ default: false });

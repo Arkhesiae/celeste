@@ -131,7 +131,6 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
 import { useShifts } from '@/queries/planning';

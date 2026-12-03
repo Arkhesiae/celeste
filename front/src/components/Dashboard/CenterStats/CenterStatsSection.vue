@@ -22,7 +22,6 @@
 </template>
 
 <script setup>
-import { useId } from 'vue';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useCenterStats } from '@/queries/stats';
 

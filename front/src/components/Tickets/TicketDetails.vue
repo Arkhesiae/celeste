@@ -141,10 +141,8 @@
 
 <script setup>
 import { formatDateTime as formatDate } from '@/utils/formatDate';
-import { computed, ref } from 'vue';
 import { useTickets } from '@/queries/tickets';
 // import { useSnackbarStore } from '@/stores/snackbarStore';
-import TicketStatus from './TicketStatus.vue';
 // import StatusChip from './StatusChip.vue';
 // import EmailButton from './EmailButton.vue';
 // import ReplyDialog from './ReplyDialog.vue';

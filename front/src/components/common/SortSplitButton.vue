@@ -36,8 +36,6 @@
 </template>
 
 <script setup>
-import CompactMenu from './CompactMenu.vue';
-
 // Le critère choisi (l'une des `options`, objets `{ text, tag }`) et l'ordre ('asc' ou 'desc') sont deux modèles : v-model:sort et v-model:order
 const current = defineModel('sort', { type: Object, default: null });
 const order = defineModel('order', {

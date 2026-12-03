@@ -175,7 +175,6 @@ import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 // import { useRouter } from 'vue-router';
 import { ruleService } from '@/services/ruleService';
-import MainTitle from '@/components/common/Titles/MainTitle.vue';
 import { useDisplay } from 'vuetify';
 
 defineOptions({

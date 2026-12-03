@@ -1,6 +1,4 @@
 <script setup>
-import CentersComponent from '@/components/Centers/CentersComponent.vue';
-
 defineOptions({
   name: 'Centers',
 });

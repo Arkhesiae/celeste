@@ -77,7 +77,6 @@
 </template>
 
 <script setup>
-import { useRoute, useRouter } from 'vue-router';
 import { authService } from '@/services/authService';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 

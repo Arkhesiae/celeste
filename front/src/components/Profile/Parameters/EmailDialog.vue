@@ -65,7 +65,6 @@
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { profileService } from '@/services/profileService';
-import OTPVerification from '@/components/Login/OTPVerification.vue';
 
 const authStore = useAuthStore();
 const { smAndDown } = useDisplay();

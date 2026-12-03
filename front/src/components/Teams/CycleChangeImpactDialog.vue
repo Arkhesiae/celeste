@@ -18,9 +18,6 @@
 </template>
 
 <script setup>
-import ImpactDialog from '@/components/Impact/ImpactDialog.vue';
-import MemberImpactList from '@/components/Impact/MemberImpactList.vue';
-
 defineProps({
   /** Réponse 409 de PUT /team/:id/cycle-position : { message, teams, members: [{ userId, name, demands, entries }] } */
   impact: { type: Object, default: null },

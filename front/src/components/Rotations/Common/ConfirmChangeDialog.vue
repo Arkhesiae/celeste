@@ -149,7 +149,6 @@
 
 <script setup>
 import { formatDay } from '@/utils/dayFields';
-import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
 import { useRotations } from '@/queries/rotations';
 import { dayKindClass, dayKindOf } from '@/utils/dayStyle';
 

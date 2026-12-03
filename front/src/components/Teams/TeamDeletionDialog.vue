@@ -47,8 +47,6 @@
 </template>
 
 <script setup>
-import ImpactDialog from '@/components/Impact/ImpactDialog.vue';
-import MemberImpactList from '@/components/Impact/MemberImpactList.vue';
 import { formatDay } from '@/utils/dayFields.js';
 
 const props = defineProps({

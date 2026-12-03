@@ -11,8 +11,6 @@
 </template>
 
 <script setup>
-import WorkdayAmplitudeGraph from '@/components/common/WorkdayAmplitudeGraph.vue';
-
 const testDays = ref([]);
 
 const generateData = () => {

@@ -124,7 +124,6 @@
 
 <script setup>
 import { storeToRefs } from 'pinia';
-import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDirectory } from '@/queries/users';

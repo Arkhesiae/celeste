@@ -11,8 +11,6 @@ definePage({
 
 import { useInitializationStore } from '@/stores/initializationStore';
 import { useAppInitialization } from '@/composables/useAppInitialization';
-import { onMounted } from 'vue';
-import { useRouter } from 'vue-router';
 const initializationStore = useInitializationStore();
 const { initializeApp } = useAppInitialization();
 const router = useRouter();

@@ -293,8 +293,6 @@
 import { useDisplay } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { PATCH_NOTES } from '@/data/patchNotes';
-import VersionSelector from '@/components/common/Selector/VersionSelector.vue';
-import EntitySelector from '@/components/common/Selector/EntitySelector.vue';
 
 const { smAndDown } = useDisplay();
 const snackbarStore = useSnackbarStore();

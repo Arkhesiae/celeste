@@ -7,8 +7,6 @@
 </template>
 
 <script setup>
-import TransactionHistory from '@/components/Transaction/TransactionHistory.vue';
-
 // Même contenu que la sous-page du profil (pages/profile/[userId]/transaction-history.vue), en fenêtre : tableau de bord
 const modelValue = defineModel({ type: Boolean, default: false });
 </script>

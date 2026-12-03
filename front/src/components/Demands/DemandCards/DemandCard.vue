@@ -165,7 +165,6 @@
 
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
-import { computed, onMounted, ref, onUnmounted } from 'vue';
 import { useDirectory } from '@/queries/users';
 import { useDate } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';

@@ -1,6 +1,5 @@
 <script setup>
 import { useDisplay } from 'vuetify';
-import DayDetail from '../Common/DayDetail.vue';
 
 defineProps({
   days: {

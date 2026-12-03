@@ -93,8 +93,6 @@
 import { storeToRefs } from 'pinia';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useRouter } from 'vue-router';
-import { computed } from 'vue';
 import { useDemands } from '@/queries/demands';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 

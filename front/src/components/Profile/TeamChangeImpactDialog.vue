@@ -61,8 +61,6 @@
 </template>
 
 <script setup>
-import { computed, useId } from 'vue';
-import ImpactDialog from '@/components/Impact/ImpactDialog.vue';
 import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
 import { formatDay } from '@/utils/dayFields.js';
 

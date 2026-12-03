@@ -80,7 +80,6 @@ import { useAuthStore } from '@/stores/authStore';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { useMyTeam } from '@/queries/teams';
 import { useRotations } from '@/queries/rotations';
-import { useRouter } from 'vue-router';
 
 const authStore = useAuthStore();
 const { currentTeam, isPending: teamUnknown } = useMyTeam();

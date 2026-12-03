@@ -45,8 +45,6 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-
 /**
  * Frise horizontale sur une fenêtre de dates (par défaut ~1 an autour d'aujourd'hui).
  * Une ligne par ligne `rows` ; chaque segment est { kind: 'permanent' | 'reinforcement', from, to|null } (YYYY-MM-DD,

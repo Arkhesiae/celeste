@@ -205,15 +205,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, onUnmounted } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useTeamActions } from '@/queries/teams';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
-import TransferDialog from '@/components/Profile/TransferDialog.vue';
-import PointsCard from '@/components/Profile/PointsCard.vue';
 
-import { useRouter } from 'vue-router';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath, transactionHistoryPath } from '@/utils/profilePaths.js';
 import { useOnboarding } from '@/queries/onboarding';

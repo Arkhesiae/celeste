@@ -58,7 +58,6 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
-import { useRouter } from 'vue-router';
 
 import { useDirectory } from '@/queries/users';
 const { smAndDown } = useDisplay();

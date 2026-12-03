@@ -35,7 +35,6 @@
 <script setup>
 // Membres, candidatures et mutations reliés en un seul groupe, le contenu de la page est dessous (`<router-view />`). Les deux jeux de pages
 // (`pages/(tabs)/center/users*` pour le centre, `pages/admin/users*` pour l'administration) l'utilisent avec leur adresse de base.
-import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDirectory } from '@/queries/users';

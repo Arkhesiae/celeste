@@ -8,7 +8,6 @@
 </template>
 
 <script setup>
-import ContactAdminForm from '@/components/Forms/ContactAdminForm.vue';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 
 // L'assistance vit dans cette fenêtre, ouverte de partout par `useAssistanceStore().open()` (elle remplace la page /contact-admin)

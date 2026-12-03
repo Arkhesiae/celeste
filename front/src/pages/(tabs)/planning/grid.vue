@@ -11,7 +11,6 @@
 </template>
 
 <script setup>
-import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 
 const route = useRoute();

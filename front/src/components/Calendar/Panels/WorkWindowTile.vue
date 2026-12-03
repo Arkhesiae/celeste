@@ -142,7 +142,6 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
 import { Temporal } from 'temporal-polyfill';
 import { formatDayRange, formatDayShort, formatHours, windowStartingAt } from '@/utils/workWindows';
 import { useShifts } from '@/queries/planning';

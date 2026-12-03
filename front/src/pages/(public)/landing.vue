@@ -135,8 +135,6 @@
 
 <script setup>
 import { useDisplay } from 'vuetify';
-import { useRouter } from 'vue-router';
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { usePublicStats } from '@/queries/stats';
 
 const { totalUsers, totalCenters, totalDemands, refresh: refreshStats } = usePublicStats();

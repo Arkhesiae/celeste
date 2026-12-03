@@ -90,7 +90,6 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { apiFetch, API_URL } from '@/config/api';

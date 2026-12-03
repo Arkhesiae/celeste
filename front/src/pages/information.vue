@@ -28,7 +28,6 @@
 // Les pages d'information : layout `alternative` (barre avec retour vers l'onglet)
 definePage({ meta: { layout: 'alternative' } });
 
-import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 const route = useRoute();

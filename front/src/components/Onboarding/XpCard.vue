@@ -174,8 +174,6 @@
 </template>
 
 <script setup>
-import { computed, ref, useId, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useOnboarding } from '@/queries/onboarding';
 import { useAssistanceStore } from '@/stores/assistanceStore';

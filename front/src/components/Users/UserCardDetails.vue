@@ -151,7 +151,6 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
 import { useAuthStore } from '@/stores/authStore';
 import { useCenters } from '@/queries/centers';
 import { useDirectory } from '@/queries/users';

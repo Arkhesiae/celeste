@@ -145,7 +145,6 @@ definePage({
 
 import { useTickets, useTicketActions } from '@/queries/tickets';
 import { useAuthStore } from '@/stores/authStore';
-import { useRouter, useRoute } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const { unreadCount, loading, refresh: refreshTickets } = useTickets();

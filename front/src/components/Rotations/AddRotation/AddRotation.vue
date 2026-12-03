@@ -1,7 +1,5 @@
 <script setup>
 import { useDisplay } from 'vuetify';
-import WorkshiftSummary from './WorkshiftSummary.vue';
-import GenericDialog from '../../common/GenericDialog.vue';
 
 const modelValue = defineModel({ type: Boolean, required: true });
 

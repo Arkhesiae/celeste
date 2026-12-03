@@ -1,6 +1,4 @@
 <script setup>
-import { useRouter } from 'vue-router';
-import OTPVerification from '@/components/Login/OTPVerification.vue';
 import { API_URL, handleResponse } from '@/config/api.js';
 import { useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';

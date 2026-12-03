@@ -201,7 +201,6 @@
 import { useQuery } from '@pinia/colada';
 import { useCenters, useCenterActions } from '@/queries/centers';
 import { centerService } from '@/services/centerService';
-import { useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 
 const router = useRouter();

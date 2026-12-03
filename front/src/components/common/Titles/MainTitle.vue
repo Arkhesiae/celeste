@@ -28,7 +28,6 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 const { smAndDown } = useDisplay();

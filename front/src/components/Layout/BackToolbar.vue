@@ -6,7 +6,6 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
 import { backTarget } from '@/router/tabMemory.js';
 
 const router = useRouter();

@@ -23,7 +23,6 @@
 </template>
 
 <script setup>
-import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
 import { impactCounts as countsOf } from '@/utils/impactLabels.js';
 
 /** L'impact d'un changement qui touche plusieurs membres (position dans le cycle, suppression d'une équipe) */

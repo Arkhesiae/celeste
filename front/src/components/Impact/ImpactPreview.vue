@@ -35,7 +35,6 @@
 </template>
 
 <script setup>
-import { computed, useId } from 'vue';
 import { formatDay } from '@/utils/dayFields.js';
 import { demandImpact, entryImpact, transferTitle } from '@/utils/impactLabels.js';
 

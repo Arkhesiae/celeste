@@ -84,8 +84,6 @@
 
 <script setup>
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 
 // Stores

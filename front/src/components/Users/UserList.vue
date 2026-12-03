@@ -145,11 +145,6 @@ import { useAuthStore } from '@/stores/authStore';
 import { useDisplay } from 'vuetify';
 // import ListHeader from '@/components/common/ListHeader.vue';
 import UserCard from '@/components/Users/UserCard.vue';
-import UserCardDetails from '@/components/Users/UserCardDetails.vue';
-import AssignCenterDialog from '@/components/Users/AssignCenterDialog.vue';
-import UserDeletionDialog from '@/components/Users/UserDeletionDialog.vue';
-import CenterAssignmentDialog from '@/components/Users/CenterAssignmentDialog.vue';
-import UserDeactivationDialog from '@/components/Users/UserDeactivationDialog.vue';
 
 // Liste des utilisateurs, ou fenêtre de la page d'un centre (`centerId` : les membres de ce centre, sans titre ni choix de centre)
 const props = defineProps({

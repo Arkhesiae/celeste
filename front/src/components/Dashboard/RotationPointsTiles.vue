@@ -25,7 +25,6 @@
 </template>
 
 <script setup>
-import { computed, useId } from 'vue';
 import { useDisplay } from 'vuetify';
 import { Swiper, SwiperSlide } from 'swiper/vue';
 import { FreeMode } from 'swiper/modules';

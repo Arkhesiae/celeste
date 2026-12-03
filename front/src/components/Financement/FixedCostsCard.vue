@@ -35,7 +35,6 @@
 
 <script setup>
 import { useFunding } from '@/composables/useFunding';
-import { computed } from 'vue';
 
 const funding = useFunding();
 

@@ -34,7 +34,6 @@
 <script setup>
 import { messageService } from '@/services/messageService';
 import { useAuthStore } from '@/stores/authStore';
-import { useRouter } from 'vue-router';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const authStore = useAuthStore();

@@ -1,6 +1,6 @@
 <template>
   <v-container>
-    <main-title title="Règles de l'application" />
+    <main-title title="Règles de l'application" subtitle="Régler le fonctionnement de l'application" />
     <v-row>
       <v-col cols="12">
         <v-card
@@ -40,9 +40,11 @@
 
                 <div class="d-flex align-center ga-3">
                   <div>
+                    <!-- Lecture seule : c'est le clic sur la ligne qui enregistre (sinon l'interrupteur et la ligne basculeraient chacun la valeur) -->
                     <v-switch
                       v-if="typeof rule.value === 'boolean'"
-                      v-model="rule.value"
+                      :model-value="rule.value"
+                      readonly
                       :class="smAndDown ? '' : 'custom-switch'"
                       :disabled="rule.locked && !isMasterAdmin"
                       :color="rule.locked ? 'primary' : 'primary'"
@@ -82,9 +84,10 @@
       </v-col>
     </v-row>
 
-    <BaseDialog v-model="isEditing" :title="ruleToEdit.name" max-width="500">
+    <BaseDialog v-model="isEditing" :title="ruleToEdit?.name ?? ''" max-width="500">
       <p class="text-medium-emphasis">Définir une nouvelle valeur pour cette règle ?</p>
       <v-number-input
+        v-if="ruleToEdit"
         v-model="ruleToEdit.value"
         class="mt-4"
         type="number"
@@ -180,7 +183,6 @@ import { useDisplay } from 'vuetify';
 defineOptions({
   name: 'AdminRules',
   meta: {
-    requiresAuth: true,
     requiresAuth: true,
     requiresAdmin: true, // Changed from requiresMasterAdmin because local admins also access
   },

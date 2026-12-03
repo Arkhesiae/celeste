@@ -3,6 +3,7 @@
 One line per item, with the date. Move items between sections as they progress.
 
 ## Planned
+- (2026-12-03) Before the next public deploy: clear the four blockers of `docs/quality/release-blockers.md` (#119 replica set, #139 migration of accepted demands, #158 deleted rotations, #159 Android CORS).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
 - (2026-11-30) Session resume: do not end the session on a network error (known issue #112, what remains).
 - (2026-11-30) Windows: make the front build independent of the drive letter case (known issue #150).

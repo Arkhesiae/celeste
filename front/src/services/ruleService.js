@@ -2,7 +2,8 @@ import { apiFetch } from '../config/api';
 
 export const ruleService = {
   async getAllRules(centerId) {
-    const response = await apiFetch(`/rule?centerId=${centerId}`, {
+    // Sans centre (administrateur principal) : pas de paramètre, le serveur répond pour tous (`centerId=null` serait refusé : 400)
+    const response = await apiFetch(centerId ? `/rule?centerId=${centerId}` : '/rule', {
       method: 'GET',
     });
     return response;

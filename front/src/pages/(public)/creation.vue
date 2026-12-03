@@ -166,6 +166,7 @@
                         class="mt-2"
                         label="Equipe"
                         :items="centerTeams"
+                        item-value="_id"
                         :loading="loadingTeams"
                         :disabled="loadingTeams"
                         variant="underlined"

@@ -30,6 +30,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-03) Test: Christmas colour theme (`christmasTheme`, `christmasLightTheme`) and a Christmas tree illustration, defined but switched off (constants in `plugins/vuetify.js`); temporary, tagged `TEMPORARY(christmas-theme)`.
 - (2026-12-03) Google Sans (self-hosted) for titles and navigation.
 - (2026-12-03) XP onboarding: front files gathered in `front/src/onboarding/`; levels renamed « Remplaçant … »; two seasonal quests without XP (replacement over the night of 24→25 and of 31 December, 18:00-06:00), not required for the badge.
 - (2026-12-01) Points when posting a demand: warning from the forecast balance (open demands and pending transfers), refusal shown before sending; a pending transfer that would pass under the minimum is shown in the error colour. Fixed the transaction history sub-page, which rendered itself endlessly.

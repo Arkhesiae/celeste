@@ -54,6 +54,7 @@
           <!-- L'illustration est hors du flux, posée sur le bas du titre : la ligne a la hauteur du titre, comme dans la colonne de gauche -->
           <div class="position-relative mb-4">
             <span class="d-block text-title-large font-weight-medium pa-0"> Mon centre </span>
+            <!-- TEMPORARY(christmas-theme): pour le sapin de Noël, mettre <UndrawChristmasTree style="width: 120px; ..." /> à la place de l'avion -->
             <UndrawAircraft class="art-illustration" style="width: 100px; right: 0; bottom: 0" />
           </div>
 

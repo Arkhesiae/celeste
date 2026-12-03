@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useInitializationStore } from '@/stores/initializationStore';
 import { useDialogStore } from '@/stores/dialogStore';
 import { useTheme } from 'vuetify';
+import { DARK_THEME_NAME, LIGHT_THEME_NAME } from '@/plugins/vuetify';
 import { centersQuery } from '@/queries/centers';
 import { rotationsQuery } from '@/queries/rotations';
 import { directoryScope, userListQuery } from '@/queries/users';
@@ -25,7 +26,7 @@ export function useAppInitialization() {
   };
 
   const initializeTheme = () => {
-    theme.change(authStore.userData.preferences.theme ? 'darkTheme' : 'lightTheme');
+    theme.change(authStore.userData.preferences.theme ? DARK_THEME_NAME : LIGHT_THEME_NAME);
   };
 
   // Un compte sans centre (centre supprimé) n'a rien à charger : l'application est celle d'un centre. L'administrateur principal,

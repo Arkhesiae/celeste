@@ -14,6 +14,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import Center from '../models/Center.js';
 import Demand from '../models/Demand.js';
+import Variation from '../models/Variation.js';
 import Rotation from '../models/Rotation.js';
 import Shift from '../models/Shift.js';
 import DayComment from '../models/DayComment.js';
@@ -111,7 +112,7 @@ test('un compte neuf : 0 XP sur 3000, aucune quête, aucun badge', async (t) => 
   const { status, body } = await progressOf(await makeUser());
   assert.equal(status, 200);
   assert.deepEqual([body.xp, body.maxXp, body.completedAt, body.unlocked], [0, 3000, null, []]);
-  assert.equal(body.quests.length, 20);
+  assert.equal(body.quests.length, 22);
   assert.deepEqual(body.quests.filter((quest) => !quest.locked).map((quest) => quest.id), STARTERS);
   assert.deepEqual(questOf(body, 'accept5'), { id: 'accept5', xp: 150, done: false, locked: true, target: 5 });
   assert.deepEqual(doneIds(body), []);
@@ -187,7 +188,7 @@ test('tant que la prise en main n’est pas finie, rien d’autre n’est valid�
 
   const locked = (await progressOf(user)).body;
   assert.deepEqual([doneIds(locked), locked.xp], [['avatar', 'team'], 150]);
-  assert.equal(locked.quests.filter((quest) => quest.locked).length, 13);
+  assert.equal(locked.quests.filter((quest) => quest.locked).length, 15);
   assert.deepEqual([...(await User.findById(user._id).lean()).onboarding.quests], ['avatar', 'team']);
 
   await User.updateOne({ _id: user._id }, { 'personalData.phoneNumber': '0600000000' });
@@ -259,6 +260,76 @@ test('paliers de points : le solde du moment, vers le haut comme vers le planche
   assert.ok(!('current' in questOf(body, 'points100')));
 });
 
+// Une vacation de départ `day`, de `start` à `end` ; `variation` : une variante aux heures données
+const makeTakenReplacement = async (user, { day, start, end, endsNextDay = false, variation, accepterShift = null }) => {
+  const shift = await Shift.create({
+    name: 'S', order: 0, type: 'work', default: { startTime: start, endTime: end, endsNextDay, points: 10 },
+  });
+  let selectedVariation = null;
+  if (variation) {
+    selectedVariation = (await Variation.create({ name: 'V', points: 10, ...variation }))._id;
+    await Shift.updateOne({ _id: shift._id }, { variations: [selectedVariation] });
+  }
+  return makeDemand(id(), {
+    accepterId: user._id, status: 'accepted', accepterShift,
+    posterShift: { shift: shift._id, day, selectedVariation },
+  });
+};
+
+test('quêtes de saison : un remplacement accepté qui empiète sur la nuit de Noël ou de la Saint-Sylvestre', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const seasonDone = async (user) => (await progressOf(user)).body.quests
+    .filter((quest) => ['christmas', 'newYearsEve'].includes(quest.id) && quest.done).map((quest) => quest.id);
+  const cases = [
+    // [vacation, quête attendue]
+    [{ day: '2025-12-24', start: '07:00', end: '19:00' }, 'christmas'],                          // jusqu'après 18 h
+    [{ day: '2025-12-24', start: '07:00', end: '18:00' }, null],                                 // finit à 18 h pile
+    [{ day: '2025-12-24', start: '22:00', end: '06:00', endsNextDay: true }, 'christmas'],       // la nuit entière
+    [{ day: '2025-12-23', start: '22:00', end: '06:00', endsNextDay: true }, null],              // finit le matin du 24
+    [{ day: '2025-12-25', start: '05:00', end: '13:00' }, 'christmas'],                          // commence avant 6 h
+    [{ day: '2025-12-25', start: '06:00', end: '14:00' }, null],                                 // commence à 6 h pile
+    [{ day: '2026-12-31', start: '20:00', end: '04:00', endsNextDay: true }, 'newYearsEve'],
+    [{ day: '2027-01-01', start: '00:00', end: '08:00' }, 'newYearsEve'],                        // la fin de la nuit, l'année suivante
+    [{ day: '2025-12-30', start: '07:00', end: '19:00' }, null],
+    [{ day: '2025-12-24', start: '12:00', end: '15:00', variation: { startTime: '17:00', endTime: '23:00' } }, 'christmas'],   // la variante choisie
+  ];
+  for (const [shift, expected] of cases) {
+    const user = await makeStarted();
+    await makeTakenReplacement(user, shift);
+    assert.deepEqual(await seasonDone(user), expected ? [expected] : [], JSON.stringify(shift));
+  }
+
+  // Une permutation (l'accepteur donne une vacation à lui), une demande non acceptée ou d'un autre : rien
+  const swapper = await makeStarted();
+  await makeTakenReplacement(swapper, { day: '2025-12-24', start: '07:00', end: '19:00', accepterShift: { shift: id(), day: '2025-12-25' } });
+  await makeTakenReplacement(await makeStarted(), { day: '2025-12-24', start: '07:00', end: '19:00' });
+  assert.deepEqual(await seasonDone(swapper), []);
+
+  // Avant la prise en main, rien n'est validé ; après, le passé compte. Une fois acquise, la quête reste, et ne rapporte pas d'XP
+  const late = await makeUser();
+  await makeTakenReplacement(late, { day: '2025-12-24', start: '07:00', end: '19:00' });
+  assert.equal(questOf((await progressOf(late)).body, 'christmas').locked, true);
+  await User.updateOne({ _id: late._id }, { 'onboarding.quests': STARTERS });
+  const body = (await progressOf(late)).body;
+  assert.deepEqual([questOf(body, 'christmas').done, questOf(body, 'christmas').xp, questOf(body, 'newYearsEve').done], [true, 0, false]);
+  assert.equal(body.xp, 450 + 200, 'la prise en main (450) et « accepter » (200) : la saison n’ajoute rien');
+});
+
+test('quêtes de saison : le badge ne les exige pas, et elles restent à valider après lui', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const required = ['avatar', 'phone', 'team', 'note', 'entry', 'variation', 'assistance', 'demand', 'accept', 'transfer', 'complete',
+    'accept5', 'accept10', 'accept25', 'accept50', 'pointsFloor', 'points20', 'points40', 'points80', 'points100'];
+  const user = await makeUser({ onboarding: { quests: required, completedAt: new Date() } });
+  const before = (await progressOf(user)).body;
+  assert.deepEqual([before.xp, before.maxXp], [3000, 3000]);
+  assert.deepEqual(doneIds(before).filter((questId) => ['christmas', 'newYearsEve'].includes(questId)), []);
+
+  await makeTakenReplacement(user, { day: '2026-12-31', start: '19:00', end: '07:00', endsNextDay: true });
+  const after = (await progressOf(user)).body;
+  assert.deepEqual([questOf(after, 'newYearsEve').done, questOf(after, 'christmas').done, after.unlocked], [true, false, ['newYearsEve']]);
+  assert.equal(after.xp, 3000);
+});
+
 test('toutes les quêtes : le badge est daté une fois et reste ; les collègues le voient sur le compte', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const user = await makeUser({
@@ -281,7 +352,7 @@ test('toutes les quêtes : le badge est daté une fois et reste ; les collègues
 
   const almost = (await progressOf(user)).body;
   assert.deepEqual([almost.xp, almost.completedAt], [2750, null]);
-  assert.deepEqual(almost.quests.filter((quest) => !quest.done).map((quest) => quest.id), ['complete']);
+  assert.deepEqual(almost.quests.filter((quest) => !quest.done).map((quest) => quest.id), ['complete', 'christmas', 'newYearsEve']);
 
   await Demand.updateOne({ _id: taken[0]._id }, { status: 'completed', deleted: true });   // ce que fait la tâche d'expiration
   const full = (await progressOf(user)).body;

@@ -30,6 +30,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-03) XP onboarding: front files gathered in `front/src/onboarding/`; levels renamed « Remplaçant … »; two seasonal quests without XP (replacement over the night of 24→25 and of 31 December, 18:00-06:00), not required for the badge.
 - (2026-12-01) Points when posting a demand: warning from the forecast balance (open demands and pending transfers), refusal shown before sending; a pending transfer that would pass under the minimum is shown in the error colour. Fixed the transaction history sub-page, which rendered itself endlessly.
 - (2026-12-01) Temporary, for a future feature: a user without a team that day can accept a replacement (swaps and publishing unchanged); dashboard « no team » alert reworded. Found #157.
 - (2026-12-01) XP onboarding: progress bar per level, other chapters locked until « Prise en main » is done (the variant quest is given where the rotation has none), card also on the profile.

@@ -67,7 +67,7 @@
         <!-- La carte des quêtes : une étape par quête, à faire dans l'ordre voulu -->
         <div class="d-flex align-center ga-2 mt-4 mb-1 text-body-small text-uppercase text-medium-emphasis">
           <v-icon icon="mdi-map-marker-path" size="16" aria-hidden="true" />
-          <span>Quêtes {{ doneCount }} / {{ quests.length }}</span>
+          <span>Quêtes {{ doneCount }} / {{ counted.length }}</span>
         </div>
 
         <v-chip-group v-model="shownChapterId" mandatory column class="mb-1" aria-label="Chapitres">
@@ -93,7 +93,7 @@
               class="tile quest-tile w-100"
               :class="{ 'quest-tile--done': quest.done }"
               :aria-pressed="quest.id === selected?.id"
-              :aria-label="`${quest.title}, ${quest.xp} XP, ${quest.done ? 'accomplie' : 'à faire'}`"
+              :aria-label="`${quest.title}, ${quest.xp ? `${quest.xp} XP` : 'sans XP'}, ${quest.done ? 'accomplie' : 'à faire'}`"
               :title="quest.title"
               @click="chosenId = quest.id"
             >
@@ -114,7 +114,7 @@
             <div class="d-flex align-center flex-wrap ga-2">
               <span class="text-title-small font-weight-bold">{{ selected.title }}</span>
               <v-chip size="x-small" rounded="lg" color="primary" prepend-icon="mdi-lightning-bolt">
-                +{{ selected.xp }} XP
+                {{ selected.xp ? `+${selected.xp} XP` : 'Sans XP' }}
               </v-chip>
               <v-chip
                 v-if="fresh.has(selected.id)"
@@ -166,7 +166,7 @@
           <v-icon icon="mdi-lock" size="14" aria-hidden="true" />
           <span>Terminez toutes les quêtes pour débloquer le badge</span>
           <v-icon icon="mdi-crown" size="16" aria-hidden="true" />
-          <strong>Légende</strong>
+          <strong>Remplaçant légende</strong>
         </div>
       </div>
     </v-expand-transition>
@@ -215,7 +215,9 @@ const quests = computed(() => {
     .filter((id) => served.has(id) && QUESTS[id])
     .map((id) => ({ ...QUESTS[id], ...served.get(id) }));
 });
-const doneCount = computed(() => quests.value.filter((quest) => quest.done).length);
+// Les quêtes de saison, sans XP, ne comptent pas : le badge n'en dépend pas
+const counted = computed(() => quests.value.filter((quest) => quest.xp));
+const doneCount = computed(() => counted.value.filter((quest) => quest.done).length);
 
 const chapters = computed(() =>
   CHAPTERS.map((chapter) => {

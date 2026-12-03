@@ -5,19 +5,23 @@
  * calendrier, demandes, transferts, tickets). Une quête constatée est notée sur le compte (`User.onboarding.quests`) et n'est plus
  * jamais reprise : se désister, effacer son numéro ou voir son solde repartir ensuite ne retire pas d'XP. Quand toutes le sont,
  * `onboarding.completedAt` date le badge. La lecture écrit donc ces deux champs (et eux seuls) ; la relire est sans effet.
- * Les quêtes hors prise en main (`starter`) ne sont vérifiées qu'une fois celle-ci terminée.
+ * Les quêtes hors prise en main (`starter`) ne sont vérifiées qu'une fois celle-ci terminée. Les quêtes de saison (`special`) ne
+ * comptent pas pour le badge et restent vérifiées après lui.
  */
+import { Temporal } from '@js-temporal/polyfill';
 import User from '../../models/User.js';
 import Demand from '../../models/Demand.js';
 import DayComment from '../../models/DayComment.js';
 import PointTransfer from '../../models/PointTransfer.js';
 import Ticket from '../../models/Ticket.js';
 import { Assignment, Modification } from '../../models/CalendarEntry.js';
-import { ONBOARDING_QUESTS } from '../../config/onboarding.js';
+import { ONBOARDING_QUESTS, SEASON_NIGHT } from '../../config/onboarding.js';
 import { UNLIMITED_POINTS_THRESHOLD } from '../../config/points.js';
 import Shift from '../../models/Shift.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
+import { posterDayOf } from '../../utils/dates/dayAccess.js';
+import { getEffectiveShiftTimes } from '../../utils/shifts/getEffectiveShiftTimes.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { findLatestRotation } from '../rotation/rotation.timeline.js';
 
@@ -30,6 +34,38 @@ const hasNothingToVary = async ({ centerId }) => {
     const rotation = await findLatestRotation(centerId, todayIn(await getCenterTimeZone(centerId)));
     if (!rotation) return false;
     return !await Shift.exists({ _id: { $in: rotation.days }, type: 'work', 'variations.0': { $exists: true } });
+};
+
+/**
+ * La vacation (jour de départ, heures locales du centre) empiète-t-elle, même en partie, sur la nuit qui commence le soir du
+ * `month`-`dayOfMonth` de l'année `year` ?
+ */
+const overlapsNight = ({ day, startTime, endTime, endsNextDay }, year, month, dayOfMonth) => {
+    const night = Temporal.PlainDate.from({ year, month, day: dayOfMonth });
+    const nightStart = night.toPlainDateTime(SEASON_NIGHT.from);
+    const nightEnd = night.add({ days: 1 }).toPlainDateTime(SEASON_NIGHT.to);
+    const first = Temporal.PlainDate.from(day);
+    const start = first.toPlainDateTime(startTime);
+    const end = first.add({ days: endsNextDay ? 1 : 0 }).toPlainDateTime(endTime);
+    return Temporal.PlainDateTime.compare(start, nightEnd) < 0 && Temporal.PlainDateTime.compare(end, nightStart) > 0;
+};
+
+/**
+ * Un remplacement accepté (en cours ou assuré, d'une année quelconque) dont la vacation empiète sur la nuit du `month`-`dayOfMonth`.
+ * Une permutation n'en est pas un : l'accepteur y donne une vacation à lui (`accepterShift.shift`).
+ */
+const replacedDuringNight = (month, dayOfMonth) => async (user) => {
+    const demands = await Demand.find({ accepterId: user._id, status: { $in: ['accepted', 'completed'] } })
+        .select('posterShift accepterShift')
+        .populate({ path: 'posterShift.shift', select: 'default variations', populate: { path: 'variations' } });
+    return demands.some((demand) => {
+        const times = !demand.accepterShift?.shift && getEffectiveShiftTimes(demand.posterShift.shift, demand.posterShift.selectedVariation);
+        const day = posterDayOf(demand);
+        if (!times || !day) return false;
+        // Un jour de l'année suivante peut être la fin de la nuit du 31 décembre précédent
+        const year = Temporal.PlainDate.from(day).year;
+        return [year - 1, year].some((y) => overlapsNight({ day, ...times }, y, month, dayOfMonth));
+    });
 };
 
 /** Pour chaque quête sans palier : ce compte la remplit-il ? */
@@ -51,6 +87,8 @@ const CHECKS = {
         status: 'completed',
         $or: [{ posterId: user._id, accepterId: { $ne: null } }, { accepterId: user._id }],
     }),
+    christmas: replacedDuringNight(12, 24),
+    newYearsEve: replacedDuringNight(12, 31),
 };
 
 /** Les valeurs que les quêtes à palier comparent à leur `target` ; `null` : ne compte pas pour ce compte */
@@ -70,6 +108,9 @@ const readMeasures = async (quests, user) => {
 
 const STARTERS = ONBOARDING_QUESTS.filter((quest) => quest.starter);
 const OTHERS = ONBOARDING_QUESTS.filter((quest) => !quest.starter);
+const SPECIALS = ONBOARDING_QUESTS.filter((quest) => quest.special);
+// Le badge s'obtient sans les quêtes de saison
+const REQUIRED = ONBOARDING_QUESTS.filter((quest) => !quest.special);
 
 /** La prise en main est-elle terminée ? Les autres quêtes sont alors déverrouillées */
 const hasFinishedStarters = (earned) => STARTERS.every(({ id }) => earned.has(id));
@@ -86,11 +127,14 @@ const findMet = async (user, quests, earned) => {
     return { met, measures };
 };
 
-/** Note les quêtes nouvellement remplies ; renvoie leurs identifiants et les mesures lues */
-const unlockQuests = async (user, earned) => {
-    const starters = await findMet(user, STARTERS, earned);
+/**
+ * Note les quêtes nouvellement remplies ; renvoie leurs identifiants et les mesures lues. Badge acquis : seules les quêtes de saison
+ * restent à vérifier.
+ */
+const unlockQuests = async (user, earned, badged) => {
+    const starters = badged ? { met: [] } : await findMet(user, STARTERS, earned);
     // Les autres ensuite, dès la même lecture si la prise en main vient de se terminer
-    const others = hasFinishedStarters(earned) ? await findMet(user, OTHERS, earned) : { met: [], measures: {} };
+    const others = hasFinishedStarters(earned) ? await findMet(user, badged ? SPECIALS : OTHERS, earned) : { met: [], measures: {} };
     const unlocked = [...starters.met, ...others.met];
 
     if (unlocked.length) {
@@ -132,17 +176,17 @@ export async function getOnboardingProgress (userId) {
     let completedAt = user.onboarding?.completedAt ?? null;
     const earned = new Set(user.onboarding?.quests ?? []);
 
-    // Badge acquis : plus rien à vérifier
-    const { unlocked, measures } = completedAt ? { unlocked: [], measures: {} } : await unlockQuests(user, earned);
+    const { unlocked, measures } = await unlockQuests(user, earned, Boolean(completedAt));
 
-    if (!completedAt && ONBOARDING_QUESTS.every(({ id }) => earned.has(id))) {
+    if (!completedAt && REQUIRED.every(({ id }) => earned.has(id))) {
         completedAt = await awardBadge(user._id);
     }
 
     const startersDone = hasFinishedStarters(earned);
     const quests = ONBOARDING_QUESTS.map((quest) => {
         const locked = !completedAt && !quest.starter && !startersDone;
-        const done = Boolean(completedAt) || (!locked && earned.has(quest.id));
+        // Le badge vaut pour toutes les quêtes, sauf celles de saison : elles ne sont acquises que si on les a faites
+        const done = (Boolean(completedAt) && !quest.special) || (!locked && earned.has(quest.id));
         return describeQuest(quest, { done, locked, measures });
     });
     const sum = (list) => list.reduce((total, quest) => total + quest.xp, 0);

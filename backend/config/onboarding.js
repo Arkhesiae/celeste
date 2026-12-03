@@ -10,6 +10,9 @@
  * Une quête à palier donne ce qui est mesuré (`measure`) et le seuil à atteindre (`target`) :
  *  - `accepted` : le nombre de demandes de collègues acceptées ;
  *  - `balance` : le solde de points au moment de la lecture ; un `target` négatif s'atteint en descendant jusqu'à lui.
+ *
+ * Les quêtes `special` sont de saison : sans XP, et le badge ne les exige pas (on ne peut les acquérir qu'une nuit de l'année). Elles
+ * restent vérifiables après le badge. Elles se débloquent comme les autres avec la prise en main.
  */
 import { MIN_POINTS_BALANCE } from './points.js';
 
@@ -41,4 +44,11 @@ export const ONBOARDING_QUESTS = [
     { id: 'points40', xp: 100, measure: 'balance', target: 40 },
     { id: 'points80', xp: 150, measure: 'balance', target: 80 },
     { id: 'points100', xp: 200, measure: 'balance', target: 100 },
+
+    // De saison : un remplacement accepté qui empiète sur la nuit (18 h - 6 h), de n'importe quelle année
+    { id: 'christmas', xp: 0, special: true },      // nuit du 24 au 25 décembre
+    { id: 'newYearsEve', xp: 0, special: true },    // nuit du 31 décembre au 1er janvier
 ];
+
+/** La plage d'une nuit de fête : de `from` le soir du jour donné à `to` le lendemain matin (heures locales du centre) */
+export const SEASON_NIGHT = { from: '18:00', to: '06:00' };

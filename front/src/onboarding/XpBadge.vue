@@ -8,9 +8,9 @@
     rounded="lg"
     prepend-icon="mdi-crown"
     class="flex-grow-0 flex-shrink-0 font-weight-bold"
-    title="Badge « Légende » : parcours de découverte terminé"
+    title="Badge « Remplaçant légende » : parcours de découverte terminé"
   >
-    Légende
+    Remplaçant légende
   </v-chip>
 </template>
 

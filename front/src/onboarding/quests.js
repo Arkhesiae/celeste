@@ -1,5 +1,5 @@
 // Ce que la carte XP montre de chaque quête et de chaque niveau. Les quêtes et leurs points viennent du serveur
-// (backend/config/onboarding.js) : une quête sans entrée ici n'est pas affichée.
+// (backend/config/onboarding.js) : une quête sans entrée ici n'est pas affichée. Ce dossier réunit tout ce que le front a du parcours.
 import { parametersPath, profilePath } from '@/utils/profilePaths';
 
 const planning = () => '/planning/calendar';
@@ -128,6 +128,24 @@ export const QUESTS = {
   points40: hoard('Bourse bien garnie', 40, 'mdi-sack'),
   points80: hoard('Coffre rempli', 80, 'mdi-gold'),
   points100: hoard('Trésor du dragon', 100, 'mdi-diamond-stone'),
+  christmas: {
+    title: 'Nuit de Noël',
+    description:
+      'Acceptez un remplacement dont la vacation empiète sur la nuit du 24 au 25 décembre (de 18 h à 6 h). Une quête de saison : elle ne rapporte pas d’XP et n’est pas nécessaire au badge.',
+    icon: 'mdi-pine-tree',
+    tag: '24/12',
+    action: 'Voir les demandes',
+    to: demands,
+  },
+  newYearsEve: {
+    title: 'Nuit de la Saint-Sylvestre',
+    description:
+      'Acceptez un remplacement dont la vacation empiète sur la nuit du 31 décembre au 1er janvier (de 18 h à 6 h). Une quête de saison : elle ne rapporte pas d’XP et n’est pas nécessaire au badge.',
+    icon: 'mdi-firework',
+    tag: '31/12',
+    action: 'Voir les demandes',
+    to: demands,
+  },
 };
 
 /** Les chapitres de la carte, dans l'ordre conseillé, et leurs quêtes */
@@ -151,16 +169,17 @@ export const CHAPTERS = [
     icon: 'mdi-treasure-chest',
     quests: ['pointsFloor', 'points20', 'points40', 'points80', 'points100'],
   },
+  { id: 'season', title: 'Fêtes', icon: 'mdi-snowflake', quests: ['christmas', 'newYearsEve'] },
 ];
 
 /** Du plus bas au plus haut ; `from` : XP à partir desquels le niveau est atteint */
 export const LEVELS = [
   { from: 0, name: 'Recrue', icon: 'mdi-seed' },
-  { from: 200, name: 'Éclaireur', icon: 'mdi-compass' },
-  { from: 500, name: 'Équipier', icon: 'mdi-shield-star' },
-  { from: 1000, name: 'Héros', icon: 'mdi-sword' },
-  { from: 1800, name: 'Champion', icon: 'mdi-shield-crown' },
-  { from: 3000, name: 'Légende', icon: 'mdi-crown' },
+  { from: 200, name: 'Remplaçant éclaireur', icon: 'mdi-compass' },
+  { from: 500, name: 'Equipier remplaçant', icon: 'mdi-shield-star' },
+  { from: 1000, name: 'Remplaçant héros', icon: 'mdi-sword' },
+  { from: 1800, name: 'Champion du rempla', icon: 'mdi-shield-crown' },
+  { from: 3000, name: 'Remplaçant légendaire', icon: 'mdi-crown' },
 ];
 
 /** `{ number, name, icon, next }` ; `next` : le niveau suivant, ou `null` au dernier */

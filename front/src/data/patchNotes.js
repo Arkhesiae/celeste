@@ -1,6 +1,132 @@
 // Les notes de version, de la plus récente à la plus ancienne. Un contenu fixe : un simple module, plus un store Pinia.
 export const PATCH_NOTES = [
   {
+    id: "1.0.0",
+    version: "v1.0",
+    releaseDate: "15/12/2026",
+    status: "future",
+    description: "Première version 1.0, une refonte complète : planning recalculé à partir des tours de service, demandes plus sûres et plus claires, contrôle des règles de repos, parcours XP, statistiques, nouvelle navigation et nouvelle identité visuelle.",
+    improvements: [
+      {
+        title: "Planning calculé à partir des tours de service",
+        description: "Les vacations ne sont plus saisies jour par jour : elles se calculent depuis le tour de service en vigueur et la position de chaque équipe dans le cycle. Les variantes, VIC, disponibilités, renforts et remplacements s'y superposent, et l'historique d'une journée se lit étape par étape.",
+      },
+      {
+        title: "Demandes de remplacement et de permutation repensées",
+        description: "Un seul mot, « demande », pour les remplacements, les permutations et les demandes hybrides. Le formulaire passe en trois étapes avec un récapitulatif, une animation de publication et un écran de résultat. Les points d'un remplacement partent des points de la vacation, choisis avec un curseur.",
+      },
+      {
+        title: "Demandes enchaînées et avertissements à l'acceptation",
+        description: "Avant d'accepter, l'application prévient d'un repos insuffisant, d'un solde de points élevé, d'une journée déjà travaillée ou d'une affectation qui sera désactivée. Si une demande dont une autre dépend est annulée, la dépendante l'est aussi, et chacun en est informé.",
+      },
+      {
+        title: "Contrôle des règles de repos et de charge",
+        description: "Le calendrier signale les repos de 11 h non respectés, les semaines sans 35 h de repos continu, les semaines de plus de 48 h, plus de 5 jours consécutifs et les règles propres aux nuits. Une tuile « 7 jours » détaille chaque fenêtre, aussi sur le tableau de bord.",
+      },
+      {
+        title: "Calendrier plus lisible et plus riche",
+        description: "Pastilles par type de jour, balayage entre les mois sur mobile, affectations (formation, bureau, congé…) avec commentaire, et notes de journée libres qui survivent aux changements de planning.",
+      },
+      {
+        title: "Grille d'équipe",
+        description: "Une vue membres × jours (6, 12 ou 24 jours) qui n'affiche que ce qui s'écarte de la vacation habituelle de l'équipe : remplacements, permutations, variantes, absences.",
+      },
+      {
+        title: "Équipes et tours de service mieux protégés",
+        description: "Choix de la position d'une équipe dans le cycle par tuiles, activation et retrait d'un tour de service avec un aperçu détaillé de ce qui sera annulé ou converti, suppression d'équipe avec confirmation, et alertes quand le nombre d'équipes ne correspond pas au tour.",
+      },
+      {
+        title: "Comptes et centres",
+        description: "Désactivation et réactivation d'un compte, suppression définitive par l'administrateur principal, demande de changement de centre depuis les paramètres et validation par l'administrateur du centre d'arrivée.",
+      },
+      {
+        title: "Points : solde, historique et prévision",
+        description: "La carte de points affiche un graphique du solde (passé, estimation, plancher) avec des bulles animées. À la publication d'une demande, une prévision prévient si le solde risque de passer sous le minimum, et refuse la demande si c'est certain.",
+      },
+      {
+        title: "Nouveau tableau de bord",
+        description: "Carte des centres, calendrier des demandes en carte de chaleur, statistiques du centre (taux de réussite, activité sur 6 mois, podium des remplaçants), points par jour du tour en cours, bannières publiées par les administrateurs, et vos propres chiffres sur le profil.",
+      },
+      {
+        title: "Parcours XP (expérimental)",
+        description: "Une carte en haut du tableau de bord et du profil vous guide : profil, première demande, première acceptation, transferts, paliers de points. Niveaux « Remplaçant recrue » à « Remplaçant légende », avec un badge à côté de votre nom une fois toutes les quêtes accomplies, et deux quêtes de saison pour les nuits de Noël et du 31 décembre.",
+      },
+      {
+        title: "Navigation et design",
+        description: "Interface Material 3 (Vuetify 4), police Google Sans pour les titres et la navigation, navigation par onglets qui se souvient de la page où vous étiez, retour de position de défilement, illustrations et animations discrètes, thème clair et sombre harmonisés.",
+      },
+      {
+        title: "E-mails refaits",
+        description: "Nouveaux modèles aux couleurs du site, coordonnées du collègue dans chaque e-mail de demande, rappel la veille d'un remplacement, e-mails d'annulation, de désistement, de changement de tour, de transfert de centre et de mouvements de points.",
+      },
+      {
+        title: "Assistance",
+        description: "Plus de choix d'administrateur : votre message part aux administrateurs du centre choisi et à l'administrateur principal, avec un accusé de réception.",
+      },
+    ],
+    bugFixes: [
+      {
+        title: "Jours et fuseaux horaires",
+        description: "Le « jour » d'une demande, d'un rappel ou d'une activation de tour est désormais celui du centre, et non celui du serveur : plus de décalage autour de minuit.",
+      },
+      {
+        title: "Calcul du repos de 35 h et des règles de nuit",
+        description: "Corrections du repos hebdomadaire, des journées VIC et des variantes dans les règles de repos et de charge.",
+      },
+      {
+        title: "Demandes passées",
+        description: "Une demande dont le jour est passé ne peut plus être publiée, acceptée, annulée ni abandonnée, et se clôt toute seule.",
+      },
+      {
+        title: "Permutations et variantes",
+        description: "Une permutation s'affiche avec les vacations échangées, une demande hybride acceptée en remplacement retrouve son icône, et la variante choisie est reprise dans le formulaire.",
+      },
+      {
+        title: "Tours de service incohérents",
+        description: "Les vacations acceptées en échange suivent maintenant un changement de tour, une même activation ne peut plus être posée deux fois à la même date, et l'ajout d'une date passée est refusé.",
+      },
+      {
+        title: "Connexion et chargement",
+        description: "Un compte sans centre, une session expirée ou un échec de lecture au démarrage ne laissent plus l'écran de chargement bloqué ni ne déconnectent à tort.",
+      },
+      {
+        title: "Points",
+        description: "Les transferts de points sont exécutés une seule fois et le solde ne se perd plus lorsque deux mouvements se croisent.",
+      },
+      {
+        title: "Avatars et comptes",
+        description: "Les anciennes photos de profil orphelines sont nettoyées, et un compte désactivé est refusé immédiatement.",
+      },
+    ],
+    technicalNotes: [
+      {
+        title: "Migration vers Vuetify 4 et Pinia Colada",
+        description: "Les données du serveur passent par un cache de requêtes (une requête par domaine) au lieu de 13 stores : moins d'appels, relectures automatiques après chaque modification, fin de session propre.",
+      },
+      {
+        title: "Dates avec Temporal",
+        description: "Les calculs de jours et de fuseaux utilisent Temporal. Les jours sont stockés en clés AAAA-MM-JJ (champs jumeaux et script de migration fournis).",
+      },
+      {
+        title: "Backend restructuré",
+        description: "Découpage en routes, contrôleurs, services et modèles, gestion d'erreurs unique, constantes centralisées, accès contrôlé par centre sur chaque route, état du compte vérifié à chaque requête.",
+      },
+      {
+        title: "Sécurité",
+        description: "Identifiants retirés de l'historique du dépôt et renouvelés, contrôle d'accès par centre sur toutes les ressources, routes publiques limitées au strict nécessaire.",
+      },
+      {
+        title: "Qualité du code",
+        description: "ESLint et Prettier en place, composants et utilitaires inutilisés supprimés, icônes réduites aux seules utilisées, et 300 tests automatisés côté serveur (règles de repos, compatibilité, rotations, comptes, points, e-mails).",
+      },
+      {
+        title: "Documentation",
+        description: "CLAUDE.md, feuille de route, liste des problèmes connus et études d'architecture mises à jour.",
+      },
+    ],
+    links: [],
+  },
+  {
     id: '0.202601.1',
     version: 'alpha-202601.1',
     releaseDate: '25/01/2026',

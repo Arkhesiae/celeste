@@ -2,7 +2,7 @@
   "name": "front",
   "private": true,
   "type": "module",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "scripts": {
     "front": "vite --host",
     "build": "vite build",

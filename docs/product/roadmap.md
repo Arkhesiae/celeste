@@ -30,6 +30,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-03) Release 1.0 prepared: `front/package.json` (and its lock file) at 1.0.0 like the backend, patch note `v1.0` in `front/src/data/patchNotes.js` (release date to set when deployed).
 - (2026-12-03) Profile: « Mes chiffres » section (replacements taken, success of own demands, rank in the center, activity by month, own demands by weekday, points received and paid), from `GET /stat/me`, reusing the dashboard statistics cards. Removed the imports of Vue files that auto-import already provides.
 - (2026-12-03) Test: Christmas colour theme (`christmasTheme`, `christmasLightTheme`) and a Christmas tree illustration, defined but switched off (constants in `plugins/vuetify.js`); temporary, tagged `TEMPORARY(christmas-theme)`.
 - (2026-12-03) Google Sans (self-hosted) for titles and navigation.

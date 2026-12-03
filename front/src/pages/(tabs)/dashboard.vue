@@ -127,6 +127,7 @@ definePage({ meta: { tab: 'dashboard' } });
 
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
+import XpCard from '@/onboarding/XpCard.vue';
 
 
 

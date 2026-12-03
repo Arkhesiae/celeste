@@ -1,6 +1,6 @@
 /**
  * Parcours de découverte (« XP », expérimental) : les quêtes et ce qu'elles rapportent. Leur libellé, leur icône, leur chapitre et le
- * nom des niveaux sont dans le front (front/src/data/onboardingQuests.js) ; la façon de les vérifier dans
+ * nom des niveaux sont dans le front (front/src/onboarding/quests.js) ; la façon de les vérifier dans
  * services/onboarding/onboarding.progress.js. Total : 3000 XP. Le badge est acquis quand toutes les quêtes le sont, et le reste même
  * si une quête est ajoutée ensuite.
  *

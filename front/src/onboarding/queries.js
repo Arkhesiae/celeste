@@ -1,7 +1,7 @@
 // Ma progression dans le parcours de découverte (« XP », expérimental) : la carte du tableau de bord et mon badge.
 import { computed } from 'vue';
 import { useQuery } from '@pinia/colada';
-import { onboardingService } from '@/services/onboardingService';
+import { onboardingService } from './service';
 import { useAuthStore } from '@/stores/authStore';
 import { KEYS } from '@/queries/shared';
 

@@ -175,9 +175,10 @@
 
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
-import { useOnboarding } from '@/queries/onboarding';
+import XpBadge from './XpBadge.vue';
+import { useOnboarding } from './queries';
 import { useAssistanceStore } from '@/stores/assistanceStore';
-import { CHAPTERS, levelOf, QUESTS } from '@/data/onboardingQuests';
+import { CHAPTERS, levelOf, QUESTS } from './quests';
 
 // `transfer` : ouvrir la fenêtre de transfert. `team` : la quête « équipe » a été lancée depuis le profil lui-même
 const emit = defineEmits(['transfer', 'team']);

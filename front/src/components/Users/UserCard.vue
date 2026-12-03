@@ -68,6 +68,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
+import XpBadge from '@/onboarding/XpBadge.vue';
 import { useCenters } from '@/queries/centers';
 import { useAllTeams, useMyCenterTeams } from '@/queries/teams';
 

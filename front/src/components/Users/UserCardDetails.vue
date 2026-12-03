@@ -152,6 +152,7 @@
 
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
+import XpBadge from '@/onboarding/XpBadge.vue';
 import { useCenters } from '@/queries/centers';
 import { useDirectory } from '@/queries/users';
 

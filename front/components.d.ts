@@ -203,7 +203,5 @@ declare module 'vue' {
     WorkLegend: typeof import('./src/components/Calendar/Panels/WorkLegend.vue')['default']
     WorkshiftSummary: typeof import('./src/components/Rotations/AddRotation/WorkshiftSummary.vue')['default']
     WorkWindowTile: typeof import('./src/components/Calendar/Panels/WorkWindowTile.vue')['default']
-    XpBadge: typeof import('./src/components/Onboarding/XpBadge.vue')['default']
-    XpCard: typeof import('./src/components/Onboarding/XpCard.vue')['default']
   }
 }

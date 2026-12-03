@@ -38,7 +38,8 @@
 
 <script setup>
 import { useDisplay } from 'vuetify';
-import { useOnboarding } from '@/queries/onboarding';
+import XpBadge from '@/onboarding/XpBadge.vue';
+import { useOnboarding } from '@/onboarding/queries';
 
 const { smAndDown } = useDisplay();
 const { hasBadge } = useOnboarding();

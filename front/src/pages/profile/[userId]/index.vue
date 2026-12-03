@@ -212,7 +212,9 @@ import { useSnackbarStore } from '@/stores/snackbarStore.js';
 
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath, transactionHistoryPath } from '@/utils/profilePaths.js';
-import { useOnboarding } from '@/queries/onboarding';
+import XpBadge from '@/onboarding/XpBadge.vue';
+import XpCard from '@/onboarding/XpCard.vue';
+import { useOnboarding } from '@/onboarding/queries';
 
 const router = useRouter();
 

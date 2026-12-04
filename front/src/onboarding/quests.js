@@ -172,14 +172,14 @@ export const CHAPTERS = [
   { id: 'season', title: 'Fêtes', icon: 'mdi-snowflake', quests: ['christmas', 'newYearsEve'] },
 ];
 
-/** Du plus bas au plus haut ; `from` : XP à partir desquels le niveau est atteint */
+/** Du plus bas au plus haut ; `from` : XP à partir desquels le niveau est atteint ; `metal` : sa matière (metals.js) */
 export const LEVELS = [
-  { from: 0, name: 'Recrue', icon: 'mdi-seed' },
-  { from: 200, name: 'Remplaçant éclaireur', icon: 'mdi-compass' },
-  { from: 500, name: 'Equipier remplaçant', icon: 'mdi-shield-star' },
-  { from: 1000, name: 'Remplaçant héros', icon: 'mdi-sword' },
-  { from: 1800, name: 'Champion du rempla', icon: 'mdi-shield-crown' },
-  { from: 3000, name: 'Remplaçant légendaire', icon: 'mdi-crown' },
+  { from: 0, metal: 'iron', name: 'Recrue', icon: 'mdi-seed' },
+  { from: 200, metal: 'bronze', name: 'Remplaçant éclaireur', icon: 'mdi-compass' },
+  { from: 500, metal: 'silver', name: 'Equipier remplaçant', icon: 'mdi-shield-star' },
+  { from: 1000, metal: 'gold', name: 'Remplaçant héros', icon: 'mdi-sword' },
+  { from: 1800, metal: 'platinum', name: 'Champion du rempla', icon: 'mdi-shield-crown' },
+  { from: 3000, metal: 'diamond', prismatic: true, name: 'Remplaçant légendaire', icon: 'mdi-crown' },
 ];
 
 /** `{ number, name, icon, next }` ; `next` : le niveau suivant, ou `null` au dernier */

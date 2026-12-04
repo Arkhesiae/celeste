@@ -498,7 +498,7 @@ const openDetails = () => {
 .demand-card .point-chip {
   border: 1px solid rgba(var(--v-theme-onBackground), 0.001) !important;
   background: transparent !important;
-  color: rgba(var(--v-theme-primary), 0.99) !important;
+  color: rgb(var(--v-theme-onBackground)) !important;
 }
 
 .demand-card {

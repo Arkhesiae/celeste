@@ -7,20 +7,28 @@
     @click="$emit('click', user)"
   >
     <v-card-item class="pa-0 pt-2">
-      <v-card-title class="d-flex justify-space-between align-center">
-        <div class="d-flex align-center">
+      <v-card-title class="d-flex justify-space-between align-start ga-2">
+        <div class="d-flex align-center min-width-0">
           <v-avatar color="primary" variant="tonal" size="40" class="mr-2">
             {{ user.name.charAt(0) }}{{ user.lastName.charAt(0) }}
           </v-avatar>
-          <div>
+          <div class="min-width-0">
             <div class="d-flex align-center ga-2 text-body-large">
               {{ user.name }} {{ user.lastName.toUpperCase() }}
-              <XpBadge :earned="user.onboarding?.completedAt" />
             </div>
             <div class="text-body-small text-medium-emphasis">
               {{ user.email }}
             </div>
+            <LevelTag :xp="user.onboarding?.xp" still class="mt-1" />
           </div>
+        </div>
+        <!-- Le solde, en haut à droite : « nombre + icône » ; flouté quand la transparence du centre ne le montre pas -->
+        <div class="d-flex align-center flex-shrink-0 ga-1 mr-2">
+          <v-icon v-if="user.points > 99999" icon="mdi-infinity" aria-label="Points illimités" />
+          <span v-else-if="user.points || user.points === 0" class="text-title-large font-weight-bold">{{ user.points }}</span>
+          <span v-else class="text-title-large font-weight-bold blurred" aria-label="Points masqués">XX</span>
+          <PointIcon :size="22" />
+          <span class="d-sr-only">points</span>
         </div>
       </v-card-title>
     </v-card-item>
@@ -38,19 +46,6 @@
       <v-chip color="primary" rounded="xl" variant="flat" size="small" class="mr-2">
         {{ getCenterById(user.centerId)?.name || 'No center' }}
       </v-chip>
-      <div class="d-flex justify-space-between align-center flex-column position-absolute bottom-0 right-0 mr-6 mb-4">
-        <div v-if="user.points > 99999">
-          <v-icon class="mb-1" size="x-large"> mdi-infinity </v-icon>
-        </div>
-        <div
-          v-else
-          class="text-title-large font-weight-bold"
-          :class="user.points || user.points === 0 ? '' : 'blurred'"
-        >
-          {{ user.points || user.points === 0 ? user.points : 'XX' }}
-        </div>
-        <div class="text-body-small font-weight-bold text-disabled text-uppercase mt-n2">Points</div>
-      </div>
       <v-chip color="primary" rounded="lg" size="small" class="mr-2">
         {{ getTeamName(user.currentTeam?.teamId) }}
       </v-chip>
@@ -68,7 +63,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
-import XpBadge from '@/onboarding/XpBadge.vue';
+import LevelTag from '@/onboarding/LevelTag.vue';
 import { useCenters } from '@/queries/centers';
 import { useAllTeams, useMyCenterTeams } from '@/queries/teams';
 

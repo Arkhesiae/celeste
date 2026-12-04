@@ -21,3 +21,14 @@ export function useOnboarding() {
   const progress = computed(() => query.data.value ?? null);
   return { ...query, progress, hasBadge: computed(() => !!progress.value?.completedAt) };
 }
+
+/** Les statistiques du parcours (administration) */
+export function useOnboardingStatistics() {
+  const authStore = useAuthStore();
+  return useQuery(() => ({
+    key: [...KEYS.onboarding, 'statistics', authStore.userData.userId ?? ''],
+    query: () => onboardingService.getStatistics(),
+    enabled: !!authStore.userData.userId,
+    staleTime: 0,
+  }));
+}

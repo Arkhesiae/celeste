@@ -5,17 +5,18 @@
     <!-- En-tête : niveau, XP et barre de progression -->
     <div class="d-flex align-center ga-3">
       <ShapeBurst v-if="hasBadge" trigger="continuous" :count="8" :size="12" :distance="18">
-        <ShapeBadge shape="hexagon" tone="secondary" size="56px">
-          <v-icon icon="mdi-trophy" size="26" />
-        </ShapeBadge>
+        <LevelMedal :metal="level.metal" :prismatic="level.prismatic">
+          <v-icon icon="mdi-trophy" size="24" />
+        </LevelMedal>
       </ShapeBurst>
-      <ShapeBadge v-else shape="hexagon" tone="primary" size="56px">{{ level.number }}</ShapeBadge>
+      <LevelMedal v-else :metal="level.metal" :prismatic="level.prismatic">{{ level.number }}</LevelMedal>
 
       <div class="flex-grow-1 min-width-0">
         <div class="d-flex align-center flex-wrap ga-2">
           <h2 :id="titleId" class="d-flex align-center ga-1 text-title-medium font-weight-bold">
             <v-icon :icon="level.icon" color="primary" size="20" aria-hidden="true" />
             Niveau {{ level.number }} · {{ level.name }}
+            <span class="d-sr-only">(médaille : {{ METALS[level.metal].name }})</span>
           </h2>
           <v-chip size="x-small" rounded="lg" variant="tonal" prepend-icon="mdi-flask-outline">Expérimental</v-chip>
         </div>
@@ -23,11 +24,11 @@
         <!-- La barre est celle du niveau en cours : elle repart de zéro à chaque niveau ; le total est écrit à côté -->
         <v-progress-linear
           :model-value="levelBar.ratio"
-          :color="hasBadge ? 'secondary' : 'primary'"
           height="10"
           rounded
           rounded-bar
-          class="my-2"
+          class="xp-bar my-2"
+          :style="metalVars(level.metal)"
           :aria-label="levelBar.label"
         />
 
@@ -175,7 +176,9 @@
 
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
+import LevelMedal from './LevelMedal.vue';
 import XpBadge from './XpBadge.vue';
+import { METALS, metalVars } from './metals';
 import { useOnboarding } from './queries';
 import { useAssistanceStore } from '@/stores/assistanceStore';
 import { CHAPTERS, levelOf, QUESTS } from './quests';
@@ -314,6 +317,11 @@ const start = (quest) => {
 
 .xp-card--legend {
   border-color: rgb(var(--v-theme-secondary));
+}
+
+/* La barre du niveau prend la couleur du métal de sa médaille, à plat */
+.xp-bar :deep(.v-progress-linear__determinate) {
+  background: var(--metal-base) !important;
 }
 
 /* Toutes les étapes restent visibles : sur deux rangées quand la carte est étroite, sur une seule sinon */

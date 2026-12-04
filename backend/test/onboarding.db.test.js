@@ -371,3 +371,37 @@ test('toutes les quêtes : le badge est daté une fois et reste ; les collègues
   assert.equal(stored.updatedAt.getTime(), before.updatedAt.getTime(), 'la lecture ne passe pas pour une modification du compte');
 });
 
+test('statistiques : réservées aux administrateurs, limitées à leur centre, tous les centres pour le principal', async (t) => {
+  if (!available) return t.skip('MongoDB injoignable');
+  const centerId = id();
+  const member = await makeUser({ centerId, onboarding: { quests: ['avatar', 'phone'] } });
+  await makeUser({ centerId, onboarding: { quests: ['christmas'], completedAt: new Date() } });
+  await makeUser({ centerId, isActive: false, onboarding: { quests: ['avatar'] } });
+  await makeUser({ centerId: id(), onboarding: { quests: ['avatar'] } });
+  const local = await makeUser({ centerId, isAdmin: true, adminType: 'local' });
+  const master = await makeUser({ centerId, isAdmin: true, adminType: 'master', points: Number.MAX_SAFE_INTEGER });
+
+  const read = async (user) => {
+    const response = await fetch(`${base}/onboarding/statistics`, {
+      headers: user ? { Authorization: `Bearer ${generateAccessToken({ userId: user._id, isAdmin: user.isAdmin, adminType: user.adminType, centerId: user.centerId })}` } : {},
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  assert.equal((await read()).status, 401);
+  assert.equal((await read(member)).status, 403);
+
+  const { status, body } = await read(local);
+  assert.equal(status, 200);
+  const count = (list, questId) => list.quests.find((quest) => quest.id === questId).count;
+  assert.equal(body.users, 3);
+  assert.equal(body.badges, 1);
+  assert.equal(count(body, 'avatar'), 2);
+  assert.equal(count(body, 'accept50'), 1);
+  assert.equal(count(body, 'christmas'), 1);
+  assert.equal(count(body, 'newYearsEve'), 0);
+  assert.deepEqual(body.xp, [{ xp: 0, count: 1 }, { xp: 150, count: 1 }, { xp: 3000, count: 1 }]);
+
+  const all = (await read(master)).body;
+  assert.ok(all.users > body.users);
+  assert.ok(count(all, 'avatar') > count(body, 'avatar'));
+});

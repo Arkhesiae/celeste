@@ -147,6 +147,13 @@ const sections = computed(() => [
         icon: 'mdi-account-multiple',
         to: '/admin/users',
       },
+      {
+        id: 'onboarding',
+        title: 'Parcours de découverte',
+        subtitle: 'Quêtes et niveaux atteints',
+        icon: 'mdi-trophy-outline',
+        to: '/admin/onboarding',
+      },
     ],
   },
   {

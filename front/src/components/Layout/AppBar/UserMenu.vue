@@ -21,6 +21,7 @@
             {{ username }}
           </v-list-item-title>
           <v-list-item-subtitle>{{ email }}</v-list-item-subtitle>
+          <LevelTag v-if="progress && authStore.userData.centerId" :xp="progress.xp" class="mt-1" />
         </v-list-item>
       </v-list>
 
@@ -44,7 +45,7 @@
               </div>
             </div>
             <div class="d-flex align-center">
-              <v-icon color="onPrimary" icon="mdi-crowd" />
+              <v-icon color="onPrimaryContainer" icon="mdi-crowd" />
               <v-list-item-title class="text-body-large font-weight-bold ml-2"> Équipe </v-list-item-title>
               <v-list-item-subtitle class="ml-2">
                 {{ currentTeam?.name || 'Non assigné' }}
@@ -74,7 +75,7 @@
         <v-btn
           prepend-icon="mdi-information-outline"
           variant="text"
-          color="background"
+          color="onPrimaryContainer"
           class="text-body-medium"
           @click="$emit('navigate-contact')"
         >
@@ -86,6 +87,8 @@
 </template>
 
 <script setup>
+import LevelTag from '@/onboarding/LevelTag.vue';
+import { useOnboarding } from '@/onboarding/queries';
 import { useBalance } from '@/queries/points';
 import { useAuthStore } from '@/stores/authStore.js';
 import { parametersPath } from '@/utils/profilePaths.js';
@@ -93,6 +96,7 @@ import { parametersPath } from '@/utils/profilePaths.js';
 const authStore = useAuthStore();
 const router = useRouter();
 const { points } = useBalance();
+const { progress } = useOnboarding();
 
 defineProps({
   username: {

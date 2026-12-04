@@ -32,6 +32,11 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-05) Point icon with a metal rim, a reflection and a light that passes once.
+- (2026-12-05) User cards show the balance at the top right (number and point icon).
+- (2026-12-05) Level and level name shown in the user menu, mobile drawer, own profile, user list and user dialog.
+- (2026-12-05) Administration page of the discovery path: people per quest and per level (`GET /api/onboarding/statistics`).
+- (2026-12-05) Onboarding levels in metals (iron, bronze, silver, gold, platinum, diamond) with an animated reflecting medal and a flat level bar of the same colour.
 - (2026-12-04) 7-day window: shift name or assignment icon under each bar, smaller and fainter weekday letters.
 - (2026-12-04) Calendar: work-time checks on the day tiles and their legend removed; the 7-day window stays.
 - (2026-12-04) Theme coherence with Material 3: Vuetify components now use the theme's own text colours, readable pairs for secondary, containers and status colours, one hue per role, secondary text buttons in the normal text colour, active colour of the bottom bar fixed.

@@ -8,7 +8,7 @@
           </v-avatar>
           <div class="min-width-0">
             <div class="text-headline-small">{{ user.name }} {{ user.lastName.toUpperCase() }}</div>
-            <XpBadge :earned="user.onboarding?.completedAt" />
+            <LevelTag :xp="user.onboarding?.xp" />
             <div class="text-body-large text-medium-emphasis">
               {{ user.email }}
             </div>
@@ -152,7 +152,7 @@
 
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
-import XpBadge from '@/onboarding/XpBadge.vue';
+import LevelTag from '@/onboarding/LevelTag.vue';
 import { useCenters } from '@/queries/centers';
 import { useDirectory } from '@/queries/users';
 

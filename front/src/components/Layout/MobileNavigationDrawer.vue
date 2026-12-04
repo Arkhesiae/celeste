@@ -52,6 +52,7 @@
                 <span class="text-title-small">
                   <b>{{ lastName }}</b>
                 </span>
+                <LevelTag v-if="progress && authStore.userData.centerId" :xp="progress.xp" class="mt-1" />
               </div>
             </div>
 
@@ -127,6 +128,8 @@ import { storeToRefs } from 'pinia';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDirectory } from '@/queries/users';
+import LevelTag from '@/onboarding/LevelTag.vue';
+import { useOnboarding } from '@/onboarding/queries';
 import { API_URL } from '@/config/api.js';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath } from '@/utils/profilePaths.js';
@@ -145,6 +148,7 @@ const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 const assistance = useAssistanceStore();
 const { users } = useDirectory();
+const { progress } = useOnboarding();
 
 const { isLoggedIn } = storeToRefs(authStore);
 const missingPhone = computed(() => !authStore.userData?.phone);

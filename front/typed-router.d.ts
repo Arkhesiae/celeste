@@ -229,6 +229,7 @@ declare module 'vue-router/auto-routes' {
       | '/admin/banners'
       | '/admin/demands'
       | '/admin/emails'
+      | '/admin/onboarding'
       | '/admin/rules'
       | '/admin/tickets/'
       | '/admin/tickets/archived'
@@ -285,6 +286,13 @@ declare module 'vue-router/auto-routes' {
     '/admin/emails': RouteRecordInfo<
       '/admin/emails',
       '/admin/emails',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/admin/onboarding': RouteRecordInfo<
+      '/admin/onboarding',
+      '/admin/onboarding',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -667,6 +675,7 @@ declare module 'vue-router/auto-routes' {
         | '/admin/banners'
         | '/admin/demands'
         | '/admin/emails'
+        | '/admin/onboarding'
         | '/admin/rules'
         | '/admin/tickets/'
         | '/admin/tickets/archived'
@@ -734,6 +743,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/admin/emails.vue': {
       routes:
         | '/admin/emails'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/admin/onboarding.vue': {
+      routes:
+        | '/admin/onboarding'
       views:
         | never
       pathParamNames:

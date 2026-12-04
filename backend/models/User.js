@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { dayField } from '../utils/dates/dayFields.js';
+import { onboardingXp } from '../utils/onboardingXp.js';
 
 const TeamOccurrenceSchema = new mongoose.Schema({
     // `null` explicite = fin d'appartenance : plus d'équipe à partir de ce jour (voir services/team/team.membership.js).
@@ -130,6 +131,8 @@ const userSchema = new mongoose.Schema({
 const SENSITIVE_FIELDS = ['password', 'refreshTokens', 'resetPasswordToken', 'resetPasswordExpires'];
 const stripSensitiveFields = (doc, ret) => {
     for (const field of SENSITIVE_FIELDS) delete ret[field];
+    // Les XP du parcours de découverte, pour montrer le niveau d'un collègue : calculés, jamais enregistrés
+    if (ret.onboarding) ret.onboarding = { ...ret.onboarding, xp: onboardingXp(ret.onboarding) };
     return ret;
 };
 userSchema.set('toObject', { transform: stripSensitiveFields });

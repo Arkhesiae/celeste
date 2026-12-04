@@ -13,7 +13,7 @@
                 <div>
                   <div class="d-flex align-center ga-2 text-body-large">
                     {{ authStore.userData.name }}
-                    <XpBadge :earned="hasBadge" />
+                    <LevelTag v-if="progress && authStore.userData.centerId" :xp="progress.xp" />
                   </div>
                   <div class="text-body-small text-medium-emphasis">
                     {{ authStore.userData.email }}
@@ -219,7 +219,7 @@ import { useSnackbarStore } from '@/stores/snackbarStore.js';
 
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath, transactionHistoryPath } from '@/utils/profilePaths.js';
-import XpBadge from '@/onboarding/XpBadge.vue';
+import LevelTag from '@/onboarding/LevelTag.vue';
 import XpCard from '@/onboarding/XpCard.vue';
 import { useOnboarding } from '@/onboarding/queries';
 
@@ -228,7 +228,7 @@ const router = useRouter();
 const { smAndDown } = useDisplay();
 const { assignUserToTeam } = useTeamActions();
 const authStore = useAuthStore();
-const { hasBadge } = useOnboarding();
+const { progress } = useOnboarding();
 const snackbarStore = useSnackbarStore();
 
 const transferDialog = ref(false);

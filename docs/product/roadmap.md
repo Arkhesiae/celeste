@@ -3,11 +3,12 @@
 One line per item, with the date. Move items between sections as they progress.
 
 ## Planned
-- (2026-12-03) Before the next public deploy: clear the four blockers of `docs/quality/release-blockers.md` (#119 replica set, #139 migration of accepted demands, #158 deleted rotations, #159 Android CORS).
+- (2026-12-03) Deploy the test server and go through the checklist of `docs/deployment/preproduction.md`, then the production cut-over (section 5).
+- (2026-12-04) Mobile app (Capacitor), later: Android origin in CORS (#159), sign-in without cookies, native features, Android upgrade to Capacitor 8, iOS project (`docs/deployment/preproduction.md`, section 6).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
 - (2026-11-30) Session resume: do not end the session on a network error (known issue #112, what remains).
 - (2026-11-30) Windows: make the front build independent of the drive letter case (known issue #150).
-- (2026-11-29) Close the remaining migration gaps before any cut-over: cycle migration coverage and equivalence (known issue #140), demands accepted by `main` if a deployed database holds any (#139). `PlanningModification` data is not migrated (decision).
+- (2026-11-29) Close the remaining migration gaps before any cut-over: cycle migration coverage and equivalence (known issue #140). `PlanningModification` data is not migrated (decision).
 - (2026-11-24) Store the OLAF / ICNAGENDA declaration reminders of an accepted demand (two-state tiles already in `DemandModal.vue`, local state only): fields on `Demand`, who may set them, whether the other participant sees them.
 - (2026-11-24) Decide whether the rotation mails need their own preference category, and which demand mails can be turned off (known issue #142).
 - (2026-11-18) Inactive accounts, what remains (known issue #128): decide for the scheduled transfers of demands when the user is inactive or has a pending center transfer.
@@ -31,6 +32,9 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-04) Logo in place of the picture on the loading screen; the app bar shows the logo in development too, with « dev » as title.
+- (2026-12-04) New logo in the app bar and desktop rail, new small mark as favicon and as the points icon (diamond with a bevelled border), new catchphrase on the landing page.
+- (2026-12-03) Pre-production preparation: test server stack (`deploy/preprod/`), upgrade script for a database of the previous version (accepted demands, deleted rotations), production replica set override, deployment guide `docs/deployment/preproduction.md`.
 - (2026-12-03) Release 1.0 prepared: `front/package.json` (and its lock file) at 1.0.0 like the backend, patch note `v1.0` in `front/src/data/patchNotes.js` (release date to set when deployed).
 - (2026-12-03) Profile: « Mes chiffres » section (replacements taken, success of own demands, rank in the center, activity by month, own demands by weekday, points received and paid), from `GET /stat/me`, reusing the dashboard statistics cards. Removed the imports of Vue files that auto-import already provides.
 - (2026-12-03) Test: Christmas colour theme (`christmasTheme`, `christmasLightTheme`) and a Christmas tree illustration, defined but switched off (constants in `plugins/vuetify.js`); temporary, tagged `TEMPORARY(christmas-theme)`.

@@ -77,7 +77,7 @@
             </v-icon>
 
             <v-chip variant="outlined" size="x-small" rounded="lg" class="font-weight-bold point-chip mr-2">
-              <LogoCopy class="position-relative" color="onBackground" style="top: -2px; transform: scale(0.87);" />
+              <PointIcon :size="18" class="mr-1" />
               <span :class="pointClass" style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
               <v-icon class="position-relative"
                 v-if="hasVariablePoints && !demand.accepterId"

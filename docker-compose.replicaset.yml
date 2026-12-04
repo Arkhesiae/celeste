@@ -1,0 +1,30 @@
+# Production : MongoDB en replica set d'un seul membre, exigé par la nouvelle version (transactions, known issue #119). Mêmes réglages que
+# la pré-production (deploy/preprod/docker-compose.yml). À ajouter au fichier principal à partir de la mise à niveau, à CHAQUE commande :
+#
+#   docker compose -f docker-compose.yml -f docker-compose.replicaset.yml up -d database server nginx
+#
+# et ajouter `&replicaSet=rs0` à la fin du MONGO_URI de .env.prod (qui garde authSource=admin).
+services:
+  database:
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        set -e; K=/data/configdb/keyfile; [ -s $$K ] || openssl rand -base64 756 > $$K; chmod 400 $$K; chown mongodb:mongodb $$K;
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile $$K --bind_ip_all
+    command: !reset []
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
+          --eval 'try { rs.status() } catch (e) { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "database:27017" }] }) } quit(db.hello().isWritablePrimary ? 0 : 1)'
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+  server:
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy

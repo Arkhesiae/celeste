@@ -9,19 +9,13 @@
         :color="isDev ? 'error' : 'primary'"
         :active="isHomepage || isDashboard"
       >
-        <v-icon :color="isDev ? 'error' : 'primary'">
-          <template v-if="isDev"> mdi-dev-to </template>
-          <template v-else>
-            <Logo class="position-relative" style="left: 1px; top: -2px;" />
-          </template>
+        <v-icon>
+          <Logo />
         </v-icon>
       </v-btn>
       <div v-else class="d-flex align-center">
-        <v-icon :color="isDev ? 'error' : 'primary'">
-          <template v-if="isDev"> mdi-dev-to </template>
-          <template v-else>
-            <Logo class="position-relative" style="left: 1px; top: -2px;" />
-          </template>
+        <v-icon>
+          <Logo />
         </v-icon>
 
         <v-btn
@@ -31,7 +25,7 @@
           style="font-weight: 900 !important"
           :active="isHomepage || isDashboard"
         >
-          {{ APP_TITLE }}
+          {{ isDev ? 'dev' : APP_TITLE }}
         </v-btn>
       </div>
       <span v-if="isDev" class="text-label-medium version-text text-medium-emphasis ml-2">

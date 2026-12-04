@@ -77,7 +77,7 @@
       <div class="d-flex align-center justify-space-between">
         <span class="text-body-small font-weight-bold opacity-70">Points</span>
         <v-chip color="primary" variant="tonal" size="small" rounded="lg" class="font-weight-bold">
-          <LogoCopy class="position-relative" color="primary" style="top: -2px;" />
+          <PointIcon :size="20" class="mr-1" />
           {{ demand?.points }}
         </v-chip>
       </div>

@@ -39,3 +39,7 @@ front/nul
 /ssh_config
 /replacement.txt
 /Microsoft/
+
+# Pré-production : sauvegardes et données restaurées
+/deploy/preprod/backups/
+*.archive.gz

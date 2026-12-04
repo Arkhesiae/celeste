@@ -21,7 +21,7 @@
                   <span class="title-animation" style="margin-right: 1rem; font-weight: 900 !important">sur</span>
                   <span class="gradient font-weight-bold title-animation">Céleste</span>
                 </div>
-                <div class="text-title-large mt-5 subtitle-animation">Votre nouvelle plateforme de remplacements</div>
+                <div class="text-title-large mt-5 subtitle-animation" :class="{ 'text-center': !mdAndUp }">Une pointe de magie sur vos remplas</div>
               </v-card-text>
 
               <v-card-actions class="ml-2 pb-5 flex-wrap ga-4" :class="{ 'justify-center': !mdAndUp }">

@@ -11,9 +11,7 @@ defineProps({});
 <template>
   <v-card color="surfaceContainer" flat class="points-card" @click="$emit('click')">
     <div class="d-flex align-center pa-4 ga-4">
-      <v-avatar color="surfaceContainer" size="40">
-        <Logo color="primary" style="margin-top: -2px; margin-left: 2px" />
-      </v-avatar>
+      <PointIcon :size="40" />
 
       <div class="d-flex align-center justify-space-between flex-grow-1">
         <div>

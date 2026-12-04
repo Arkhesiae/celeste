@@ -1,0 +1,15 @@
+# Certificat HTTPS demandé et renouvelé automatiquement pour {$DOMAIN}
+{$DOMAIN} {
+	# Optionnel : ALLOWED_IPS dans .env limite l'accès (par défaut : tout le monde)
+	@refused not remote_ip {$ALLOWED_IPS}
+	respond @refused 403
+
+	# Un serveur de test n'a rien à faire dans les moteurs de recherche
+	header X-Robots-Tag "noindex, nofollow"
+
+	request_body {
+		max_size 20MB
+	}
+
+	reverse_proxy server:3000
+}

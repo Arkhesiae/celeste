@@ -4,9 +4,9 @@
       <v-col cols="12" class="d-flex justify-center align-center">
         <!-- `loading-stack` : le fond de l'effet, les bulles passent ainsi derrière le logo -->
         <div class="loading-stack d-flex justify-center align-center flex-column pa-6" style="max-width: 600px">
-          <!-- Image d'ambiance : la barre annonce le chargement -->
-          <img src="@/assets/Orly1.png" alt="" class="img" />
-          <div class="progress-container position-relative mt-4">
+          <!-- Le logo : la barre annonce le chargement. Largeur et hauteur aux proportions du dessin -->
+          <Logo width="94" height="160" />
+          <div class="progress-container position-relative mt-8">
             <!-- Effervescence, comme sur la carte des points : les formes naissent juste au-dessus de la barre et s'effacent en montant -->
             <div class="progress-fizz">
               <ShapeFizz :count="22" :min-size="6" :max-size="18" :duration="3800" :opacity="0.8" />
@@ -23,6 +23,8 @@
               aria-label="Chargement en cours"
             />
           </div>
+
+          <p class="text-title-medium text-center opacity-80 mt-6">Une pointe de magie sur vos remplas</p>
         </div>
       </v-col>
     </v-row>
@@ -30,11 +32,6 @@
 </template>
 
 <style scoped>
-.img {
-  max-width: 330px;
-  width: 100%;
-}
-
 .progress-container {
   width: 100%;
   max-width: 200px;

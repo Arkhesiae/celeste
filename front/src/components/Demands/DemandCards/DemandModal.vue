@@ -157,7 +157,7 @@
             <span class="text-body-medium font-weight-medium text-medium-emphasis">Points</span>
             <div class="d-flex ga-1 align-end">
               <span class="text-body-medium font-weight-medium text-disabled">{{ demand.points }}</span>
-              <LogoCopy />
+              <PointIcon />
             </div>
           </div>
           <v-divider v-if="demand.acceptedSwitches.length > 0 && demand.type === 'hybrid'" />
@@ -177,7 +177,7 @@
                   <span class="text-body-medium font-weight-medium text-disabled">{{ s.points }}</span>
                 </div>
               </v-chip>
-              <LogoCopy />
+              <PointIcon />
             </div>
           </div>
         </v-card>

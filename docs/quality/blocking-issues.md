@@ -4,14 +4,14 @@ Last reviewed: 2026-11-25. Every issue below was checked against the code on tha
 
 This file lists **open issues only** (a fixed one is removed: its fix is described in `CLAUDE.md`, the roadmap and git history), **ranked by how easy they are to fix** (cheapest first, severity breaking ties). **Numbers were reassigned on 2026-11-28 and follow the ranking of that day**; they then stay the same until the next reordering, and a new issue takes the next free number. They start at 101 so that the former numbers (1 to 99, still used by the roadmap, git history and comments about closed issues) keep one meaning: the "Was" column maps them. **P0** = the app cannot run or is trivially compromised; **P1** = serious security/correctness defect; **P2** = latent bug or hardening; **P3** = cosmetic or housekeeping.
 
-Whatever the ease, **#119 comes before any production deploy**. The blockers for upgrading from `main` (#119, #139, #158, #159) are gathered in [`release-blockers.md`](release-blockers.md) (2026-12-03).
+Whatever the ease, **#119 comes before any production deploy**. The upgrade from `main` is described in [`../deployment/preproduction.md`](../deployment/preproduction.md); what it was blocked by is in [`release-blockers.md`](release-blockers.md) (2026-12-03).
 
 ## Ranking
 
 | # | Issue | Sev. | Effort | Was |
 |---|---|---|---|---|
-| 158 | Rotations deleted under `main` come back into force after the upgrade | P1 | 1 h (ops) | new |
 | 159 | Android app refused by CORS (`https://localhost` removed) | P1 | under 1 h | new |
+| 160 | A refused avatar upload is not reported | P2 | 1 h | new |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h | 94 |
 | 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
@@ -39,7 +39,6 @@ Whatever the ease, **#119 comes before any production deploy**. The blockers for
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
 | 128 | Inactive accounts | P2 | 2 days | 52 |
 | 140 | The cycle migration can change past planning and leaves deleted teams out | P1 | 1-2 days, after a decision | new |
-| 139 | Demands accepted by `main` have no migration to calendar entries | P1 | 1-2 days, if such data exists | new |
 | 129 | Day-field and cycle migrations are not finished | P1 | ops, several steps | 40 |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
 
@@ -47,13 +46,13 @@ Whatever the ease, **#119 comes before any production deploy**. The blockers for
 
 ## Under an hour
 
-### 158. Rotations deleted under `main` come back into force after the upgrade — P1
-`activationTimelineOf` (`backend/services/rotation/rotation.timeline.js:12`) reads deleted rotations, while `main` ignored them and let a center delete the rotation it was using (its guard looked at the latest activation across all centers). Reproduced on 2026-12-03 on a scratch database: the deleted rotation drives the planning. Whether production holds such rows was not checked.
-**Fix:** once, at upgrade, empty `activationDates` / `activationDays` of the already deleted rotations (query in `release-blockers.md`).
-
 ### 159. Android app refused by CORS — P1
 `backend/server.js:50` no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.
 **Fix:** add the origin back.
+
+### 160. A refused avatar upload is not reported — P2
+`updateAvatar` (`front/src/services/userService.js:113`) calls `fetch` directly: it does not look at the response status and does not renew an expired access token. After 15 minutes, or on any refusal, the dialog says the avatar was saved and the picture disappears. Read in the code on 2026-12-03, not reproduced.
+**Fix:** go through `apiFetch`, without the JSON content type for a `FormData` body.
 
 ### 105. An unknown user address answers "admin rights required" instead of 404 — P3
 `backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.
@@ -111,6 +110,7 @@ No past balance is stored: `front/src/utils/pointsTrack.js` rebuilds it from tod
 
 ### 119. Production MongoDB is a standalone server but several flows need transactions — P1
 `inTransaction` (`utils/mongo.js`, used by team changes, cycle position changes, rotation activation, demand accept, cancel and withdraw, center transfer, and since 2026-11-28 every point transfer, a user's own and the job's) uses `session.withTransaction`, which fails on a standalone `mongod` ("Transaction numbers are only allowed on a replica set member or mongos"). The root `docker-compose.yml` starts `mongo:8.0` with `--bind_ip_all --port 27017` and no `--replSet`; only `backend/docker-compose.yml` (dev) sets `--replSet rs0`. If production runs this way, all of those flows return 500 (the transfer job moves nothing and leaves its transfers `pending`).
+Since 2026-12-03 `docker-compose.replicaset.yml` turns the existing database into a one-member replica set (tried locally on data first written by a standalone server). **Remains:** apply it in production at the upgrade, with `&replicaSet=rs0` in `MONGO_URI` (`../deployment/preproduction.md`, section 5).
 Center deletion stays without a transaction for this reason (it marks the center last, so it can be run again after a failure). Once production is a replica set, it can be wrapped in `inTransaction`.
 
 ---
@@ -186,14 +186,6 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 - There is no `--check`: skipped and blocked centers exit 0, so nothing says when no team depends on the old field any more.
 
 **Fix:** needs a decision. Check equivalence for every rotation length in the center's activation history (without reducing the offset modulo the current length, if the formula allows it), include deleted teams and centers, and add a `--check` that counts every team still read through `cycleStartDate`.
-
-### 139. Demands accepted by `main` have no migration to calendar entries — P1
-Only matters for a database filled by the code of `main` (2026-01-26); whether a deployed one is was **not checked**.
-`main` computed the planning from the `Substitution` documents with status `accepted`. The current planning only reads `CalendarEntry` (`services/planning/planning.userShifts.js`), so a demand accepted by `main` no longer changes either person's planning, and no script creates its entries. Finished demands (`completed`) did not count on `main` either (its query asks for `accepted` and `deleted: false`).
-
-Reproduced on 2026-12-03 (scratch database in `main`'s format): the replaced user is shown working, the replacement resting. The local development database does not have the problem (its accepted demands have entries). It has 4 substitution entries without `substitution.gave`, read through a fallback (#130).
-**Fix:** first count the accepted demands without an active calendar entry in each deployed database; if there are any, write a migration (or decide to drop them).
-`PlanningModification` (collection `planningmodifications`, the absences and chosen variations of `main`) is deliberately **not** migrated: owner's decision of 2026-11-29, it is deprecated as soon as the new version is deployed.
 
 ### 129. Day-field (`Date` → `YYYY-MM-DD`) and cycle migrations are not finished — P1
 The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: on the local database (dry-runs of 2026-11-29) one "Bordeaux" center is blocked (11 teams for a 12-day rotation) and another is ready; the day fields show 10 demands to fill and 1 rotation whose twin differs, all explained by data older than the dual write. See also #139 and #140.

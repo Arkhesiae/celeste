@@ -30,7 +30,7 @@
         <v-list-item>
           <div class="d-flex justify-space-between align-center">
             <div class="d-flex align-center pa-2">
-              <LogoCopy color="background" style="height: 30px; width: 30px" />
+              <PointIcon :size="40" />
               <div class="d-flex justify-space-between flex-column align-center ml-3">
                 <div v-if="points > 99999" class="text-center text-body-large">
                   <v-icon class="mb-1" size="x-large"> mdi-infinity </v-icon>

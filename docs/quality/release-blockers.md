@@ -2,6 +2,17 @@
 
 Review of 2026-12-03, branch `cherry-picking` (`0bc4e1c`), compared with `main` (`8e71db9`, 2026-01-26), **taken to be the last public version**. Front and back deployed together, same database. Only blocking issues are listed; everything else stays in `blocking-issues.md`.
 
+**Update (2026-12-03, later the same day):** 2 and 3 are fixed in the code and 1 has its configuration file; what remains is to run them. 4 is still open, left for the mobile work: [`../deployment/preproduction.md`](../deployment/preproduction.md).
+
+| # | Status |
+|---|---|
+| 1 | `docker-compose.replicaset.yml`, to apply in production (tried locally) |
+| 2 | `backend/scripts/upgradeFromV1.js`, to run once (tested) |
+| 3 | Same script |
+| 4 | **Open** (the fix was reverted on 2026-12-04 with the other mobile changes) |
+
+The findings below are as written before those changes: follow the deployment guide for what to do.
+
 | # | Blocker | Applies | Issue |
 |---|---|---|---|
 | 1 | Production MongoDB is not a replica set | If production runs the root `docker-compose.yml` | #119 |

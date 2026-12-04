@@ -10,7 +10,7 @@
         <span class="points-slider__value text-title-medium font-weight-bold" :class="{ 'text-error': excess }">{{
           points
         }}</span>
-        <LogoCopy />
+        <PointIcon />
       </div>
     </div>
 

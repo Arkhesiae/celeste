@@ -12,7 +12,7 @@
       >
         <!-- Le logo sur l'accueil, l'icône d'accueil ailleurs -->
         <v-scale-transition mode="out-in">
-          <LogoCopy v-if="isHome" key="logo" class="desktop-nav__logo" />
+          <Logo v-if="isHome" key="logo" class="desktop-nav__logo" />
           <v-icon v-else key="home" icon="mdi-home" color="background" />
         </v-scale-transition>
       </v-btn>
@@ -204,9 +204,10 @@ const footerItems = computed(() => [
   box-shadow: inset 0 0 0 1px color-mix(in srgb, rgb(var(--v-theme-primary)) 20%, transparent);
 }
 
-/* Le logo prend la couleur du fond (le bouton est primaire) ; Logo.vue le peint en primaire par défaut */
-.desktop-nav__logo :deep(path) {
-  fill: rgb(var(--v-theme-background));
+/* Le logo prend la couleur du fond (le bouton est primaire) ; Logo.vue le peint aux couleurs du thème par défaut */
+.desktop-nav__logo {
+  --logo-accent: rgb(var(--v-theme-background));
+  --logo-ink: rgb(var(--v-theme-background));
 }
 
 /* Rayon à l'appui du bouton d'accueil. Vuetify le pose avec `.v-btn:active` dans sa couche `vuetify-components`, qu'une règle de couche

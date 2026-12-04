@@ -1,1 +1,19 @@
 **/node_modules/
+
+# Secrets et réglages locaux : jamais dans une image (front/.env.production, lui, est nécessaire)
+**/.env
+**/.env.local
+**/.env.*.local
+**/.env.prod
+**/.env.development
+
+# Inutiles à l'image du serveur
+.git/
+front/dist/
+front/android/
+front/ios/
+backend/public/avatars/
+backend/scripts/backups/
+deploy/
+mongo_backups/
+certbot/

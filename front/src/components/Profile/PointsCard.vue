@@ -4,9 +4,7 @@
       <div class="d-flex flex-column justify-space-between height-transition h-100">
         <!-- En-tête avec l'icône et le menu -->
         <div class="d-flex justify-space-between align-center mb-4">
-          <div class="points-icon d-flex justify-center align-center">
-            <Logo color="primary" style="margin-top: -2px; margin-left: 2px" />
-          </div>
+          <PointIcon :size="48" />
           <!-- <v-btn icon variant="text">
             <v-icon>mdi-dots-horizontal</v-icon>
           </v-btn> -->
@@ -34,13 +32,15 @@
           <div class="d-flex justify-center align-center pb-3">
             <!-- Pas de `rounded` : le rayon (20 px) et le rayon à l'appui (8 px) viennent de la taille nommée « small » (settings.scss) -->
             <v-btn
-              prepend-icon="mdi-transfer"
               color="secondary"
               size="small"
               variant="flat"
-              class="transaction-button"
+              class="transaction-button px-5"
               @click="$emit('transfer')"
             >
+              <template #prepend>
+                <MiniMark />
+              </template>
               Transférer
             </v-btn>
           </div>
@@ -154,14 +154,6 @@ const fizzDuration = computed(() =>
     0 4px 20px rgba(0, 0, 0, 0.096),
     0 0 0 1px rgba(255, 255, 255, 0.007),
     0 4px 8px rgba(0, 0, 0, 0.048);
-}
-
-.points-icon {
-  background: rgba(var(--v-theme-background), 1);
-  padding: 8px;
-  width: 48px;
-  height: 48px;
-  border-radius: 118px;
 }
 
 .transaction-item:last-child {

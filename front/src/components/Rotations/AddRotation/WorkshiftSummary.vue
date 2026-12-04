@@ -69,7 +69,7 @@ const handleUpdate = (updatedDay) => {
         class="hide-scrollbar"
       >
         <div v-for="(day, index) in days" :key="index">
-          <v-card height="64px" class="day-card pa-0 d-flex" color="background" flat @click="openDetails(day, index)">
+          <v-card height="64px" class="day-card pa-0 d-flex" color="raised" flat @click="openDetails(day, index)">
             <v-card-item class="my-0 flex-grow-1 py-0 align-center d-flex justify-space-between">
               <div class="d-flex align-center">
                 <div class="d-flex flex-column justify-center align-start">

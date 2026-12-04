@@ -45,7 +45,7 @@
     <v-row>
       <v-col cols="12">
         <transition name="fade" mode="out-in">
-          <v-card :key="selectedChangeType" elevation="0" class="mb-4 pa-0" color="background">
+          <v-card :key="selectedChangeType" elevation="0" class="mb-4 pa-0" color="raised">
             <v-card-text class="pa-0">
               <v-progress-circular v-if="isLoading" indeterminate color="primary" class="mx-auto my-4" />
 

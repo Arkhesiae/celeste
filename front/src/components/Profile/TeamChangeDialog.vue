@@ -58,7 +58,7 @@
             </v-col>
             <v-col cols="12" md="6">
               <v-fade-transition>
-                <v-card color="background" class="mb-8 pa-4" elevation="0">
+                <v-card color="raised" class="mb-8 pa-4" elevation="0">
                   <v-card-item>
                     <div class="d-flex justify-space-between align-center">
                       <v-card-title class="text-body-large font-weight-medium">

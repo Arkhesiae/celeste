@@ -33,12 +33,12 @@
             <!-- Pas de `rounded` : le rayon (20 px) et le rayon à l'appui (8 px) viennent de la taille nommée « small » (settings.scss) -->
             <v-btn
               color="secondary"
-              size="small"
+              size="default"
               variant="flat"
-              class="transaction-button px-5"
+              class="transaction-button px-8"
               @click="$emit('transfer')"
             >
-              <template #prepend>
+              <template #prepend  >
                 <MiniMark />
               </template>
               Transférer

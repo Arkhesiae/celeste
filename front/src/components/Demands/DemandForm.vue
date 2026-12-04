@@ -19,7 +19,7 @@
             <span class="text-body-medium font-weight-bold">{{ formattedDate }}</span>
           </div>
 
-          <div class="my-10 mt-3 rounded-xl bg-background pa-4 px-4 position-relative d-flex flex-column ga-4">
+          <div class="my-10 mt-3 rounded-xl bg-raised pa-4 px-4 position-relative d-flex flex-column ga-4">
             <div class="d-flex align-center pl-2 ga-3">
               <div class="pb-0 mb-0">
                 <span class="text-display-medium font-weight-medium position-relative" style="top: 2px;">{{

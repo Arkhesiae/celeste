@@ -78,7 +78,7 @@
 
             <v-chip variant="outlined" size="x-small" rounded="lg" class="font-weight-bold point-chip mr-2">
               <PointIcon :size="18" class="mr-1" />
-              <span :class="pointClass" style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
+              <span style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
               <v-icon class="position-relative"
                 v-if="hasVariablePoints && !demand.accepterId"
                 color="primary"
@@ -450,13 +450,6 @@ const totalPoints = computed(() => {
   }
 });
 
-const pointClass = computed(() => {
-  if (hasVariablePoints.value && !props.demand.accepterId) {
-    return 'variable';
-  }
-  return '';
-});
-
 const dotClass = computed(() => {
   return {
     'dot-big--pending': props.demand?.status === 'open',
@@ -555,11 +548,6 @@ const openDetails = () => {
   border: 1px dashed rgba(var(--v-theme-onBackground), 0.5);
   background: rgba(var(--v-theme-surfaceVariant), 0.01);
   /* Light background */
-}
-
-.variable {
-  color: rgba(var(--v-theme-primary), 0.8) !important;
-  font-weight: 600 !important;
 }
 
 .custom-small-chip {

@@ -41,7 +41,7 @@
       <!-- Colonne de gauche : Historique des transactions -->
       <v-col cols="12" md="8">
         <transition name="fade" mode="out-in">
-          <v-card :key="selectedTransactionType" elevation="0" class="mb-4 pa-0" color="background">
+          <v-card :key="selectedTransactionType" elevation="0" class="mb-4 pa-0" color="raised">
             <v-card-text class="pa-0">
               <v-progress-circular v-if="isLoading" indeterminate color="primary" class="mx-auto my-4" />
 
@@ -63,7 +63,7 @@
 
       <!-- Colonne de droite : Transactions en attente -->
       <v-col cols="12" md="4">
-        <v-card elevation="0" color="background">
+        <v-card elevation="0" color="raised">
           <v-card-text class="pa-1">
             <h2 class="text-headline-small mb-6">Transactions en attente</h2>
 

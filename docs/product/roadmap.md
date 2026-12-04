@@ -32,6 +32,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-04) Light theme: elevation shown by colour, lighter as containers get higher.
 - (2026-12-04) Logo in place of the picture on the loading screen; the app bar shows the logo in development too, with « dev » as title.
 - (2026-12-04) New logo in the app bar and desktop rail, new small mark as favicon and as the points icon (diamond with a bevelled border), new catchphrase on the landing page.
 - (2026-12-03) Pre-production preparation: test server stack (`deploy/preprod/`), upgrade script for a database of the previous version (accepted demands, deleted rotations), production replica set override, deployment guide `docs/deployment/preproduction.md`.

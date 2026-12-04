@@ -23,7 +23,7 @@
       <v-card
         v-ripple="false"
         :hover="false"
-        color="background"
+        color="raised"
         elevation="0"
         class="mb-4 pa-4"
         @click="showUserDetails = !showUserDetails"
@@ -64,7 +64,7 @@
 
       <!-- Type, acceptation, points, date, commentaire et vues : un seul groupe, grands arrondis aux extrémités, petits entre deux cartes -->
       <div class="connected-cards mb-4">
-        <v-card color="background" elevation="0" class="pa-4">
+        <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex align-center justify-space-between">
             <div class="d-flex align-center position-relative" style="width: 20px;">
               <div v-if="demand?.type === 'switch'" class="d-flex align-center ga-2">
@@ -106,7 +106,7 @@
           v-if="demand.accepterId"
           v-ripple="false"
           :hover="false"
-          color="background"
+          color="raised"
           elevation="0"
           class="pa-4"
           @click="showAccepterDetails = !showAccepterDetails"
@@ -148,7 +148,7 @@
           </v-expand-transition>
         </v-card>
 
-        <v-card elevation="0" class="px-4 py-2" color="background">
+        <v-card elevation="0" class="px-4 py-2" color="raised">
           <div
             v-if="demand.type !== 'switch'"
             class="d-flex justify-space-between py-2 align-center"
@@ -156,7 +156,7 @@
           >
             <span class="text-body-medium font-weight-medium text-medium-emphasis">Points</span>
             <div class="d-flex ga-1 align-end">
-              <span class="text-body-medium font-weight-medium text-disabled">{{ demand.points }}</span>
+              <span class="text-body-medium font-weight-bold">{{ demand.points }}</span>
               <PointIcon />
             </div>
           </div>
@@ -174,7 +174,7 @@
                     <v-icon start size="small"> mdi-swap-horizontal </v-icon>
                     <span class="text-body-small font-weight-medium">{{ getShiftNameById(s.shift) }}</span>
                   </div>
-                  <span class="text-body-medium font-weight-medium text-disabled">{{ s.points }}</span>
+                  <span class="text-body-medium font-weight-bold">{{ s.points }}</span>
                 </div>
               </v-chip>
               <PointIcon />
@@ -182,18 +182,18 @@
           </div>
         </v-card>
 
-        <v-card color="background" elevation="0" class="pa-4">
+        <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex justify-space-between align-center text-disabled">
             <span class="text-body-medium font-weight-medium text-medium-emphasis">Date</span>
             <span class="text-body-medium text-disabled">{{ formatDate(posterDay(demand)) }}</span>
           </div>
         </v-card>
 
-        <v-card v-if="demand.comment" color="background" elevation="0" class="pa-4">
+        <v-card v-if="demand.comment" color="raised" elevation="0" class="pa-4">
           <span class="text-disabled text-body-medium font-weight-medium">{{ demand.comment }}</span>
         </v-card>
 
-        <v-card color="background" elevation="0" class="pa-4">
+        <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex align-center ga-2">
             <v-icon size="12" icon="mdi-eye-outline" />
             <span class="text-body-medium text-medium-emphasis"> Vue par {{ demand.seenBy?.length }} personnes </span>
@@ -204,7 +204,7 @@
 
       <v-card
         v-if="isMailingEnabled && (isOwner || isAccepter)"
-        color="background"
+        color="raised"
         elevation="0"
         class="mb-4 pa-4"
       >
@@ -255,7 +255,7 @@
         </div>
       </div>
 
-      <v-card class="pa-0 rounded-xl" color="background" elevation="0">
+      <v-card class="pa-0 rounded-xl" color="raised" elevation="0">
         <GraphWrapper :demand="demand" />
       </v-card>
 

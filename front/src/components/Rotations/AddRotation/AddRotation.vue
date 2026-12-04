@@ -159,7 +159,7 @@ const close = () => {
               <v-fade-transition>
                 <v-card
                   v-if="newRotation.days.length > 0"
-                  color="background"
+                  color="raised"
                   class="mb-8 pa-4"
                   elevation="0"
                 >

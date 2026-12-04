@@ -251,11 +251,11 @@
           <v-btn variant="text" :disabled="isNextButtonDisabled" @click="currentWindow = 1"> Suivant </v-btn>
         </template>
         <template v-else-if="currentWindow === 1">
-          <v-btn variant="text" color="secondary" @click="currentWindow = 0"> Retour </v-btn>
+          <v-btn variant="text" color="onBackground" @click="currentWindow = 0"> Retour </v-btn>
           <v-btn variant="text" :disabled="!canPublish" @click="currentWindow = 2"> Suivant </v-btn>
         </template>
         <template v-else>
-          <v-btn size="default" variant="text" color="secondary" @click="currentWindow = 1"> Retour </v-btn>
+          <v-btn size="default" variant="text" color="onBackground" @click="currentWindow = 1"> Retour </v-btn>
           <v-btn
             size="default"
             class="flex-grow-1"

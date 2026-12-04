@@ -130,9 +130,9 @@
     </template>
 
     <template #footer>
-      <v-btn color="secondary" variant="outlined" @click="handleCancel">Annuler</v-btn>
+      <v-btn color="onBackground" variant="outlined" @click="handleCancel">Annuler</v-btn>
       <v-spacer />
-      <v-btn v-if="changeIndex > 0" color="secondary" variant="text" @click="handlePreviousChange">
+      <v-btn v-if="changeIndex > 0" color="onBackground" variant="text" @click="handlePreviousChange">
         <v-icon start>mdi-chevron-left</v-icon>
         Précédent
       </v-btn>

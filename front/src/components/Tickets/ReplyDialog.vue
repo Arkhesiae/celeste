@@ -11,7 +11,7 @@
 
       <div class="mb-4 d-flex align-center ga-3">
         <div class="text-title-small">Sujet</div>
-        <v-chip size="small" rounded="xl" color="secondary" variant="outlined">
+        <v-chip size="small" rounded="xl" color="onBackground" variant="outlined">
           <v-icon start size="small"> mdi-tag </v-icon>
           Re: {{ ticket?.title }}
         </v-chip>

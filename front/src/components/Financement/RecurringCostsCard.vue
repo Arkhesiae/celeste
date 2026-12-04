@@ -5,7 +5,7 @@
         class="text-body-medium font-weight-medium my-0"
         style="font-weight: 700 !important ; font-size: 1.2rem"
       >
-        <v-icon icon="mdi-calendar-month" color="secondary" class="mr-2" size="16" />
+        <v-icon icon="mdi-calendar-month" color="onBackground" class="mr-2" size="16" />
         Coûts Récurrents
       </h2>
     </div>

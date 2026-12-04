@@ -63,7 +63,7 @@
                   <span class="text-body-medium font-weight-semibold">{{ ann.title }}</span>
                 </div>
                 <div class="d-flex align-center ga-2">
-                  <v-chip v-if="ann.isPermanent" size="x-small" color="secondary" label>
+                  <v-chip v-if="ann.isPermanent" size="x-small" color="onBackground" label>
                     <v-icon start size="10">mdi-pin</v-icon>
                     Permanent
                   </v-chip>

@@ -38,14 +38,14 @@ const darkTheme = {
     permutation: '#dcffbc',
     onPermutation: '#5c2a65',
     primary: '#b4b3f5',
-    surfaceTint: '#87D1EA',
+    surfaceTint: '#b4b3f5',
     onPrimary: '#251141',
-    primaryContainer: '#004E5F',
-    onPrimaryContainer: '#B4EBFF',
+    primaryContainer: '#4d3d7c',
+    onPrimaryContainer: '#e9ddff',
     secondary: '#e2ff6e',
-    onSecondary: '#1D333B',
-    secondaryContainer: '#dbd9a5',
-    onSecondaryContainer: '#CEE6F0',
+    onSecondary: '#2b3400',
+    secondaryContainer: '#404d00',
+    onSecondaryContainer: '#dcf56a',
     tertiary: '#C2C4EB',
     onTertiary: '#2B2E4D',
     tertiaryContainer: '#414465',
@@ -66,15 +66,15 @@ const darkTheme = {
     scrim: '#000000',
     inverseSurface: '#DEE3E5',
     inverseOnSurface: '#2B3133',
-    inversePrimary: '#03677D',
-    primaryFixed: '#B4EBFF',
-    onPrimaryFixed: '#001F28',
-    primaryFixedDim: '#87D1EA',
-    onPrimaryFixedVariant: '#004E5F',
-    secondaryFixed: '#CEE6F0',
-    onSecondaryFixed: '#071E25',
-    secondaryFixedDim: '#B3CAD4',
-    onSecondaryFixedVariant: '#344A52',
+    inversePrimary: '#675496',
+    primaryFixed: '#e9ddff',
+    onPrimaryFixed: '#22104d',
+    primaryFixedDim: '#cdbdff',
+    onPrimaryFixedVariant: '#4d3d7c',
+    secondaryFixed: '#b4f0ec',
+    onSecondaryFixed: '#00201f',
+    secondaryFixedDim: '#6ed4cf',
+    onSecondaryFixedVariant: '#00504d',
     tertiaryFixed: '#E0E0FF',
     onTertiaryFixed: '#161937',
     tertiaryFixedDim: '#C2C4EB',
@@ -94,11 +94,20 @@ const darkTheme = {
     acceptedDemand: '#b3ebd7',
     onAcceptedDemand: '#033027',
     toDoDemand: '#4e3e64',
-    onToDoDemand: '#a000a0',
+    onToDoDemand: '#f6ccfd',
     pending: '#ffbc66',
     new: '#28adbb',
     done: '#25c060',
     anomalySoft: '#c9a66b',
+    success: '#7edb8b',
+    onSuccess: '#00391a',
+    info: '#9ccaff',
+    onInfo: '#00315b',
+    warning: '#ffbc66',
+    onWarning: '#462a00',
+    onNew: '#00201f',
+    onDone: '#00210b',
+    onPending: '#412b13',
   },
 };
 
@@ -108,18 +117,18 @@ const lightTheme = {
       primary: '#675496',
       surfaceTint: '#675496',
       onPrimary: '#FFFFFF',
-      primaryContainer: '#d4ccef',
-      onPrimaryContainer: '#001F28',
+      primaryContainer: '#e9ddff',
+      onPrimaryContainer: '#22104d',
       secondary: '#6ed4cf',
-      onSecondary: '#FFFFFF',
-      secondaryContainer: '#CEE6F0',
-      onSecondaryContainer: '#a9e4f6',
+      onSecondary: '#00201f',
+      secondaryContainer: '#b4f0ec',
+      onSecondaryContainer: '#00201f',
       tertiary: '#595C7E',
       onTertiary: '#FFFFFF',
       tertiaryContainer: '#E0E0FF',
       onTertiaryContainer: '#161937',
       error: '#682b36',
-      onError: '#FFB4AB',
+      onError: '#ffffff',
       errorContainer: '#FFDAD6',
       onErrorContainer: '#410002',
       // Élévation positive : plus un conteneur est élevé, plus il est clair. La page est le niveau le plus sombre, le blanc le plus haut :
@@ -136,15 +145,15 @@ const lightTheme = {
       scrim: '#000000',
       inverseSurface: '#2B3133',
       inverseOnSurface: '#ECF2F3',
-      inversePrimary: '#87D1EA',
-      primaryFixed: '#B4EBFF',
-      onPrimaryFixed: '#001F28',
-      primaryFixedDim: '#87D1EA',
-      onPrimaryFixedVariant: '#004E5F',
-      secondaryFixed: '#CEE6F0',
-      onSecondaryFixed: '#071E25',
-      secondaryFixedDim: '#B3CAD4',
-      onSecondaryFixedVariant: '#344A52',
+      inversePrimary: '#cdbdff',
+      primaryFixed: '#e9ddff',
+      onPrimaryFixed: '#22104d',
+      primaryFixedDim: '#cdbdff',
+      onPrimaryFixedVariant: '#4d3d7c',
+      secondaryFixed: '#b4f0ec',
+      onSecondaryFixed: '#00201f',
+      secondaryFixedDim: '#6ed4cf',
+      onSecondaryFixedVariant: '#00504d',
       tertiaryFixed: '#E0E0FF',
       onTertiaryFixed: '#161937',
       tertiaryFixedDim: '#C2C4EB',
@@ -170,11 +179,19 @@ const lightTheme = {
       acceptedDemand: '#1c4f3d',
       onAcceptedDemand: '#f3ffbc',
       toDoDemand: '#4e3e64',
-      onToDoDemand: '#a000a0',
+      onToDoDemand: '#f6ccfd',
       pending: '#af6200',
-      new: '#28adbb',
-      done: '#25c060',
-      warning: '#b8956c',
+      new: '#006874',
+      done: '#006d32',
+      warning: '#7d5700',
+      success: '#006d32',
+      onSuccess: '#ffffff',
+      info: '#00639b',
+      onInfo: '#ffffff',
+      onWarning: '#ffffff',
+      onNew: '#ffffff',
+      onDone: '#ffffff',
+      onPending: '#ffffff',
     },
 };
 
@@ -255,6 +272,29 @@ const christmasLightTheme = {
   },
 };
 
+/**
+ * Vuetify lit les couleurs « sur » sous le nom `on-<couleur>`, le projet les écrit `on<Couleur>` : sans cette traduction, les composants
+ * prennent un noir ou un blanc calculé. Ses quelques couleurs en kebab-case sont reprises ici aussi ; `surface-variant` y est la surface
+ * inversée de Material 3 (infobulles, notifications).
+ */
+function withVuetifyColors(theme) {
+  const { colors } = theme;
+  const onColors = Object.entries(colors)
+    .filter(([name]) => /^on[A-Z]/.test(name))
+    .map(([name, value]) => [`on-${name[2].toLowerCase()}${name.slice(3)}`, value]);
+  return {
+    ...theme,
+    colors: {
+      ...colors,
+      ...Object.fromEntries(onColors),
+      'surface-variant': colors.inverseSurface,
+      'on-surface-variant': colors.inverseOnSurface,
+      'surface-bright': colors.surfaceBright,
+      'surface-light': colors.surfaceVariant,
+    },
+  };
+}
+
 /** Le thème sombre de l'application (celui qu'on prend quand l'utilisateur préfère le sombre) */
 export const DARK_THEME_NAME = 'darkTheme';
 /** Et le clair */
@@ -291,11 +331,11 @@ export default createVuetify({
   theme: {
     defaultTheme: DARK_THEME_NAME, // You can set the default theme (light or dark)
     themes: {
-      darkTheme,
+      darkTheme: withVuetifyColors(darkTheme),
       // TEMPORARY(christmas-theme)
-      christmasTheme,
-      christmasLightTheme,
-      lightTheme,
+      christmasTheme: withVuetifyColors(christmasTheme),
+      christmasLightTheme: withVuetifyColors(christmasLightTheme),
+      lightTheme: withVuetifyColors(lightTheme),
     },
   },
   components: {},

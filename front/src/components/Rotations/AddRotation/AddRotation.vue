@@ -198,7 +198,7 @@ const close = () => {
             </v-btn>
 
             <v-btn
-              color="secondary"
+              color="onBackground"
               :class="!smAndDown ? 'ml-2' : 'mt-2'"
               variant="tonal"
               prepend-icon="mdi-sleep"

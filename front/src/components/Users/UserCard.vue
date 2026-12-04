@@ -30,7 +30,7 @@
           <v-icon v-if="user.isAdmin && user.adminType === 'master'" class="mr-2" color="primary">
             mdi-star-four-points
           </v-icon>
-          <v-icon v-else class="mr-2" color="secondary"> mdi-shield-crown-outline </v-icon>
+          <v-icon v-else class="mr-2" color="onBackground"> mdi-shield-crown-outline </v-icon>
           Admin
         </v-chip>
       </div>

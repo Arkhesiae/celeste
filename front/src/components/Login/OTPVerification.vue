@@ -29,8 +29,7 @@
         v-if="error"
         type="error"
         icon="mdi-shield"
-        rounded="lg"
-        color="secondary"
+        rounded="lg"
         class="mt-4"
         closable
         @click:close="error = ''"

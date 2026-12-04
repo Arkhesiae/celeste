@@ -160,7 +160,7 @@ defineEmits(['toggle-notifications']);
 }
 
 .active-item {
-  color: rgba(var(--v-theme-brimary), 1) !important;
+  color: rgba(var(--v-theme-primary), 1) !important;
 
   background-color: transparent !important;
 }

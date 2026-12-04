@@ -33,7 +33,7 @@
       <v-card-subtitle>Tour de service</v-card-subtitle>
       <template #append>
         <v-chip v-if="isActive" class="ml-3" color="primary" rounded="lg"> Actif </v-chip>
-        <v-chip v-if="neverActivated" class="ml-3" color="secondary" rounded="lg" prepend-icon="mdi-new-box">
+        <v-chip v-if="neverActivated" class="ml-3" color="onBackground" rounded="lg" prepend-icon="mdi-new-box">
           Jamais activé
           <v-tooltip activator="parent" location="top" text="Ses jours sont librement modifiables" />
         </v-chip>

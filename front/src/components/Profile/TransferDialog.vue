@@ -45,7 +45,7 @@
     </v-form>
 
     <template #actions>
-      <v-btn color="secondary" variant="text" :disabled="isLoading" @click="closeDialog">Annuler</v-btn>
+      <v-btn color="onBackground" variant="text" :disabled="isLoading" @click="closeDialog">Annuler</v-btn>
       <v-spacer />
       <v-btn color="primary" :loading="isLoading" @click="confirmTransfer">Confirmer</v-btn>
     </template>

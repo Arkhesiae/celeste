@@ -95,7 +95,7 @@
       <v-alert
         v-if="!rotationLength"
         type="info"
-        color="secondary"
+        color="info"
         density="compact"
         rounded="xl"
         class="mb-4"

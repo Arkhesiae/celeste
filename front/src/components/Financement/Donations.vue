@@ -21,11 +21,11 @@
               <span class="text-headline-small font-weight-medium">
                 {{ formatCurrency(raised) }}
               </span>
-              <v-chip v-if="isOverGoal" rounded="lg" size="x-small" color="secondary" variant="tonal" class="ml-2 mb-1">
+              <v-chip v-if="isOverGoal" rounded="lg" size="x-small" color="onBackground" variant="tonal" class="ml-2 mb-1">
                 objectif atteint !
               </v-chip>
             </div>
-            <span class="text-body-small font-weight-medium" :class="isOverGoal ? 'text-secondary' : 'text-primary'">
+            <span class="text-body-small font-weight-medium" :class="isOverGoal ? 'text-onBackground' : 'text-primary'">
               {{ progressPercent }}%
             </span>
           </div>

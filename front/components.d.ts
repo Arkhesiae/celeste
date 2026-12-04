@@ -204,7 +204,6 @@ declare module 'vue' {
     VersionSelector: typeof import('./src/components/common/Selector/VersionSelector.vue')['default']
     WelcomeTitle: typeof import('./src/components/common/Titles/WelcomeTitle.vue')['default']
     WorkdayAmplitudeGraph: typeof import('./src/components/common/WorkdayAmplitudeGraph.vue')['default']
-    WorkLegend: typeof import('./src/components/Calendar/Panels/WorkLegend.vue')['default']
     WorkshiftSummary: typeof import('./src/components/Rotations/AddRotation/WorkshiftSummary.vue')['default']
     WorkWindowTile: typeof import('./src/components/Calendar/Panels/WorkWindowTile.vue')['default']
   }

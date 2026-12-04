@@ -16,48 +16,8 @@ export function formatHours(minutes) {
   return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
 }
 
-const dayKeys = (from, to) => {
-  const keys = [];
-  for (let day = Temporal.PlainDate.from(from); Temporal.PlainDate.compare(day, to) <= 0; day = day.add({ days: 1 })) {
-    keys.push(day.toString());
-  }
-  return keys;
-};
-
-/**
- * Ce que le calendrier dessine sous chaque jour : une ligne par problème (`work` : plus de 48 h de travail, `rest` : pas de
- * repos continu de 35 h). Une ligne couvre l'ensemble des périodes de 7 jours en défaut pour ce problème : une période isolée
- * donne une ligne de 7 jours exactement, plusieurs périodes qui se suivent donnent une ligne plus longue.
- *
- * @param {Array} windows
- * @returns {Map<string, Array<{ issue: 'work'|'rest', capStart: boolean, capEnd: boolean, windows: string[] }>>}
- *   par jour : les lignes qui le traversent ; `capStart` / `capEnd` : la ligne commence / finit ce jour-là ;
- *   `windows` : débuts des périodes en défaut qui contiennent ce jour (la première sert à l'inspecter)
- */
-export function buildWindowLines(windows) {
-  const lines = new Map();
-  for (const issue of ['work', 'rest']) {
-    const failing = windows.filter((window) => (issue === 'work' ? !window.workOk : !window.restOk));
-    const covering = new Map(); // jour → débuts des périodes en défaut qui le contiennent
-    for (const window of failing) {
-      for (const day of dayKeys(window.start, window.end)) {
-        if (!covering.has(day)) covering.set(day, []);
-        covering.get(day).push(window.start);
-      }
-    }
-    for (const [day, starts] of covering) {
-      const plain = Temporal.PlainDate.from(day);
-      if (!lines.has(day)) lines.set(day, []);
-      lines.get(day).push({
-        issue,
-        capStart: !covering.has(plain.subtract({ days: 1 }).toString()),
-        capEnd: !covering.has(plain.add({ days: 1 }).toString()),
-        windows: starts.sort(),
-      });
-    }
-  }
-  return lines;
-}
+/** Jour strictement à l'intérieur de la période choisie `{ start, end }` (les deux bornes sont dessinées comme sélectionnées) */
+export const isInsidePeriod = (period, day) => Boolean(period?.start && period?.end && day > period.start && day < period.end);
 
 /** La période de 7 jours qui commence à ce jour (undefined si le serveur ne l'a pas renvoyée) */
 export const windowStartingAt = (windows, start) => windows.find((window) => window.start === start);
@@ -74,22 +34,4 @@ export function formatDayRange(start, end) {
   const sameMonth = a.year === b.year && a.month === b.month;
   const first = a.toLocaleString('fr-FR', sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'short' });
   return `${first} → ${b.toLocaleString('fr-FR', { day: 'numeric', month: 'short' })}`;
-}
-
-/**
- * Phrase qui explique une ligne du calendrier : la période en défaut, sa valeur et le seuil.
- * @param {Object} window - période de 7 jours
- * @param {'work'|'rest'} issue
- * @param {{ maxWeeklyWorkMinutes: number, weeklyRestMinutes: number }} limits
- * @param {number} [others] - nombre d'autres périodes en défaut sur la même ligne
- */
-export function describeWindowIssue(window, issue, limits, others = 0) {
-  const range = formatDayRange(window.start, window.end);
-  const text =
-    issue === 'work'
-      ? `${range} : ${formatHours(window.workMinutes)} de travail sur 7 jours (maximum ${formatHours(limits.maxWeeklyWorkMinutes)})`
-      : `${range} : repos continu le plus long de ${formatHours(window.longestRestMinutes)} sur 7 jours (minimum ${formatHours(limits.weeklyRestMinutes)})`;
-  return others > 0
-    ? `${text}, et ${others} autre${others > 1 ? 's' : ''} période${others > 1 ? 's' : ''} voisine${others > 1 ? 's' : ''}`
-    : text;
 }

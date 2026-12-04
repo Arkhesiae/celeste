@@ -45,37 +45,14 @@
       </div>
     </div>
 
-    <!-- Sous la date, hors de l'en-tête (pour ne pas rétrécir le nom de la vacation) : repos insuffisant avant la vacation de
-             ce jour, et commentaire de l'affectation du jour (une ligne, le texte complet en infobulle) -->
-    <div v-if="conflict || restProblem || comment" class="day-indicators">
+    <!-- Sous la date, hors de l'en-tête (pour ne pas rétrécir le nom de la vacation) : deux vacations le même jour, et
+             commentaire de l'affectation du jour (une ligne, le texte complet en infobulle) -->
+    <div v-if="conflict || comment" class="day-indicators">
       <span v-if="conflict" class="conflict-flag" role="img" :aria-label="conflict">
         <v-icon size="12" color="error">mdi-alert</v-icon>
         <v-tooltip activator="parent" location="top" :text="conflict" />
       </span>
-      <span v-if="restProblem" class="rest-flag" role="img" :aria-label="restLabel">
-        <v-icon size="10">mdi-sleep-off</v-icon>
-        <v-tooltip activator="parent" location="top" :text="restLabel" />
-      </span>
       <span v-if="comment" class="day-comment" :title="comment">{{ comment }}</span>
-    </div>
-
-    <!-- Périodes de 7 jours en défaut : une ligne pleine pour plus de 48 h de travail, en pointillé pour un repos de 35 h manquant -->
-    <div
-      v-for="line in windowLines"
-      :key="line.issue"
-      class="window-line-hit"
-      :class="`window-line-hit--${line.issue}`"
-      role="button"
-      tabindex="0"
-      :aria-label="line.label"
-      @click.stop="emit('inspect-window', line.windows[0])"
-      @keydown.enter.stop.prevent="emit('inspect-window', line.windows[0])"
-    >
-      <span
-        class="window-line"
-        :class="[`window-line--${line.issue}`, { 'cap-start': line.capStart, 'cap-end': line.capEnd }]"
-      />
-      <v-tooltip activator="parent" location="top" :text="line.label" />
     </div>
 
     <!-- Demand chips (bottom-right) -->
@@ -102,7 +79,6 @@
 <script setup>
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { useDisplay } from 'vuetify';
-import { formatHours } from '@/utils/workWindows';
 import { dayKindClass, dayPresenceClasses } from '@/utils/dayStyle';
 
 const { xs } = useDisplay();
@@ -186,7 +162,7 @@ const props = defineProps({
     default: 64,
   },
 
-  // ── Contrôle du temps de travail (voir queries/planning.js) ──────────────────────────────────────────────
+  // ── Signalements et période choisie ──────────────────────────────────────────────────────────────────────
   /** Deux vacations ce jour-là : ce qu'il faut savoir ('' : rien), voir utils/concurrentShifts.js */
   conflict: {
     type: String,
@@ -196,16 +172,6 @@ const props = defineProps({
   comment: {
     type: String,
     default: '',
-  },
-  /** Repos avant la vacation du jour : { minutes, requiredMinutes, ok } */
-  rest: {
-    type: Object,
-    default: null,
-  },
-  /** Lignes sous le jour : [{ issue: 'work'|'rest', capStart, capEnd, windows: [début…], label }] */
-  windowLines: {
-    type: Array,
-    default: () => [],
   },
   /** Jour à l'intérieur de la période choisie (les bornes sont `selected`) */
   inPeriod: {
@@ -221,14 +187,7 @@ import { useCenters } from '@/queries/centers';
 const { timeZoneOf } = useCenters();
 const centerId = 'aze';
 
-const emit = defineEmits(['select', 'inspect-window']);
-
-const restProblem = computed(() => Boolean(props.rest) && !props.rest.ok);
-const restLabel = computed(() =>
-  props.rest
-    ? `Repos de ${formatHours(props.rest.minutes)} avant la vacation de ce jour (minimum ${formatHours(props.rest.requiredMinutes)})`
-    : '',
-);
+const emit = defineEmits(['select']);
 
 /** Journée en VIC : la tuile prend la couleur secondaire (un jour travaillé est primaire) */
 const isVic = computed(() => props.selectedVariation === 'vic');
@@ -407,7 +366,7 @@ const handleClick = async () => {
   opacity: 1;
 }
 
-/* ── Contrôle du temps de travail ────────────────────────────────────────────── */
+/* ── Signalements et commentaire ─────────────────────────────────────────────── */
 /* Ligne sous la date, positionnée à part : elle ne change pas la largeur de l'en-tête */
 .day-indicators {
   position: absolute;
@@ -421,7 +380,6 @@ const handleClick = async () => {
 }
 
 /* Les éléments qui ont une infobulle reprennent les événements (le clic remonte quand même à la tuile) */
-.day-indicators .rest-flag,
 .day-indicators .day-comment {
   pointer-events: auto;
 }
@@ -435,65 +393,5 @@ const handleClick = async () => {
   opacity: 0.7;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* Pastille d'alerte : lisible sur toutes les teintes de la tuile, sélectionnée ou non */
-.rest-flag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-error));
-  color: rgb(var(--v-theme-onError));
-}
-
-/* Lignes des périodes de 7 jours en défaut : la zone cliquable (9 px) est plus haute que le trait (3 px) */
-.window-line-hit {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 9px;
-  cursor: help;
-  outline: none;
-}
-
-.window-line-hit--work {
-  bottom: 0;
-}
-.window-line-hit--rest {
-  bottom: 8px;
-}
-
-.window-line-hit:focus-visible .window-line {
-  outline: 2px solid var(--tile-accent);
-  outline-offset: 1px;
-}
-
-.window-line {
-  position: absolute;
-  bottom: 3px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgb(var(--v-theme-error));
-}
-
-/* Pas de couleur seule : plus de 48 h = trait plein, repos de 35 h manquant = pointillés */
-.window-line--rest {
-  background: repeating-linear-gradient(90deg, rgb(var(--v-theme-error)) 0 6px, transparent 6px 9px);
-}
-
-.window-line.cap-start {
-  left: 8px;
-  border-top-left-radius: 2px;
-  border-bottom-left-radius: 2px;
-}
-.window-line.cap-end {
-  right: 8px;
-  border-top-right-radius: 2px;
-  border-bottom-right-radius: 2px;
 }
 </style>

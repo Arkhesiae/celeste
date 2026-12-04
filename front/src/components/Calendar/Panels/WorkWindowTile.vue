@@ -121,7 +121,8 @@
             </span>
           </div>
 
-          <!-- Une barre par jour : la répartition de la charge, pas seulement son total -->
+          <!-- Une barre par jour : la répartition de la charge, pas seulement son total. Dessous, la vacation (ou l'icône de
+               l'affectation) comme dans le calendrier, puis le jour de la semaine -->
           <div class="days" role="img" :aria-label="`Temps travaillé par jour : ${daysSummary}`">
             <div v-for="day in windowDays" :key="day.date" class="day-col" :class="day.kindClass" :title="day.title">
               <span class="day-bar-value tabular">{{
@@ -132,7 +133,11 @@
                 :style="{ height: `${day.height}px` }"
                 :class="{ 'day-bar--empty': !day.workedMinutes }"
               />
-              <span class="day-bar-label text-label-small">{{ day.letter }}</span>
+              <span class="day-legend" :class="dayPresenceClasses(day.presence)">
+                <v-icon v-if="day.icon" :icon="day.icon" size="14" class="day-icon" />
+                <template v-else>{{ day.name }}</template>
+              </span>
+              <span class="day-weekday">{{ day.letter }}</span>
             </div>
           </div>
         </template>
@@ -145,7 +150,9 @@
 import { Temporal } from 'temporal-polyfill';
 import { formatDayRange, formatDayShort, formatHours, windowStartingAt } from '@/utils/workWindows';
 import { useShifts } from '@/queries/planning';
-import { DAY_KIND_LABELS, dayKindClass, dayKindOfEntry } from '@/utils/dayStyle';
+import { DAY_KIND_LABELS, dayKindClass, dayKindOfEntry, dayPresenceClasses } from '@/utils/dayStyle';
+import { entryTypeOf } from '@/utils/entryIcons';
+import { getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 
 /**
  * Tuile « Fenêtre de 7 jours » : travail cumulé et plus long repos d'une période de 7 jours qui commence au jour choisi,
@@ -220,17 +227,31 @@ const momentLabel = (value) => {
 // que la store des vacations n'a pas chargé (hors du mois affiché) garde la couleur de la vacation.
 const { shiftsByDay } = useShifts();
 
+// Ce que le jour porte : l'affectation (son icône) ou le nom de la vacation, sans les jours de repos, que le calendrier ne nomme pas
+// non plus. Un jour que la store des vacations n'a pas chargé prend ce que dit le contrôle du temps de travail.
+const legendOf = (entry, worked) => {
+  const assignment = entryTypeOf(entry ? entry.type : worked?.name);
+  if (assignment) return { icon: assignment.icon, name: assignment.label };
+  if (!entry) return { icon: null, name: worked?.name ?? '' };
+  const shift = entry.shiftData?.shift ?? entry.substitution?.gave?.shift;
+  return { icon: null, name: shift?.type === 'rest' ? '' : getDisplayShiftName(entry) };
+};
+
 const windowDays = computed(() =>
   Array.from({ length: 7 }, (_, index) => {
     const date = Temporal.PlainDate.from(props.windowStart).add({ days: index });
     const workedMinutes = props.daysByDate[date.toString()]?.workedMinutes ?? 0;
-    const kind = dayKindOfEntry(shiftsByDay.value.get(date.toString())) ?? 'work';
+    const entry = shiftsByDay.value.get(date.toString());
+    const kind = dayKindOfEntry(entry) ?? 'work';
+    const legend = legendOf(entry, props.daysByDate[date.toString()]?.shifts?.[0]);
     return {
+      ...legend,
+      presence: entry?.presence ?? 'present',
       date: date.toString(),
       letter: LETTERS[date.dayOfWeek - 1],
       workedMinutes,
       kindClass: dayKindClass(kind),
-      title: `${formatDayShort(date.toString())} : ${formatHours(workedMinutes)}${workedMinutes ? ` (${DAY_KIND_LABELS[kind] ?? kind})` : ''}`,
+      title: `${formatDayShort(date.toString())} : ${legend.name ? `${legend.name}, ` : ''}${formatHours(workedMinutes)}${workedMinutes ? ` (${DAY_KIND_LABELS[kind] ?? kind})` : ''}`,
       height: Math.max(3, Math.round((percent(workedMinutes, BAR_SCALE_MINUTES) * BAR_MAX_HEIGHT) / 100)),
     };
   }),
@@ -296,7 +317,24 @@ const daysSummary = computed(() => windowDays.value.map((day) => day.title).join
   color: color-mix(in srgb, rgb(var(--v-theme-onSurface)) 70%, transparent);
 }
 
-.day-bar-label {
-  color: color-mix(in srgb, rgb(var(--v-theme-onSurface)) 60%, transparent);
+/* Légende : hauteur fixe, pour que les barres restent alignées les jours sans vacation */
+.day-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  height: 16px;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.day-weekday {
+  font-size: 9px;
+  line-height: 1;
+  color: color-mix(in srgb, rgb(var(--v-theme-onSurface)) 40%, transparent);
 }
 </style>

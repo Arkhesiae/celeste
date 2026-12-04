@@ -32,6 +32,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-04) 7-day window: shift name or assignment icon under each bar, smaller and fainter weekday letters.
+- (2026-12-04) Calendar: work-time checks on the day tiles and their legend removed; the 7-day window stays.
 - (2026-12-04) Theme coherence with Material 3: Vuetify components now use the theme's own text colours, readable pairs for secondary, containers and status colours, one hue per role, secondary text buttons in the normal text colour, active colour of the bottom bar fixed.
 - (2026-12-04) Light theme: elevation shown by colour, lighter as containers get higher.
 - (2026-12-04) Logo in place of the picture on the loading screen; the app bar shows the logo in development too, with « dev » as title.

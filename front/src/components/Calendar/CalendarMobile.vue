@@ -34,11 +34,8 @@
               :has-available-substitutions="hasAvailableSubstitutions(plainDateToDateStr(day))"
               :has-available-switches="hasAvailableSwitches(plainDateToDateStr(day))"
               :has-other-demands="hasOtherDemands(plainDateToDateStr(day))"
-              :rest="workOf(plainDateToDateStr(day))?.rest ?? null"
-              :window-lines="linesFor(plainDateToDateStr(day))"
               :in-period="inPeriod(plainDateToDateStr(day))"
               :height="64"
-              @inspect-window="emit('inspect-window', $event)"
               @select="selectDate"
             />
           </v-col>
@@ -60,7 +57,7 @@ import { getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypeOf } from '@/utils/entryIcons';
 import { dayKindOf } from '@/utils/dayStyle';
 import { sameDateKey, toDateKey } from '@/utils/dateKey';
-import { useWorkIndicators } from '@/composables/useWorkIndicators';
+import { isInsidePeriod } from '@/utils/workWindows';
 
 const { shiftsByDay } = useShifts();
 const { availableSubstitutions, availableSwitches, otherDemands, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches, acceptedAsAccepter, acceptedAsPoster } = useDemands();
@@ -78,10 +75,10 @@ const props = defineProps({
 
 const daysOfWeek = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
-const { workOf, linesFor, inPeriod } = useWorkIndicators(toRef(props, 'period'));
+const inPeriod = (dateStr) => isInsidePeriod(props.period, dateStr);
 
 /** `move` : le Swiper s'est arrêté sur le mois précédent (-1) ou suivant (+1) */
-const emit = defineEmits(['update:selectedDate', 'move', 'inspect-window']);
+const emit = defineEmits(['update:selectedDate', 'move']);
 
 // ── Swiper ────────────────────────────────────────────────────────────────────
 // Trois diapositives [précédent, affiché, suivant]. Après un glissement, le parent change de mois : le mois voisin devient

@@ -15,7 +15,6 @@
           :selected-date="selectedDate"
           :period="period"
           @update:selected-date="handleSelectDate"
-          @inspect-window="inspectWindow"
         />
 
         <CalendarMobile
@@ -28,10 +27,7 @@
           :period="period"
           @update:selected-date="handleSelectDate"
           @move="navigateMonth"
-          @inspect-window="inspectWindow"
         />
-
-        <WorkLegend v-if="workLimits" :limits="workLimits" class="mt-4 px-2" />
       </v-col>
 
       <v-col v-if="!mdAndDown" cols="auto" style="width: 400px !important; max-width: 400px !important">
@@ -272,16 +268,6 @@ const setWindowMode = (on) => {
 const showWindowFrom = (dateStr) => {
   period.value = { start: dateStr, end: Temporal.PlainDate.from(dateStr).add({ days: 6 }).toString() };
   windowStart.value = dateStr;
-};
-
-// Un clic sur une ligne du calendrier : on regarde cette fenêtre de 7 jours dans la tuile
-const inspectWindow = (start) => {
-  selectionMode.value = 'window'; // la tuile de fenêtre ne s'affiche que dans ce mode
-  showWindowFrom(start);
-  if (mdAndDown.value) {
-    selectedDate.value = null;
-    showBottomSheet.value = true;
-  }
 };
 
 const handleCancel = (demandId) => {

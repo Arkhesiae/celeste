@@ -48,6 +48,7 @@ export async function withdrawFromDemandWithSession(demandId, userId, { visited 
     demand.status = 'open';
     demand.accepterShift = undefined;
     demand.accepterId = undefined;
+    demand.acceptedAt = null;
     await demand.save({ session });
 
     // Cancel transactions and calendar entries

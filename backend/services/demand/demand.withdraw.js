@@ -23,7 +23,9 @@ export async function withdrawFromDemand (demandId, userId) {
         ({ updatedDemand, cancelledDemands } = await inTransaction(async (session) => {
             const demand = await Demand.findById(demandId).session(session);
             if (demand) await assertDemandNotPast(demand);   // introuvable : le désistement répond lui-même
-            return withdrawFromDemandWithSession(demandId, userId, { session });
+            const result = await withdrawFromDemandWithSession(demandId, userId, { session });
+            await Demand.updateOne({ _id: demandId }, { $addToSet: { withdrawnBy: userId } }, { session });
+            return result;
         }));
     } catch (err) {
         if (err instanceof AppError) throw err;

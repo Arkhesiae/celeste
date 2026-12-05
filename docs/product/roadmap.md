@@ -32,6 +32,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-05) XP onboarding: 13 more quests (swaps, colleagues helped and helping, night, week-end, reinforcement, early and last-minute demands, giving and receiving, 14 July, 1 May, cancellation and withdrawal without XP), 4300 XP, level thresholds rescaled; demands now keep `acceptedAt` and `withdrawnBy`.
+- (2026-12-05) Larger logo in the home buttons; two unreadable items of the user menu fixed.
 - (2026-12-05) Point icon with a metal rim, a reflection and a light that passes once.
 - (2026-12-05) User cards show the balance at the top right (number and point icon).
 - (2026-12-05) Level and level name shown in the user menu, mobile drawer, own profile, user list and user dialog.

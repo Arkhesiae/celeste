@@ -151,8 +151,10 @@ The experimental onboarding (`config/onboarding.js`, `services/onboarding/`) rea
 - **Real effects:** publishing or accepting a demand commits colleagues and sends mails; « assistance » sends a ticket to the center's administrators and the main one; « transfer » and the point milestones move real points; « Au fond du donjon » asks to go down to the minimum balance.
 - **Easy to game:** two colleagues can send points back and forth to reach every milestone, `-40` included; a quest stays earned after the demand, entry or transfer is undone.
 - **The first chapter gates the rest** (owner's decision), and it includes « assistance »: every user has to send a ticket to the administrators before any other quest counts or shows.
-- **The badge needs all 20 quests** (50 accepted demands, a balance of -40 and one of +100), so almost nobody will get it. A point milestone is only seen if the balance holds when the dashboard is read.
+- **The badge needs all 29 quests that give XP** (50 accepted demands, 5 different colleagues helped, a balance of -40 and one of +100...), so almost nobody will get it. A point milestone is only seen if the balance holds when the dashboard is read.
 - **Fix:** needs decisions: whether the badge needs only the onboarding chapters (the others being bonus feats), whether the point milestones stay, and whether « assistance » should only ask to open the window (that needs a write from the client).
+
+- **Added 2026-12-05:** the two setback quests (cancel, withdraw) give no XP on purpose, but still show a tile for an action that sends mails to colleagues. « Repli stratégique » also counts a demand cancelled by an administrator or in cascade (status `cancelled`). Withdrawals and acceptances made before this date are not recorded: « Changement de cap » and « À la rescousse in extremis » only see new ones.
 
 ### 157. The server lets a swap-only demand be accepted as a replacement — P2
 `POST /demand/:id/accept` never reads `demand.type` (`assertCanAccept`, `services/demand/demand.acceptCheck.js`): a demand of type `switch` can be taken as a replacement by a direct call. The front hides « Remplacer » for it (`DemandModal.vue`). The author asked for a shift in return and would be left replaced. Found by reading on 2026-12-01, not reproduced. It matters more since users without a team, who cannot swap, may accept replacements.

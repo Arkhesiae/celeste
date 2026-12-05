@@ -10,7 +10,7 @@
         :active="isHomepage || isDashboard"
       >
         <v-icon>
-          <Logo />
+          <Logo width="36" height="36" />
         </v-icon>
       </v-btn>
       <div v-else class="d-flex align-center">

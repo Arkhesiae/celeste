@@ -102,6 +102,17 @@ const DemandSchema = new mongoose.Schema({
         enum: ['sent', 'pending'],
         default: 'pending'
     },
+    // Instant de l'acceptation en cours ; absent des demandes acceptées avant le 2026-12-05
+    acceptedAt: {
+        type: Date,
+        default: null
+    },
+    // Ceux qui se sont désistés d'eux-mêmes (parcours de découverte) ; jamais renvoyé par une lecture
+    withdrawnBy: {
+        type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+        select: false,
+        default: undefined
+    },
     // Date d'envoi du rappel de la veille à l'accepteur ; remis à null à chaque nouvelle acceptation
     reminderSentAt: {
         type: Date,

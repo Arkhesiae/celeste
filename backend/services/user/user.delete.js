@@ -96,7 +96,7 @@ const updateMany = (filter, update) => ({ updateMany: { filter, update } });
 /** Les écritures qui retirent le compte des demandes des autres, pour un `bulkWrite` */
 const otherDemandsWrites = async (userId, session) => {
     const ownIds = (await Demand.find({ posterId: userId }, '_id').session(session)).map((demand) => demand._id);
-    const viewerLists = ['seenBy', 'consultedBy', 'interested'];
+    const viewerLists = ['seenBy', 'consultedBy', 'interested', 'withdrawnBy'];
 
     return [
         // les demandes passées qu'il avait acceptées (à venir, il en est déjà retiré)

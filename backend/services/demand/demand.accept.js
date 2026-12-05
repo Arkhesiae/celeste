@@ -119,6 +119,7 @@ export async function acceptDemandWithSession (demandId, userId, { session, isSw
 
     demand.accepterId = userId;
     demand.status = 'accepted';
+    demand.acceptedAt = new Date();
     demand.reminderSentAt = null;
     demand.updatedAt = new Date();
     await demand.save({ session });

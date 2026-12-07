@@ -439,8 +439,6 @@ const timeSinceCreation = computed(() => {
 
 const formatDate = (dateString) => {
   if (!dateString) return '';
-  // const currentYear = new Date().getFullYear()
-  // const dateYear = new Date(dateString).getFullYear()
   const formattedDate = date.format(dateString, 'fullDate');
   return formattedDate;
 };

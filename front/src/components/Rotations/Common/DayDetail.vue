@@ -129,12 +129,6 @@
           </div>
         </template>
       </template>
-      <!-- <div class="d-flex justify-start align-center">
-        <div class="text-body-small text-medium-emphasis">Nombre de points par défaut</div>
-        <div class="text-body-small font-weight-bold ml-2">{{ !selectedVariant && selectedVariant !== 0 ? day?.defaultPoints :
-          variations(day)[selectedVariant]?.defaultPoints }}</div>
-
-      </div> -->
     </v-card-text>
 
     <v-card-actions class="pa-6">

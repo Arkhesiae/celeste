@@ -34,7 +34,6 @@
                     <span class="opacity-50" style="font-size: 11px">{{ rule.description }}</span>
                   </div>
                   <div class="d-flex ga-2 mt-1">
-                    <!-- <v-chip v-if="rule.locked" color="error" size="small" density="compact" rounded="xl" variant="tonal" inset>Verrouillée</v-chip> -->
                   </div>
                 </div>
 
@@ -211,12 +210,6 @@ const isResetting = ref(false);
 // const showResetConfirmation = ref(false);
 const centerId = computed(() => (authStore.userData.adminType === 'master' ? null : authStore.userData.centerId));
 
-// const formatRuleName = (name) => {
-//   return name
-//     .split('_')
-//     .map(word => word.charAt(0) + word.slice(1).toLowerCase())
-//     .join(' ');
-// };
 
 // const formatDate = (date) => {
 //   return new Date(date).toLocaleDateString('fr-FR', {
@@ -228,9 +221,6 @@ const centerId = computed(() => (authStore.userData.adminType === 'master' ? nul
 //   });
 // };
 
-// const getRuleType = (rule) => {
-//   return rule.type || 'text';
-// };
 
 const fetchRules = async () => {
   try {

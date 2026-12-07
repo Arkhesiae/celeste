@@ -125,9 +125,6 @@ const selectedUserData = ref(null);
 
 const visibleComment = computed(() => getVisibleDemandComment(props.demand?.comment));
 
-// const posterUpdated = computed(() => props.demand?.posterId);
-// const accepterUpdated = computed(() => props.demand?.accepterId);
-
 // Extraire les données des utilisateurs depuis le demand
 const posterData = computed(() => {
   if (!props.demand?.posterId) return null;

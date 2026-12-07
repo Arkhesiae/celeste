@@ -28,10 +28,8 @@
           :active="router.currentRoute.value.path === '/profile/' + authStore.userData.userId"
           @click="toggleMobileDrawer"
         >
-          <!-- <v-badge color="tertiary" :content="NOTIFICATION_COUNT" :model-value="false"> -->
 
           <UserAvatar :size="28" :badge="missingPhone" />
-          <!-- </v-badge> -->
         </v-btn>
       </template>
 
@@ -77,9 +75,6 @@
     </template>
   </v-app-bar>
 
-  <!-- <NotificationsDialog v-if="isLoggedIn" v-model:is-dialog-open="isDialogOpen" :user-id="authStore.userData.userId"
-    :notifications="notificationStore.notifications" @mark-as-read="handleMarkAsRead"
-    @clear-notifications="handleClearNotifications" /> -->
 </template>
 
 <script setup>

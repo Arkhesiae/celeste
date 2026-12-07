@@ -16,17 +16,8 @@
     <LoginButtons v-if="isDev" />
 
     <v-main>
-      <router-view v-slot="{ Component, route }">
+      <router-view v-slot="{ Component }">
         <transition :name="'fade'" mode="out-in" @enter="scroll">
-          <!-- <transition 
-            @before-enter="beforeEnter"
-            @before-leave="beforeLeave"
-            @enter="onEnter"
-            @leave="onLeave"
-            @after-enter="onAfterEnter"
-            @after-leave="onAfterLeave"
-            :name="route.meta.transition || ''"
-            > -->
 
           <component :is="Component" />
         </transition>
@@ -70,40 +61,13 @@ const toggleDrawer = () => {
   navExpanded.value = !navExpanded.value;
 };
 
-// Fonction utilitaire pour appliquer les marges correctement
-// const applyMargins = (el) => {
-//   const vMain = el.closest('.v-main');
-//   const vMainStyle = vMain ? window.getComputedStyle(vMain) : null;
-//   const paddingTop = vMainStyle ? parseFloat(vMainStyle.paddingTop) : 0;
-//   const paddingLeft = vMainStyle ? parseFloat(vMainStyle.paddingLeft) : 0;
-//   const paddingRight = vMainStyle ? parseFloat(vMainStyle.paddingRight) : 0;
-//   const paddingBottom = vMainStyle ? parseFloat(vMainStyle.paddingBottom) : 0;
 
-//   el.style.position = 'absolute';
-//   el.style.top = `${paddingTop}px`;
-//   el.style.left = `${paddingLeft}px`;
-//   el.style.right = `${paddingRight}px`;
 
 //   el.style.width = `calc(100% - ${paddingLeft + paddingRight}px)`;
 
-//   return { paddingTop, paddingLeft, paddingRight, paddingBottom };
-// };
 
-// function fixPosition (el) {
-//   const rect = el.getBoundingClientRect()
 
-//   // Lock dimensions & position
-//   el.style.position = 'fixed'
-//   el.style.top = rect.top + 'px'
-//   el.style.left = rect.left + 'px'
-//   el.style.width = rect.width + 'px'
-//   el.style.height = rect.height + 'px'
-//   el.style.margin = '0' // évite que le margin disparaisse
-// }
 
-// function resetPosition (el) {
-//   el.removeAttribute('style') // nettoyage complet
-// }
 
 // const beforeEnter = (el) => {
 //   // Important: utiliser setProperty pour "!important"
@@ -114,10 +78,6 @@ const toggleDrawer = () => {
 //   const vLayoutLeftVar = getComputedStyle(document.querySelector('.v-main'))
 //     .getPropertyValue('--v-layout-left')
 
-//   el.style.width = `calc(100% - ${vLayoutLeftVar})`
-//   el.style.left = '100%'
-//   el.style.transition = 'left .5s ease-out, opacity .5s ease-out'
-// }
 
 // const onEnter = (el, done) => {
 
@@ -130,9 +90,6 @@ const toggleDrawer = () => {
 //   setTimeout(done, 500) // même durée que la transition
 // }
 
-// const onAfterEnter = (el) => {
-//   resetPosition(el) // repasse en flow normal
-// }
 
 // const beforeLeave = (el) => {
 
@@ -141,15 +98,10 @@ const toggleDrawer = () => {
 
 // const onLeave = (el, done) => {
 
-//   el.style.transition = 'left .5s ease-out, opacity .5s ease-out'
-//   el.style.left = '-40%'
 
 //   setTimeout(done, 500) // aligné avec la durée CSS
 // }
 
-// const onAfterLeave = (el) => {
-//   resetPosition(el)
-// }
 </script>
 
 <style scoped>

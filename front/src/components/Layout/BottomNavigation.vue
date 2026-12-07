@@ -83,9 +83,6 @@
       <v-icon size="20">mdi-airport</v-icon>
       <span class="text-body-medium" style="font-weight: 600; font-size: 10px !important">{{ centerLabel }}</span>
     </v-btn>
-    <!-- <v-btn :ripple="false" value="notifications" icon @click="toggleNotifications" :active="router.currentRoute.value.path === '/notifications'">
-      <v-icon size="large">{{ isActive('/notifications') ? 'mdi-bell' : 'mdi-bell-outline' }}</v-icon>
-    </v-btn> -->
   </v-bottom-navigation>
 </template>
 
@@ -127,10 +124,6 @@ const isActive = (path) => {
   return router.currentRoute.value.path === path;
 };
 
-// const toggleNotifications = () => {
-//   // Émettre un événement pour gérer les notifications
-//   emit('toggle-notifications');
-// };
 
 defineEmits(['toggle-notifications']);
 </script>

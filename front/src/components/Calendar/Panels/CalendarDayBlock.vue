@@ -41,7 +41,6 @@
           <span v-if="variationLabel" class="variation-name" :class="{ xs: xs }">
             {{ variationLabel }}
           </span>
-          <!-- <v-icon v-else-if="presence !== 'present'" size="10px">mdi-cancel</v-icon> -->
         </div>
       </div>
     </div>

@@ -349,17 +349,6 @@ const destinationTeamName = computed(() => {
   return typeof teamId === 'object' ? teamId.name : getTeamById(teamId)?.name || 'N/A';
 });
 
-// const getDayName = (dayId) => {
-//   const rotation = rotationStore.rotations.find(rotation =>
-//     rotation.days?.find(day => day._id === dayId)
-//   );
-//   if (rotation) {
-//     const day = rotation.days.find(day => day._id === dayId);
-//     return day?.name || 'Aucune vacations';
-//   }
-//   return 'Aucune vacations';
-// };
-
 const firstShift = computed(() => {
   if (isOwner.value) {
     const ps = props.demand?.posterShift;

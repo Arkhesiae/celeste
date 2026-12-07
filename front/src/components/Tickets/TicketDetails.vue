@@ -142,10 +142,6 @@
 <script setup>
 import { formatDateTime as formatDate } from '@/utils/formatDate';
 import { useTickets } from '@/queries/tickets';
-// import { useSnackbarStore } from '@/stores/snackbarStore';
-// import StatusChip from './StatusChip.vue';
-// import EmailButton from './EmailButton.vue';
-// import ReplyDialog from './ReplyDialog.vue';
 
 const { tickets } = useTickets();
 // const snackbarStore = useSnackbarStore();

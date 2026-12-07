@@ -220,7 +220,6 @@ async function handleRecovery() {
 
                 <!-- Étape 2 : Affichage infos + choix email -->
                 <v-window-item :value="2">
-                  <!-- <v-card-title class="pl-0 text-headline-small">Informations du compte</v-card-title> -->
                   <v-card
                     style="border-radius: 16px !important"
                     color="surfaceContainerHigh"

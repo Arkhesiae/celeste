@@ -12,26 +12,6 @@
 
     <!-- Mobile : bouton d'action flottant ; order="1" le place au-dessus de la barre de navigation du bas (même ordre 0 = dessous) -->
 
-    <!-- 
-    <v-alert v-if="!activeRotation" color="error" rounded="xl" class="mb-4 pa-4 cursor-pointer"
-      icon="mdi-alert-outline" @click="router.push('/profile/' + authStore.userData.userId)">
-      <div class="d-flex align-center justify-space-between">
-        <div>
-          <v-card-title class="text-title-large font-weight-medium">Aucun tour de service actif</v-card-title>
-          <v-card-text>
-            <div class="text-medium-emphasis">
-              Aucun tour de service n'est actuellement actif.
-            </div>
-            <div>
-              Sans tour de service actif, vous ne pourrez pas effectuer de remplacements ou de permutations. Veuillez
-              contacter un administrateur pour activer un tour de service.
-            </div>
-          </v-card-text>
-        </div>
-
-
-      </div>
-    </v-alert> -->
 
     <router-view />
 

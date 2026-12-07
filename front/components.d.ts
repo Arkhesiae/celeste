@@ -167,7 +167,6 @@ declare module 'vue' {
     UndrawBudgeting: typeof import('./src/components/Assets/Art/UndrawBudgeting.vue')['default']
     UndrawChilling: typeof import('./src/components/Assets/Art/UndrawChilling.vue')['default']
     UndrawChristmasTree: typeof import('./src/components/Assets/Art/UndrawChristmasTree.vue')['default']
-    UndrawContactUs: typeof import('./src/components/Assets/Art/UndrawContactUs.vue')['default']
     UndrawEmptyMailbox: typeof import('./src/components/Assets/Art/UndrawEmptyMailbox.vue')['default']
     UndrawForgotPassword: typeof import('./src/components/Assets/Art/UndrawForgotPassword.vue')['default']
     UndrawNewsfeed: typeof import('./src/components/Assets/Art/UndrawNewsfeed.vue')['default']

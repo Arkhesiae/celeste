@@ -56,11 +56,4 @@ const filteredTickets = computed(() => {
   return tickets;
 });
 
-// onMounted(async () => {
-//   try {
-//     archivedTickets.value = await ticketService.fetchTickets(true);
-//   } catch (error) {
-//     console.error('Erreur lors du chargement des tickets archivés', error);
-//   }
-// });
 </script>

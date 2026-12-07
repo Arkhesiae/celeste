@@ -2,7 +2,6 @@
 //  - un composant qui appelle `useCenters()` obtient la liste, chargée au besoin ;
 //  - la liste reste fraîche une minute, puis elle est relue au prochain affichage ;
 //  - sa clé commence par `public` : la liste sert aussi sans connexion et reste après une déconnexion.
-import { computed } from 'vue';
 import { defineQuery, defineQueryOptions, useQuery } from '@pinia/colada';
 import { centerService } from '@/services/centerService';
 import { KEYS, listOf, useWrite } from '@/queries/shared';
@@ -25,20 +24,6 @@ export const useCenters = defineQuery(() => {
   const timeZoneOf = (centerId) => findCenter(centerId)?.timeZone || DEFAULT_TIME_ZONE;
   return { ...query, centers, findCenter, timeZoneOf };
 });
-
-/** Les chiffres de la page des centres (administrateur principal) */
-export function useCentersAdminData() {
-  const adminData = (key, load) => {
-    const query = useQuery({ key, query: load });
-    return { data: computed(() => query.data.value ?? {}), refresh: query.refresh };
-  };
-  return {
-    usersCount: adminData([...KEYS.centerAdmin, 'user-counts'], () => centerService.fetchUsersCountByCenter()),
-    admins: adminData([...KEYS.centerAdmin, 'admins'], () => centerService.fetchAdminsByCenter()),
-    // Rangé avec les tours de service : leurs écritures le périment aussi
-    activeRotations: adminData([...KEYS.rotations, 'all-active'], () => centerService.fetchActiveRotations()),
-  };
-}
 
 export function useCenterActions() {
   const stale = [KEYS.centers, KEYS.centerAdmin, KEYS.users];

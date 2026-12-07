@@ -15,16 +15,6 @@
 
   <v-scroll-y-reverse-transition>
     <div v-if="!showButtons" class="d-flex">
-      <!-- <div class="block d-flex">
-        <v-btn 
-          prepend-icon="mdi-lightning-bolt" 
-          variant="flat" 
-          rounded="lg" 
-          @click="$emit('navigate-get-started')"
-        >
-          Get started
-        </v-btn>
-      </div> -->
       <div class="d-flex mx-5">
         <v-btn
           variant="flat"

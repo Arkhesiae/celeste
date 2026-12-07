@@ -54,10 +54,6 @@ const handleUpdate = (updatedDay) => {
   showDetailsDialog.value = false;
 };
 
-// const updateDay = (day) => {
-//   updatedDay.value = day;
-//   emit('update:day', day);
-// };
 </script>
 
 <template>

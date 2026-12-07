@@ -57,15 +57,6 @@
                         :error-messages="stepErrors[1]"
                         @update:model-value="onCenterSelect"
                       />
-                      <!-- <v-radio-group 
-                    inline
-                    
-                    v-model="user.zone"
-                    @update:modelValue="validateStep(5)"
-                  >
-                    <v-radio label="Est" value="east"></v-radio>
-                    <v-radio label="Ouest" value="west"></v-radio>
-                  </v-radio-group> -->
                       <span class="text-body-small text-grey-darken-1">
                         Vous ne trouvez pas votre organisme dans la liste ?
                       </span>
@@ -432,11 +423,6 @@ const showLegacyAlert = ref(false);
 // Side panel state
 const sidePanelOpen = ref(false);
 const activeSidePanel = ref(null);
-// const sidePanelTitle = computed(() => {
-//   if (activeSidePanel.value === 'contact') return "Contacter un administrateur";
-//   if (activeSidePanel.value === 'privacy') return "Politique de confidentialité";
-//   return "";
-// });
 
 // Contact form
 // const contactForm = ref({

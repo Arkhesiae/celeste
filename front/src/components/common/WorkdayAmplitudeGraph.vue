@@ -79,15 +79,6 @@
                 </Transition>
               </div>
             </div>
-            <!-- <div v-if="hoverInfo.visible" class="moving-info-bubble" :style="{ left: hoverInfo.leftPos }">
-                            <div class="d-flex flex-column align-center">
-                                <span class="text-body-small font-weight-bold text-primary">{{ hoverInfo.mainLabel
-                                    }}</span>
-                                <span class="text-body-small text-medium-emphasis" v-if="hoverInfo.subLabel">{{
-                                    hoverInfo.subLabel }}</span>
-                            </div>
-                            <div class="info-stem"></div>
-                        </div> -->
 
             <!-- Bars Container -->
             <div class="bars-container" :class="{ 'is-horizontal': !isVertical }">
@@ -205,25 +196,9 @@
         </div>
       </v-window-item>
 
-      <!-- Placeholder Windows
-            <v-window-item :value="1">
-                <div class="d-flex align-center justify-center fill-height" style="height: 300px;">
-                    <div class="text-title-large text-medium-emphasis">Window 2 Placeholder</div>
-                </div>
-            </v-window-item>
-
-            <v-window-item :value="2">
-                <div class="d-flex align-center justify-center fill-height" style="height: 300px;">
-                    <div class="text-title-large text-medium-emphasis">Window 3 Placeholder</div>
-                </div>
-            </v-window-item> -->
     </v-window>
 
     <!-- Footer Indicators -->
-    <!-- <div class="d-flex justify-center mt-4 ga-2">
-            <div v-for="i in 3" :key="i" class="window-dot" :class="{ 'is-active': step === i - 1 }"
-                @click="step = i - 1"></div>
-        </div> -->
   </div>
   <!-- Incompatibilities Chips -->
   <div
@@ -529,15 +504,6 @@ const updateHoverPos = (colIndex, hourCenterPct = null) => {
   hoverInfo.value.visible = true;
 };
 
-// const formatTimeRange = (startH, endH) => {
-//     const format = (h) => {
-//         const hh = Math.floor(h);
-//         const mm = Math.round((h % 1) * 60);
-//         return `${hh}:${mm.toString().padStart(2, '0')}`;
-//     };
-//     return `${format(startH)} - ${format(endH)}`;
-// };
-
 const formatRestMinutes = (minutes) => {
   if (minutes == null) return '0h';
   const h = Math.floor(minutes / 60);
@@ -658,16 +624,6 @@ const getColIndex = (dateObj) => {
   return diffDays;
 };
 
-// const addToColumn = (colIndex, type, header, additionalProps = {}) => {
-//     if (colIndex >= 0 && colIndex < columns.length) {
-//         columns[colIndex][type].push({
-//             startHour: header.startHour,
-//             endHour: header.endHour,
-//             ...additionalProps
-//         });
-//     }
-// };
-
 const processedData = computed(() => {
   // 1. Sort shifts (filter out empty placeholders created by parent)
   const shifts = [...props.days].filter((d) => d.start && d.end).sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -753,29 +709,8 @@ const processedData = computed(() => {
     }
   });
 
-  // // 4. Process Rest Periods (Between Shifts)
-  // for (let i = 0; i < shifts.length - 1; i++) {
-  //     const current = shifts[i];
-  //     const next = shifts[i + 1];
-
-  //     // Gap
-  //     const gapStart = new Date(current.end);
-  //     const gapEnd = new Date(next.start);
-
-  //     if (gapEnd > gapStart) {
-  //         const diffMs = gapEnd - gapStart;
-  //         const diffHrs = diffMs / (1000 * 60 * 60);
-
-  //         // Check short rest
-  //         const isShort = diffHrs < 11;
-  //         const restId = i; // Unique ID for this rest period
-
   //         // We need to fill segments from gapStart to gapEnd
   //         // This might span multiple days (e.g. Day Off)
-
-  //         let cursor = new Date(gapStart);
-  //         while (cursor < gapEnd) {
-  //             const cIdx = getColIndex(new Date(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate()));
 
   //             // End of this segment: min(gapEnd, EndOfCurrentDay)
   //             const endOfDay = new Date(cursor);
@@ -789,16 +724,7 @@ const processedData = computed(() => {
   //             const dStart = new Date(cursor); dStart.setUTCHours(0, 0, 0, 0);
   //             // If cursor < dStart (shouldn't happen with logic), clamp?
 
-  //             const sH = (cursor - dStart) / (1000 * 60 * 60);
-  //             const eH = (segmentEnd - dStart) / (1000 * 60 * 60); // Can be 24
-
   //             addToColumn(cIdx, 'restSegments', { startHour: sH, endHour: eH }, { restId, isShort });
-
-  //             // Advance cursor
-  //             cursor = segmentEnd;
-  //         }
-  // }
-  // }
 
   return { columns };
 });

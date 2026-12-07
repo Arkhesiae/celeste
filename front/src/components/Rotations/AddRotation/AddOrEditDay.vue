@@ -1,5 +1,4 @@
 <template>
-  <!-- <GeneralDialog v-model="localDialogVisible" title="Ajouter une vacation" :description="mode === 'edit' ? 'Modifier la vacation' : 'Ajouter une vacation'"  /> -->
 
   <GenericDialog
     v-model="modelValue"
@@ -270,29 +269,7 @@
     </template>
   </GenericDialog>
 
-  <!-- <v-dialog v-model="localDialogVisible" :fullscreen="xs" max-width="600" style="z-index: 3100 !important;">
-    <v-card color="surfaceContainer">
-      <v-card-item class="pa-6  mb-4">
-        <v-card-title>
-          <div class="text-title-large font-weight-medium">{{ mode === 'edit' ? 'Modifier la vacation' : 'Ajouter une vacation'
-          }}
-          </div>
-        </v-card-title>
-        <v-card-subtitle class="text-medium-emphasis">
-          <span v-if="currentStep === 1">{{ mode === 'edit' ? 'Choisissez le type d\'horaires pour cette vacation' :
-            'Choisissez le type d\'horaires pour cette vacation' }}</span>
-          <span v-else>{{ mode === 'edit' ? 'Modifiez les horaires et les points de cette vacation' : 'Configurez les horaires et les points pour cette vacation' }}</span>
-        </v-card-subtitle>
-        <template #append>
-          <v-btn icon="mdi-close" variant="text" @click="close"></v-btn>
-        </template>
-      </v-card-item>
 
-      <!-- Étape 1: Choix du type d'horaires -->
-
-  <!--     
-    </v-card>
-  </v-dialog> -->
 
   <TimePickerDialog
     v-model="timePickerDialog.open"

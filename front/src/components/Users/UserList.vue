@@ -177,10 +177,6 @@ const isLoading = ref(false);
 
 // import { defineAsyncComponent } from 'vue'
 
-// const AsyncUserCard = defineAsyncComponent({
-//   loader: () => import('@/components/Users/UserCard.vue'),
-//   loadingComponent: () => import('@/components/common/Loaders/Loading.vue'),
-//   delay: 0,
 
 // })
 

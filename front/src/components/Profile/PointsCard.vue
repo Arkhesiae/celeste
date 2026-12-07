@@ -5,9 +5,6 @@
         <!-- En-tête avec l'icône et le menu -->
         <div class="d-flex justify-space-between align-center mb-4">
           <PointIcon :size="48" />
-          <!-- <v-btn icon variant="text">
-            <v-icon>mdi-dots-horizontal</v-icon>
-          </v-btn> -->
         </div>
 
         <!-- Les points et le transfert, sur un fond effervescent : les bulles naissent juste au-dessus des transactions et s'effacent en montant. Tout au fond, la courbe des points -->

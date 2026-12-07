@@ -107,7 +107,6 @@
         <div v-else class="px-2 cursor-pointer" @click="openItem(item)">
           <div class="d-flex align-center ga-2 justify-space-between mb-6">
             <div class="d-flex align-center ga-2">
-              <!-- <v-icon size="16" color="onSurface">{{ item.icon }}</v-icon> -->
               <span class="text-onSurface text-body-medium font-weight-medium">{{ item.title }}</span>
             </div>
             <v-icon color="onSurface"> mdi-chevron-right </v-icon>

@@ -138,8 +138,6 @@ const demands = computed(() => {
   return sortDemands(result);
 });
 
-const EMPTY_MESSAGE = "C'est vide ici, aucune demande";
-
 const openDemandDetails = (demand) => {
   emit('openDetails', demand);
 };

@@ -15,16 +15,6 @@
           >
             Nouveau message
           </v-btn>
-          <!-- <v-btn
-                prepend-icon="mdi-filter-variant"
-                color="onBackground"
-                @click="showFilters = !showFilters"
-                rounded="lg"
-                flat
-                size="small"
-                height="32"
-              > Filtres
-              </v-btn> -->
         </div>
       </template>
     </MainTitle>

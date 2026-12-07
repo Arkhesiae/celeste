@@ -9,10 +9,9 @@
       <Transition name="title-transition" appear>
         <WelcomeTitle :user-name="userName"> </WelcomeTitle>
       </Transition>
-
-      <!-- <Transition name="donations-transition" appear>
+  <Transition name="donations-transition" appear>
         <Donations></Donations>
-      </Transition> -->
+      </Transition>
 
       <!-- Parcours de découverte (expérimental) -->
       <XpCard v-if="authStore.userData.centerId" class="mb-4" @transfer="transferDialog = true" />
@@ -85,12 +84,10 @@
               />
             </div>
 
-            <!-- <DashboardTeamCard /> -->
           </v-card>
 
           <DemandHeatmapCard class="my-4" />
 
-          <!-- <CentersMapCard class="my-4 mb-16" /> -->
         </v-col>
       </v-row>
 

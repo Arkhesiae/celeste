@@ -189,11 +189,6 @@
           :campaign-amount="initialCampaignAmount"
           :current-campaign-index="selectedCampaign?.index"
         />
-        <!-- <Forecast12Months
-        :nextMonths="nextMonths"
-        :exhaustionDate="exhaustionDate"
-        :nextCampaign="nextCampaign"
-      /> -->
       </v-col>
     </v-row>
 
@@ -220,7 +215,6 @@
     <!-- Coûts de développement -->
     <v-row>
       <v-col cols="12" class="pa-2">
-        <!-- <DevelopmentCostsCard /> -->
       </v-col>
     </v-row>
 
@@ -230,57 +224,10 @@
     </v-row>
 
     <!-- Graphique d'évolution -->
-    <!-- <v-row>
-      <v-col cols="12" class="pa-2">
-        <v-card elevation="0" class="pa-6" color="surfaceContainer">
-          <h2 class="text-title-large font-weight-medium mb-4">
-            <v-icon icon="mdi-chart-line" color="info" class="mr-2" />
-            Évolution du Budget
-          </h2>
-
-          <div class="budget-timeline">
-            <div v-for="(point, index) in budgetEvolution" :key="index" class="timeline-point"
-              :class="{ 'active': point.active }">
-              <div class="timeline-dot" :class="{ 'active': point.active }"></div>
-              <div class="timeline-content">
-                <div class="timeline-date">{{ point.date }}</div>
-                <div class="timeline-amount">{{ point.montant }}€</div>
-                <div class="timeline-description">{{ point.description }}</div>
-              </div>
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row> -->
 
     <!-- Prévision sur 12 mois -->
 
     <!-- Actions -->
-    <!-- <v-row>
-      <v-col cols="12" class="pa-2">
-        <v-card elevation="0" class="pa-6" color="surfaceContainer">
-          <div class="text-center">
-            <v-icon icon="mdi-heart" color="error" size="48" class="mb-4" />
-            <h2 class="text-headline-small font-weight-bold mb-2">Soutenez le projet</h2>
-            <p class="text-medium-emphasis mb-6">
-              Votre soutien nous permet de maintenir et améliorer l'application pour tous les utilisateurs.
-            </p>
-
-            <div class="d-flex justify-center ga-4 flex-wrap">
-              <v-btn color="primary" variant="flat" size="large" prepend-icon="mdi-coffee" @click="supportProject">
-                Offrir un café (3€)
-              </v-btn>
-              <v-btn color="secondary" variant="flat" size="large" prepend-icon="mdi-pizza" @click="supportProject">
-                Offrir un repas (15€)
-              </v-btn>
-              <v-btn color="success" variant="flat" size="large" prepend-icon="mdi-gift" @click="supportProject">
-                Soutien mensuel (25€)
-              </v-btn>
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row> -->
   </v-container>
 </template>
 
@@ -349,78 +296,6 @@ const previousCampaignsRemainder = computed(() => {
     }, 0);
 });
 
-// const progressPercentage = computed(() => {
-//   if (!initialBudget.value) return 0;
-//   return 100 - Math.round((usedBudget.value / initialBudget.value) * 100);
-// });
-
-// // Budget used calculations
-// const usedBudget = computed(() => {
-//   return campaigns.value[currentCampaign.value].expenses.reduce((total, expense) => total + Number(expense.montant), 0);
-// });
-
-// const remainingBudget = computed(() => initialBudget.value - usedBudget.value);
-// const campaignAmount = computed(() => campaigns.value[currentCampaign.value].montant);
-// const initialBudget = computed(() => campaignAmount.value + previousCampaignsRemainder.value);
-// // Store data usage
-// const fixedCosts = funding.fixedCosts;
-// const recurringCosts = funding.recurringCosts;
-// const budgetEvolution = funding.budgetEvolution;
-
-// // Store computed usage
-// const totalFixedCosts = funding.totalFixedCosts;
-// const totalAnnualCosts = funding.totalAnnualCosts;
-
-// // Calculation of exhaustion date and 12 months
-// const exhaustionDate = computed(() => {
-//   const monthlyCost = totalAnnualCosts / 12;
-//   const monthsLeft = currentBudget.value / monthlyCost;
-//   const exhaustionDate = new Date();
-//   exhaustionDate.setMonth(exhaustionDate.getMonth() + monthsLeft);
-//   return exhaustionDate.toLocaleDateString('fr-FR', {
-//     day: 'numeric',
-//     month: 'short',
-//     year: 'numeric'
-//   });
-// });
-
-// const nextMonths = computed(() => {
-//   const monthlyCost = totalAnnualCosts / 12;
-//   const monthsLeft = currentBudget.value / monthlyCost;
-//   const currentDate = new Date();
-//   const months = [];
-
-//   for (let i = 0; i < 12; i++) {
-//     const monthDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + i, 1);
-//     const label = monthDate.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
-
-//     // Calculate remaining budget for this month
-//     let monthBudget = null;
-//     let fillPercentage = 0;
-//     let exhausted = false;
-//     let showExhaustionLine = false;
-//     let exhaustionPosition = 0;
-
-//     if (i < Math.floor(monthsLeft)) {
-//       // Fully funded month
-//       monthBudget = monthlyCost;
-//       fillPercentage = 100;
-//     } else if (i === Math.floor(monthsLeft)) {
-//       // Partially funded month
-//       const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
-//       const remainingDays = (monthsLeft - Math.floor(monthsLeft)) * daysInMonth;
-//       const dayPercentage = (remainingDays / daysInMonth) * 100;
-
-//       monthBudget = (monthsLeft - Math.floor(monthsLeft)) * monthlyCost;
-//       fillPercentage = dayPercentage;
-//       showExhaustionLine = true;
-//       exhaustionPosition = dayPercentage;
-//     } else {
-//       // Unfunded month
-//       exhausted = true;
-//       fillPercentage = 0;
-//     }
-
 //     months.push({
 //       label,
 //       monthBudget: monthBudget ? Math.round(monthBudget) : null,
@@ -431,37 +306,6 @@ const previousCampaignsRemainder = computed(() => {
 //     });
 //   }
 
-//   return months;
-// });
-
-// Methods
-// const supportProject = () => {
-//   snackbarStore.showMessage('Fonctionnalité de soutien à venir !', 'info');
-//   // Here you could integrate a payment system like Stripe
-// };
-
-// function getCampaignStatus(campaigns) {
-//   const now = new Date();
-
-//   let hasEnCours = false;
-//   let hasAVenir = false;
-
-//   for (const campaign of campaigns) {
-//     const start = new Date(campaign.startDate);
-//     const end = campaign.endDate ? new Date(campaign.endDate) : null;
-
-//     if (start > now) {
-//       hasAVenir = true;
-//     } else if (!end || end >= now) {
-//       hasEnCours = true;
-//     }
-//     // On ne fait rien de spécial pour "terminé", car c'est le fallback
-//   }
-
-//   if (hasEnCours) return 'en_cours';
-//   if (hasAVenir) return 'a_venir';
-//   return 'termine';
-// }
 </script>
 
 <style>

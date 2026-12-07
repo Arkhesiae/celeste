@@ -344,10 +344,6 @@ export default createVuetify({
     messages: { fr }, // Provide French translations
   },
   defaults: {
-    // global: {
-    //   style: {
-    //     fontFamily: 'Montserrat',
-    //   },
     VBtnGroup: { size: 'default' },
     VBtn: { size: 'default' },
     VBtnToggle: { size: 'default' },

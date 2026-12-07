@@ -43,14 +43,6 @@
       </v-btn>
 
       <!-- Lien vers les tickets pour admin master -->
-      <!-- <v-btn v-if="isAdmin" icon @click="$emit('navigate-tickets')">
-        <v-badge rounded="lg" offset-x="10" offset-y="28" :content="messageCount" :model-value="messageCount > 0"
-          color="pending">
-          <v-icon size="small">
-            mdi-account-question-outline
-          </v-icon>
-        </v-badge>
-      </v-btn> -->
     </div>
   </div>
 </template>
@@ -80,9 +72,6 @@ defineProps({
   },
 });
 
-const isAdminPanel = computed(() => {
-  return router.currentRoute.value.path === '/admin/admin-panel';
-});
 
 const pendingUsersCount = computed(() => {
   return users.value.filter((user) => user.registrationStatus === 'pending').length;

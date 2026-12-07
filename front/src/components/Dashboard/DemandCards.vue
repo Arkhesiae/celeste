@@ -1,6 +1,10 @@
 <template>
   <!-- Rien, titre compris, quand aucune demande n'est à afficher. Mobile : Swiper -->
-  <div v-if="demandList.length" class="d-flex justify-space-between align-start w-100 flex-column ga-4" style="max-width: 100%;">
+  <div
+    v-if="demandList.length"
+    class="d-flex justify-space-between align-start w-100 flex-column ga-4"
+    style="max-width: 100%"
+  >
     <span class="text-title-large font-weight-medium pa-0"> Mes demandes à venir </span>
 
     <div v-if="smAndDown" class="w-100">
@@ -24,7 +28,7 @@
     </div>
 
     <!-- Desktop: side by side -->
-    <div v-else class="w-100 ga-4 d-flex flex-wrap" style="max-width: 100%;">
+    <div v-else class="w-100 ga-4 d-flex flex-wrap" style="max-width: 100%">
       <OwnDemandCard
         v-for="(demand, index) in demandList"
         :key="index"
@@ -50,7 +54,13 @@ import 'swiper/css/pagination';
 
 import { useDemands } from '@/queries/demands';
 
-const { acceptedAsPoster, acceptedAsAccepter, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches } = useDemands();
+const {
+  acceptedAsPoster,
+  acceptedAsAccepter,
+  ownPendingHybridSubstitutions,
+  ownPendingTrueSubstitutions,
+  ownPendingTrueSwitches,
+} = useDemands();
 
 // Props
 defineProps({});
@@ -65,7 +75,6 @@ const pendingDemands = computed(() => [
   ...ownPendingTrueSubstitutions.value,
   ...ownPendingTrueSwitches.value,
 ]);
-
 
 // Demandes acceptées (section "A venir")
 const upcomingDemands = computed(() => {

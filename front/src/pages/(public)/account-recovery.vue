@@ -154,7 +154,7 @@ async function handleRecovery() {
     <v-row>
       <v-col cols="12" class="d-flex justify-center align-center">
         <v-card
-          flat
+          flat
           class="pa-6 smooth-height"
           max-width="1200px"
           :class="smAndDown ? 'bg-transparent px-0' : ''"
@@ -211,12 +211,7 @@ async function handleRecovery() {
                       item-title="name"
                       item-value="OACI"
                     />
-                    <v-alert
-                      v-if="step1Error"
-                      color="error"
-                      rounded="xl"
-                      class="mb-2 d-flex align-center"
-                    >
+                    <v-alert v-if="step1Error" color="error" rounded="xl" class="mb-2 d-flex align-center">
                       <v-icon color="error" size="24" class="mr-2"> mdi-alert-circle </v-icon>
                       {{ step1Error }}
                     </v-alert>
@@ -288,7 +283,7 @@ async function handleRecovery() {
                     v-if="step2Error"
                     type="error"
                     class="mb-2"
-                    color="error"
+                    color="error"
                     rounded="xl"
                     icon="mdi-alert-outline"
                   >
@@ -341,7 +336,7 @@ async function handleRecovery() {
                       v-if="step4Error"
                       type="error"
                       class="mb-2"
-                      color="error"
+                      color="error"
                       rounded="xl"
                       icon="mdi-alert-outline"
                     >

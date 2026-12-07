@@ -88,7 +88,6 @@
 // Historique des transactions (filtres, liste, transactions en attente) : la sous-page du profil et la fenêtre du tableau de bord l'affichent
 import { useTransactions } from '@/queries/points';
 
-
 const { transactions, pendingTransactions, loading: isLoading } = useTransactions();
 const selectedTransactionType = ref('all');
 

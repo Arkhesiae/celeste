@@ -11,5 +11,7 @@ export const concurrentShiftsLabel = (day) => {
       return startTime && endTime ? `${shiftName} (${startTime}–${endTime})` : shiftName;
     })
     .join(' et ');
-  return held.length > 1 ? `Attention, deux vacations ce jour : ${list}` : `Attention, vous tenez encore ${list} ce jour`;
+  return held.length > 1
+    ? `Attention, deux vacations ce jour : ${list}`
+    : `Attention, vous tenez encore ${list} ce jour`;
 };

@@ -15,7 +15,7 @@
           "
           class="d-flex align-center justify-center"
         >
-          <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem;">{{
+          <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem">{{
             posterTeamName
           }}</span>
         </div>
@@ -59,7 +59,7 @@
         <div class="d-flex align-center flex-shrink-0 ga-3">
           <div class="pb-0 mb-0 d-flex align-center ga-2">
             <div class="d-flex align-center ga-2">
-              <div class="d-flex align-center position-relative" style="width: 20px;">
+              <div class="d-flex align-center position-relative" style="width: 20px">
                 <div v-if="demand?.type === 'switch'" class="d-flex align-center ga-2">
                   <v-icon class="" style="top: 1px; font-size: 14px" icon="mdi-swap-horizontal" />
                 </div>
@@ -70,14 +70,16 @@
                   <v-icon class="ml-n1" style="top: 1px; font-size: 14px" icon="mdi-account-arrow-left-outline " />
                   <v-icon
                     class="ml-n2 position-absolute"
-                    style="top: 2px; font-size: 14px; left: 10px;"
+                    style="top: 2px; font-size: 14px; left: 10px"
                     icon="mdi-swap-horizontal"
                   />
                 </div>
               </div>
             </div>
-            <div>              
-              <span class="position-relative" style="top: 1px; font-size: 1.2rem; font-weight: 600;">{{ getShiftName }}</span>                      
+            <div>
+              <span class="position-relative" style="top: 1px; font-size: 1.2rem; font-weight: 600">{{
+                getShiftName
+              }}</span>
             </div>
           </div>
           <div class="d-flex align-start flex-column justify-space-between">
@@ -96,7 +98,13 @@
           <v-chip variant="outlined" size="small" rounded="lg" class="font-weight-bold point-chip mr-2">
             <PointIcon :size="20" class="mr-1" />
             <span style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
-            <v-icon class="position-relative" v-if="hasVariablePoints" color="primary" style="top: 0px;" icon="mdi-tune" />
+            <v-icon
+              class="position-relative"
+              v-if="hasVariablePoints"
+              color="primary"
+              style="top: 0px"
+              icon="mdi-tune"
+            />
           </v-chip>
         </div>
       </div>
@@ -317,7 +325,6 @@ const compatibleInfoText = computed(() => {
 const canSwitch = computed(() => {
   return props.demand?.canSwitch;
 });
-
 
 const poster = computed(() => {
   if (!props.demand?.posterId) return null;

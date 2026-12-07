@@ -3,7 +3,15 @@
     <template #content>
       <template v-if="user">
         <div class="d-flex align-center">
-          <UserAvatar :size="60" :user="user" :letter-count="2" :ring="false" variant="flat" color="primary" class="mr-3" />
+          <UserAvatar
+            :size="60"
+            :user="user"
+            :letter-count="2"
+            :ring="false"
+            variant="flat"
+            color="primary"
+            class="mr-3"
+          />
           <div class="min-width-0">
             <div class="text-headline-small">{{ user.name }} {{ user.lastName.toUpperCase() }}</div>
             <LevelTag :xp="user.onboarding?.xp" />

@@ -76,7 +76,7 @@
                     <span
                       v-if="endsNextDay(null)"
                       class="ml-1 opacity-80 position-relative"
-                      style="font-size: 10px; top: -2px;"
+                      style="font-size: 10px; top: -2px"
                       >+1</span
                     >
                   </div>
@@ -91,7 +91,6 @@
                 true-icon="mdi-plus-box-outline"
                 icon-color="onBackground"
                 base-color="surfaceContainerHighest"
-               
               />
               <span class="text-body-medium">Jour optionnel</span>
             </div>
@@ -138,7 +137,7 @@
                 <span
                   v-if="endsNextDay(null)"
                   class="ml-1 opacity-80 position-relative"
-                  style="font-size: 10px; top: -2px;"
+                  style="font-size: 10px; top: -2px"
                   >+1</span
                 >
               </v-chip>
@@ -202,7 +201,7 @@
                       <span
                         v-if="endsNextDay(index)"
                         class="ml-1 opacity-80 position-relative"
-                        style="font-size: 10px; top: -2px;"
+                        style="font-size: 10px; top: -2px"
                         >+1</span
                       >
                     </v-chip>
@@ -305,7 +304,12 @@
     @close="closeTimePicker"
   />
 
-  <BaseDialog v-model="showVariantNameDialog" title="Modifier le nom de la variante" max-width="500" style="z-index: 3300 !important">
+  <BaseDialog
+    v-model="showVariantNameDialog"
+    title="Modifier le nom de la variante"
+    max-width="500"
+    style="z-index: 3300 !important"
+  >
     <v-text-field
       v-model="newVariantName"
       label="Nom de la variante"

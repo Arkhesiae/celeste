@@ -6,11 +6,20 @@ import icons from 'virtual:mdi-icons';
 export const mdiSvg = {
   component: ({ tag, icon, ...attrs }) => {
     const path = icons[icon];
-    if (!path && import.meta.env.DEV) console.warn(`[mdi] icône inconnue : "${icon}" (nom écrit en entier dans le code ?)`);
+    if (!path && import.meta.env.DEV)
+      console.warn(`[mdi] icône inconnue : "${icon}" (nom écrit en entier dans le code ?)`);
     return h(tag, attrs, [
-      h('svg', { class: 'v-icon__svg', xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 24 24', role: 'img', 'aria-hidden': 'true' }, [
-        path ? h('path', { d: path }) : null,
-      ]),
+      h(
+        'svg',
+        {
+          class: 'v-icon__svg',
+          xmlns: 'http://www.w3.org/2000/svg',
+          viewBox: '0 0 24 24',
+          role: 'img',
+          'aria-hidden': 'true',
+        },
+        [path ? h('path', { d: path }) : null],
+      ),
     ]);
   },
 };

@@ -38,7 +38,7 @@
               class="transaction-button px-8"
               @click="$emit('transfer')"
             >
-              <template #prepend  >
+              <template #prepend>
                 <MiniMark />
               </template>
               Transférer
@@ -128,9 +128,11 @@ const FIZZ_DURATION_BY_POINT = 180000;
 const MIN_FIZZ_DURATION = 2400;
 const MAX_FIZZ_DURATION = 12000;
 const fizzDuration = computed(() =>
-  Math.min(Math.max(Math.round(FIZZ_DURATION_BY_POINT / Math.max(fizzCount.value, 1)), MIN_FIZZ_DURATION), MAX_FIZZ_DURATION),
+  Math.min(
+    Math.max(Math.round(FIZZ_DURATION_BY_POINT / Math.max(fizzCount.value, 1)), MIN_FIZZ_DURATION),
+    MAX_FIZZ_DURATION,
+  ),
 );
-
 </script>
 
 <style scoped>
@@ -177,5 +179,4 @@ const fizzDuration = computed(() =>
   /* Slide from/to the top */
   opacity: 0;
 }
-
 </style>

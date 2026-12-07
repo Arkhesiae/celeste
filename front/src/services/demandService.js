@@ -83,7 +83,6 @@ export const demandService = {
     return response;
   },
 
-
   /**
    * Vérifie le shift d'un utilisateur pour une date donnée.
    * @param {string} date - La date à vérifier.

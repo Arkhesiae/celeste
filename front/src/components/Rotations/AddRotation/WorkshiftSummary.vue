@@ -99,7 +99,7 @@ const handleUpdate = (updatedDay) => {
                     }}<span
                       v-if="day?.default?.endsNextDay"
                       class="ml-1 opacity-80 position-relative"
-                      style="font-size: 10px; top: -2px;"
+                      style="font-size: 10px; top: -2px"
                       >+1</span
                     >
                   </v-card-subtitle>

@@ -96,7 +96,7 @@
             <!-- Actions -->
             <div class="row-actions">
               <v-switch
-                :model-value="ann.isActive"
+                :model-value="ann.isActive"
                 density="compact"
                 color="primary"
                 class="mr-2"
@@ -136,7 +136,7 @@
             </div>
             <div class="row-actions">
               <v-switch
-                :model-value="ann.isActive"
+                :model-value="ann.isActive"
                 density="compact"
                 color="primary"
                 @update:model-value="toggleActive(ann)"
@@ -299,18 +299,11 @@
       </template>
 
       <template #footer>
-          <v-btn variant="text" color="onSurface" :disabled="saving" @click="closeDialog"> Annuler </v-btn>
-          <v-spacer />
-          <v-btn
-            color="primary"
-            variant="flat"
-            rounded="xl"
-            :loading="saving"
-            :disabled="!formValid"
-            @click="submitForm"
-          >
-            {{ editingId ? 'Enregistrer' : 'Publier' }}
-          </v-btn>
+        <v-btn variant="text" color="onSurface" :disabled="saving" @click="closeDialog"> Annuler </v-btn>
+        <v-spacer />
+        <v-btn color="primary" variant="flat" rounded="xl" :loading="saving" :disabled="!formValid" @click="submitForm">
+          {{ editingId ? 'Enregistrer' : 'Publier' }}
+        </v-btn>
       </template>
     </GenericDialog>
 
@@ -468,13 +461,26 @@ const submitForm = async () => {
   };
 
   const done = editingId.value
-    ? await runBannerAction(() => update(editingId.value, payload), 'Bannière mise à jour', 'Erreur lors de la mise à jour')
-    : await runBannerAction(() => create(payload), 'Bannière créée avec succès', 'Erreur lors de la création', 'mdi-bullhorn');
+    ? await runBannerAction(
+        () => update(editingId.value, payload),
+        'Bannière mise à jour',
+        'Erreur lors de la mise à jour',
+      )
+    : await runBannerAction(
+        () => create(payload),
+        'Bannière créée avec succès',
+        'Erreur lors de la création',
+        'mdi-bullhorn',
+      );
   if (done) closeDialog();
 };
 
 const toggleActive = async (ann) => {
-  await runBannerAction(() => update(ann._id, { isActive: !ann.isActive }), 'Bannière mise à jour', 'Erreur lors de la mise à jour');
+  await runBannerAction(
+    () => update(ann._id, { isActive: !ann.isActive }),
+    'Bannière mise à jour',
+    'Erreur lors de la mise à jour',
+  );
 };
 
 const confirmDelete = (ann) => {
@@ -484,7 +490,12 @@ const confirmDelete = (ann) => {
 };
 
 const executeDelete = async () => {
-  const done = await runBannerAction(() => remove(deletingAnnouncement.value._id), 'Bannière supprimée', 'Erreur lors de la suppression', 'mdi-trash-can');
+  const done = await runBannerAction(
+    () => remove(deletingAnnouncement.value._id),
+    'Bannière supprimée',
+    'Erreur lors de la suppression',
+    'mdi-trash-can',
+  );
   if (!done) return;
   deleteDialog.value = false;
   deletingAnnouncement.value = null;

@@ -137,7 +137,7 @@ export function usePointsForecast(next) {
       enabled: !!request,
       staleTime: 0,
     };
-  }); 
+  });
   return {
     forecast: computed(() => (next() ? query.data.value : undefined)),
     loading: firstLoad(query),

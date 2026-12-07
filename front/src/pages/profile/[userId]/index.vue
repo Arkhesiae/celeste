@@ -22,7 +22,13 @@
               </div>
             </div>
           </div>
-          <v-btn icon variant="text" size="default" color="onBackground" @click="router.push(parametersPath(authStore.userData.userId))">
+          <v-btn
+            icon
+            variant="text"
+            size="default"
+            color="onBackground"
+            @click="router.push(parametersPath(authStore.userData.userId))"
+          >
             <v-icon>mdi-cog-outline</v-icon>
           </v-btn>
         </div>
@@ -145,14 +151,7 @@
       <v-col cols="12" md="4" order-lg="1" />
       <v-col cols="12" md="4" order-lg="1" />
       <v-col cols="12" md="4" order-lg="3" class="d-flex justify-center">
-        <v-card
-          color="surfaceContainerLow"
-          width="200px"
-          class="pa-6 cursor-pointer"
-          height="48"
-          flat
-          @click="logout"
-        >
+        <v-card color="surfaceContainerLow" width="200px" class="pa-6 cursor-pointer" height="48" flat @click="logout">
           <div class="d-flex align-center justify-center h-100">
             <span class="text-body-large font-weight-medium text-error">Se déconnecter</span>
           </div>
@@ -160,9 +159,7 @@
       </v-col>
     </v-row>
 
-    <TransferDialog
-      v-model="transferDialog"
-    />
+    <TransferDialog v-model="transferDialog" />
 
     <TeamChangeDialog
       v-model="showTeamChangeDialog"

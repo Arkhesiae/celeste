@@ -11,7 +11,8 @@
       <template v-if="impact">
         <p class="text-body-large font-weight-medium">{{ impact.user.name }} ({{ impact.user.email }})</p>
         <p class="text-body-medium">
-          Le compte quitte son centre : plus d'équipe à partir du {{ formatDay(impact.from) }}. Ses points ne changent pas.
+          Le compte quitte son centre : plus d'équipe à partir du {{ formatDay(impact.from) }}. Ses points ne changent
+          pas.
         </p>
       </template>
     </template>

@@ -124,13 +124,7 @@
                     </p>
                   </v-card-text>
                 </v-alert>
-                <v-alert
-                  v-if="enRenfortConflict"
-                  color="error"
-                  type="warning"
-                  rounded="lg"
-                  class="mt-4"
-                >
+                <v-alert v-if="enRenfortConflict" color="error" type="warning" rounded="lg" class="mt-4">
                   <v-card-title class="pa-0 ma-0"> Renfort déjà prévu </v-card-title>
                   <v-card-text class="pa-0 ma-0">
                     <p class="opacity-50">

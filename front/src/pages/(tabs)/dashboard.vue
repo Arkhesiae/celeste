@@ -64,15 +64,7 @@
 
           <RotationPointsTiles />
 
-       
-
-          <v-card
-
-            elevation="0"
-            class="pa-4"
-            :class="smAndDown ? 'pb-16 mx-n3' : ''"
-            color="surfaceContainer"
-          >
+          <v-card elevation="0" class="pa-4" :class="smAndDown ? 'pb-16 mx-n3' : ''" color="surfaceContainer">
             <div class="d-flex ga-10 flex-column">
               <PointsCard
                 v-if="!smAndDown"
@@ -107,8 +99,13 @@
         :model-value="pointSectionVisible"
         @update:model-value="pointSectionVisible = $event"
       >
-        <PointsCard class="pa-4" :points="stats.points" :transactions="[]" @transfer="transferDialog = true"
-                @show-history="transactionsDialog = true" />
+        <PointsCard
+          class="pa-4"
+          :points="stats.points"
+          :transactions="[]"
+          @transfer="transferDialog = true"
+          @show-history="transactionsDialog = true"
+        />
       </v-bottom-sheet>
 
       <TransactionHistoryDialog v-model="transactionsDialog" />
@@ -121,16 +118,12 @@
 </template>
 
 <script setup>
-
 // Onglet du bas : racine de ses pages, il retrouve son défilement (router/scrollRestoration.js)
 definePage({ meta: { tab: 'dashboard' } });
-
 
 import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
 import XpCard from '@/onboarding/XpCard.vue';
-
-
 
 const authStore = useAuthStore();
 const demandDeps = ref(null);

@@ -175,7 +175,6 @@
     </v-navigation-drawer>
   </teleport>
 
-
   <ConfirmationDialog
     v-model="showConfirmationDialog"
     title="Suppression du changement"

@@ -36,95 +36,95 @@
         </div>
 
         <!-- Actions (haut) -->
-      <div class="d-flex justify-end ga-2 mb-4">
-        <v-btn
-          v-if="ticket.archived"
-          color="onSurface"
-          variant="outlined"
-          prepend-icon="mdi-archive-arrow-up"
-          size="small"
-          @click="$emit('restore-ticket', ticket)"
-        >
-          Restaurer
-        </v-btn>
+        <div class="d-flex justify-end ga-2 mb-4">
+          <v-btn
+            v-if="ticket.archived"
+            color="onSurface"
+            variant="outlined"
+            prepend-icon="mdi-archive-arrow-up"
+            size="small"
+            @click="$emit('restore-ticket', ticket)"
+          >
+            Restaurer
+          </v-btn>
 
-        <v-btn
-          v-if="!ticket.archived && ticket.status === 'closed'"
-          color="onSurface"
-          variant="outlined"
-          prepend-icon="mdi-archive"
-          size="small"
-          @click="$emit('archive-ticket', ticket)"
-        >
-          Archiver
-        </v-btn>
-      </div>
+          <v-btn
+            v-if="!ticket.archived && ticket.status === 'closed'"
+            color="onSurface"
+            variant="outlined"
+            prepend-icon="mdi-archive"
+            size="small"
+            @click="$emit('archive-ticket', ticket)"
+          >
+            Archiver
+          </v-btn>
+        </div>
 
         <div>
-        <!-- Email avec possibilité de copier -->
-        <div class="mb-4">
-          <EmailButton :email="ticket.senderEmail" variant="button" height="32" size="small" />
-        </div>
+          <!-- Email avec possibilité de copier -->
+          <div class="mb-4">
+            <EmailButton :email="ticket.senderEmail" variant="button" height="32" size="small" />
+          </div>
 
-        <!-- Statut du ticket avec dropdown -->
+          <!-- Statut du ticket avec dropdown -->
 
-        <!-- Chip "Réponse envoyée" -->
+          <!-- Chip "Réponse envoyée" -->
 
-        <v-divider class="my-4" />
+          <v-divider class="my-4" />
 
-        <!-- Contenu du ticket -->
-        <div class="text-title-small mb-2">Ticket</div>
-        <div
-          class="bg-surfaceContainer pa-4 rounded-xl pre"
-          style="font-size: 0.75rem !important; line-height: 1.2 !important"
-        >
-          {{ ticket.content }}
-        </div>
+          <!-- Contenu du ticket -->
+          <div class="text-title-small mb-2">Ticket</div>
+          <div
+            class="bg-surfaceContainer pa-4 rounded-xl pre"
+            style="font-size: 0.75rem !important; line-height: 1.2 !important"
+          >
+            {{ ticket.content }}
+          </div>
 
-        <!-- Réponses -->
-        <div v-if="ticket.replies && ticket.replies.length > 0" class="mt-6">
-          <div class="d-flex flex-column ga-3">
-            <div
-              v-for="(reply, index) in ticket.replies"
-              :key="index"
-              class="pa-6 rounded-xl"
-              :class="reply.isFromAdmin ? 'bg-surfaceContainerHigh ml-8' : 'bg-surfaceContainer mr-8'"
-            >
-              <div class="d-flex align-center mb-2">
-                <v-icon
-                  :icon="reply.isFromAdmin ? 'mdi-star-four-points' : 'mdi-account-outline'"
-                  size="x-small"
-                  class="mr-2"
-                />
-                <span class="text-body-small font-weight-medium">
-                  {{ reply.isFromAdmin ? 'Administrateur' : 'Utilisateur' }}
-                </span>
-                <v-spacer />
-                <span class="text-body-small text-medium-emphasis">
-                  {{ formatDate(reply.createdAt) }}
-                </span>
-              </div>
-              <div class="text-body-medium pre" style="font-size: 0.75rem !important; line-height: 1.2 !important">
-                {{ reply.content }}
+          <!-- Réponses -->
+          <div v-if="ticket.replies && ticket.replies.length > 0" class="mt-6">
+            <div class="d-flex flex-column ga-3">
+              <div
+                v-for="(reply, index) in ticket.replies"
+                :key="index"
+                class="pa-6 rounded-xl"
+                :class="reply.isFromAdmin ? 'bg-surfaceContainerHigh ml-8' : 'bg-surfaceContainer mr-8'"
+              >
+                <div class="d-flex align-center mb-2">
+                  <v-icon
+                    :icon="reply.isFromAdmin ? 'mdi-star-four-points' : 'mdi-account-outline'"
+                    size="x-small"
+                    class="mr-2"
+                  />
+                  <span class="text-body-small font-weight-medium">
+                    {{ reply.isFromAdmin ? 'Administrateur' : 'Utilisateur' }}
+                  </span>
+                  <v-spacer />
+                  <span class="text-body-small text-medium-emphasis">
+                    {{ formatDate(reply.createdAt) }}
+                  </span>
+                </div>
+                <div class="text-body-medium pre" style="font-size: 0.75rem !important; line-height: 1.2 !important">
+                  {{ reply.content }}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Bouton pour envoyer une réponse -->
-        <div class="mt-4 d-flex justify-end">
-          <v-spacer />
-          <v-btn
-            size="small"
-            color="surfaceContainerHighest"
-            variant="flat"
-            style="border-radius: 16px !important"
-            @click="openReplyDialog"
-          >
-            <v-icon size="small"> mdi-reply-outline </v-icon>
-            <span class="ml-2 font-weight-medium" style="font-size: 0.71rem !important">Répondre</span>
-          </v-btn>
-        </div>
+          <!-- Bouton pour envoyer une réponse -->
+          <div class="mt-4 d-flex justify-end">
+            <v-spacer />
+            <v-btn
+              size="small"
+              color="surfaceContainerHighest"
+              variant="flat"
+              style="border-radius: 16px !important"
+              @click="openReplyDialog"
+            >
+              <v-icon size="small"> mdi-reply-outline </v-icon>
+              <span class="ml-2 font-weight-medium" style="font-size: 0.71rem !important">Répondre</span>
+            </v-btn>
+          </div>
         </div>
       </template>
     </template>
@@ -165,13 +165,7 @@ const ticket = computed(() => {
 
 const modelValue = defineModel({ type: Boolean, default: false });
 
-defineEmits([
-  'close',
-  'delete-ticket',
-  'mark-read',
-  'archive-ticket',
-  'restore-ticket',
-]);
+defineEmits(['close', 'delete-ticket', 'mark-read', 'archive-ticket', 'restore-ticket']);
 
 const ticketTypes = [
   { title: "Demande d'assistance", value: 'assistance' },
@@ -205,7 +199,6 @@ const getTicketTypeLabel = (type) => {
   const found = ticketTypes.find((t) => t.value === type);
   return found ? found.title : type;
 };
-
 
 const openReplyDialog = () => {
   showReplyDialog.value = true;

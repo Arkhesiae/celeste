@@ -66,7 +66,8 @@
                 Demandée le {{ formatDay(mine.requestedAt) }} · motif : {{ mine.reason }}
               </div>
               <div class="text-body-small mt-1">
-                L'administrateur de ce centre doit l'accepter. D'ici là, vos équipes, vos points et vos remplacements sont figés.
+                L'administrateur de ce centre doit l'accepter. D'ici là, vos équipes, vos points et vos remplacements
+                sont figés.
               </div>
             </v-alert>
           </template>
@@ -106,7 +107,11 @@
           </template>
 
           <!-- Toute la ligne bascule ; les interrupteurs ne font que montrer l'état -->
-          <SettingsRow icon="mdi-email-multiple-outline" title="Recevoir les emails" @click="emailGlobalEnabled = !emailGlobalEnabled">
+          <SettingsRow
+            icon="mdi-email-multiple-outline"
+            title="Recevoir les emails"
+            @click="emailGlobalEnabled = !emailGlobalEnabled"
+          >
             <template #append>
               <v-switch v-model="emailGlobalEnabled" readonly tabindex="-1" class="pointer-events-none" />
             </template>
@@ -125,7 +130,6 @@
                 readonly
                 tabindex="-1"
                 density="compact"
-               
                 class="pointer-events-none"
               />
             </template>

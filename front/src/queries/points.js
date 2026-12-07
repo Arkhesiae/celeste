@@ -56,7 +56,9 @@ export function useTransactions() {
   const transactions = computed(() => {
     if (typeof points.value !== 'number') return read.value;
     const short = new Set(applyPendingTransfers(points.value, read.value).short.map(({ id }) => id));
-    return read.value.map((transaction) => (short.has(transaction.id) ? { ...transaction, belowMinimum: true } : transaction));
+    return read.value.map((transaction) =>
+      short.has(transaction.id) ? { ...transaction, belowMinimum: true } : transaction,
+    );
   });
   return {
     ...query,

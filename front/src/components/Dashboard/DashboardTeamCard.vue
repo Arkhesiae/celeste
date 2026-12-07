@@ -3,11 +3,12 @@
   <v-card ref="teamCard" elevation="0" class="pa-2 team-card">
     <div class="d-flex align-start justify-space-between">
       <v-card-title class="text-body-large font-weight-bold"> Mon équipe </v-card-title>
-      <v-icon class="position-absolute opacity-10"
+      <v-icon
+        class="position-absolute opacity-10"
         icon="mdi-crowd"
         size="16"
         color="onBackground"
-        style="bottom: 40px; left: 16px; transform: scale(12); filter: blur(0px); z-index: -1;"
+        style="bottom: 40px; left: 16px; transform: scale(12); filter: blur(0px); z-index: -1"
       />
 
       <div v-if="currentTeam" class="d-flex flex-column align-end pa-2">

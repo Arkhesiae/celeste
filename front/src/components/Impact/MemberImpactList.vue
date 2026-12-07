@@ -1,7 +1,12 @@
 <template>
   <!-- Un panneau par membre (repliés : la liste reste courte), son en-tête dit ce qu'il contient -->
   <v-expansion-panels v-model="openedMembers" multiple variant="accordion" rounded="xl" elevation="0">
-    <v-expansion-panel v-for="member in members" :key="member.userId" :value="member.userId" bg-color="surfaceContainer">
+    <v-expansion-panel
+      v-for="member in members"
+      :key="member.userId"
+      :value="member.userId"
+      bg-color="surfaceContainer"
+    >
       <v-expansion-panel-title>
         <div class="d-flex align-center flex-wrap ga-2 min-width-0 flex-grow-1 mr-2">
           <span class="text-body-large font-weight-medium flex-grow-1">{{ member.name }}</span>

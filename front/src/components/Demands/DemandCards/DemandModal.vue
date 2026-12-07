@@ -1,13 +1,15 @@
 <template>
-  <GenericDialog
-    v-model="modelValue"
-    title="Demande "
-    max-width="800"
-    :show-actions="false"
-  >
+  <GenericDialog v-model="modelValue" title="Demande " max-width="800" :show-actions="false">
     <template #content>
       <!-- Après avoir ouvert une demande liée : retour à celle d'où l'on vient -->
-      <v-btn v-if="trail.length" variant="text" size="small" prepend-icon="mdi-arrow-left" class="mb-2" @click="backToChild">
+      <v-btn
+        v-if="trail.length"
+        variant="text"
+        size="small"
+        prepend-icon="mdi-arrow-left"
+        class="mb-2"
+        @click="backToChild"
+      >
         Retour à la demande
       </v-btn>
 
@@ -22,7 +24,7 @@
 
       <v-card
         v-ripple="false"
-        :hover="false"
+        :hover="false"
         color="raised"
         elevation="0"
         class="mb-4 pa-4"
@@ -59,7 +61,7 @@
       <div class="connected-cards mb-4">
         <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex align-center justify-space-between">
-            <div class="d-flex align-center position-relative" style="width: 20px;">
+            <div class="d-flex align-center position-relative" style="width: 20px">
               <div v-if="demand?.type === 'switch'" class="d-flex align-center ga-2">
                 <v-icon class="" style="top: 1px; font-size: 14px" icon="mdi-swap-horizontal" />
               </div>
@@ -70,28 +72,28 @@
                 <v-icon class="ml-n1" style="top: 1px; font-size: 14px" icon="mdi-account-arrow-left-outline " />
                 <v-icon
                   class="ml-n2 position-absolute"
-                  style="top: 2px; font-size: 14px; left: 10px;"
+                  style="top: 2px; font-size: 14px; left: 10px"
                   icon="mdi-swap-horizontal"
                 />
               </div>
             </div>
             <div class="d-flex align-center ga-2">
-            <!-- Cette demande dépend d'une autre (celle qui lui a donné sa vacation) : un clic l'affiche -->
-            <v-chip
-              v-for="(parentId, index) in demand.dependsOn ?? []"
-              :key="parentId"
-              size="small"
-              variant="tonal"
-              color="primary"
-              prepend-icon="mdi-link-variant"
-              :loading="loadingParentId === parentId"
-              :aria-label="'Afficher la demande liée'"
-              @click.stop="openParent(parentId)"
-            >
-              Demande liée{{ demand.dependsOn.length > 1 ? ` ${index + 1}` : '' }}
-            </v-chip>
-            <span class="text-disabled text-body-medium font-weight-medium">{{ formatType(demand.type) }}</span>
-          </div>
+              <!-- Cette demande dépend d'une autre (celle qui lui a donné sa vacation) : un clic l'affiche -->
+              <v-chip
+                v-for="(parentId, index) in demand.dependsOn ?? []"
+                :key="parentId"
+                size="small"
+                variant="tonal"
+                color="primary"
+                prepend-icon="mdi-link-variant"
+                :loading="loadingParentId === parentId"
+                :aria-label="'Afficher la demande liée'"
+                @click.stop="openParent(parentId)"
+              >
+                Demande liée{{ demand.dependsOn.length > 1 ? ` ${index + 1}` : '' }}
+              </v-chip>
+              <span class="text-disabled text-body-medium font-weight-medium">{{ formatType(demand.type) }}</span>
+            </div>
           </div>
         </v-card>
 
@@ -99,7 +101,7 @@
           v-if="demand.accepterId"
           v-ripple="false"
           :hover="false"
-          color="raised"
+          color="raised"
           elevation="0"
           class="pa-4"
           @click="showAccepterDetails = !showAccepterDetails"
@@ -198,15 +200,9 @@
             <span class="text-body-medium text-medium-emphasis"> Vue par {{ demand.seenBy?.length }} personnes </span>
           </div>
         </v-card>
-
       </div>
 
-      <v-card
-        v-if="isMailingEnabled && (isOwner || isAccepter)"
-        color="raised"
-        elevation="0"
-        class="mb-4 pa-4"
-      >
+      <v-card v-if="isMailingEnabled && (isOwner || isAccepter)" color="raised" elevation="0" class="mb-4 pa-4">
         <div class="d-flex align-center justify-space-between">
           <div class="d-flex align-center ga-2">
             <v-icon
@@ -291,7 +287,7 @@
 
       <v-card
         v-if="isOwner || isAccepter"
-        v-ripple
+        v-ripple
         elevation="0"
         class="mb-4 mt-4"
         color="error"
@@ -332,13 +328,7 @@ const { rotations: myRotations } = useRotations(() => authStore.userData.centerI
 const { isMailingEnabled } = useMailingRule();
 const { sendAdminMail: sendMailToAdmin, fetchDemand, consultDemand } = useDemandActions();
 
-const emit = defineEmits([
-  'handle-replacement',
-  'handle-switch',
-  'withdraw-demand',
-  'cancel-demand',
-  'update-demand',
-]);
+const emit = defineEmits(['handle-replacement', 'handle-switch', 'withdraw-demand', 'cancel-demand', 'update-demand']);
 const showUserDetails = ref(false);
 
 const props = defineProps({
@@ -349,7 +339,6 @@ const props = defineProps({
 });
 
 const modelValue = defineModel({ type: Boolean, required: true });
-
 
 let intervalId;
 
@@ -498,12 +487,9 @@ const backToChild = () => {
   if (previous) emit('update-demand', previous);
 };
 
-watch(
-  modelValue,
-  (open) => {
-    if (!open) trail.value = [];
-  },
-);
+watch(modelValue, (open) => {
+  if (!open) trail.value = [];
+});
 
 // Pense-bête des déclarations : l'état n'est pas enregistré, il repart à « non renseigné » quand on change de demande
 const declarations = [
@@ -544,18 +530,15 @@ onUnmounted(() => {
   if (intervalId) clearInterval(intervalId);
 });
 
-watch(
-  modelValue,
-  async (newVal) => {
-    if (newVal && props.demand && props.demand.isNew) {
-      try {
-        await consultDemand(props.demand._id);
-      } catch (error) {
-        console.error('Erreur lors du marquage comme consulté:', error);
-      }
+watch(modelValue, async (newVal) => {
+  if (newVal && props.demand && props.demand.isNew) {
+    try {
+      await consultDemand(props.demand._id);
+    } catch (error) {
+      console.error('Erreur lors du marquage comme consulté:', error);
     }
-  },
-);
+  }
+});
 
 const handleReplacement = () => {
   emit('handle-replacement', props.demand);

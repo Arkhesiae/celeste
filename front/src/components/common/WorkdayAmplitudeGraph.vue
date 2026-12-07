@@ -4,13 +4,7 @@
     <div class="d-flex justify-end ga-2 align-center mb-4">
       <v-menu location="bottom start">
         <template #activator="{ props }">
-          <v-chip
-            v-bind="props"
-            variant="tonal"
-            rounded="lg"
-            color="primary"
-            class="font-weight-bold cursor-pointer"
-          >
+          <v-chip v-bind="props" variant="tonal" rounded="lg" color="primary" class="font-weight-bold cursor-pointer">
             Orientation {{ isVertical ? 'verticale' : 'horizontale' }}
             <v-icon end icon="mdi-chevron-down" size="small" />
           </v-chip>

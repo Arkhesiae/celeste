@@ -13,7 +13,8 @@
       <template v-if="impact">
         <p class="text-body-large font-weight-medium">Équipe {{ impact.team.name }}</p>
         <p class="text-body-medium">
-          À partir du {{ formatDay(impact.from) }}, plus personne n'en fera partie. Les plannings passés ne changent pas.
+          À partir du {{ formatDay(impact.from) }}, plus personne n'en fera partie. Les plannings passés ne changent
+          pas.
         </p>
       </template>
     </template>
@@ -36,9 +37,9 @@
       </p>
       <section v-else class="d-flex flex-column ga-2" aria-label="Membres concernés">
         <p class="text-body-small text-medium-emphasis">
-          {{ impact.members.length }} membre(s) concerné(s), dont {{ withoutTeam }} sans équipe ensuite : ils devront en choisir
-          une. Ce qui est listé pour chacun sera annulé et les personnes
-          concernées par les demandes seront prévenues par e-mail. Les congés et autres entrées sans vacation sont conservés.
+          {{ impact.members.length }} membre(s) concerné(s), dont {{ withoutTeam }} sans équipe ensuite : ils devront en
+          choisir une. Ce qui est listé pour chacun sera annulé et les personnes concernées par les demandes seront
+          prévenues par e-mail. Les congés et autres entrées sans vacation sont conservés.
         </p>
         <MemberImpactList :members="impact.members" />
       </section>

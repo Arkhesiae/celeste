@@ -23,7 +23,9 @@
         <!-- Le solde, en haut à droite : « nombre + icône » ; flouté quand la transparence du centre ne le montre pas -->
         <div class="d-flex align-center flex-shrink-0 ga-1 mr-2">
           <v-icon v-if="user.points > 99999" icon="mdi-infinity" aria-label="Points illimités" />
-          <span v-else-if="user.points || user.points === 0" class="text-title-large font-weight-bold">{{ user.points }}</span>
+          <span v-else-if="user.points || user.points === 0" class="text-title-large font-weight-bold">{{
+            user.points
+          }}</span>
           <span v-else class="text-title-large font-weight-bold blurred" aria-label="Points masqués">XX</span>
           <PointIcon :size="22" />
           <span class="d-sr-only">points</span>

@@ -49,4 +49,3 @@ defineProps({
   nextCampaign: { type: [String, Number], required: true },
 });
 </script>
-

@@ -41,7 +41,7 @@
       </section>
 
       <v-row>
-        <v-col v-for="chapter in chapters" :key="chapter.id" cols="12" >
+        <v-col v-for="chapter in chapters" :key="chapter.id" cols="12">
           <section :aria-labelledby="`chapter-${chapter.id}`" class="d-flex flex-column h-100">
             <h2 :id="`chapter-${chapter.id}`" class="d-flex align-center ga-2 text-title-medium font-weight-bold mb-3">
               <v-icon :icon="chapter.icon" size="20" aria-hidden="true" />

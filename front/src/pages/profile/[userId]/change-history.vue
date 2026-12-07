@@ -1,9 +1,6 @@
 <template>
   <v-container class="pa-4">
-    <MainTitle
-      title="Historique des changements d'équipe"
-      subtitle="Voir tous les changements d'équipe"
-    />
+    <MainTitle title="Historique des changements d'équipe" subtitle="Voir tous les changements d'équipe" />
 
     <v-row class="ma-0">
       <div class="d-flex justify-center chip-container pa-2">
@@ -127,7 +124,6 @@ const filteredOccurrences = computed(() => {
     return (occurrenceDays(b).from ?? '').localeCompare(occurrenceDays(a).from ?? '');
   });
 });
-
 </script>
 
 <style scoped>

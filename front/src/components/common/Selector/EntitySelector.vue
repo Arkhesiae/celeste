@@ -1,5 +1,5 @@
 <template>
-  <v-card
+  <v-card
     elevation="0"
     class="pa-2 overflow-hidden d-flex flex-column"
     color="surfaceContainer"
@@ -77,7 +77,6 @@ const props = defineProps({
 });
 
 const modelValue = defineModel();
-
 
 const scrollContainer = ref(null);
 const isScrolledToBottom = ref(false);
@@ -196,5 +195,4 @@ onMounted(() => {
 .transition-all {
   transition: all 0.2s ease-in-out;
 }
-
 </style>

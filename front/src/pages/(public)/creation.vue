@@ -24,7 +24,7 @@
                     </span>
                     <a
                       class="text-body-small d-flex align-center cursor-pointer"
-                      style="color: rgb(var(--v-theme-pendingDemand)); text-decoration: none;"
+                      style="color: rgb(var(--v-theme-pendingDemand)); text-decoration: none"
                       @click="router.push('/account-recovery')"
                     >
                       J'ai déjà un compte et je souhaite le récupérer ?
@@ -71,7 +71,7 @@
                       </span>
                       <a
                         class="text-body-small d-flex align-center text-primary cursor-pointer"
-                        style="color: #85cde8; text-decoration: none;"
+                        style="color: #85cde8; text-decoration: none"
                         @click="assistance.open()"
                       >
                         Contacter un administrateur
@@ -101,7 +101,7 @@
                           <p class="text-body-small">Cette adresse email correspond à un compte <b>REMPLACER.OVH</b></p>
                           <a
                             class="text-body-small d-flex align-center cursor-pointer"
-                            style="color: rgb(var(--v-theme-onBackground)); text-decoration: none;"
+                            style="color: rgb(var(--v-theme-onBackground)); text-decoration: none"
                             @click="router.push('/account-recovery')"
                           >
                             Récupérer mon compte <v-icon>mdi-chevron-right</v-icon>
@@ -191,7 +191,7 @@
                       </span>
                       <a
                         class="text-body-small d-flex align-center text-primary cursor-pointer"
-                        style="text-decoration: none;"
+                        style="text-decoration: none"
                         @click="showSidePanel('privacy')"
                       >
                         En savoir plus sur l'utilisation des données
@@ -448,11 +448,7 @@ const activeSidePanel = ref(null);
 // Computed properties
 const progressValue = computed(() => ((step.value - 1) * 100) / 8);
 // Pas encore connecté : la liste publique
-const {
-  teams: centerTeams,
-  isLoading: loadingTeams,
-  error: teamsError,
-} = usePublicTeams(() => user.value.centerId);
+const { teams: centerTeams, isLoading: loadingTeams, error: teamsError } = usePublicTeams(() => user.value.centerId);
 watch(teamsError, (error) => {
   if (error) stepErrors.value[5] = 'Erreur lors de la récupération des équipes';
 });

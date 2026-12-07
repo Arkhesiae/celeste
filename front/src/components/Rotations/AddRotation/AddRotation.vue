@@ -107,12 +107,7 @@ const close = () => {
 </script>
 
 <template>
-  <GenericDialog
-    v-model="modelValue"
-    title="Ajouter un nouveau TDS"
-    max-width="900"
-    @close="close"
-  >
+  <GenericDialog v-model="modelValue" title="Ajouter un nouveau TDS" max-width="900" @close="close">
     <template #content>
       <v-window v-model="currentWindow" class="pt-1 pa-0">
         <!-- Première fenêtre -->
@@ -157,12 +152,7 @@ const close = () => {
             <v-col cols="12" md="6">
               <!-- Résumé schématique -->
               <v-fade-transition>
-                <v-card
-                  v-if="newRotation.days.length > 0"
-                  color="raised"
-                  class="mb-8 pa-4"
-                  elevation="0"
-                >
+                <v-card v-if="newRotation.days.length > 0" color="raised" class="mb-8 pa-4" elevation="0">
                   <v-card-item>
                     <div class="d-flex justify-space-between align-center">
                       <v-card-title class="text-body-large font-weight-medium"> Tour de service </v-card-title>
@@ -223,9 +213,7 @@ const close = () => {
       </div>
 
       <div v-if="currentWindow === 1" class="pa-0 ma-0 d-flex flex-grow-1">
-        <v-btn color="primary" variant="text" rounded="xl" @click="currentWindow = 0">
-          Retour
-        </v-btn>
+        <v-btn color="primary" variant="text" rounded="xl" @click="currentWindow = 0"> Retour </v-btn>
         <v-spacer />
         <v-btn color="primary" variant="tonal" rounded="xl" :disabled="newRotation.days.length === 0" @click="submit">
           Enregistrer

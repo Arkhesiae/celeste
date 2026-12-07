@@ -2,8 +2,7 @@
   <v-container>
     <!-- En-tête -->
 
-    
-    <MainTitle  v-if="!smAndDown" title="Demandes" subtitle="Créer et consulter les demandes de rempla">
+    <MainTitle v-if="!smAndDown" title="Demandes" subtitle="Créer et consulter les demandes de rempla">
       <template #actions>
         <v-btn color="primary" prepend-icon="mdi-book-open-variant" @click="showRulesDialog = true">
           Règles de travail
@@ -12,7 +11,6 @@
     </MainTitle>
 
     <!-- Mobile : bouton d'action flottant ; order="1" le place au-dessus de la barre de navigation du bas (même ordre 0 = dessous) -->
-    
 
     <!-- 
     <v-alert v-if="!activeRotation" color="error" rounded="xl" class="mb-4 pa-4 cursor-pointer"
@@ -68,5 +66,4 @@ const showRulesDialog = ref(false);
   border-left: 2px dotted rgba(157, 194, 211, 0.23);
   background: none !important;
 }
-
 </style>

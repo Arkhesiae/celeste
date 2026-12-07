@@ -25,15 +25,7 @@
 
       <p v-if="timer > 0" class="text-body-small text-medium-emphasis">Le code expirera dans 10 minutes</p>
 
-      <v-alert
-        v-if="error"
-        type="error"
-        icon="mdi-shield"
-        rounded="lg"
-        class="mt-4"
-        closable
-        @click:close="error = ''"
-      >
+      <v-alert v-if="error" type="error" icon="mdi-shield" rounded="lg" class="mt-4" closable @click:close="error = ''">
         {{ error }}
       </v-alert>
     </div>

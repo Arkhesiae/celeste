@@ -185,5 +185,4 @@ const handleDelete = (occurrenceId) => {
 /* ── Confirm group ── */
 
 /* ── Transition ── */
-
 </style>

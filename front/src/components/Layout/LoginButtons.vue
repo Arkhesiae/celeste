@@ -69,7 +69,14 @@
                 @click="autoLoginTeamUser(user)"
               >
                 <template #prepend>
-                  <UserAvatar :size="32" :user="user" :initials="userInitial(user)" :ring="false" variant="flat" color="primary" />
+                  <UserAvatar
+                    :size="32"
+                    :user="user"
+                    :initials="userInitial(user)"
+                    :ring="false"
+                    variant="flat"
+                    color="primary"
+                  />
                 </template>
                 <template v-if="user.isAdmin" #append>
                   <v-chip size="x-small" color="primary" variant="tonal">

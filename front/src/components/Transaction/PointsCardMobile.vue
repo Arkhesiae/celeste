@@ -4,7 +4,6 @@ import { useBalance, useTransactions } from '@/queries/points';
 const { points } = useBalance();
 const { pendingTransactions } = useTransactions();
 
-
 defineProps({});
 </script>
 

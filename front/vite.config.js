@@ -7,7 +7,6 @@ import Vue from "@vitejs/plugin-vue";
 import Vuetify from "vite-plugin-vuetify";
 import svgLoader from 'vite-svg-loader'
 import Components from "unplugin-vue-components/vite";
-import Fonts from "unplugin-fonts/vite";
 import AutoImport from "unplugin-auto-import/vite";
 import mdiIcons from './vite-plugins/mdiIcons.js'
 
@@ -30,21 +29,6 @@ export default defineConfig({
       },
     }),
     Components(),
-    Fonts({
-      google: {
-        families: [
-          {
-            name: 'Roboto',
-            styles: 'wght@100;300;400;500;700;900',
-          },
-          // Titre de la carte des dons (components/Financement/Donations.vue)
-          {
-            name: 'DM Serif Display',
-            styles: 'ital@0;1',
-          },
-        ],
-      },
-    }),
     svgLoader(),
     mdiIcons(),
     AutoImport({

@@ -15,7 +15,7 @@ defineProps({
       <span
         v-if="endsNextDay"
         class="text-body-small font-weight-bold opacity-50 ml-1 position-relative"
-        style="line-height: 1.2; font-size: 10px !important; top: -2px;"
+        style="line-height: 1.2; font-size: 10px !important; top: -2px"
         >+1</span
       >
     </div>

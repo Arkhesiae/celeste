@@ -115,7 +115,6 @@ const isMobile = computed(() => width.value < BREAKPOINT);
 
 const { getUser } = useDirectory();
 
-
 defineProps({
   transaction: {
     type: Object,

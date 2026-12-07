@@ -245,7 +245,6 @@ const visibleSections = computed(() =>
     items: section.items.filter((item) => !item.master || isMaster.value),
   })),
 );
-
 </script>
 
 <style scoped>

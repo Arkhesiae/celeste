@@ -4,12 +4,7 @@
 
     <v-progress-linear v-if="loading" indeterminate color="primary" />
 
-    <v-card
-      v-else-if="!transfers.length"
-      variant="flat"
-      color="surfaceContainer"
-      class="pa-8 text-center"
-    >
+    <v-card v-else-if="!transfers.length" variant="flat" color="surfaceContainer" class="pa-8 text-center">
       <UndrawTravelMode class="art-illustration art-illustration--static mb-4" style="width: 150px" />
       <div class="text-title-medium">Aucune demande de mutation</div>
       <div class="text-body-medium text-medium-emphasis mt-2">
@@ -23,15 +18,21 @@
           <div class="d-flex align-center ga-3">
             <UserAvatar :size="40" :user="transfer" />
             <div class="d-flex flex-column flex-grow-1 min-width-0">
-              <span class="text-body-large font-weight-medium">{{ transfer.name }} {{ transfer.lastName.toUpperCase() }}</span>
-              <span class="text-body-small text-medium-emphasis">Demandée le {{ formatDay(transfer.requestedAt) }}</span>
+              <span class="text-body-large font-weight-medium"
+                >{{ transfer.name }} {{ transfer.lastName.toUpperCase() }}</span
+              >
+              <span class="text-body-small text-medium-emphasis"
+                >Demandée le {{ formatDay(transfer.requestedAt) }}</span
+              >
             </div>
             <!-- Entrante : le centre de l'administrateur reçoit l'agent ; sortante : il le perd, en lecture seule -->
             <v-chip
               size="small"
               variant="tonal"
               :color="transfer.direction === 'incoming' ? 'primary' : 'secondary'"
-              :prepend-icon="transfer.direction === 'incoming' ? 'mdi-account-arrow-right-outline' : 'mdi-account-arrow-left-outline'"
+              :prepend-icon="
+                transfer.direction === 'incoming' ? 'mdi-account-arrow-right-outline' : 'mdi-account-arrow-left-outline'
+              "
             >
               {{ transfer.direction === 'incoming' ? 'Arrivée' : 'Départ' }}
             </v-chip>
@@ -114,7 +115,13 @@ const accept = async () => {
   }
 };
 
-onMounted(() => refreshTransfers(true).catch((error) => {
-  snackbarStore.showNotification(error.message || 'Impossible de charger les mutations', 'onError', 'mdi-close-circle');
-}));
+onMounted(() =>
+  refreshTransfers(true).catch((error) => {
+    snackbarStore.showNotification(
+      error.message || 'Impossible de charger les mutations',
+      'onError',
+      'mdi-close-circle',
+    );
+  }),
+);
 </script>

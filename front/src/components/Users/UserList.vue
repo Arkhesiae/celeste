@@ -49,7 +49,7 @@
           hide-details
           density="compact"
           class="search-field w-100"
-          style="max-width: 360px;"
+          style="max-width: 360px"
           clearable
         />
       </v-col>
@@ -128,11 +128,7 @@
     />
     <!-- 
     Center Assignment Dialog -->
-    <AssignCenterDialog
-      v-model="centerDialog"
-      :user-id="selectedUser"
-      @center-assigned="assignCenter"
-    />
+    <AssignCenterDialog v-model="centerDialog" :user-id="selectedUser" @center-assigned="assignCenter" />
   </v-container>
 </template>
 
@@ -278,7 +274,11 @@ const sendAssignment = async ({ userId, centerId }, { confirm = false } = {}) =>
     snackbarStore.showNotification('Centre assigné', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error assigning center:', error);
-    snackbarStore.showNotification(error.message || "Erreur lors de l'assignation du centre", 'onError', 'mdi-alert-circle');
+    snackbarStore.showNotification(
+      error.message || "Erreur lors de l'assignation du centre",
+      'onError',
+      'mdi-alert-circle',
+    );
   } finally {
     assigning.value = false;
   }

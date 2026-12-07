@@ -1,7 +1,7 @@
 <template>
   <!-- Carte de sélection -->
 
-  <v-card
+  <v-card
     elevation="0"
     class="mt-2 pa-6 d-flex align-center justify-space-between cursor-pointer"
     color="surfaceContainer"

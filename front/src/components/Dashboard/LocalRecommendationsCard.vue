@@ -1,10 +1,5 @@
 <template>
-  <v-card
-    v-if="getCenterName?.includes('CRNA Nord')"
-    elevation="0"
-    class="mb-4 pa-6"
-    color="surfaceContainer"
-  >
+  <v-card v-if="getCenterName?.includes('CRNA Nord')" elevation="0" class="mb-4 pa-6" color="surfaceContainer">
     <ArtTower class="art art--corner" style="top: 14px; right: 18px; width: 64px" />
 
     <v-card-title class="text-title-large font-weight-medium pa-0 ma-0"> Recommandations locales </v-card-title>

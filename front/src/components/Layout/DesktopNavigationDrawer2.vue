@@ -80,10 +80,7 @@ const isMaster = computed(() => authStore.userData.adminType === 'master');
 const centerId = computed(() => authStore.userData.centerId);
 
 const demandsCount = computed(
-  () =>
-    availableSubstitutions.value.length +
-    availableSwitches.value.length +
-    otherDemands.value.length,
+  () => availableSubstitutions.value.length + availableSwitches.value.length + otherDemands.value.length,
 );
 
 // `show: false` retire l'entrée. « Mon centre » dépend du centre : un administrateur principal sans centre choisit d'abord un centre

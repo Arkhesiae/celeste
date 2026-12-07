@@ -1,10 +1,7 @@
 <template>
   <v-card elevation="0" class="pa-6" color="surfaceContainerLow">
     <div class="d-flex align-center justify-space-between mb-4">
-      <h2
-        class="text-body-medium font-weight-medium mt-0 mb-4"
-        style="font-weight: 700 !important ; font-size: 1.2rem"
-      >
+      <h2 class="text-body-medium font-weight-medium mt-0 mb-4" style="font-weight: 700 !important ; font-size: 1.2rem">
         <v-icon icon="mdi-cog" color="primary" class="mr-2" size="16" />
         Coûts Fixes
       </h2>

@@ -21,7 +21,14 @@
               <span class="text-headline-small font-weight-medium">
                 {{ formatCurrency(raised) }}
               </span>
-              <v-chip v-if="isOverGoal" rounded="lg" size="x-small" color="onBackground" variant="tonal" class="ml-2 mb-1">
+              <v-chip
+                v-if="isOverGoal"
+                rounded="lg"
+                size="x-small"
+                color="onBackground"
+                variant="tonal"
+                class="ml-2 mb-1"
+              >
                 objectif atteint !
               </v-chip>
             </div>
@@ -115,6 +122,9 @@
 </template>
 
 <script setup lang="ts">
+// Titre de la carte : la police n'est chargée qu'avec cette carte
+import '@fontsource/dm-serif-display/latin-400.css';
+
 const raised = ref(0);
 const goal = 400;
 const donors = ref(0);

@@ -7,10 +7,20 @@
       back-to="/center/centers"
     >
       <template #actions>
-        <v-btn variant="tonal" color="primary" prepend-icon="mdi-account-group-outline" @click="router.push({ path: '/center/users', query: { center: centerId } })">
+        <v-btn
+          variant="tonal"
+          color="primary"
+          prepend-icon="mdi-account-group-outline"
+          @click="router.push({ path: '/center/users', query: { center: centerId } })"
+        >
           Utilisateurs
         </v-btn>
-        <v-btn variant="tonal" color="primary" prepend-icon="mdi-file-clock-outline" @click="router.push({ path: '/center/rotations', query: { center: centerId } })">
+        <v-btn
+          variant="tonal"
+          color="primary"
+          prepend-icon="mdi-file-clock-outline"
+          @click="router.push({ path: '/center/rotations', query: { center: centerId } })"
+        >
           Tours de service
         </v-btn>
         <v-btn v-if="!smAndDown" color="primary" prepend flat prepend-icon="mdi-plus" @click="openAddTeamDialog">
@@ -92,14 +102,7 @@
       persistent
     >
       <p class="text-body-medium mb-4">Aujourd'hui, à quel jour du tour de service cette équipe se trouve-t-elle ?</p>
-      <v-alert
-        v-if="!rotationLength"
-        type="info"
-        color="info"
-        density="compact"
-        rounded="xl"
-        class="mb-4"
-      >
+      <v-alert v-if="!rotationLength" type="info" color="info" density="compact" rounded="xl" class="mb-4">
         Aucun tour de service actif : les jours sont numérotés d'après le nombre d'équipes ({{ cycleDays.length }}). Les
         vacations apparaîtront quand un tour sera activé.
       </v-alert>
@@ -595,12 +598,7 @@ const openMembersPanel = (team) => {
 
 onMounted(async () => {
   try {
-    await Promise.all([
-      refreshTeams(true),
-      refreshMembers(true),
-      refreshRotations(true),
-      refreshCenters(true),
-    ]);
+    await Promise.all([refreshTeams(true), refreshMembers(true), refreshRotations(true), refreshCenters(true)]);
     orderedTeams.value = [...teams.value];
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
@@ -613,7 +611,6 @@ onMounted(async () => {
 .v-card {
   transition: transform 0.2s;
 }
-
 
 .search-field {
   max-width: 300px;

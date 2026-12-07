@@ -17,7 +17,8 @@ export function formatHours(minutes) {
 }
 
 /** Jour strictement à l'intérieur de la période choisie `{ start, end }` (les deux bornes sont dessinées comme sélectionnées) */
-export const isInsidePeriod = (period, day) => Boolean(period?.start && period?.end && day > period.start && day < period.end);
+export const isInsidePeriod = (period, day) =>
+  Boolean(period?.start && period?.end && day > period.start && day < period.end);
 
 /** La période de 7 jours qui commence à ce jour (undefined si le serveur ne l'a pas renvoyée) */
 export const windowStartingAt = (windows, start) => windows.find((window) => window.start === start);

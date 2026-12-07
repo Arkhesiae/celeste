@@ -213,13 +213,13 @@
 
           <v-card-text>
             <v-alert
-              type="info"
+              type="info"
               class="mb-4"
               :text="`Compatibilité: ${hapticsSupported ? 'Supporté' : 'Non supporté'}`"
             />
 
             <v-alert
-              type="warning"
+              type="warning"
               :text="'Les retours haptiques ne fonctionnent que sur les appareils mobiles avec Capacitor. Sur le web, aucun effet ne sera produit.'"
             />
           </v-card-text>

@@ -14,7 +14,7 @@
                 <div class="d-flex align-start ga-3">
                   <div class="d-flex flex-column align-start">
                     <div class="d-flex align-center ga-1">
-                      <span class="font-weight-bold" style="font-size: 12px;" :class="rule.locked ? 'opacity-50' : ''">{{
+                      <span class="font-weight-bold" style="font-size: 12px" :class="rule.locked ? 'opacity-50' : ''">{{
                         rule.name
                       }}</span>
                       <v-icon v-if="rule.locked" icon="mdi-lock-outline" size="x-small" color="error" />
@@ -45,18 +45,21 @@
                       v-if="typeof rule.value === 'boolean'"
                       :model-value="rule.value"
                       readonly
-                      :class="smAndDown ? '' : 'custom-switch'"
+                      :class="smAndDown ? '' : 'custom-switch'"
                       :disabled="rule.locked && !isMasterAdmin"
                       :color="rule.locked ? 'primary' : 'primary'"
                       density="compact"
-                     
                     />
-                    <span class="font-weight-bold" v-else-if="rule.name === 'Mailing administration'" style="font-size: 14px;">
+                    <span
+                      class="font-weight-bold"
+                      v-else-if="rule.name === 'Mailing administration'"
+                      style="font-size: 14px"
+                    >
                       {{
                         rule.value?.enabled ? 'Activé (' + (rule.value?.emails?.length || 0) + ' dest.)' : 'Désactivé'
                       }}
                     </span>
-                    <span class="font-weight-bold" v-else style="font-size: 14px;">{{ rule.value }}</span>
+                    <span class="font-weight-bold" v-else style="font-size: 14px">{{ rule.value }}</span>
                   </div>
                   <v-btn
                     v-if="rule.isOverridden && !isMasterAdmin"
@@ -112,40 +115,39 @@
       <template v-if="mailingRuleToEdit">
         <p class="text-medium-emphasis mb-4">{{ mailingRuleToEdit.description }}</p>
 
-      <v-switch
-        v-model="mailingRuleToEdit.value.enabled"
-        label="Activer l'envoi de mails à l'administration"
-        color="primary"
-       
-        class="mb-4"
-      />
+        <v-switch
+          v-model="mailingRuleToEdit.value.enabled"
+          label="Activer l'envoi de mails à l'administration"
+          color="primary"
+          class="mb-4"
+        />
 
-      <v-expand-transition>
-        <div v-if="mailingRuleToEdit.value.enabled">
-          <v-text-field
-            v-model="mailingEmailsInput"
-            label="Adresses e-mail des destinataires (séparées par des virgules)"
-            placeholder="admin1@example.com, admin2@example.com"
-            variant="outlined"
-            density="comfortable"
-            rounded="lg"
-            class="mb-4"
-            hide-details
-          />
-
-          <div class="d-flex justify-start mb-4">
-            <v-btn
+        <v-expand-transition>
+          <div v-if="mailingRuleToEdit.value.enabled">
+            <v-text-field
+              v-model="mailingEmailsInput"
+              label="Adresses e-mail des destinataires (séparées par des virgules)"
+              placeholder="admin1@example.com, admin2@example.com"
               variant="outlined"
-              color="primary"
-              prepend-icon="mdi-eye-outline"
-              rounded="xl"
-              @click="showTemplatePreview = true"
-            >
-              Prévisualiser le modèle
-            </v-btn>
+              density="comfortable"
+              rounded="lg"
+              class="mb-4"
+              hide-details
+            />
+
+            <div class="d-flex justify-start mb-4">
+              <v-btn
+                variant="outlined"
+                color="primary"
+                prepend-icon="mdi-eye-outline"
+                rounded="xl"
+                @click="showTemplatePreview = true"
+              >
+                Prévisualiser le modèle
+              </v-btn>
+            </div>
           </div>
-        </div>
-      </v-expand-transition>
+        </v-expand-transition>
       </template>
 
       <template #actions>
@@ -385,7 +387,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-
 .custom-switch {
   transform: scale(1);
 }

@@ -54,7 +54,8 @@ export const trackNavigation = (to) => {
 };
 
 // Où mène le bouton d'un onglet : sa dernière page, ou sa page racine (`defaultPath`) si on y est déjà ou qu'il n'a pas de pile
-export const tabTarget = (key, defaultPath) => (state.current === key ? defaultPath : (state.stacks[key].at(-1)?.path ?? defaultPath));
+export const tabTarget = (key, defaultPath) =>
+  state.current === key ? defaultPath : (state.stacks[key].at(-1)?.path ?? defaultPath);
 
 // Où mène la flèche de retour : la page précédente de la pile (qu'elle retire). Une sous-page ouverte directement (adresse tapée, rechargement)
 // est seule sur sa pile : le tableau de bord.

@@ -106,8 +106,8 @@
             déconseillé, doit être évité si possible.
           </div>
           <div v-else class="d-flex align-center justify-center ga-2 my-2" style="font-size: 11px !important">
-            Les demandes de la période suivent le nouveau tour selon le schéma ci-dessus ; le sort de chacune est détaillé
-            ci-dessous
+            Les demandes de la période suivent le nouveau tour selon le schéma ci-dessus ; le sort de chacune est
+            détaillé ci-dessous
           </div>
         </v-card>
       </template>
@@ -153,8 +153,6 @@ import { useRotations } from '@/queries/rotations';
 import { dayKindClass, dayKindOf } from '@/utils/dayStyle';
 
 const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' }; // 03/04/2026
-
-
 
 const emit = defineEmits(['confirm', 'cancel']);
 

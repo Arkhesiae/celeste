@@ -18,7 +18,6 @@
     <v-main>
       <router-view v-slot="{ Component, route }">
         <transition :name="'fade'" mode="out-in" @enter="scroll">
-
           <!-- <transition 
             @before-enter="beforeEnter"
             @before-leave="beforeLeave"
@@ -219,7 +218,7 @@ a {
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: all .1s ease-out;
+  transition: all 0.1s ease-out;
 }
 
 .fade-enter-from,
@@ -244,6 +243,4 @@ a {
   height: 100%;
   background-color: rgba(var(--v-theme-background), 1) !important;
 }
-
-
 </style>

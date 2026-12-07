@@ -66,8 +66,8 @@
 
     <div class="d-flex justify-end ga-2 mt-4 mb-4 position-relative">
       <v-slide-y-transition>
-        <div v-if="disabled" class="text-error position-absolute" style="top: 32px;">
-          <span class="opacity-60" style="font-size: 10px !important;">{{ disabledReason }}</span>
+        <div v-if="disabled" class="text-error position-absolute" style="top: 32px">
+          <span class="opacity-60" style="font-size: 10px !important">{{ disabledReason }}</span>
         </div>
       </v-slide-y-transition>
 
@@ -102,9 +102,7 @@
       </div>
 
       <v-tooltip
-        v-if="
-          !hasOwnPendingDemand(selectedDate) && !hasAcceptedAsPoster(selectedDate)
-        "
+        v-if="!hasOwnPendingDemand(selectedDate) && !hasAcceptedAsPoster(selectedDate)"
         text="Proposer un échange"
         location="bottom"
       >
@@ -126,9 +124,7 @@
       </v-tooltip>
 
       <v-tooltip
-        v-if="
-          !hasOwnPendingDemand(selectedDate) && !hasAcceptedAsPoster(selectedDate)
-        "
+        v-if="!hasOwnPendingDemand(selectedDate) && !hasAcceptedAsPoster(selectedDate)"
         text="Demander un remplacement"
         location="bottom"
       >
@@ -181,7 +177,7 @@
         </v-tooltip>
       </div>
       <div v-else class="mb-2">
-        <span class="opacity-60" style="font-size: 12px !important;">Aucune demande disponible</span>
+        <span class="opacity-60" style="font-size: 12px !important">Aucune demande disponible</span>
       </div>
     </v-fade-transition>
 
@@ -229,7 +225,18 @@ import { getDemandIcon } from '@/utils/demandToIcon.js';
 import { useDate } from 'vuetify';
 import { sameDateKey, toDateKey } from '@/utils/dateKey';
 
-const { hasOwnPendingDemand, hasAcceptedAsPoster, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches, acceptedAsAccepter: allAcceptedAsAccepter, acceptedAsPoster: allAcceptedAsPoster, availableSubstitutions: allSubstitutions, availableSwitches: allSwitches, otherDemands: allOtherDemands } = useDemands();
+const {
+  hasOwnPendingDemand,
+  hasAcceptedAsPoster,
+  ownPendingHybridSubstitutions,
+  ownPendingTrueSubstitutions,
+  ownPendingTrueSwitches,
+  acceptedAsAccepter: allAcceptedAsAccepter,
+  acceptedAsPoster: allAcceptedAsPoster,
+  availableSubstitutions: allSubstitutions,
+  availableSwitches: allSwitches,
+  otherDemands: allOtherDemands,
+} = useDemands();
 const { shiftsByDay } = useShifts();
 const { registerEntry: sendEntry } = usePlanningActions();
 const snackbarStore = useSnackbarStore();
@@ -369,11 +376,9 @@ const cancelEntry = () => {
 // ─── Demand state ───────────────────────────────────────────────────────
 
 const pendingDemand = computed(() =>
-  [
-    ...ownPendingHybridSubstitutions.value,
-    ...ownPendingTrueSubstitutions.value,
-    ...ownPendingTrueSwitches.value,
-  ].find((d) => sameDateKey(posterDay(d), props.selectedDate)),
+  [...ownPendingHybridSubstitutions.value, ...ownPendingTrueSubstitutions.value, ...ownPendingTrueSwitches.value].find(
+    (d) => sameDateKey(posterDay(d), props.selectedDate),
+  ),
 );
 
 const acceptedAsAccepter = computed(() => {

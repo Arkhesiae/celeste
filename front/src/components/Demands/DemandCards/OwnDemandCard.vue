@@ -46,7 +46,7 @@
               "
               class="d-flex align-center justify-center"
             >
-              <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem;">{{
+              <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem">{{
                 posterTeamName
               }}</span>
             </div>
@@ -57,7 +57,8 @@
 
             <template v-if="isMailingEnabled">
               <div class="dot dot--xs" />
-              <v-icon class="opacity-70"
+              <v-icon
+                class="opacity-70"
                 :icon="demand?.mailStatus === 'sent' ? 'mdi-email-check-outline' : 'mdi-email-outline'"
                 :color="demand?.mailStatus === 'sent' ? 'primary' : 'medium-emphasis'"
                 size="x-small"
@@ -79,10 +80,11 @@
             <v-chip variant="outlined" size="x-small" rounded="lg" class="font-weight-bold point-chip mr-2">
               <PointIcon :size="18" class="mr-1" />
               <span style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
-              <v-icon class="position-relative"
+              <v-icon
+                class="position-relative"
                 v-if="hasVariablePoints && !demand.accepterId"
                 color="primary"
-                style="top: 0px;"
+                style="top: 0px"
                 icon="mdi-tune"
               />
             </v-chip>
@@ -90,7 +92,7 @@
         </div>
 
         <div class="d-flex align-start" style="height: 14px">
-          <div class="d-flex align-center position-relative" style="width: 20px;">
+          <div class="d-flex align-center position-relative" style="width: 20px">
             <v-icon size="x-small"> {{ getDemandIcon(demand, authStore.userData.userId) }}</v-icon>
           </div>
         </div>
@@ -105,7 +107,8 @@
             <!-- <span v-if="firstShiftHours" class="text-body-small font-weight-medium text-medium-emphasis"
               style="font-size: .70rem;">{{ firstShiftHours.startTime }} - {{ firstShiftHours.endTime }}</span> -->
           </div>
-          <v-icon class="opacity-80"
+          <v-icon
+            class="opacity-80"
             v-if="isAccepted"
             size="x-small"
             icon="mdi-arrow-right-drop-circle-outline"
@@ -167,7 +170,7 @@
                 "
                 class="d-flex align-center justify-center"
               >
-                <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem;">{{
+                <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem">{{
                   accepterTeamName
                 }}</span>
               </div>
@@ -265,8 +268,6 @@ const openMenu = ({ clientX, clientY }) => {
 const onMenuSelect = ({ value }) => {
   emit(value === 'cancel' ? 'cancelDemand' : 'withdrawDemand', props.demand);
 };
-
-
 
 const accepter = computed(() => {
   if (!props.demand?.accepterId) return null;

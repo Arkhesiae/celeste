@@ -27,8 +27,8 @@
       <AlertContent title="Aucune équipe assignée" chevron>
         <template #default>
           <div class="text-medium-emphasis">
-            Vous n'avez pas d'équipe assignée. Vous pouvez accepter des remplacements, mais vous ne pourrez ni publier de
-            demande ni permuter faute de vacation à échanger.
+            Vous n'avez pas d'équipe assignée. Vous pouvez accepter des remplacements, mais vous ne pourrez ni publier
+            de demande ni permuter faute de vacation à échanger.
           </div>
           <div>Pour assigner une équipe, veuillez vous rendre sur la page profil.</div>
         </template>
@@ -86,5 +86,4 @@ const { currentTeam, isPending: teamUnknown } = useMyTeam();
 const { activeRotation, isPending: rotationUnknown } = useRotations(() => authStore.userData.centerId);
 const router = useRouter();
 const assistance = useAssistanceStore();
-
 </script>

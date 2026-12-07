@@ -41,7 +41,7 @@
                 <span
                   v-if="day?.default?.endsNextDay"
                   class="ml-1 opacity-80 position-relative"
-                  style="font-size: 10px; top: -2px;"
+                  style="font-size: 10px; top: -2px"
                   >+1</span
                 >
               </div>
@@ -105,13 +105,13 @@
                 <span
                   v-if="selectedVariant === undefined && day?.default?.endsNextDay"
                   class="ml-1 opacity-80 position-relative"
-                  style="font-size: 10px; top: -2px;"
+                  style="font-size: 10px; top: -2px"
                   >+1</span
                 >
                 <span
                   v-if="selectedVariant !== undefined && day?.variations[selectedVariant]?.endsNextDay"
                   class="ml-1 opacity-80 position-relative"
-                  style="font-size: 10px; top: -2px;"
+                  style="font-size: 10px; top: -2px"
                   >+1</span
                 >
               </div>
@@ -190,5 +190,4 @@ const selectedVariant = ref(undefined);
 const authStore = useAuthStore();
 </script>
 
-<style scoped>
-</style>
+<style scoped></style>

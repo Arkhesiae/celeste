@@ -65,7 +65,14 @@
         </p>
 
         <template v-else>
-          <v-alert v-if="current.incomplete" type="warning" density="compact" rounded="lg" icon="mdi-alert" class="mb-3">
+          <v-alert
+            v-if="current.incomplete"
+            type="warning"
+            density="compact"
+            rounded="lg"
+            icon="mdi-alert"
+            class="mb-3"
+          >
             Un jour de cette période porte deux vacations : le travail peut être sous-estimé et le repos surestimé.
           </v-alert>
 

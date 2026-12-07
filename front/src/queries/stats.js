@@ -36,7 +36,11 @@ export function useMyStats() {
   const query = useQuery(() => {
     const userId = authStore.userData.userId;
     // Sans centre il n'y a rien à compter
-    return { key: [...KEYS.stats, 'me', userId ?? ''], query: () => statService.getMyStats(), enabled: !!userId && !!authStore.userData.centerId };
+    return {
+      key: [...KEYS.stats, 'me', userId ?? ''],
+      query: () => statService.getMyStats(),
+      enabled: !!userId && !!authStore.userData.centerId,
+    };
   });
   return { ...query, myStats: computed(() => query.data.value ?? null) };
 }

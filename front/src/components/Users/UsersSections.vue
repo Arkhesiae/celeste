@@ -62,9 +62,7 @@ const { pendingCount } = useTransferRequests();
 
 const isAdmin = computed(() => authStore.userData.isAdmin);
 
-const pendingUsersCount = computed(
-  () => users.value.filter((user) => user.registrationStatus === 'pending').length,
-);
+const pendingUsersCount = computed(() => users.value.filter((user) => user.registrationStatus === 'pending').length);
 
 const sections = computed(() => [
   { value: 'members', path: props.basePath, title: 'Utilisateurs', icon: 'mdi-account-group-outline' },

@@ -67,7 +67,7 @@
     </v-card-item>
     <v-alert
       v-if="teamCountMismatch"
-      type="warning"
+      type="warning"
       density="compact"
       rounded="lg"
       class="mx-4 mb-2"
@@ -83,12 +83,7 @@
     </v-expand-transition>
   </v-card>
 
-  <AddOrEditDay
-    v-model="showEditDayDialog"
-    mode="edit"
-    :day="selectedDay"
-    @on-submit="handleQuickDayEdit"
-  />
+  <AddOrEditDay v-model="showEditDayDialog" mode="edit" :day="selectedDay" @on-submit="handleQuickDayEdit" />
 
   <ConfirmationDialog
     v-model="showDayConfirmation"
@@ -182,7 +177,9 @@ const teamCountMismatch = computed(
 
 // Jamais activé : aucune date d'activation, passée ou à venir
 // TEMPORARY(day-fields): le repli sur `activationDates` disparaît avec l'ancien champ
-const neverActivated = computed(() => !(props.rotation.activationDays?.length || props.rotation.activationDates?.length));
+const neverActivated = computed(
+  () => !(props.rotation.activationDays?.length || props.rotation.activationDates?.length),
+);
 
 defineEmits(['set-activation-date', 'delete', 'toggle-expand']);
 

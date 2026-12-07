@@ -1,12 +1,11 @@
 <template>
-  <v-card
+  <v-card
     elevation="0"
     class="mb-4 pa-6"
     :class="smAndDown ? 'mx-4' : 'mx-0'"
     color="surfaceContainer"
     @click="rotationsDialog = true"
   >
-
     <div class="d-flex align-center justify-space-between position-relative">
       <div class="d-flex flex-column ga-2" style="flex: 1; min-width: 0">
         <span class="text-body-small text-uppercase text-disabled pa-0"> Tour de service actif </span>
@@ -30,12 +29,11 @@
             </div>
           </div>
           <div v-else class="d-flex align-center ga-4 text-medium-emphasis">
-          
             <span>Aucun tour de service actif</span>
           </div>
         </div>
       </div>
-        <UndrawTimeManagement class="art-illustration art-illustration--static" style="width: 70px" />
+      <UndrawTimeManagement class="art-illustration art-illustration--static" style="width: 70px" />
       <v-icon icon="mdi-chevron-right" color="primary" size="24" />
     </div>
 
@@ -60,7 +58,6 @@ const authStore = useAuthStore();
 const { activeRotation, loading } = useRotations(() => authStore.userData.centerId);
 
 const rotationsDialog = ref(false);
-
 </script>
 
 <style scoped>

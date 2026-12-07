@@ -147,5 +147,4 @@ const handleOpenDrawer = (type) => {
 .v-card-dashboard {
   background: rgba(var(--v-theme-background), 0.4);
 }
-
 </style>

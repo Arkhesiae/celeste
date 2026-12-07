@@ -9,7 +9,9 @@
     <ul class="flow" role="list">
       <li v-for="row in rows" :key="row.key" class="flow__row">
         <div class="d-flex justify-space-between text-body-small">
-          <span class="d-flex align-center ga-2"><span class="dot" :class="row.dot" aria-hidden="true" />{{ row.label }}</span>
+          <span class="d-flex align-center ga-2"
+            ><span class="dot" :class="row.dot" aria-hidden="true" />{{ row.label }}</span
+          >
           <span class="font-weight-bold">{{ row.value.toLocaleString('fr-FR') }}</span>
         </div>
         <div class="flow__track" aria-hidden="true">
@@ -30,10 +32,12 @@ const props = defineProps({
 
 const highest = computed(() => Math.max(1, props.points.earned, props.points.spent));
 
-const rows = computed(() => [
-  { key: 'earned', label: 'Reçus', dot: 'dot--primary', bar: 'flow__bar--primary', value: props.points.earned },
-  { key: 'spent', label: 'Versés', dot: 'dot--secondary', bar: 'flow__bar--secondary', value: props.points.spent },
-].map((row) => ({ ...row, width: (row.value / highest.value) * 100 })));
+const rows = computed(() =>
+  [
+    { key: 'earned', label: 'Reçus', dot: 'dot--primary', bar: 'flow__bar--primary', value: props.points.earned },
+    { key: 'spent', label: 'Versés', dot: 'dot--secondary', bar: 'flow__bar--secondary', value: props.points.spent },
+  ].map((row) => ({ ...row, width: (row.value / highest.value) * 100 })),
+);
 
 const title = computed(() => {
   const { earned, spent } = props.points;

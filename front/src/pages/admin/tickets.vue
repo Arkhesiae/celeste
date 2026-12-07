@@ -148,12 +148,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const { unreadCount, loading, refresh: refreshTickets } = useTickets();
-const {
-  markAsRead: markTicketAsRead,
-  deleteTicket,
-  archiveTicket,
-  restoreTicket,
-} = useTicketActions();
+const { markAsRead: markTicketAsRead, deleteTicket, archiveTicket, restoreTicket } = useTicketActions();
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();

@@ -110,10 +110,7 @@ const { availableSubstitutions, availableSwitches, otherDemands } = useDemands()
 const { isLoggedIn } = storeToRefs(authStore);
 // const NOTIFICATION_COUNT = computed(() => notificationStore.unreadCount);
 const demandsCount = computed(
-  () =>
-    availableSubstitutions.value.length +
-    availableSwitches.value.length +
-    otherDemands.value.length,
+  () => availableSubstitutions.value.length + availableSwitches.value.length + otherDemands.value.length,
 );
 
 // Calendrier et grille de l'équipe sont deux vues d'un même planning (voir PlanningSwitch.vue)

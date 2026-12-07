@@ -3,14 +3,20 @@
     <div
       v-if="modelValue && smAndDown"
       class="d-flex w-100 position-fixed"
-      style="margin-top: calc(64px + var(--safe-area-top)); height: calc(100dvh - 64px - var(--safe-area-top) - var(--safe-area-bottom)); z-index: 4000 !important; top: 0; left: 0;"
+      style="
+        margin-top: calc(64px + var(--safe-area-top));
+        height: calc(100dvh - 64px - var(--safe-area-top) - var(--safe-area-bottom));
+        z-index: 4000 !important;
+        top: 0;
+        left: 0;
+      "
     >
       <v-card
         class="pa-0 px-6 d-flex flex-column align-center flex-0-0 rounded-0 w-100 h-100"
         tile
         color="background"
         flat
-        style="overflow-y: auto;"
+        style="overflow-y: auto"
       >
         <!-- Utilisateur : ouvre le profil ; le bouton à droite déconnecte -->
         <v-scale-transition appear>

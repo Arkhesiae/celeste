@@ -21,7 +21,9 @@
                   <span class="title-animation" style="margin-right: 1rem; font-weight: 900 !important">sur</span>
                   <span class="gradient font-weight-bold title-animation">Céleste</span>
                 </div>
-                <div class="text-title-large mt-5 subtitle-animation" :class="{ 'text-center': !mdAndUp }">Une pointe de magie sur vos remplas</div>
+                <div class="text-title-large mt-5 subtitle-animation" :class="{ 'text-center': !mdAndUp }">
+                  Une pointe de magie sur vos remplas
+                </div>
               </v-card-text>
 
               <v-card-actions class="ml-2 pb-5 flex-wrap ga-4" :class="{ 'justify-center': !mdAndUp }">
@@ -63,7 +65,7 @@
         </v-col>
       </v-row>
 
-      <v-row class="px-4 py-16 mt-16 d-flex align-content-stretch w-100" width="100%" style="min-height: 200px;">
+      <v-row class="px-4 py-16 mt-16 d-flex align-content-stretch w-100" width="100%" style="min-height: 200px">
         <v-col v-for="(card, index) in cards" :key="index" cols="12" md="4">
           <div
             :ref="
@@ -98,13 +100,7 @@
       <v-row class="px-4 pt-16 pb-16 mt-16 d-flex align-content-stretch mb-16">
         <v-fade-transition group appear>
           <v-col key="center" cols="12" md="4">
-            <v-card
-              ref="statsRef"
-              color="transparent"
-              flat
-              height="100%"
-              class="flex-column align-center d-flex pa-4"
-            >
+            <v-card ref="statsRef" color="transparent" flat height="100%" class="flex-column align-center d-flex pa-4">
               <span class="text-display-large mt-2 font-weight-bold text-primary">{{
                 Math.floor(animatedCenters)
               }}</span>
@@ -425,5 +421,4 @@ onUnmounted(() => {
   transform: scale(0.5);
   transform: translateY(30px);
 }
-
 </style>

@@ -45,7 +45,13 @@ import { posterDay } from '@/utils/dayFields.js';
 
 import { useDemands } from '@/queries/demands';
 
-const { acceptedAsPoster, acceptedAsAccepter, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches } = useDemands();
+const {
+  acceptedAsPoster,
+  acceptedAsAccepter,
+  ownPendingHybridSubstitutions,
+  ownPendingTrueSubstitutions,
+  ownPendingTrueSwitches,
+} = useDemands();
 
 // Props
 defineProps({});
@@ -75,7 +81,6 @@ const pendingDemands = computed(() => [
   ...ownPendingTrueSubstitutions.value,
   ...ownPendingTrueSwitches.value,
 ]);
-
 
 // Demandes acceptées (section "A venir")
 const upcomingDemands = computed(() => {

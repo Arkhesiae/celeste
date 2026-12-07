@@ -17,7 +17,11 @@
         </template>
       </ReplacementsHeroCard>
       <SuccessRateCard :totals="stats.asked" />
-      <BusiestDaysCard label="Vos demandes par jour de semaine" :weekdays="stats.weekdays" :top-shift="stats.topShift" />
+      <BusiestDaysCard
+        label="Vos demandes par jour de semaine"
+        :weekdays="stats.weekdays"
+        :top-shift="stats.topShift"
+      />
       <MonthlyActivityCard class="my-stats__wide" :months="stats.months" />
       <PointsFlowCard :points="stats.points" />
     </div>
@@ -32,7 +36,9 @@ const { myStats: stats } = useMyStats();
 
 const rankText = computed(() => {
   const { position, replacers } = stats.value.rank;
-  return position ? `${position === 1 ? '1er' : `${position}e`} des ${replacers} repreneurs du centre` : 'Pas encore de remplacement dans le centre';
+  return position
+    ? `${position === 1 ? '1er' : `${position}e`} des ${replacers} repreneurs du centre`
+    : 'Pas encore de remplacement dans le centre';
 });
 </script>
 

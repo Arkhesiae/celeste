@@ -1,19 +1,15 @@
 <template>
-  
   <div
     class="shift-card rounded-xl pa-4 px-4 position-relative d-flex flex-column justify-space-between"
     :class="dayPresenceClasses(presence)"
   >
+    <!-- Deux vacations ce jour-là : la carte ne détaille que la dernière acceptée -->
+    <v-alert v-if="conflictText" class="mb-4" type="error" density="compact" rounded="24" icon="mdi-alert">
+      {{ conflictText }}
+    </v-alert>
 
-      <!-- Deux vacations ce jour-là : la carte ne détaille que la dernière acceptée -->
-        <v-alert v-if="conflictText"class="mb-4" type="error" density="compact" rounded="24" icon="mdi-alert">
-          {{ conflictText }}
-        </v-alert>
-  
     <div class="d-flex justify-space-between align-start">
       <div class="d-flex flex-column ga-2">
-    
-
         <div v-if="!isBaseShift" class="d-flex align-center ga-1 pa-0">
           <span class="text-body-large font-weight-medium text-disabled">{{ baseShift?.name }}</span>
           <div v-for="(entry, index) in history" :key="index" class="d-flex align-center ga-1">
@@ -72,7 +68,11 @@
 
       <div v-if="enableAssign || showUndoMods || showDelete" class="d-flex align-center ga-2 mr-n2 mt-n2">
         <!-- Note du jour : indépendante de la vacation et des entrées, disponible tout jour -->
-        <v-tooltip v-if="enableAssign" :text="comment ? 'Modifier le commentaire' : 'Ajouter un commentaire'" location="top">
+        <v-tooltip
+          v-if="enableAssign"
+          :text="comment ? 'Modifier le commentaire' : 'Ajouter un commentaire'"
+          location="top"
+        >
           <template #activator="{ props: tooltipProps }">
             <v-btn
               v-bind="tooltipProps"
@@ -162,8 +162,18 @@ const emit = defineEmits(['open-entry-dialog', 'entry-registered']);
 
 const snackbarStore = useSnackbarStore();
 const { shiftsByDay } = useShifts();
-const { acceptedAsAccepter: myAcceptedAsAccepter, acceptedAsPoster: myAcceptedAsPoster, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches } = useDemands();
-const { deleteAssignment: sendAssignmentDeletion, restoreInitialShift: sendRestoration, registerEntry: sendEntry } = usePlanningActions();
+const {
+  acceptedAsAccepter: myAcceptedAsAccepter,
+  acceptedAsPoster: myAcceptedAsPoster,
+  ownPendingHybridSubstitutions,
+  ownPendingTrueSubstitutions,
+  ownPendingTrueSwitches,
+} = useDemands();
+const {
+  deleteAssignment: sendAssignmentDeletion,
+  restoreInitialShift: sendRestoration,
+  registerEntry: sendEntry,
+} = usePlanningActions();
 
 // ─── Date key ─────────────────────────────────────────────────────────────────
 

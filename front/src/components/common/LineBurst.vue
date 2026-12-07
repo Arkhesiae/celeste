@@ -76,7 +76,7 @@ const props = defineProps({
   // Épaisseur du trait, en pixels, et opacité (0 à 1)
   strokeWidth: {
     type: Number,
-    default: 2 ,
+    default: 2,
   },
   opacity: {
     type: Number,

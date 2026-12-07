@@ -27,7 +27,6 @@
 // Onglet du bas : racine de ses pages, il retrouve son défilement (router/scrollRestoration.js)
 definePage({ meta: { tab: 'planning' } });
 
-
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 

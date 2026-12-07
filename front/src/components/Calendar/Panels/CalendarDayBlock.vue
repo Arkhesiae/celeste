@@ -21,7 +21,7 @@
     @keydown.space.prevent="handleClick"
   >
     <!-- Date number + shift name row -->
-    <div class="d-flex justify-space-between align-start px-0 day-header overflow-hidden" style="min-width: 0;">
+    <div class="d-flex justify-space-between align-start px-0 day-header overflow-hidden" style="min-width: 0">
       <!-- Day number -->
       <div class="day_label_container align-center" :class="inPast ? 'text-disabled' : ''">
         <span class="day-number" :class="{ 'today-pill': isToday, xs: xs }">
@@ -71,7 +71,7 @@
     </div>
 
     <!-- Indicator dots (bottom-left) -->
-    <div style="bottom: 8px; left: 8px;" class="d-flex justify-center position-absolute">
+    <div style="bottom: 8px; left: 8px" class="d-flex justify-center position-absolute">
       <div class="d-flex justify-center ga-1">
         <div v-if="hasAvailableSubstitutions" class="dot dot--primary remplacement" />
         <div v-if="hasAvailableSwitches" class="dot dot--primary permutation" />
@@ -255,7 +255,7 @@ const handleClick = async () => {
        ce qui est propre au calendrier. Couleur : jour travaillé = primaire (accent par défaut de la tuile), VIC = secondaire. */
   --tile-radius: 12px;
   position: relative;
-  
+
   min-width: 0;
   min-height: 0; /* la hauteur vient de la prop `height`, pas des 84 px minimum de la tuile */
   transition:

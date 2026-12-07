@@ -68,7 +68,13 @@
                 <span class="tg-comment tg-comment--alone">{{ cell.entry.comment }}</span>
               </template>
               <template v-else-if="cell.entry">
-                <v-icon v-if="cell.entry.conflict" size="14" color="error" icon="mdi-alert" :aria-label="cell.entry.conflict" />
+                <v-icon
+                  v-if="cell.entry.conflict"
+                  size="14"
+                  color="error"
+                  icon="mdi-alert"
+                  :aria-label="cell.entry.conflict"
+                />
                 <!-- Une affectation : son icône au centre, le libellé dessous ; une vacation inhabituelle : son nom au centre -->
                 <v-icon v-if="cell.entry.icon" size="20" class="tg-entry__icon day-icon" :icon="cell.entry.icon" />
                 <div class="tg-entry__line tg-entry__main" :class="{ 'tg-entry__main--caption': cell.entry.icon }">

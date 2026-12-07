@@ -117,7 +117,7 @@
     <!-- Mobile : deux boutons flottants, posés au-dessus de la barre du bas (order 1 et 2 : un ordre plus grand se range plus haut).
          Le principal (ajouter un tour de service, administrateurs) réserve sa place ; la timeline est le petit bouton au-dessus, ou le
          seul bouton quand il n'y a pas d'ajout possible. -->
-    <template v-if="smAndDown ">
+    <template v-if="smAndDown">
       <v-fab
         v-if="isAdmin"
         app
@@ -172,10 +172,7 @@
       @confirm="removeActivationDate"
     />
 
-    <AddRotation
-      v-model="showAddDialog"
-      @rotation-submit="saveRotation"
-    />
+    <AddRotation v-model="showAddDialog" @rotation-submit="saveRotation" />
 
     <ActivateRotationDialog
       v-model="showActivateDialog"
@@ -220,8 +217,12 @@ const props = defineProps({
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 const { centers, timeZoneOf } = useCenters();
-const { saveRotation: createRotation, deleteRotation: removeRotation, setActiveRotation, removeActivationDate: removeDate } =
-  useRotationActions();
+const {
+  saveRotation: createRotation,
+  deleteRotation: removeRotation,
+  setActiveRotation,
+  removeActivationDate: removeDate,
+} = useRotationActions();
 
 const snackbarStore = useSnackbarStore();
 

@@ -1,10 +1,7 @@
 <template>
   <v-card elevation="0" class="pa-6" color="surfaceContainerLow">
     <div class="d-flex align-center justify-space-between mb-8">
-      <h2
-        class="text-body-medium font-weight-medium my-0"
-        style="font-weight: 700 !important ; font-size: 1.2rem"
-      >
+      <h2 class="text-body-medium font-weight-medium my-0" style="font-weight: 700 !important ; font-size: 1.2rem">
         <v-icon icon="mdi-calendar-month" color="onBackground" class="mr-2" size="16" />
         Coûts Récurrents
       </h2>
@@ -85,5 +82,4 @@ const recurringCosts = computed(() => funding.recurringCosts);
 const totalAnnualCosts = computed(() => funding.totalAnnualCosts);
 
 const costPerUser = computed(() => Math.round((totalAnnualCosts.value / userCount.value) * 100) / 100);
-
 </script>

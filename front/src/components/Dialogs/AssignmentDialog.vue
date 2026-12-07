@@ -28,7 +28,6 @@
         label="Congé validé"
         color="primary"
         density="comfortable"
-       
       />
 
       <!-- Horaires : le serveur les exige pour toute entrée sans vacation ; 09:00 – 17:00 par défaut -->

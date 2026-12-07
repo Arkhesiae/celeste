@@ -69,11 +69,7 @@
                 </v-window-item>
 
                 <v-window-item :value="2">
-                  <v-card
-                    flat=""
-                    :color="smAndDown ? 'surfaceContainer' : 'background'"
-                    @click="currentStep = 1"
-                  >
+                  <v-card flat="" :color="smAndDown ? 'surfaceContainer' : 'background'" @click="currentStep = 1">
                     <v-fade-transition>
                       <v-card-text class="pa-4">
                         <v-progress-circular v-if="isLoadingUserInfo" indeterminate color="primary" class="mb-4" />
@@ -235,6 +231,8 @@
             v-if="!smAndDown"
             src="@/assets/Orly1.png"
             alt="landing"
+            fetchpriority="high"
+            decoding="async"
             class="position-absolute"
             :class="{ 'img-mobile': smAndDown, 'img-desktop': !smAndDown }"
           />
@@ -248,7 +246,14 @@
       @error="handlePasswordResetError"
     />
     <div class="position-absolute top-0 d-flex justify-end align-center w-100" style="height: 70dvh">
-      <img v-if="smAndDown" src="@/assets/Orly1.png" class="img-mobile" :class="{ 'img-mobile-xs': xs }" />
+      <img
+        v-if="smAndDown"
+        src="@/assets/Orly1.png"
+        fetchpriority="high"
+        decoding="async"
+        class="img-mobile"
+        :class="{ 'img-mobile-xs': xs }"
+      />
     </div>
 
     <!-- <img  v-if="smAndDown" src="@/assets/Orly1.png" alt="landing"

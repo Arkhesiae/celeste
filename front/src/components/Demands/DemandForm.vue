@@ -22,7 +22,7 @@
           <div class="my-10 mt-3 rounded-xl bg-raised pa-4 px-4 position-relative d-flex flex-column ga-4">
             <div class="d-flex align-center pl-2 ga-3">
               <div class="pb-0 mb-0">
-                <span class="text-display-medium font-weight-medium position-relative" style="top: 2px;">{{
+                <span class="text-display-medium font-weight-medium position-relative" style="top: 2px">{{
                   shiftName
                 }}</span>
               </div>
@@ -34,7 +34,7 @@
                   <span
                     v-if="displayShiftEndsNextDay"
                     class="text-body-small font-weight-bold opacity-50 ml-1 position-relative"
-                    style="font-size: 10px !important; top: -2px;"
+                    style="font-size: 10px !important; top: -2px"
                     >+1</span
                   >
                 </div>
@@ -219,13 +219,21 @@
         <v-window-item :value="2">
           <!-- Les points : le refus (le bouton de publication est alors inactif), ou le solde prévisionnel, qui n'empêche rien -->
           <v-alert v-if="forecast?.refused" type="error" class="mb-3" rounded="24" title="Pas assez de points">
-            Le jour de cette vacation, votre solde sera de {{ forecast.balanceOnDay }} points (transferts en attente compris) : cette demande vous ferait passer sous le minimum de {{ forecast.minimum }}.
+            Le jour de cette vacation, votre solde sera de {{ forecast.balanceOnDay }} points (transferts en attente
+            compris) : cette demande vous ferait passer sous le minimum de {{ forecast.minimum }}.
           </v-alert>
-          <v-alert v-else-if="forecast?.atRisk" type="warning" class="mb-3" rounded="24" title="Solde prévisionnel insuffisant">
+          <v-alert
+            v-else-if="forecast?.atRisk"
+            type="warning"
+            class="mb-3"
+            rounded="24"
+            title="Solde prévisionnel insuffisant"
+          >
             <!-- Le texte dans la couleur du texte : celle de l’avertissement se lit mal sur son fond, en thème clair -->
             <span class="text-onSurface">
-              Votre solde pourrait descendre à {{ forecast.lowest }} points, sous le minimum de {{ forecast.minimum }}, en comptant
-              {{ forecastDetail }}. Un transfert qui passerait sous le minimum est annulé : les points ne seraient pas versés.
+              Votre solde pourrait descendre à {{ forecast.lowest }} points, sous le minimum de {{ forecast.minimum }},
+              en comptant {{ forecastDetail }}. Un transfert qui passerait sous le minimum est annulé : les points ne
+              seraient pas versés.
             </span>
           </v-alert>
           <DemandSummary :summary="summary" />
@@ -627,29 +635,26 @@ watch(acceptedSwitches, (newSwitches, oldSwitches) => {
     });
 });
 
-watch(
-  modelValue,
-  async (value) => {
-    if (value) {
-      localDate.value = props.date;
-      selectedVariant.value = calendarVariantId.value;
-      demand.value.points = props.dialogMode === 'substitution' ? defaultPoints.value : 0;
+watch(modelValue, async (value) => {
+  if (value) {
+    localDate.value = props.date;
+    selectedVariant.value = calendarVariantId.value;
+    demand.value.points = props.dialogMode === 'substitution' ? defaultPoints.value : 0;
 
-      try {
-        loadingRotations.value = true;
-        rotationError.value = null;
-        compatibleSwitches.value = await fetchCompatibleSwitches();
-      } catch (error) {
-        console.error('Erreur lors du chargement du tour de service:', error);
-        rotationError.value = 'Erreur lors du chargement du tour de service. Veuillez réessayer.';
-      } finally {
-        loadingRotations.value = false;
-      }
-    } else {
-      resetForm();
+    try {
+      loadingRotations.value = true;
+      rotationError.value = null;
+      compatibleSwitches.value = await fetchCompatibleSwitches();
+    } catch (error) {
+      console.error('Erreur lors du chargement du tour de service:', error);
+      rotationError.value = 'Erreur lors du chargement du tour de service. Veuillez réessayer.';
+    } finally {
+      loadingRotations.value = false;
     }
-  },
-);
+  } else {
+    resetForm();
+  }
+});
 
 watch(
   () => props.date,

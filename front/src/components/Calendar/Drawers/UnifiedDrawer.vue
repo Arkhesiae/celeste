@@ -15,9 +15,9 @@
             paddingLeft: smAndDown ? '4px !important' : '24px !important',
           }"
           :class="[
- 'pb-2 pr-2 d-flex align-center justify-space-between pa-0 ma-0 ',
- isScrolled ? 'bg-surfaceContainerHigh' : '',
- ]"
+            'pb-2 pr-2 d-flex align-center justify-space-between pa-0 ma-0 ',
+            isScrolled ? 'bg-surfaceContainerHigh' : '',
+          ]"
         >
           <div class="d-flex align-center justify-space-between flex-grow-1">
             <div class="d-flex align-center">

@@ -66,5 +66,4 @@ onMounted(async () => {
   background-color: rgba(var(--v-theme-primary), 0.05);
   border-color: rgba(var(--v-theme-primary), 0.2);
 }
-
 </style>

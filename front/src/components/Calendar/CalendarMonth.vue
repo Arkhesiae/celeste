@@ -58,7 +58,16 @@ import { sameDateKey, toDateKey } from '@/utils/dateKey';
 import { isInsidePeriod } from '@/utils/workWindows';
 
 const { shiftsByDay } = useShifts();
-const { availableSubstitutions, availableSwitches, otherDemands, ownPendingHybridSubstitutions, ownPendingTrueSubstitutions, ownPendingTrueSwitches, acceptedAsAccepter, acceptedAsPoster } = useDemands();
+const {
+  availableSubstitutions,
+  availableSwitches,
+  otherDemands,
+  ownPendingHybridSubstitutions,
+  ownPendingTrueSubstitutions,
+  ownPendingTrueSwitches,
+  acceptedAsAccepter,
+  acceptedAsPoster,
+} = useDemands();
 
 const props = defineProps({
   /** Semaines du mois affiché */
@@ -176,17 +185,11 @@ const shiftDataMap = computed(() => {
 const getShiftData = (dateStr) => shiftDataMap.value.get(dateStr) ?? {};
 
 const hasAvailableSubstitutions = (dateStr) =>
-  dateStr
-    ? availableSubstitutions.value.some((demand) => sameDateKey(posterDay(demand), dateStr))
-    : false;
+  dateStr ? availableSubstitutions.value.some((demand) => sameDateKey(posterDay(demand), dateStr)) : false;
 const hasAvailableSwitches = (dateStr) =>
-  dateStr
-    ? availableSwitches.value.some((demand) => sameDateKey(posterDay(demand), dateStr))
-    : false;
+  dateStr ? availableSwitches.value.some((demand) => sameDateKey(posterDay(demand), dateStr)) : false;
 const hasOtherDemands = (dateStr) =>
-  dateStr
-    ? otherDemands.value.some((demand) => sameDateKey(posterDay(demand), dateStr))
-    : false;
+  dateStr ? otherDemands.value.some((demand) => sameDateKey(posterDay(demand), dateStr)) : false;
 
 const demandsMap = computed(() => {
   const map = new Map();

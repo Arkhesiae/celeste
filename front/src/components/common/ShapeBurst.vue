@@ -137,7 +137,10 @@ const makeParticles = () => {
   return Array.from({ length: props.count }, (_, index) => {
     const angle = offset + (index / props.count) * Math.PI * 2 + (Math.random() - 0.5) * 2 * props.scatter;
     const { width, height } = root.value?.getBoundingClientRect() ?? { width: 0, height: 0 };
-    const toEdge = Math.min(width / 2 / Math.max(Math.abs(Math.cos(angle)), 1e-3), height / 2 / Math.max(Math.abs(Math.sin(angle)), 1e-3));
+    const toEdge = Math.min(
+      width / 2 / Math.max(Math.abs(Math.cos(angle)), 1e-3),
+      height / 2 / Math.max(Math.abs(Math.sin(angle)), 1e-3),
+    );
     const reach = toEdge + props.distance * (0.7 + Math.random() * 0.6);
     const shape = randomShape({ size: 18, kinds: props.shapes, tones: props.tones });
     return {
@@ -170,9 +173,12 @@ const burst = () => {
   particles.value = makeParticles();
   // Qui s'efface : les formes sont retirées une fois parties. Qui reste : elles attendent `release`
   if (props.fade) {
-    clearTimer = setTimeout(() => {
-      particles.value = [];
-    }, props.duration * 1.15 + props.stagger + 100);
+    clearTimer = setTimeout(
+      () => {
+        particles.value = [];
+      },
+      props.duration * 1.15 + props.stagger + 100,
+    );
   }
 };
 

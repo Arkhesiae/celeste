@@ -114,8 +114,8 @@ const hasTrack = computed(
 
 // L'effervescence suit le solde : une bulle par point, `MAX_BUBBLES` au plus. À zéro ou en dessous, plus rien ne monte : quelques formes
 // flottent. Rien tant que le solde n'est pas lu
-const MAX_BUBBLES = 40;
-const FLOATING_BUBBLES = 12;
+const MAX_BUBBLES = 30;
+const FLOATING_BUBBLES = 9;
 const isBalanceEmpty = computed(() => typeof points.value === 'number' && points.value <= 0);
 const fizzCount = computed(() => {
   if (isBalanceEmpty.value) return FLOATING_BUBBLES;
@@ -123,8 +123,8 @@ const fizzCount = computed(() => {
 });
 
 // Et monte d'autant plus vite : durée inversement proportionnelle au solde, bornée pour que quelques points ne figent pas les bulles
-// (240 000 / nombre de bulles : 12 s jusqu'à 20, environ 5,8 s à 41, au plus vite au plafond de bulles, jamais sous MIN_FIZZ_DURATION)
-const FIZZ_DURATION_BY_POINT = 240000;
+// (180 000 / nombre de bulles : 12 s jusqu'à 15, 6 s au plafond de bulles, jamais sous MIN_FIZZ_DURATION)
+const FIZZ_DURATION_BY_POINT = 180000;
 const MIN_FIZZ_DURATION = 2400;
 const MAX_FIZZ_DURATION = 12000;
 const fizzDuration = computed(() =>

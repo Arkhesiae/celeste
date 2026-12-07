@@ -13,6 +13,7 @@
       selected: selected,
       'in-period': inPeriod,
       'day--today': isToday,
+      'day--flagged': !!flagged,
       'empty-day': !isInMonth,
     }"
     @click="handleClick"
@@ -47,7 +48,11 @@
 
     <!-- Sous la date, hors de l'en-tête (pour ne pas rétrécir le nom de la vacation) : deux vacations le même jour, et
              commentaire de l'affectation du jour (une ligne, le texte complet en infobulle) -->
-    <div v-if="conflict || comment" class="day-indicators">
+    <div v-if="conflict || comment || flagged" class="day-indicators">
+      <!-- Jour mis en cause par l'anomalie choisie : une icône, la couleur ne suffit pas -->
+      <span v-if="flagged && !conflict" class="day-flag" role="img" :aria-label="flagged" :title="flagged">
+        <v-icon size="12" icon="mdi-alert-circle" />
+      </span>
       <span v-if="conflict" class="conflict-flag" role="img" :aria-label="conflict">
         <v-icon size="12" color="error">mdi-alert</v-icon>
         <v-tooltip activator="parent" location="top" :text="conflict" />
@@ -168,6 +173,11 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  /** Libellé de l'anomalie choisie quand ce jour est en cause ('' : il ne l'est pas) */
+  flagged: {
+    type: String,
+    default: '',
+  },
   /** Commentaire de l'affectation du jour ('' : aucun) */
   comment: {
     type: String,
@@ -245,7 +255,7 @@ const handleClick = async () => {
        ce qui est propre au calendrier. Couleur : jour travaillé = primaire (accent par défaut de la tuile), VIC = secondaire. */
   --tile-radius: 12px;
   position: relative;
-  width: 100% !important;
+  
   min-width: 0;
   min-height: 0; /* la hauteur vient de la prop `height`, pas des 84 px minimum de la tuile */
   transition:
@@ -382,6 +392,15 @@ const handleClick = async () => {
 /* Les éléments qui ont une infobulle reprennent les événements (le clic remonte quand même à la tuile) */
 .day-indicators .day-comment {
   pointer-events: auto;
+}
+
+.day-flag {
+  display: flex;
+  color: rgb(var(--v-theme-error));
+}
+
+.selected .day-flag {
+  color: var(--tile-on-accent);
 }
 
 /* Commentaire : une ligne, tronquée par une ellipse */

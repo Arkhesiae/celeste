@@ -8,6 +8,7 @@ import User from '../../models/User.js';
 import { activeAccount, personAccount } from '../../utils/accounts.js';
 import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { toPlainDate, todayIn } from '../../utils/dates/plainDate.js';
+import { avatarFrameOf } from '../../utils/onboardingXp.js';
 import { findLiveCenter } from '../center/center.find.js';
 import { isPastDemand } from '../demand/demand.past.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
@@ -53,7 +54,7 @@ export async function getCenterStats (centerId, viewerId) {
             status: { $in: [...FILLED, ...UNFILLED] },
             ...dayFilter('posterShift.day', 'posterShift.date', { gte: from }),
         }).select('status deleted accepterId posterShift.day posterShift.date posterShift.shift accepterShift.shift').lean(),
-        User.find({ centerId, registrationStatus: 'verified', ...activeAccount(), ...personAccount() }).select('name lastName avatar points').lean(),
+        User.find({ centerId, registrationStatus: 'verified', ...activeAccount(), ...personAccount() }).select('name lastName avatar points preferences.avatarFrame onboarding').lean(),
         Team.countDocuments({ center: centerId, deleted: { $ne: true } }),
     ]);
 
@@ -104,6 +105,7 @@ export async function getCenterStats (centerId, viewerId) {
             name: member.name,
             lastName: member.lastName,
             avatar: member.avatar || '',
+            ...avatarFrameOf(member),
             count: replacementsBy.get(String(member._id)) ?? 0,
         }))
         .filter((member) => member.count > 0)

@@ -16,6 +16,7 @@ import PointTransfer from '../../models/PointTransfer.js';
 import Ticket from '../../models/Ticket.js';
 import { Assignment, Modification } from '../../models/CalendarEntry.js';
 import { EARLY_DEMAND_DAYS, LAST_MINUTE_HOURS, ONBOARDING_QUESTS, SEASON_NIGHT } from '../../config/onboarding.js';
+import { earnedQuests, hasFinishedStarters } from '../../utils/onboardingXp.js';
 import { UNLIMITED_POINTS_THRESHOLD } from '../../config/points.js';
 import Shift from '../../models/Shift.js';
 import { findOrThrow } from '../../utils/mongo.js';
@@ -182,9 +183,6 @@ const SPECIALS = ONBOARDING_QUESTS.filter((quest) => quest.special);
 // Le badge s'obtient sans les quêtes hors badge
 const REQUIRED = ONBOARDING_QUESTS.filter((quest) => !quest.special);
 
-/** La prise en main est-elle terminée ? Les autres quêtes sont alors déverrouillées */
-const hasFinishedStarters = (earned) => STARTERS.every(({ id }) => earned.has(id));
-
 /** Parmi ces quêtes, celles que le compte n'avait pas et remplit : elles rejoignent `earned` */
 const findMet = async (user, quests, earned) => {
     const pending = quests.filter(({ id }) => !earned.has(id));
@@ -253,11 +251,10 @@ export async function getOnboardingProgress (userId) {
     }
 
     const startersDone = hasFinishedStarters(earned);
+    const counted = new Set(earnedQuests({ quests: [...earned], completedAt }).map(({ id }) => id));
     const quests = ONBOARDING_QUESTS.map((quest) => {
         const locked = !completedAt && !quest.starter && !startersDone;
-        // Le badge vaut pour toutes les quêtes, sauf celles de saison : elles ne sont acquises que si on les a faites
-        const done = (Boolean(completedAt) && !quest.special) || (!locked && earned.has(quest.id));
-        return describeQuest(quest, { done, locked, measures });
+        return describeQuest(quest, { done: counted.has(quest.id), locked, measures });
     });
     const sum = (list) => list.reduce((total, quest) => total + quest.xp, 0);
     return { xp: sum(quests.filter((quest) => quest.done)), maxXp: sum(quests), completedAt, unlocked, quests };

@@ -128,12 +128,14 @@ export async function shiftMapFromSingleDemand (demand, userId) {
  * Liste des vacations de la map, triées chronologiquement : par jour de début, puis par heure de début (une vacation
  * ne commence jamais le lendemain de son jour, et `HH:mm` se compare comme du texte).
  * @param {Map<string, { shift: Object, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean }>} shiftsMap
- * @returns {Array<{ shift: Object, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean, selectedVariation: Object|null }>}
+ * @returns {Array<{ shift: Object|null, assignment: string|null, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean, selectedVariation: Object|null }>}
  */
 export function shiftMapToArray (shiftsMap) {
   return Array.from(shiftsMap.values())
     .map(entry => ({
       shift: entry.shift,
+      // Affectation travaillée (`shift` nul) : sans ce champ, les règles ne la verraient pas comme du travail (`isWork`)
+      assignment: entry.assignment ?? null,
       team: entry.team,
       date: entry.date,
       startTime: entry.startTime,

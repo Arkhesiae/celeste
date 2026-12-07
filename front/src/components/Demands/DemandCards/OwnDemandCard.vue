@@ -138,10 +138,16 @@
 
         <div class="d-flex align-center ml-4">
           <template v-if="accepter">
-            <v-avatar size="20" color="surfaceContainer" class="mr-1">
-              <v-img v-if="accepter?.avatar" :src="`${API_URL}${accepter?.avatar}`" alt="Avatar" />
-              <v-icon v-else size="16"> mdi-account-check-outline </v-icon>
-            </v-avatar>
+            <UserAvatar
+              :size="20"
+              :user="accepter"
+              :ring="false"
+              variant="flat"
+              color="surfaceContainer"
+              fallback="icon"
+              icon="mdi-account-check-outline"
+              class="mr-1"
+            />
             <div class="d-flex align-center text-left ga-1">
               <span
                 class="d-flex flex-column font-weight-bold"
@@ -197,7 +203,6 @@ import { useDirectory } from '@/queries/users';
 import { useAuthStore } from '@/stores/authStore';
 import { useMailingRule } from '@/queries/demands';
 import { useDisplay } from 'vuetify';
-import { API_URL } from '@/config/api';
 import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 
 const { getTeam: getTeamById } = useMyCenterTeams();

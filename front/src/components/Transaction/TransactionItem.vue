@@ -7,16 +7,14 @@
     :class="{ 'transaction-item--short': transaction.belowMinimum }"
   >
     <div v-if="!isMobile" class="d-flex align-center flex-shrink-1">
-      <div class="d-flex align-center justify-center avatar-container mr-2">
-        <v-avatar size="36" class="">
-          <template v-if="avatar">
-            <v-img :src="`${API_URL}${avatar}`" alt="avatar" />
-          </template>
-          <template v-else>
-            <span class="avatar-fallback text-body-medium">{{ getInitials(transaction.userName) }}</span>
-          </template>
-        </v-avatar>
-      </div>
+      <UserAvatar
+        :size="36"
+        :user="getUser(transaction.userId) ?? null"
+        :initials="getInitial(transaction.userName)"
+        :ring="false"
+        color="primary"
+        class="mr-2 flex-shrink-0"
+      />
       <div class="d-flex flex-column">
         <div class="d-flex align-center">
           <span class="font-weight-bold text-body-medium text-truncate">{{ transaction.userName }}</span>
@@ -28,16 +26,13 @@
     </div>
     <div v-else class="d-flex flex-column align-start flex-shrink-1">
       <div class="d-flex align-center ga-2 justify-start">
-        <v-avatar size="16" class="">
-          <template v-if="avatar">
-            <v-img :src="`${API_URL}${avatar}`" alt="avatar" />
-          </template>
-          <template v-else>
-            <span class="avatar-fallback text-title-small" style="font-size: 8px !important">{{
-              getInitials(transaction.userName)
-            }}</span>
-          </template>
-        </v-avatar>
+        <UserAvatar
+          :size="16"
+          :user="getUser(transaction.userId) ?? null"
+          :initials="getInitial(transaction.userName)"
+          :ring="false"
+          color="primary"
+        />
         <span class="font-weight-bold text-title-small">{{ transaction.userName }}</span>
       </div>
 
@@ -94,7 +89,6 @@
 
 <script setup>
 import { useDirectory } from '@/queries/users';
-import { API_URL } from '@/config/api';
 import { MIN_POINTS_BALANCE } from '@/config/limits';
 
 const BREAKPOINT = 500;
@@ -121,9 +115,8 @@ const isMobile = computed(() => width.value < BREAKPOINT);
 
 const { getUser } = useDirectory();
 
-const avatar = computed(() => getUser(props.transaction.userId)?.avatar ?? '');
 
-const props = defineProps({
+defineProps({
   transaction: {
     type: Object,
     required: true,
@@ -134,15 +127,8 @@ const props = defineProps({
   },
 });
 
-function getInitials(name) {
-  if (!name) return '';
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
-}
-
+// La seule initiale du prénom, tirée du nom que porte la transaction : la personne peut manquer à l'annuaire
+const getInitial = (name) => name?.charAt(0).toUpperCase() ?? '';
 </script>
 
 <style scoped>
@@ -154,24 +140,5 @@ function getInitials(name) {
 .transaction-item--short {
   background: rgba(var(--v-theme-error), 0.12) !important;
   box-shadow: inset 0 0 0 1px rgb(var(--v-theme-error));
-}
-
-.avatar-fallback {
-  background: #bdbdbd;
-  color: #fff;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-weight: bold;
-  font-size: 1.1rem;
-}
-.avatar-container {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background-color: rgba(var(--v-theme-onBackground), 0.12);
 }
 </style>

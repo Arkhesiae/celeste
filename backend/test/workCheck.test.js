@@ -8,7 +8,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { analyzeWork } from '../services/user/user.workCheck.js';
+import { analyzeWork, flagConcurrentDays } from '../services/user/user.workCheck.js';
+import { toShiftsMap, shiftMapToArray } from '../services/planning/planning.shiftsMap.js';
+import { legalLimitsFor } from '../services/demand/compatibility/compatibility.rules.js';
 
 const TZ = 'Europe/Paris';
 const shift = (date, startTime, endTime, endsNextDay = false, name = 'X') => ({ date, startTime, endTime, endsNextDay, shift: { type: 'work', name } });
@@ -204,4 +206,75 @@ test('isWorked : affectation = type à part, travaillée sauf congé / absence /
   for (const leave of ['sick_leave', 'maternity_leave', 'absence', 'substitution']) {
     assert.equal(toShiftsMap([resolve(leave)]).size, 0, leave);
   }
+});
+
+// ── anomalies (`issues`) ────────────────────────────────────────────────────────────────────────────────────────
+const issuesOf = (result, code) => result.issues.filter((issue) => issue.code === code).map((issue) => issue.days);
+
+test('anomalies : un repos de moins de 11 h met en cause les deux vacations ; un planning sans défaut n\'en a pas', () => {
+  const tired = run([shift('2027-03-02', '14:00', '22:00'), shift('2027-03-03', '06:00', '14:00')], '2027-03-01', '2027-03-07');
+  assert.deepEqual(issuesOf(tired, 'insufficientRest'), [['2027-03-02', '2027-03-03']]);
+  assert.deepEqual(run([shift('2027-03-02', '09:00', '17:00')], '2027-03-01', '2027-03-07').issues, []);
+});
+
+test('anomalies : repos après une nuit (12 h) et après deux nuits (48 h)', () => {
+  const one = run([shift('2027-03-02', '22:00', '06:00', true), shift('2027-03-03', '17:00', '20:00')], '2027-03-01', '2027-03-07');
+  assert.deepEqual(issuesOf(one, 'nightControlRestLimit'), [['2027-03-02', '2027-03-03']]);
+  assert.deepEqual(issuesOf(one, 'insufficientRest'), []);                // 11 h pile
+
+  const two = run([shift('2027-03-02', '22:00', '06:00', true), shift('2027-03-03', '22:00', '06:00', true), shift('2027-03-04', '18:00', '20:00')], '2027-03-01', '2027-03-07');
+  assert.deepEqual(issuesOf(two, 'restAfterTwoNightsLimit'), [['2027-03-02', '2027-03-03', '2027-03-04']]);
+});
+
+test('anomalies : plus de 5 jours et plus de 2 nuits de suite, la série entière', () => {
+  const week = run(streak('2027-03-01', 6, '09:00', '15:00'), '2027-03-01', '2027-03-14');
+  assert.deepEqual(issuesOf(week, 'consecutiveDaysLimit'), [['2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04', '2027-03-05', '2027-03-06']]);
+  assert.deepEqual(issuesOf(run(streak('2027-03-01', 5, '09:00', '15:00'), '2027-03-01', '2027-03-14'), 'consecutiveDaysLimit'), []);
+
+  const nights = ['2027-03-02', '2027-03-03', '2027-03-04'].map((date) => shift(date, '22:00', '06:00', true));
+  assert.deepEqual(issuesOf(run(nights, '2027-03-01', '2027-03-14'), 'consecutiveNightLimit'), [['2027-03-02', '2027-03-03', '2027-03-04']]);
+});
+
+test('anomalies : chaque période de 7 jours en défaut compte pour une, avec ses jours travaillés', () => {
+  const week = streak('2027-03-08', 6, '08:00', '17:00');   // 54 h
+  const result = run(week, '2027-03-01', '2027-03-31');
+  const failing = result.windows.filter((w) => !w.workOk).map((w) => w.start);
+  const over = issuesOf(result, '48hLimit');
+  assert.equal(over.length, failing.length);
+  assert.deepEqual(failing, ['2027-03-07', '2027-03-08']);   // dimanche -> samedi, et lundi -> dimanche
+  assert.deepEqual(over, [week.map((s) => s.date), week.map((s) => s.date)]);
+  assert.equal(issuesOf(result, '35limit').length, result.windows.filter((w) => !w.restOk).length);
+});
+
+test('anomalies : seules celles qui touchent la période demandée', () => {
+  const shifts = [shift('2027-03-02', '14:00', '22:00'), shift('2027-03-03', '06:00', '14:00')];
+  assert.deepEqual(run(shifts, '2027-03-10', '2027-03-20').issues, []);
+  assert.equal(issuesOf(run(shifts, '2027-03-03', '2027-03-09'), 'insufficientRest').length, 1);
+});
+
+test('anomalies : un jour à deux vacations en est une, s\'il est dans la période demandée', () => {
+  const planning = [{ date: '2027-02-28', concurrentShifts: [{}, {}] }, { date: '2027-03-02', concurrentShifts: [{}, {}] }];
+  const result = flagConcurrentDays(run([], '2027-03-01', '2027-03-07'), planning);
+  assert.deepEqual(issuesOf(result, 'concurrentShifts'), [['2027-03-02']]);
+});
+
+test('une affectation travaillée compte comme du travail pour toutes les règles ; un congé ou un arrêt non', () => {
+  const day = (date, type, isWorked, startTime = '09:00', endTime = '17:00') => ({ date, type, isWorked, startTime, endTime, shiftData: { shift: null } });
+  const target = { date: '2027-03-06', type: 'shift', isWorked: true, shiftData: { shift: { type: 'work', name: 'J', default: { startTime: '09:00', endTime: '17:00' } } } };
+  const before = (type, isWorked) => ['01', '02', '03', '04', '05'].map((d) => day(`2027-03-${d}`, type, isWorked));
+  const arrayOf = (planning) => shiftMapToArray(toShiftsMap(planning));
+  const limitsOf = (planning) => legalLimitsFor('2027-03-06', arrayOf(planning), TZ).limit;
+
+  assert.ok(limitsOf([...before('training', true), target]).includes('consecutiveDaysLimit'));
+  for (const leave of ['absence', 'sick_leave', 'maternity_leave']) {
+    assert.ok(!limitsOf([...before(leave, false), target]).includes('consecutiveDaysLimit'), leave);
+  }
+
+  // Une affectation de nuit est une nuit : 12 h de repos après elle
+  const night = day('2027-03-05', 'simulation', true, '22:00', '06:00');
+  assert.ok(limitsOf([night, { ...target, shiftData: { shift: { type: 'work', name: 'S', default: { startTime: '17:00', endTime: '20:00' } } } }]).includes('nightControlRestLimit'));
+
+  // Et le contrôle du calendrier la nomme
+  const checked = analyzeWork({ shifts: arrayOf(before('training', true)), timeZone: TZ, from: '2027-03-01', to: '2027-03-07' });
+  assert.equal(dayOf(checked, '2027-03-01').shifts[0].name, 'training');
 });

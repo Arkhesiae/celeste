@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { dayField } from '../utils/dates/dayFields.js';
-import { onboardingXp } from '../utils/onboardingXp.js';
+import { avatarFrameOf, onboardingXp } from '../utils/onboardingXp.js';
 
 const TeamOccurrenceSchema = new mongoose.Schema({
     // `null` explicite = fin d'appartenance : plus d'équipe à partir de ce jour (voir services/team/team.membership.js).
@@ -76,6 +76,8 @@ const userSchema = new mongoose.Schema({
             type: Boolean, 
             default: false 
         },
+        // Montrer son niveau du parcours de découverte en cadre autour de son avatar, partout
+        avatarFrame: { type: Boolean, default: false },
         emails: {
             all: { type: Boolean, default: true }, // false = fully unsubscribed
             categories: {
@@ -133,6 +135,7 @@ const stripSensitiveFields = (doc, ret) => {
     for (const field of SENSITIVE_FIELDS) delete ret[field];
     // Les XP du parcours de découverte, pour montrer le niveau d'un collègue : calculés, jamais enregistrés
     if (ret.onboarding) ret.onboarding = { ...ret.onboarding, xp: onboardingXp(ret.onboarding) };
+    Object.assign(ret, avatarFrameOf(ret));
     return ret;
 };
 userSchema.set('toObject', { transform: stripSensitiveFields });

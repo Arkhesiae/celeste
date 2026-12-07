@@ -3,8 +3,15 @@
     <!-- Colonne des noms : fixe, hors du Swiper -->
     <div class="tg-left">
       <div class="tg-corner" />
-      <div v-for="row in rows" :key="row.userId" class="tg-name" :title="`${row.name} ${row.lastName}`">
+      <div
+        v-for="row in rows"
+        :key="row.userId"
+        class="tg-name"
+        :class="{ 'tg-name--me': row.isMe }"
+        :title="`${row.name} ${row.lastName}${row.isMe ? ' (vous)' : ''}`"
+      >
         <span class="tg-name__text">{{ row.displayName }}</span>
+        <span v-if="row.isMe" class="d-sr-only">(vous)</span>
         <v-chip v-if="row.isRenfort" size="x-small" rounded="lg" variant="tonal" class="tg-name__tag" title="Renfort">
           R
         </v-chip>
@@ -49,19 +56,22 @@
                 cell.entry?.classes,
                 {
                   'day--today': slide.columns[index].isToday,
-                  'tg-cell--weekend': slide.columns[index].isWeekend && !cell.entry,
+                  'tg-cell--weekend': slide.columns[index].isWeekend && (!cell.entry || cell.entry.commentOnly),
                   'tg-cell--outside': !cell.inTeam,
                   'tg-cell--replaced': cell.entry?.replaced,
                 },
               ]"
-              :title="cell.entry?.title"
+              :title="cell.entry?.comment ? undefined : cell.entry?.title"
             >
-              <template v-if="cell.entry">
+              <template v-if="cell.entry?.commentOnly">
+                <v-icon size="16" class="tg-entry__icon" icon="mdi-comment-text-outline" aria-hidden="true" />
+                <span class="tg-comment tg-comment--alone">{{ cell.entry.comment }}</span>
+              </template>
+              <template v-else-if="cell.entry">
                 <v-icon v-if="cell.entry.conflict" size="14" color="error" icon="mdi-alert" :aria-label="cell.entry.conflict" />
-                <div class="tg-entry__line">
-                  <v-icon v-if="cell.entry.icon" size="14" class="tg-entry__icon day-icon">
-                    {{ cell.entry.icon }}
-                  </v-icon>
+                <!-- Une affectation : son icône au centre, le libellé dessous ; une vacation inhabituelle : son nom au centre -->
+                <v-icon v-if="cell.entry.icon" size="20" class="tg-entry__icon day-icon" :icon="cell.entry.icon" />
+                <div class="tg-entry__line tg-entry__main" :class="{ 'tg-entry__main--caption': cell.entry.icon }">
                   <span class="tg-entry__label">{{ cell.entry.label }}</span>
                 </div>
                 <div v-if="cell.entry.counterpart" class="tg-entry__line tg-entry__counterpart">
@@ -70,7 +80,22 @@
                   </v-icon>
                   <span class="tg-entry__label">{{ cell.entry.counterpart }}</span>
                 </div>
+                <div v-if="cell.entry.comment" class="tg-entry__line">
+                  <v-icon size="10" class="tg-entry__icon" icon="mdi-comment-text-outline" aria-hidden="true" />
+                  <span class="tg-comment">{{ cell.entry.comment }}</span>
+                </div>
               </template>
+              <!-- La cellule coupe le commentaire : le texte entier au survol, ou en touchant la case -->
+              <v-tooltip
+                v-if="cell.entry?.comment"
+                activator="parent"
+                location="top"
+                max-width="280"
+                :open-on-hover="canHover"
+                :open-on-click="!canHover"
+              >
+                <span class="tg-tooltip">{{ cell.entry.title }}</span>
+              </v-tooltip>
             </div>
           </div>
         </div>
@@ -84,6 +109,7 @@
 <script setup>
 import { Temporal } from 'temporal-polyfill';
 import { Swiper, SwiperSlide } from 'swiper/vue';
+import { useAuthStore } from '@/stores/authStore.js';
 import 'swiper/css';
 import { entryTypes } from '@/utils/entryIcons';
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
@@ -163,9 +189,16 @@ const slides = computed(() =>
 );
 
 // ─── Lignes ──────────────────────────────────────────────────────────────────
+const authStore = useAuthStore();
+// Sur un écran tactile, un toucher simule aussi le survol : les deux ouvertures ensemble refermeraient l'infobulle aussitôt
+const canHover = window.matchMedia('(hover: hover)').matches;
 const entryOf = (type) => entryTypes.find((e) => e.key === type);
 
 const buildCell = (day) => {
+  // Un jour qui n'a que son commentaire : ni couleur ni vacation, celle de l'équipe est dans l'en-tête
+  if (day.commentOnly) {
+    return { classes: [], commentOnly: true, comment: day.comment, title: day.comment };
+  }
   const entry = entryOf(day.type);
   // VIC écrit en toutes lettres : la couleur seule ne doit pas porter l'information ; la dispo se lit à la couleur d'erreur et au libellé
   const variationLabel =
@@ -193,11 +226,13 @@ const buildCell = (day) => {
     counterpart: day.counterpart?.name ?? null,
     counterpartIcon,
     conflict: concurrentShiftsLabel(day),
+    comment: day.comment,
     title: [
       label,
       day.startTime && day.endTime ? `${day.startTime}–${day.endTime}` : null,
       day.counterpart?.name,
       concurrentShiftsLabel(day),
+      day.comment,
     ]
       .filter(Boolean)
       .join(' · '),
@@ -218,6 +253,7 @@ const rows = computed(() => {
       const inTeam = new Set(member.inTeamDates);
       return {
         ...member,
+        isMe: String(member.userId) === String(authStore.userData.userId),
         // Nom de famille seul, en majuscules (le prénom reste dans l'infobulle)
         displayName: (member.lastName || member.name || '').toUpperCase(),
         // inTeam : le membre fait partie de l'équipe ce jour-là ; sinon la cellule reste vide et sans fond
@@ -283,6 +319,19 @@ const rows = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* La ligne de l'utilisateur : son nom sur une pastille de la couleur primaire */
+.tg-name--me {
+  padding-left: 8px;
+  border-right-color: transparent;
+  border-radius: 12px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-onPrimary));
+}
+
+.tg-name--me .tg-name__text {
+  font-weight: 900;
 }
 
 .tg-name__tag {
@@ -362,7 +411,9 @@ const rows = computed(() => {
 .tg-cell {
   --tile-radius: 12px;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 0;
   min-width: 0;
   min-height: 0;
@@ -384,15 +435,26 @@ const rows = computed(() => {
 }
 
 /* Remplacé : il ne travaille plus cette vacation, son nom est barré (le nom de celui qui le remplace reste lisible) */
-.tg-cell--replaced .tg-entry__line:first-child .tg-entry__label {
+.tg-cell--replaced .tg-entry__main .tg-entry__label {
   text-decoration: line-through;
 }
 
 .tg-entry__line {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   min-width: 0;
+  max-width: 100%;
+}
+
+.tg-entry__main {
+  font-size: 13px;
+}
+
+/* Sous une icône, le libellé n'est qu'une légende */
+.tg-entry__main--caption {
+  font-size: 10px;
 }
 
 .tg-entry__icon {
@@ -408,6 +470,32 @@ const rows = computed(() => {
 
 .tg-entry__counterpart .tg-entry__label {
   font-weight: 500;
+}
+
+.tg-comment {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  font-style: italic;
+}
+
+/* Seul dans la case : deux lignes */
+.tg-comment--alone {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+
+.tg-tooltip {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .tg-empty {

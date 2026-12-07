@@ -15,7 +15,7 @@
         <ShapeBurst
           v-if="index === 0"
           trigger="continuous"
-          :count="10"
+          :count="7"
           :distance="44"
           :size="28"
           :outlined="false"
@@ -23,9 +23,9 @@
           easing="cubic-bezier(0.3, 0.5, 0.6, 1)"
           :spin="200"
         >
-          <UserAvatar :size="72" :avatar="person.avatar" :name="person.name" />
+          <UserAvatar :size="72" :user="person" />
         </ShapeBurst>
-        <UserAvatar v-else :size="52" :avatar="person.avatar" :name="person.name" />
+        <UserAvatar v-else :size="52" :user="person" />
 
         <span
           class="podium__name text-body-medium font-weight-bold text-truncate"

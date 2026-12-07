@@ -33,14 +33,7 @@
             {{ poster?.name }} {{ poster?.lastName }}
           </h3>
           <div class="d-flex ga-2 align-center">
-            <v-avatar size="32" variant="tonal">
-              <v-img
-                v-if="getUserById(demand?.posterId)?.avatar"
-                :src="`${API_URL}${getUserById(demand?.posterId)?.avatar}`"
-                alt="Avatar"
-              />
-              <v-icon v-else size="x-small"> mdi-account </v-icon>
-            </v-avatar>
+            <UserAvatar :size="32" :user="getUserById(demand?.posterId) ?? null" :ring="false" fallback="icon" />
             <v-icon icon="mdi-menu-down" :class="showUserDetails ? 'rotate-180' : ''" size="small" />
           </div>
         </div>
@@ -114,10 +107,16 @@
           <div class="d-flex justify-space-between align-center">
             <span class="text-body-medium font-weight-medium text-medium-emphasis">Acceptée par </span>
             <div class="d-flex align-center ga-1">
-              <v-avatar size="20" color="surfaceContainer" class="mr-1">
-                <v-img v-if="accepter?.avatar" :src="`${API_URL}${accepter?.avatar}`" alt="Avatar" />
-                <v-icon v-else size="16"> mdi-account-check-outline </v-icon>
-              </v-avatar>
+              <UserAvatar
+                :size="20"
+                :user="accepter ?? null"
+                :ring="false"
+                variant="flat"
+                color="surfaceContainer"
+                fallback="icon"
+                icon="mdi-account-check-outline"
+                class="mr-1"
+              />
               <div class="d-flex align-center text-left ga-1">
                 <span
                   class="font-weight-bold text-truncate"
@@ -320,7 +319,6 @@ import { posterDay } from '@/utils/dayFields.js';
 import { useDirectory } from '@/queries/users';
 import { useDate } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { API_URL } from '@/config/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useRotations } from '@/queries/rotations';
 import { useMailingRule, useDemandActions } from '@/queries/demands';

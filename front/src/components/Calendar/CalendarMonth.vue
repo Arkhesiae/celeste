@@ -1,10 +1,10 @@
 <template>
   <div>
-    <v-row class="mb-4 px-2">
-      <v-col v-for="day in daysOfWeek" :key="day" class="text-center">
+    <div class="calendar-week mb-4">
+      <div v-for="(day, index) in daysOfWeek" :key="index" class="text-center">
         <span class="week-day">{{ day }}</span>
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <!-- Mois précédent, affiché et suivant : le Swiper les fait défiler en douceur ; la hauteur suit le mois (5 ou 6 semaines) -->
     <Swiper
@@ -18,28 +18,26 @@
       @transition-end="onTransitionEnd"
     >
       <SwiperSlide v-for="(slide, slideIndex) in slides" :key="slideIndex">
-        <v-row
-          v-for="(week, index) in slide"
-          :key="index"
-          class="px-4 d-flex justify-space-between align-center my-1 ga-1"
-        >
-          <v-col v-for="day in week" :key="day.toString()" class="ma-0 d-flex justify-space-around align-center">
-            <CalendarDayBlock
-              :date="day.date"
-              :is-in-month="day.isInMonth"
-              :is-today="isToday(plainDateToDateStr(day))"
-              :selected="isSelected(plainDateToDateStr(day))"
-              v-bind="getShiftData(plainDateToDateStr(day))"
-              :demands="demandsForDate(plainDateToDateStr(day))"
-              :has-available-substitutions="hasAvailableSubstitutions(plainDateToDateStr(day))"
-              :has-available-switches="hasAvailableSwitches(plainDateToDateStr(day))"
-              :has-other-demands="hasOtherDemands(plainDateToDateStr(day))"
-              :in-period="inPeriod(plainDateToDateStr(day))"
-              :height="64"
-              @select="selectDate"
-            />
-          </v-col>
-        </v-row>
+        <div v-for="(week, index) in slide" :key="index" class="calendar-week my-1">
+          <CalendarDayBlock
+            v-for="day in week"
+            :key="day.date.toString()"
+            :date="day.date"
+            :is-in-month="day.isInMonth"
+            :is-today="isToday(plainDateToDateStr(day))"
+            :selected="isSelected(plainDateToDateStr(day))"
+            v-bind="getShiftData(plainDateToDateStr(day))"
+            :demands="demandsForDate(plainDateToDateStr(day))"
+            :has-available-substitutions="hasAvailableSubstitutions(plainDateToDateStr(day))"
+            :has-available-switches="hasAvailableSwitches(plainDateToDateStr(day))"
+            :has-other-demands="hasOtherDemands(plainDateToDateStr(day))"
+            :in-period="inPeriod(plainDateToDateStr(day))"
+            :flagged="flaggedDays[plainDateToDateStr(day)]"
+            :height="height"
+            :class="cornerClasses(index, week.indexOf(day), slide.length, week.length)"
+            @select="selectDate"
+          />
+        </div>
       </SwiperSlide>
     </Swiper>
   </div>
@@ -71,13 +69,28 @@ const props = defineProps({
   selectedDate: [String, null],
   /** Période choisie ({ start, end }, `end` absent tant que le deuxième jour n'est pas choisi) */
   period: { type: Object, default: null },
+  /** Jours mis en évidence pour une anomalie : `{ jour: libellé }` (composables/usePlanningIssues.js) */
+  flaggedDays: { type: Object, default: () => ({}) },
+  /** Hauteur d'une tuile en px */
+  height: { type: Number, default: 64 },
+  /** Coins extérieurs de la grille arrondis (bureau) */
+  roundedCorners: { type: Boolean, default: false },
 });
+
+/** Les quatre coins de la grille : première et dernière semaine, premier et dernier jour */
+const cornerClasses = (weekIndex, dayIndex, weekCount, dayCount) =>
+  props.roundedCorners && {
+    'top-left-corner': weekIndex === 0 && dayIndex === 0,
+    'top-right-corner': weekIndex === 0 && dayIndex === dayCount - 1,
+    'bottom-left-corner': weekIndex === weekCount - 1 && dayIndex === 0,
+    'bottom-right-corner': weekIndex === weekCount - 1 && dayIndex === dayCount - 1,
+  };
 
 const daysOfWeek = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 const inPeriod = (dateStr) => isInsidePeriod(props.period, dateStr);
 
-/** `move` : le Swiper s'est arrêté sur le mois précédent (-1) ou suivant (+1) */
+/** `move` : le Swiper s'est arrêté sur le mois précédent (-1) ou suivant (+1), ou, sans Swiper, une flèche du mois a été prise */
 const emit = defineEmits(['update:selectedDate', 'move']);
 
 // ── Swiper ────────────────────────────────────────────────────────────────────
@@ -197,6 +210,22 @@ const demandsForDate = (dateStr) => (dateStr ? (demandsMap.value.get(dateStr) ??
 </script>
 
 <style scoped>
+.top-left-corner {
+  border-top-left-radius: 24px !important;
+}
+
+.top-right-corner {
+  border-top-right-radius: 24px !important;
+}
+
+.bottom-left-corner {
+  border-bottom-left-radius: 24px !important;
+}
+
+.bottom-right-corner {
+  border-bottom-right-radius: 24px !important;
+}
+
 .week-day {
   font-size: 0.6rem !important;
   font-weight: 500 !important;

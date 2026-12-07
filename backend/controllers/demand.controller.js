@@ -61,8 +61,8 @@ const getAllCenterDemands = async (req, res, next) => {
 
 
         const demands = await Demand.find({ centerId, deleted: false })
-            .populate('posterId', 'name lastName email avatar personalData')
-            .populate('accepterId', 'name lastName email avatar personalData')
+            .populate('posterId', 'name lastName email avatar personalData preferences.avatarFrame onboarding')
+            .populate('accepterId', 'name lastName email avatar personalData preferences.avatarFrame onboarding')
             .populate('posterShift.shift')
             .populate('accepterShift.shift')
             .sort({ createdAt: -1 });

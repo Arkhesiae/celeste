@@ -2,7 +2,6 @@
 import { getDemandIcon } from '@/utils/demandToIcon';
 import { useAuthStore } from '@/stores/authStore';
 import { useDirectory } from '@/queries/users';
-import { API_URL } from '@/config/api';
 
 const authStore = useAuthStore();
 const { getUser } = useDirectory();
@@ -31,12 +30,13 @@ const accepterUser = computed(() => {
       {{ getDemandIcon(props.demand, authStore.userData.userId) }}
     </v-icon>
     <div v-if="acceptedAsPoster" class="d-flex align-center justify-center">
-      <v-avatar size="16px" class="" variant="tonal">
-        <v-img v-if="accepterUser?.avatar" :src="`${API_URL}${accepterUser.avatar}`" alt="Avatar" />
-        <span v-else class="text-body-small font-weight-bold" style="font-size: 8px !important">{{
-          accepterUser ? `${accepterUser.name.charAt(0)}${accepterUser.lastName.charAt(0)}` : '?'
-        }}</span>
-      </v-avatar>
+      <UserAvatar
+        :size="16"
+        :user="accepterUser ?? null"
+        :letter-count="2"
+        :initials="accepterUser ? undefined : '?'"
+        :ring="false"
+      />
     </div>
   </div>
 </template>

@@ -2,14 +2,7 @@
   <div>
     <div class="d-flex justify-space-between">
       <div class="d-flex align-center mr-3 ga-2">
-        <v-avatar size="16" variant="tonal">
-          <v-img
-            v-if="getUserById(demand?.posterId)?.avatar"
-            :src="`${API_URL}${getUserById(demand?.posterId)?.avatar}`"
-            alt="Avatar"
-          />
-          <v-icon v-else size="12"> mdi-account </v-icon>
-        </v-avatar>
+        <UserAvatar :size="16" :user="getUserById(demand?.posterId) ?? null" :ring="false" fallback="icon" />
         <span class="text-truncate" style="font-weight: 800; font-size: 0.75rem">{{ posterName }}</span>
 
         <div
@@ -172,7 +165,6 @@ import { useShifts } from '@/queries/planning';
 import { useDemandActions } from '@/queries/demands';
 import { useAuthStore } from '@/stores/authStore';
 import { useMyCenterTeams } from '@/queries/teams';
-import { API_URL } from '@/config/api';
 import { useDisplay } from 'vuetify';
 import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 import { formatPairsForDate, formatDateLabel, formatDateSuffix } from '@/utils/compatiblePairsFormat';

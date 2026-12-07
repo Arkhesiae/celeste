@@ -72,8 +72,9 @@ export const useWorkCheck = defineQuery(() => {
   const daysByDate = computed(() => Object.fromEntries((query.data.value?.days ?? []).map((day) => [day.date, day])));
   const windows = computed(() => query.data.value?.windows ?? []);
   const limits = computed(() => query.data.value?.limits ?? null);
+  const issues = computed(() => query.data.value?.issues ?? []);
   const showPeriod = (from, to) => (period.value = { from, to });
-  return { ...query, daysByDate, windows, limits, showPeriod };
+  return { ...query, daysByDate, windows, limits, issues, showPeriod };
 });
 
 /** Les écritures du planning ; chacune renvoie la réponse du serveur. `needsApproval` : rien n'est écrit, à confirmer */

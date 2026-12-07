@@ -25,27 +25,7 @@
             @click="handleClick(`/profile/${authStore.userData.userId}`)"
           >
             <div class="d-flex justify-space-between align-center ga-2 pl-2">
-              <v-badge
-                :model-value="missingPhone"
-                color="error"
-                icon="mdi-exclamation-thick"
-                overlap
-                location="top start"
-              >
-                <div
-                  class="d-flex align-center justify-center position-relative"
-                  style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(90deg, rgb(var(--v-theme-primary)) 0%, transparent 100%);"
-                >
-                  <v-avatar size="32" variant="flat" style="background-color: rgba(var(--v-theme-background), 0.8)">
-                    <v-img
-                      v-if="authStore.userData.avatar"
-                      :src="`${API_URL}${authStore.userData.avatar}`"
-                      alt="Avatar"
-                    />
-                    <span v-else class="text-body-small">{{ authStore.userData.name.slice(0, 1) }}</span>
-                  </v-avatar>
-                </div>
-              </v-badge>
+              <UserAvatar :size="32" :badge="missingPhone" />
 
               <div class="d-flex flex-column ml-2">
                 <span class="text-title-small">{{ firstName }}</span>
@@ -130,7 +110,6 @@ import { useAuthStore } from '@/stores/authStore.js';
 import { useDirectory } from '@/queries/users';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import { useOnboarding } from '@/onboarding/queries';
-import { API_URL } from '@/config/api.js';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath } from '@/utils/profilePaths.js';
 

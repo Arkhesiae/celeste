@@ -20,6 +20,7 @@ import '../models/Variation.js';
 import { createTeamShiftReader } from '../services/planning/planning.teamShift.js';
 import { activationAt, activationTimelineOf, findLatestRotation } from '../services/rotation/rotation.timeline.js';
 import { Assignment } from '../models/CalendarEntry.js';
+import DayComment from '../models/DayComment.js';
 import { holdsAnyTeamFrom } from '../services/team/team.segments.js';
 import { setTeamCyclePosition } from '../services/team/team.cyclePosition.js';
 import { getTeamGrid } from '../services/team/team.grid.js';
@@ -140,6 +141,17 @@ test('the grid refuses an invalid or too long period before building it', async 
   await refused('0001-01-01', '9999-12-31');
   assert.ok(Date.now() - started < 500, 'refused without listing millions of days');
   assert.equal(Object.keys((await getTeamGrid(String(team._id), '2026-01-01', '2026-04-03')).teamShifts).length, 0); // 93 days, accepted
+});
+
+test('a day with only a comment gets a grid cell that carries it', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const center = await makeCenter();
+  const team = await Team.create({ name: '1', center: center._id });
+  const member = await makeUser(center._id, 'noted', [occurrence(team._id, -5)]);
+  await DayComment.create({ userId: member._id, date: day(1), comment: 'rendez-vous' });
+
+  const { members: [row] } = await getTeamGrid(String(team._id), day(0), day(2));
+  assert.deepEqual(row.days.map((cell) => [cell.date, cell.comment, cell.commentOnly]), [[day(1), 'rendez-vous', true]]);
 });
 
 test('the rotation in force: the latest activation on or before the day, the last one of a shared day', () => {

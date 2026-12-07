@@ -33,9 +33,7 @@
             <template #item="{ props, item }">
               <v-list-item v-bind="props" :title="getUserFullName(item)" :subtitle="getUserSubtitle(item)">
                 <template #prepend>
-                  <v-avatar size="32" color="primary">
-                    {{ getUserFullName(item).charAt(0) }}
-                  </v-avatar>
+                  <UserAvatar :size="32" :user="item" :ring="false" variant="flat" color="primary" />
                 </template>
               </v-list-item>
             </template>

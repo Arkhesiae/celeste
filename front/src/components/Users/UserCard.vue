@@ -9,9 +9,7 @@
     <v-card-item class="pa-0 pt-2">
       <v-card-title class="d-flex justify-space-between align-start ga-2">
         <div class="d-flex align-center min-width-0">
-          <v-avatar color="primary" variant="tonal" size="40" class="mr-2">
-            {{ user.name.charAt(0) }}{{ user.lastName.charAt(0) }}
-          </v-avatar>
+          <UserAvatar :size="40" :user="user" :letter-count="2" :ring="false" color="primary" class="mr-2" />
           <div class="min-width-0">
             <div class="d-flex align-center ga-2 text-body-large">
               {{ user.name }} {{ user.lastName.toUpperCase() }}

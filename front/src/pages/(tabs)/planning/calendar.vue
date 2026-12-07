@@ -9,24 +9,28 @@
           @go-to-today="goToToday"
         />
 
-        <CalendarDesktop
-          v-if="!smAndDown"
+        <!-- Sur mobile le mois glisse (Swiper : mois voisins fournis) ; sur bureau, une seule grille aux coins arrondis -->
+        <CalendarMonth
+          ref="calendarMonth"
           :calendar-days="calendarDays"
+          :previous-days="smAndDown ? previousDays : null"
+          :next-days="smAndDown ? nextDays : null"
           :selected-date="selectedDate"
           :period="period"
-          @update:selected-date="handleSelectDate"
-        />
-
-        <CalendarMobile
-          v-else
-          ref="calendarMobile"
-          :calendar-days="calendarDays"
-          :previous-days="previousDays"
-          :next-days="nextDays"
-          :selected-date="selectedDate"
-          :period="period"
+          :flagged-days="flaggedDays"
+          :height="smAndDown ? 64 : 86"
+          :rounded-corners="!smAndDown"
           @update:selected-date="handleSelectDate"
           @move="navigateMonth"
+        />
+
+        <PlanningIssues
+          class="mt-6"
+          :class="{ 'mb-16': mdAndDown }"
+          :ready="issuesReady"
+          :types="issueTypes"
+          :selected="selectedIssue"
+          @toggle="toggleIssue"
         />
       </v-col>
 
@@ -133,6 +137,7 @@ import { useShifts } from '@/queries/planning';
 import { useCalendar } from '@/composables/useCalendar';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
+import { usePlanningIssues } from '@/composables/usePlanningIssues';
 import { toDateKey } from '@/utils/dateKey';
 import { Temporal } from 'temporal-polyfill';
 import { useWorkCheck } from '@/queries/planning';
@@ -170,12 +175,17 @@ useCalendarData(
   computed(() => (smAndDown.value ? { previousDays: previousDays.value, nextDays: nextDays.value } : null)),
 );
 
-// Flèches du mois : sur mobile elles font glisser le calendrier, qui prévient ensuite la page (`move`)
-const calendarMobile = ref(null);
-const onNavigateMonth = (direction) => {
-  if (smAndDown.value && calendarMobile.value) calendarMobile.value.slideBy(direction);
-  else navigateMonth(direction);
-};
+const {
+  ready: issuesReady,
+  types: issueTypes,
+  selected: selectedIssue,
+  flaggedDays,
+  toggle: toggleIssue,
+} = usePlanningIssues(selectedYear, selectedMonth);
+
+// Flèches du mois : elles passent par le calendrier (il glisse sur mobile), qui prévient ensuite la page (`move`)
+const calendarMonth = ref(null);
+const onNavigateMonth = (direction) => calendarMonth.value?.slideBy(direction);
 
 // Utilisation des composables
 

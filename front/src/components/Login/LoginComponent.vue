@@ -79,16 +79,14 @@
                         <v-progress-circular v-if="isLoadingUserInfo" indeterminate color="primary" class="mb-4" />
                         <template v-else>
                           <div class="d-flex align-center justify-start">
-                            <v-avatar color="primary" size="48">
-                              <template v-if="userInfo?.avatar">
-                                <v-img :src="`${API_URL}${userInfo.avatar}`" alt="Avatar de l'utilisateur" />
-                              </template>
-                              <template v-else>
-                                {{
-                                  userInfo?.name ? userInfo.name.charAt(0).toUpperCase() : email.charAt(0).toUpperCase()
-                                }}
-                              </template>
-                            </v-avatar>
+                            <UserAvatar
+                              :size="48"
+                              :user="userInfo ?? null"
+                              :initials="(userInfo?.name || email).charAt(0).toUpperCase()"
+                              :ring="false"
+                              variant="flat"
+                              color="primary"
+                            />
                             <div class="d-flex flex-column align-start ml-3">
                               <div class="text-body-large font-weight-medium mb-1">
                                 {{ userInfo?.name || email }}
@@ -269,7 +267,6 @@ const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const { initializeApp } = useAppInitialization();
 const { smAndDown, xs } = useDisplay();
-const API_URL = import.meta.env.VITE_API_URL;
 
 const email = ref('');
 const password = ref('');

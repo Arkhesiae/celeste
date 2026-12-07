@@ -18,3 +18,4 @@ export * from './user.team.js';
 export * from './user.teamRead.js';
 export * from './user.teamTimeline.js';
 export * from './user.workCheck.js';
+export * from './user.workIssues.js';

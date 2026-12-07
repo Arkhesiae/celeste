@@ -111,7 +111,8 @@ const readCounterparts = async (userIds, dates) => {
 
 /**
  * La case d'un jour d'un membre, ou `null` pour une case vide : un repos sans rien de particulier, ou la vacation habituelle de
- * l'équipe, déjà dans l'en-tête.
+ * l'équipe, déjà dans l'en-tête. Un commentaire (note du jour, sinon celui de l'affectation) donne toujours une case ; `commentOnly`
+ * quand il est la seule chose à montrer.
  * @param {Object} result - un jour de computeUserShifts
  * @param {{ counterpart: Object|null, usualShiftId: string|undefined }} context
  */
@@ -122,15 +123,20 @@ const toGridCell = (result, { counterpart, usualShiftId }) => {
     const isRest = !shownShift || shownShift.type === 'rest';
     const isEntry = !['shift', 'empty'].includes(result.type);   // entrée de calendrier (congé, stage, remplacement...)
     const hasConcurrentShifts = Boolean(result.concurrentShifts?.length);
-    if (isRest && !isEntry && !counterpart && !hasConcurrentShifts) return null;
+    const comment = result.comment || '';
+    const isPlainRest = isRest && !isEntry && !counterpart && !hasConcurrentShifts;
+    if (isPlainRest && !comment) return null;
 
     const variation = result.shiftData?.selectedVariation;
     const isUsualShift = result.type === 'shift' && result.presence === 'present' && !variation && !result.wasPatched && !counterpart
         && String(shift?._id) === usualShiftId;
-    if (isUsualShift && !hasConcurrentShifts) return null;
+    const isPlainUsual = isUsualShift && !hasConcurrentShifts;
+    if (isPlainUsual && !comment) return null;
 
     return {
         date: result.date,
+        comment,
+        commentOnly: isPlainRest || isPlainUsual,
         type: result.type,
         shiftName: shownShift?.name ?? null,
         variation: typeof variation === 'object' ? variation?.name ?? null : variation ?? null,

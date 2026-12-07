@@ -35,9 +35,7 @@
           <v-card-item>
             <v-card-title class="d-flex justify-space-between align-center">
               <div class="d-flex align-center">
-                <v-avatar color="primary" variant="tonal" size="40" class="mr-2">
-                  {{ user.name.charAt(0) }}{{ user.lastName.charAt(0) }}
-                </v-avatar>
+                <UserAvatar :size="40" :user="user" :letter-count="2" :ring="false" color="primary" class="mr-2" />
                 <div class="d-flex flex-column">
                   <div style="line-height: 1.2" class="text-body-large">
                     {{ user.name }} {{ user.lastName.toUpperCase() }}

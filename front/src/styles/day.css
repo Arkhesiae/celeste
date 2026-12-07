@@ -16,6 +16,9 @@
     day-presence--away     pas présent (dispo, jour non confirmé, remplacé) : atténué
     day-presence--absent   dispo ou jour non confirmé : texte en couleur d'erreur (un remplacé n'est pas « absent », il est remplacé)
 
+  Anomalie
+    day--flagged           jour mis en cause par l'anomalie choisie : couleur d'erreur
+
   Aujourd'hui
     day--today             contour de l'accent sur une tuile
     today-pill             numéro du jour en pastille (calendrier et en-tête de la grille)
@@ -67,6 +70,19 @@
   --tile-bg: color-mix(in srgb, var(--tile-accent) var(--day-tint), transparent);
 }
 
+/* ── Anomalie ───────────────────────────────────────────────────────────────── */
+/* Jour mis en cause par l'anomalie choisie sous le calendrier : il prend la couleur d'erreur, quelle que soit sa nature */
+.tile.day--flagged {
+  --tile-accent: rgb(var(--v-theme-error));
+  --tile-on-accent: rgb(var(--v-theme-onError));
+}
+
+.tile.day--flagged:not([aria-pressed='true']) {
+  --tile-bg: color-mix(in srgb, rgb(var(--v-theme-error)) 28%, transparent);
+  --tile-border: rgb(var(--v-theme-error));
+  border-width: 1.5px;
+}
+
 /* ── Présence ───────────────────────────────────────────────────────────────── */
 .day-presence--away {
   opacity: 0.75;
@@ -95,4 +111,12 @@
 .day--leave:not([aria-pressed='true']) .day-icon,
 .day--entry:not([aria-pressed='true']) .day-icon {
   color: var(--tile-accent);
+}
+
+/* ── Semaine du calendrier ──────────────────────────────────────────────────── */
+/* Sept colonnes égales (calendrier mobile et bureau), même quand le contenu d'une tuile est plus large que sa part */
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
 }

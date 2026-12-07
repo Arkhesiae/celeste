@@ -32,6 +32,15 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-05) Team grid: day comments shown in the cells (notes become readable by the members of the center).
+- (2026-12-07) `CalendarMobile` and `CalendarDesktop` merged into `CalendarMonth` (one week grid, `.calendar-week`, 7 equal columns); switches of the parameters page back to the default Material 3 look. Not yet checked on screen (#162, #163 kept open until then).
+- (2026-12-05) Option « Cadre de niveau sur mon avatar »: the onboarding level frames the avatar everywhere; person avatars unified on `UserAvatar`, letters sized with the avatar. Found #163.
+- (2026-12-05) Fixed: the level shown in lists could differ from the XP card (quests latched before « Prise en main » was finished counted in lists only).
+- (2026-12-05) Team grid: cell content centred (assignment icon, or name of the unusual shift) and the current user's name highlighted.
+- (2026-12-05) Fixed #161: demand acceptance, switch, user pool and work-check rules count worked assignments (everything but congé, sick and maternity leave) as work, night ones included.
+- (2026-12-05) Raised variant of the logo (`LogoRaised.vue`), with the metal reflection of the point icon and level medals; not yet placed on a screen.
+- (2026-12-05) Onboarding administration page: levels and chapters in Vuetify columns, three per row on large screens, one otherwise.
+- (2026-12-05) Planning issues under the dashboard and calendar-page calendars: tiles with occurrences of the month, choosing one highlights the days at fault. Found #161 and #162.
 - (2026-12-05) XP onboarding: 13 more quests (swaps, colleagues helped and helping, night, week-end, reinforcement, early and last-minute demands, giving and receiving, 14 July, 1 May, cancellation and withdrawal without XP), 4300 XP, level thresholds rescaled; demands now keep `acceptedAt` and `withdrawnBy`.
 - (2026-12-05) Larger logo in the home buttons; two unreadable items of the user menu fixed.
 - (2026-12-05) Point icon with a metal rim, a reflection and a light that passes once.

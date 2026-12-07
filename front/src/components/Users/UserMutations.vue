@@ -21,7 +21,7 @@
       <v-col v-for="transfer in transfers" :key="transfer.userId" cols="12" md="6">
         <v-card variant="flat" color="surfaceContainer" class="pa-4 h-100">
           <div class="d-flex align-center ga-3">
-            <UserAvatar :size="40" :avatar="transfer.avatar ?? undefined" :name="transfer.name" />
+            <UserAvatar :size="40" :user="transfer" />
             <div class="d-flex flex-column flex-grow-1 min-width-0">
               <span class="text-body-large font-weight-medium">{{ transfer.name }} {{ transfer.lastName.toUpperCase() }}</span>
               <span class="text-body-small text-medium-emphasis">Demandée le {{ formatDay(transfer.requestedAt) }}</span>

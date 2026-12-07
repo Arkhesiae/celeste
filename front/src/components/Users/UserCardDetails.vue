@@ -3,9 +3,7 @@
     <template #content>
       <template v-if="user">
         <div class="d-flex align-center">
-          <v-avatar color="primary" size="60" class="mr-3">
-            {{ user.name.charAt(0) }}{{ user.lastName.charAt(0) }}
-          </v-avatar>
+          <UserAvatar :size="60" :user="user" :letter-count="2" :ring="false" variant="flat" color="primary" class="mr-3" />
           <div class="min-width-0">
             <div class="text-headline-small">{{ user.name }} {{ user.lastName.toUpperCase() }}</div>
             <LevelTag :xp="user.onboarding?.xp" />

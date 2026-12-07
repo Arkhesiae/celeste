@@ -3,18 +3,27 @@
     <CalendarHeader
       :selected-month="selectedMonth"
       :selected-year="selectedYear"
-      @navigate-month="calendarMobile?.slideBy($event)"
+      @navigate-month="calendarMonth?.slideBy($event)"
       @go-to-today="goToToday"
     />
 
-    <CalendarMobile
-      ref="calendarMobile"
+    <CalendarMonth
+      ref="calendarMonth"
       :calendar-days="calendarDays"
       :previous-days="previousDays"
       :next-days="nextDays"
       :selected-date="selectedDate"
+      :flagged-days="flaggedDays"
       @update:selected-date="handleSelectDate"
       @move="navigateMonth"
+    />
+
+    <PlanningIssues
+      class="mt-4"
+      :ready="issuesReady"
+      :types="issueTypes"
+      :selected="selectedIssue"
+      @toggle="toggleIssue"
     />
   </div>
 
@@ -57,6 +66,7 @@
 import { useCalendar } from '@/composables/useCalendar';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
+import { usePlanningIssues } from '@/composables/usePlanningIssues';
 import { useShifts } from '@/queries/planning';
 import { toDateKey } from '@/utils/dateKey';
 
@@ -78,12 +88,20 @@ const { shiftsByDay } = useShifts();
 
 const { selectedMonth, selectedYear, navigateMonth, goToToday } = useCalendarNavigation();
 
-const calendarMobile = ref(null);
+const calendarMonth = ref(null);
 const { calendarDays, previousDays, nextDays } = useCalendar(selectedYear, selectedMonth);
 useCalendarData(
   calendarDays,
   computed(() => ({ previousDays: previousDays.value, nextDays: nextDays.value })),
 );
+
+const {
+  ready: issuesReady,
+  types: issueTypes,
+  selected: selectedIssue,
+  flaggedDays,
+  toggle: toggleIssue,
+} = usePlanningIssues(selectedYear, selectedMonth);
 
 const vacationsOfUser = computed(() => {
   return shiftsByDay.value;

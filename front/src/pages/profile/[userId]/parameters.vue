@@ -45,6 +45,16 @@
               <ThemeSwitch readonly tabindex="-1" class="pointer-events-none" />
             </template>
           </SettingsRow>
+          <SettingsRow
+            icon="mdi-account-star-outline"
+            title="Cadre de niveau sur mon avatar"
+            :subtitle="showFrame ? 'Votre niveau entoure votre avatar, vos collègues le voient' : 'Masqué'"
+            @click="toggleFrame"
+          >
+            <template #append>
+              <v-switch :model-value="showFrame" readonly tabindex="-1" class="pointer-events-none" />
+            </template>
+          </SettingsRow>
         </SettingsSection>
 
         <SettingsSection title="Mutation">
@@ -153,6 +163,16 @@ const { isDark } = useDarkMode();
 
 const birthDay = computed(() => birthDayOf(authStore.userData));
 
+// Le niveau du parcours de découverte en cadre autour de l'avatar (components/common/UserAvatar.vue)
+const showFrame = computed(() => !!authStore.userData.preferences.avatarFrame);
+const toggleFrame = async () => {
+  try {
+    await authStore.updateUserPreferences({ avatarFrame: !showFrame.value });
+  } catch {
+    notifyError("Impossible d'enregistrer ce réglage");
+  }
+};
+
 // Les dialogues signalent leur résultat par `success` / `error` avec un message
 const notifySuccess = (message) => snackbarStore.showNotification(message, 'onPrimary', 'mdi-check-circle');
 const notifyError = (message) => snackbarStore.showNotification(message, 'onError', 'mdi-close-circle');
@@ -232,17 +252,5 @@ watch(
 <style scoped>
 .v-container {
   min-height: 100dvh;
-}
-
-:deep(.v-switch__track) {
-  height: 24px !important;
-  border: 1px solid rgba(173, 154, 154, 0.21);
-  min-width: 44px !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-}
-
-:deep(.v-switch__thumb) {
-  height: 20px !important;
-  width: 20px !important;
 }
 </style>

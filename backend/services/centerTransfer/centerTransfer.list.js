@@ -1,6 +1,7 @@
 import User from '../../models/User.js';
 import Center from '../../models/Center.js';
 import { sameId } from '../../utils/ids.js';
+import { avatarFrameOf } from '../../utils/onboardingXp.js';
 
 /**
  * Demandes de mutation en cours, vues par un administrateur : celles qui arrivent dans son centre (qu'il peut accepter) et celles
@@ -20,7 +21,7 @@ export async function listCenterTransfers (caller) {
             ],
         };
 
-    const users = await User.find(filter).select('name lastName avatar points centerId pendingCenterTransfer').lean();
+    const users = await User.find(filter).select('name lastName avatar points centerId pendingCenterTransfer preferences.avatarFrame onboarding').lean();
 
     const centerIds = users.flatMap((user) => [user.centerId, user.pendingCenterTransfer.toCenterId]);
     const centers = await Center.find({ _id: { $in: centerIds } }).select('name OACI').lean();
@@ -37,6 +38,7 @@ export async function listCenterTransfers (caller) {
                 name: user.name,
                 lastName: user.lastName,
                 avatar: user.avatar ?? null,
+                ...avatarFrameOf(user),
                 points: user.points,
                 fromCenter: brief(user.centerId),
                 toCenter: brief(toCenterId),

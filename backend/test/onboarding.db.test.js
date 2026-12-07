@@ -482,3 +482,29 @@ test('statistiques : réservées aux administrateurs, limitées à leur centre, 
   assert.ok(all.users > body.users);
   assert.ok(count(all, 'avatar') > count(body, 'avatar'));
 });
+
+test('cadre d’avatar : les XP ne sont ajoutés au compte que si la personne a choisi de les montrer', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const user = await makeUser({ onboarding: { quests: ['avatar', 'phone'] } });
+  const read = async (projection) => (await User.findById(user._id).select(projection)).toJSON();
+
+  assert.ok(!('avatarFrameXp' in (await read())));                     // fermé par défaut
+  const response = await fetch(`${base}/user/${user._id}/preferences`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${generateAccessToken({ userId: user._id, centerId: user.centerId })}` },
+    body: JSON.stringify({ preferences: { theme: true, avatarFrame: true } }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).preferences.avatarFrame, true);
+  assert.equal((await read()).avatarFrameXp, 150);
+  // La lecture réduite d'une liste de demandes suffit
+  assert.equal((await read('name avatar preferences.avatarFrame onboarding')).avatarFrameXp, 150);
+});
+
+test('carte et listes comptent pareil : une quête notée avant la fin de la prise en main ne compte nulle part', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const user = await makeUser({ onboarding: { quests: ['team', 'accept', 'demand'] } });
+  const listed = (await User.findById(user._id)).toJSON().onboarding.xp;
+  const card = (await progressOf(user)).body.xp;
+  assert.deepEqual([listed, card], [100, 100]);
+});

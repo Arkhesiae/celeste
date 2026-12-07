@@ -34,6 +34,8 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 | 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision | new |
 | 156 | Some XP quests reward real actions that can be done just to earn them | P2 | 1-3 h, after a decision | new |
 | 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h | new |
+| 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h | new |
+| 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h | new |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -45,6 +47,14 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 ---
 
 ## Under an hour
+
+### 163. Light theme: the switches of the parameters page barely show their state — P2
+`front/src/pages/profile/[userId]/parameters.vue` (scoped `:deep(.v-switch__track)`: a 5 % white track): in the light theme an enabled and a disabled switch look nearly the same and the thumb is hard to see. Seen on 2026-12-05 in headless Edge (e-mail switches, on by default, and the level frame one, whose subtitle also says the state).
+**Fix:** drop those overrides, or colour them from the theme.
+
+### 162. Mobile calendar: the Sunday tile wraps onto its own line at 390 px — P2
+`front/src/components/Calendar/CalendarMonth.vue` (formerly `CalendarMobile.vue`; week rows, `v-row` with `px-4 ga-1`): in some weeks the seventh day goes to the next line and takes the full width. Seen on 2026-12-05 in headless Edge at 390 px, on the committed code before the planning issues as well; not checked on a device.
+**Fix:** lay the week out as a 7-column grid.
 
 ### 159. Android app refused by CORS — P1
 `backend/server.js:50` no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.
@@ -146,15 +156,7 @@ The client may send `confirmed: true` at any time; the server does not check tha
 ### 125. A switch's points do not start from the rotation — P3
 **Replacement fixed 2026-11-30:** `DemandForm.vue` starts the replacement slider at the `default.points` of the day given away. **What remains:** each accepted switch still starts at 0, and the server stores what the form sends. **Decide** whether a switch should start from the points of the shift taken.
 
-### 156. Some XP quests reward real actions that can be done just to earn them — P2
-The experimental onboarding (`config/onboarding.js`, `services/onboarding/`) reads real data, so a quest is earned by really doing the action.
-- **Real effects:** publishing or accepting a demand commits colleagues and sends mails; « assistance » sends a ticket to the center's administrators and the main one; « transfer » and the point milestones move real points; « Au fond du donjon » asks to go down to the minimum balance.
-- **Easy to game:** two colleagues can send points back and forth to reach every milestone, `-40` included; a quest stays earned after the demand, entry or transfer is undone.
-- **The first chapter gates the rest** (owner's decision), and it includes « assistance »: every user has to send a ticket to the administrators before any other quest counts or shows.
-- **The badge needs all 29 quests that give XP** (50 accepted demands, 5 different colleagues helped, a balance of -40 and one of +100...), so almost nobody will get it. A point milestone is only seen if the balance holds when the dashboard is read.
-- **Fix:** needs decisions: whether the badge needs only the onboarding chapters (the others being bonus feats), whether the point milestones stay, and whether « assistance » should only ask to open the window (that needs a write from the client).
 
-- **Added 2026-12-05:** the two setback quests (cancel, withdraw) give no XP on purpose, but still show a tile for an action that sends mails to colleagues. « Repli stratégique » also counts a demand cancelled by an administrator or in cascade (status `cancelled`). Withdrawals and acceptances made before this date are not recorded: « Changement de cap » and « À la rescousse in extremis » only see new ones.
 
 ### 157. The server lets a swap-only demand be accepted as a replacement — P2
 `POST /demand/:id/accept` never reads `demand.type` (`assertCanAccept`, `services/demand/demand.acceptCheck.js`): a demand of type `switch` can be taken as a replacement by a direct call. The front hides « Remplacer » for it (`DemandModal.vue`). The author asked for a shift in return and would be left replaced. Found by reading on 2026-12-01, not reproduced. It matters more since users without a team, who cannot swap, may accept replacements.

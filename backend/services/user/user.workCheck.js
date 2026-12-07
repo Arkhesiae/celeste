@@ -15,6 +15,7 @@ import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { shiftMapToArray, toShiftsMap } from '../planning/planning.shiftsMap.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { windowStartingOn, longestRestIn, workMinutesIn, minutesBetween, isNight } from '../demand/compatibility/compatibility.rules.js';
+import { findWorkIssues } from './user.workIssues.js';
 
 /**
  * Contrôle du temps de travail d'un utilisateur sur une période, pour le calendrier : temps travaillé de chaque jour, repos
@@ -59,11 +60,13 @@ const requiredRestAfter = (zonedShifts, index) => {
  *   days: Array<{ date: string, workedMinutes: number, shifts: Array<{ name: string, startTime: string, endTime: string, endsNextDay: boolean }>,
  *     rest: null | { minutes: number, requiredMinutes: number, ok: boolean, from: string, to: string } }>,
  *   windows: Array<{ start: string, end: string, workMinutes: number, longestRestMinutes: number, longestRestFrom: string|null,
- *     longestRestTo: string|null, workOk: boolean, restOk: boolean }>
+ *     longestRestTo: string|null, workOk: boolean, restOk: boolean }>,
+ *   issues: Array<{ code: string, days: string[] }>
  * }}
  *   Un jour est celui où commence la vacation (une nuit 19:15-06:15 compte en entier le jour où elle commence). `rest` : le
  *   repos avant la vacation du jour qui a le moins de marge (null s'il n'y a pas de vacation ou pas de précédente). Les
- *   périodes de 7 jours sont toutes celles qui chevauchent [from, to], de `from - 6` à `to`.
+ *   périodes de 7 jours sont toutes celles qui chevauchent [from, to], de `from - 6` à `to`. `issues` : les anomalies
+ *   (`user.workIssues.js`) dont un jour au moins est dans [from, to].
  */
 export function analyzeWork ({ shifts, timeZone, from, to }) {
     const zoned = withZonedBounds(shifts, timeZone);
@@ -112,7 +115,9 @@ export function analyzeWork ({ shifts, timeZone, from, to }) {
         };
     });
 
-    return { days, windows };
+    const issues = findWorkIssues({ shifts: zoned, windows }).filter((issue) => issue.days.some((day) => day >= from && day <= to));
+
+    return { days, windows, issues };
 }
 
 /**
@@ -147,9 +152,11 @@ export async function getWorkCheck (userId, { from, to }) {
  * Un jour à deux vacations ne compte que pour la dernière acceptée : ce jour (`hasConcurrentShifts`) et chaque période de 7 jours
  * qui le contient (`incomplete`) peuvent sous-estimer le travail et surestimer le repos.
  */
-export function flagConcurrentDays ({ days, windows }, planning) {
+export function flagConcurrentDays ({ days, windows, issues = [] }, planning) {
     const concurrent = planning.filter((day) => day.concurrentShifts?.length).map((day) => day.date);
+    const requested = days.filter((day) => concurrent.includes(day.date));
     return {
+        issues: [...issues, ...requested.map((day) => ({ code: 'concurrentShifts', days: [day.date] }))],
         days: days.map((day) => ({ ...day, hasConcurrentShifts: concurrent.includes(day.date) })),
         windows: windows.map((window) => ({ ...window, incomplete: concurrent.some((date) => date >= window.start && date <= window.end) })),
     };

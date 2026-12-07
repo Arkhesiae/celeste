@@ -8,10 +8,7 @@
             <span class="text-title-large font-weight-bold">{{ getTypeName(demand?.type) }}</span>
           </div>
           <div class="d-flex align-center ga-2 cursor-pointer" @click="showUserDialog('poster')">
-            <v-avatar size="24" variant="tonal">
-              <v-img v-if="posterData?.avatar" :src="`${API_URL}${posterData?.avatar}`" alt="Avatar" />
-              <v-icon v-else size="x-small"> mdi-account </v-icon>
-            </v-avatar>
+            <UserAvatar :size="24" :user="posterData" :ring="false" fallback="icon" />
             <span class="text-body-medium font-weight-bold">{{ posterData?.name }} {{ posterData?.lastName }}</span>
           </div>
         </div>
@@ -63,10 +60,7 @@
           <span class="text-body-small font-weight-bold opacity-70">Accepteur</span>
         </div>
         <div class="d-flex align-center ga-2 cursor-pointer" @click="showUserDialog('accepter')">
-          <v-avatar size="24" variant="tonal">
-            <v-img v-if="accepterData?.avatar" :src="`${API_URL}${accepterData?.avatar}`" alt="Avatar" />
-            <v-icon v-else size="x-small"> mdi-account </v-icon>
-          </v-avatar>
+          <UserAvatar :size="24" :user="accepterData" :ring="false" fallback="icon" />
           <span class="text-body-medium font-weight-bold">{{ accepterData?.name }} {{ accepterData?.lastName }}</span>
         </div>
       </div>
@@ -87,10 +81,7 @@
     <BaseDialog v-model="showUserDialogModal" title="Contact" max-width="350">
       <div class="d-flex flex-column ga-2">
         <div class="d-flex align-center ga-2">
-          <v-avatar size="40" variant="tonal">
-            <v-img v-if="selectedUserData?.avatar" :src="`${API_URL}${selectedUserData?.avatar}`" alt="Avatar" />
-            <v-icon v-else> mdi-account </v-icon>
-          </v-avatar>
+          <UserAvatar :size="40" :user="selectedUserData" :ring="false" fallback="icon" />
           <div>
             <div class="text-body-large font-weight-bold">
               {{ selectedUserData?.name }} {{ selectedUserData?.lastName }}
@@ -118,7 +109,6 @@
 import { posterDay } from '@/utils/dayFields.js';
 
 import { useDate } from 'vuetify';
-import { API_URL } from '@/config/api';
 import { getVisibleDemandComment } from '@/utils/demandComment';
 
 const props = defineProps({

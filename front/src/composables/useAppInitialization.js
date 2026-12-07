@@ -13,6 +13,8 @@ import { demandListQuery, demandPeriod } from '@/queries/demands';
 import { balanceQuery, transactionsQuery } from '@/queries/points';
 import { ticketsQuery } from '@/queries/tickets';
 
+const PREFETCH_MAX_WAIT_MS = 5000;
+
 export function useAppInitialization() {
   const authStore = useAuthStore();
   const theme = useTheme();
@@ -54,9 +56,12 @@ export function useAppInitialization() {
       transactionsQuery(userId),
       ...(isAdmin ? [ticketsQuery] : []),
     ];
-    return Promise.allSettled(
+    const reads = Promise.allSettled(
       queries.filter((query) => query.enabled !== false).map((query) => queryCache.refresh(queryCache.ensure(query))),
     );
+    // Un serveur lent ne garde pas l'écran de chargement indéfiniment : passé ce délai les lectures continuent en arrière-plan et les
+    // écrans qui en ont besoin les attendent eux-mêmes (état « en cours », pas « vide »)
+    return Promise.race([reads, new Promise((resolve) => setTimeout(resolve, PREFETCH_MAX_WAIT_MS))]);
   };
 
   const initializeApp = async () => {

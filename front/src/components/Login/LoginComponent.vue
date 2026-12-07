@@ -225,7 +225,7 @@
           </v-row>
           <img
             v-if="!smAndDown"
-            src="@/assets/Orly1.png"
+            src="@/assets/Orly1.webp"
             alt="landing"
             fetchpriority="high"
             decoding="async"
@@ -244,7 +244,7 @@
     <div class="position-absolute top-0 d-flex justify-end align-center w-100" style="height: 70dvh">
       <img
         v-if="smAndDown"
-        src="@/assets/Orly1.png"
+        src="@/assets/Orly1.webp"
         fetchpriority="high"
         decoding="async"
         class="img-mobile"
@@ -252,7 +252,7 @@
       />
     </div>
 
-    <!-- <img  v-if="smAndDown" src="@/assets/Orly1.png" alt="landing"
+    <!-- <img  v-if="smAndDown" src="@/assets/Orly1.webp" alt="landing"
     :class="{'img-mobile': smAndDown, 'img-desktop': !smAndDown}"/> -->
   </v-container>
 </template>

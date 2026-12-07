@@ -308,15 +308,21 @@ const start = (quest) => {
 
 <style scoped>
 .xp-card {
+  /* Bordure en dégradé : le fond plein couvre l'intérieur (padding-box), le dégradé se voit à travers la bordure transparente */
+  --xp-border-from: rgba(var(--v-theme-primary), 0.07);
+  --xp-border-to: rgba(var(--v-theme-primary), .04  );
   container-type: inline-size;
   padding: 16px;
   border-radius: 24px;
-  background: rgb(var(--v-theme-surfaceContainer));
-  border: 1px solid rgba(var(--v-theme-primary), 0.35);
+  border: 2px solid transparent;
+  background:
+    linear-gradient(rgba(var(--v-theme-primary),0.05), rgb(var(--v-theme-surfaceContainer))) padding-box,
+    linear-gradient(0deg, var(--xp-border-from), var(--xp-border-to)) border-box;
 }
 
 .xp-card--legend {
-  border-color: rgb(var(--v-theme-secondary));
+  --xp-border-from: rgb(var(--v-theme-secondary));
+  --xp-border-to: rgb(var(--v-theme-tertiary));
 }
 
 /* La barre du niveau prend la couleur du métal de sa médaille, à plat */

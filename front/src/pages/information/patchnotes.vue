@@ -322,7 +322,6 @@ function getStatus(versions) {
   const sorted = [...versions].sort((a, b) => parseReleaseDate(b.releaseDate) - parseReleaseDate(a.releaseDate));
   return sorted.map((v, idx) => {
     const releaseDate = parseReleaseDate(v.releaseDate);
-    console.log(releaseDate, today);
     if (releaseDate >= today) {
       return { ...v, status: 'future' };
     }

@@ -13,7 +13,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, PLANNING_CHANGE, useWrite } from '@/queries/shared';
 import { defaultPeriod } from '@/queries/planning';
 import { posterDay } from '@/utils/dayFields.js';
-import { sameDateKey, sameId } from '@/utils/dateKey';
+import { sameDateKey } from '@/utils/dateKey';
+import { sameId } from '@/utils/ids';
 
 /** La période lue : du début de la période par défaut à dans un an, élargie à `shown` (jours `YYYY-MM-DD`) */
 export function demandPeriod(shown = null) {

@@ -11,10 +11,9 @@ export const teamService = {
    */
   async getTeams(centerId, { publicList = false } = {}) {
     // `publicList` : liste publique (id et nom seulement) pour le formulaire d'inscription, avant qu'un compte n'existe
-    const response = await apiFetch(publicList ? `/team/public/${centerId}` : `/team/${centerId}`, {
+    return apiFetch(publicList ? `/team/public/${centerId}` : `/team/${centerId}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -22,10 +21,9 @@ export const teamService = {
    * @returns {Promise<Array>} Liste des équipes.
    */
   async getAllTeams() {
-    const response = await apiFetch(`/team`, {
+    return apiFetch(`/team`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -34,10 +32,9 @@ export const teamService = {
    * @returns {Promise<Object>} Les données de l'équipe.
    */
   async getTeamById(id) {
-    const response = await apiFetch(`/team/${id}`, {
+    return apiFetch(`/team/${id}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -46,11 +43,10 @@ export const teamService = {
    * @returns {Promise<Object>} L'équipe créée.
    */
   async createTeam({ centerId, ...teamData }) {
-    const response = await apiFetch(`/team/center/${centerId}`, {
+    return apiFetch(`/team/center/${centerId}`, {
       method: 'POST',
       body: JSON.stringify(teamData),
     });
-    return response;
   },
 
   /**
@@ -60,11 +56,10 @@ export const teamService = {
    * @returns {Promise<Object>} L'équipe mise à jour.
    */
   async renameTeam(id, teamData) {
-    const response = await apiFetch(`/team/${id}/name`, {
+    return apiFetch(`/team/${id}/name`, {
       method: 'PUT',
       body: JSON.stringify(teamData),
     });
-    return response;
   },
 
   /**
@@ -74,10 +69,9 @@ export const teamService = {
    */
   async deleteTeam(id, confirm = false, acknowledgeShortage = false) {
     const query = confirm ? `?confirmed=true${acknowledgeShortage ? '&acknowledgeShortage=true' : ''}` : '';
-    const response = await apiFetch(`/team/${id}${query}`, {
+    return apiFetch(`/team/${id}${query}`, {
       method: 'DELETE',
     });
-    return response;
   },
 
   /**
@@ -87,11 +81,10 @@ export const teamService = {
    * @returns {Promise<Object>} L'équipe mise à jour.
    */
   async assignToTeam(userId, teamData) {
-    const response = await apiFetch(`/user/${userId}/assign-team`, {
+    return apiFetch(`/user/${userId}/assign-team`, {
       method: 'POST',
       body: JSON.stringify(teamData),
     });
-    return response;
   },
 
   /**
@@ -99,13 +92,12 @@ export const teamService = {
    * (409) si des demandes ou entrées de calendrier seraient annulées.
    */
   async deleteTeamOccurrence(userId, occurrenceId, confirmed = false) {
-    const response = await apiFetch(
+    return apiFetch(
       `/user/${userId}/team-occurrences/${occurrenceId}${confirmed ? '?confirmed=true' : ''}`,
       {
         method: 'DELETE',
       },
     );
-    return response;
   },
 
   /**
@@ -141,10 +133,9 @@ export const teamService = {
    * @returns {Promise<Array>} Liste mise à jour des équipes.
    */
   async updateTeamsOrder(teamIds) {
-    const response = await apiFetch(`/team/order`, {
+    return apiFetch(`/team/order`, {
       method: 'PUT',
       body: JSON.stringify({ teamIds }),
     });
-    return response;
   },
 };

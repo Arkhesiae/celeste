@@ -252,7 +252,6 @@ const handleCancel = () => {
 };
 
 const handleConfirm = () => {
-  console.log('handleConfirm', changeIndex.value, totalChangesCount.value);
   if (changeIndex.value === totalChangesCount.value - 1) {
     emit('confirm');
     modelValue.value = false;

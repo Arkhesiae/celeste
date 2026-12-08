@@ -35,7 +35,7 @@
         <div class="d-flex align-center ga-2 mb-2">
           <v-chip color="surface" size="x-small" rounded="lg" class="font-weight-bold text-onBackground">
             <v-icon icon="mdi-calendar" size="16" color="primary" />
-            <span class="font-weight-bold">{{ formatDate(posterDay(demand)) }}</span>
+            <span class="font-weight-bold">{{ dayLabel(posterDay(demand)) }}</span>
           </v-chip>
         </div>
         <div class="d-flex align-center ga-2">
@@ -108,7 +108,7 @@
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
 
-import { useDate } from 'vuetify';
+import { useDayFormat } from '@/composables/useDayFormat.js';
 import { getVisibleDemandComment } from '@/utils/demandComment';
 
 const props = defineProps({
@@ -118,7 +118,7 @@ const props = defineProps({
   },
 });
 
-const date = useDate();
+const { dayLabel } = useDayFormat();
 const timeSinceCreation = ref('');
 const showUserDialogModal = ref(false);
 const selectedUserData = ref(null);
@@ -184,18 +184,6 @@ const getStatusColor = (status) => {
     'system-cancelled': 'error',
   };
   return statusColors[status] || 'surfaceContainerHigh';
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return '';
-  const currentYear = new Date().getFullYear();
-  const dateYear = new Date(dateString).getFullYear();
-
-  if (dateYear !== currentYear) {
-    return date.format(dateString, 'fullDate');
-  } else {
-    return date.format(dateString, 'normalDate');
-  }
 };
 
 const calculateTimeSinceCreation = () => {

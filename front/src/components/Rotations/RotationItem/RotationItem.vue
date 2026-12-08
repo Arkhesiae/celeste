@@ -257,7 +257,7 @@ const handleNameEdit = async (updatedRotation) => {
     isEditing.value = false;
   } catch (error) {
     console.error('Erreur lors de la mise à jour du nom :', error);
-    snackbarStore.showNotification('Erreur lors de la modification du nom', 'onError');
+    snackbarStore.showError('Erreur lors de la modification du nom');
   }
 };
 </script>

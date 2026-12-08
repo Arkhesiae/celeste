@@ -287,7 +287,7 @@ const saveCenter = async () => {
     newCenter.value = { name: '', OACI: '', type: '', adminId: null, numberOfTeams: 12 };
     form.value.reset();
   } catch (error) {
-    snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message);
     console.error('Erreur lors de la sauvegarde du centre:', error);
   }
 };
@@ -297,7 +297,7 @@ const removeCenter = async (centerId) => {
     await deleteCenter(centerId);
     snackbarStore.showNotification('Centre supprimé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
-    snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message);
     console.error('Erreur lors de la suppression du centre:', error);
   }
 };
@@ -320,7 +320,7 @@ onMounted(async () => {
     );
     snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
   } catch {
-    snackbarStore.showNotification('Erreur lors du chargement des données', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du chargement des données');
   }
 });
 </script>

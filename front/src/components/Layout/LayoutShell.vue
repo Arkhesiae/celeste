@@ -10,7 +10,7 @@
     <template v-if="navigation">
       <DesktopNavigationDrawer2 />
 
-      <MobileNavigationDrawer v-model:model-value="mobileDrawer" class="user-safe-area" />
+      <MobileNavigationDrawer v-model="mobileDrawer" class="user-safe-area" />
     </template>
 
     <LoginButtons v-if="isDev" />

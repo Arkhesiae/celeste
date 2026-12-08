@@ -180,7 +180,7 @@ const handleCenterChange = async () => {
     snackbarStore.showNotification('Utilisateurs chargés', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Erreur lors du chargement des utilisateurs:', error);
-    snackbarStore.showNotification('Erreur lors du chargement des utilisateurs', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du chargement des utilisateurs');
   }
 };
 
@@ -191,7 +191,7 @@ onMounted(async () => {
     snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
-    snackbarStore.showNotification('Erreur lors du chargement des données', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du chargement des données');
   }
 });
 </script>

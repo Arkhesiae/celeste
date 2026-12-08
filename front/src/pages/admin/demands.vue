@@ -89,7 +89,7 @@ const fetchCenterDemands = async (centerId) => {
     snackbarStore.showNotification('Demandes chargées avec succès', 'onPrimary', 'mdi-check');
   } catch (error) {
     console.error('Erreur lors du chargement des demandes:', error);
-    snackbarStore.showNotification('Erreur lors du chargement des demandes', 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError('Erreur lors du chargement des demandes');
     demands.value = [];
   } finally {
     isLoading.value = false;
@@ -108,7 +108,7 @@ onMounted(async () => {
       selectedCenterId.value = authStore.userData.centerId;
     }
   } catch {
-    snackbarStore.showNotification('Erreur lors de la récupération des centres', 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError('Erreur lors de la récupération des centres');
   }
 });
 </script>

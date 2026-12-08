@@ -78,7 +78,7 @@ export function useDemandActions() {
       showConfirmationDialog.value = false;
       showDemandDetailsModal.value = false;
     } catch (error) {
-      snackbarStore.showNotification(MODES[mode].failed + error.message, 'onError', 'mdi-alert-circle-outline');
+      snackbarStore.showError(MODES[mode].failed + error.message);
       console.error(MODES[mode].failed, error);
     } finally {
       loading.value.confirm = false;
@@ -130,7 +130,7 @@ export function useDemandActions() {
       showDemandDetailsModal.value = false;
     } catch (error) {
       console.error('Erreur lors de la confirmation:', error);
-      snackbarStore.showNotification("Erreur lors de l'action", 'onError', 'mdi-alert');
+      snackbarStore.showError("Erreur lors de l'action");
     } finally {
       loading.value.confirm = false;
     }

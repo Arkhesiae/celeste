@@ -78,17 +78,17 @@ watch(modelValue, async (isOpen) => {
   try {
     await refreshUsers(true);
   } catch {
-    snackbarStore.showNotification('Erreur lors de la récupération des utilisateurs', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors de la récupération des utilisateurs');
   }
 });
 
 const validateTransferForm = () => {
   if (!transferAmount.value || transferAmount.value <= 0) {
-    snackbarStore.showNotification('Le montant doit être supérieur à 0', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Le montant doit être supérieur à 0');
     return false;
   }
   if (!transferRecipient.value) {
-    snackbarStore.showNotification('Le destinataire est requis', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Le destinataire est requis');
     return false;
   }
 
@@ -103,11 +103,9 @@ const confirmTransfer = async () => {
     await transferPoints(transferRecipient.value, transferAmount.value);
     snackbarStore.showNotification('Transfert de points effectué', 'onPrimary', 'mdi-check');
     closeDialog();
-    console.log('Success');
     emit('transfer-success');
   } catch (error) {
-    console.log('error', error);
-    snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }

@@ -11,11 +11,10 @@ export const accountCreationService = {
    * @returns {Promise<Object>} L'utilisateur créé.
    */
   async createAccount(userData) {
-    const response = await apiFetch(`/user/create`, {
+    return apiFetch(`/user/create`, {
       method: 'POST',
       body: JSON.stringify(userData),
     });
-    return response;
   },
 
   /**
@@ -24,11 +23,10 @@ export const accountCreationService = {
    * @returns {Promise<boolean>} True si l'email est disponible.
    */
   async checkEmailAvailability(email) {
-    const response = await apiFetch(`/user/check-email`, {
+    return apiFetch(`/user/check-email`, {
       method: 'POST',
       body: JSON.stringify({ email }),
     });
-    return response;
   },
 
   /**
@@ -37,9 +35,8 @@ export const accountCreationService = {
    * @returns {Promise<Object>} Les informations de l'utilisateur.
    */
   async getUserInfo(email) {
-    const response = await apiFetch(`/user/info/${encodeURIComponent(email)}`, {
+    return apiFetch(`/user/info/${encodeURIComponent(email)}`, {
       method: 'GET',
     });
-    return response;
   },
 };

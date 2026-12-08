@@ -109,7 +109,7 @@ const accept = async () => {
     await acceptTransfer(transfer.userId);
     snackbarStore.showNotification('Mutation acceptée', 'onPrimary', 'mdi-check-circle');
   } catch (error) {
-    snackbarStore.showNotification(error.message || "Impossible d'accepter la mutation", 'onError', 'mdi-close-circle');
+    snackbarStore.showError(error.message || "Impossible d'accepter la mutation");
   } finally {
     selected.value = null;
   }

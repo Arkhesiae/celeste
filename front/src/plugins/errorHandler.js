@@ -23,7 +23,7 @@ export function reportError(error, info) {
   lastShownAt = now;
 
   try {
-    useSnackbarStore().showNotification(message, 'onError', 'mdi-alert-circle-outline', 6000);
+    useSnackbarStore().showError(message, 6000);
   } catch {
     // Pinia pas encore installé (erreur au démarrage) : la console a déjà tout dit
   }

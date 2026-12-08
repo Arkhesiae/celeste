@@ -10,10 +10,9 @@ export const centerService = {
    * @returns {Promise<Array>} Liste des centres.
    */
   async fetchCenters() {
-    const response = await apiFetch(`/center`, {
+    return apiFetch(`/center`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -31,10 +30,9 @@ export const centerService = {
    * @returns {Promise<Array>} Liste des utilisateurs du centre.
    */
   async fetchUsersByCenter(centerId) {
-    const response = await apiFetch(`/user/center/${centerId}`, {
+    return apiFetch(`/user/center/${centerId}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -43,11 +41,10 @@ export const centerService = {
    * @returns {Promise<Object>} Le centre ajouté.
    */
   async createCenter(newCenter) {
-    const response = await apiFetch(`/center`, {
+    return apiFetch(`/center`, {
       method: 'POST',
       body: JSON.stringify(newCenter),
     });
-    return response;
   },
 
   /**
@@ -56,10 +53,9 @@ export const centerService = {
    * @returns {Promise<void>}
    */
   async deleteCenter(centerId) {
-    const response = await apiFetch(`/center/${centerId}`, {
+    return apiFetch(`/center/${centerId}`, {
       method: 'DELETE',
     });
-    return response;
   },
 
   /**
@@ -67,10 +63,9 @@ export const centerService = {
    * @returns {Promise<Object>} Les rotations actives par centre.
    */
   async fetchActiveRotations() {
-    const response = await apiFetch(`/center/all-active-rotations`, {
+    return apiFetch(`/center/all-active-rotations`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -78,10 +73,9 @@ export const centerService = {
    * @returns {Promise<Object>} Les administrateurs du centre.
    */
   async fetchAdminsByCenter() {
-    const response = await apiFetch(`/center/admins`, {
+    return apiFetch(`/center/admins`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -89,9 +83,8 @@ export const centerService = {
    * @returns {Promise<Object>} Le nombre d'utilisateurs par centre.
    */
   async fetchUsersCountByCenter() {
-    const response = await apiFetch(`/center/users/count`, {
+    return apiFetch(`/center/users/count`, {
       method: 'GET',
     });
-    return response;
   },
 };

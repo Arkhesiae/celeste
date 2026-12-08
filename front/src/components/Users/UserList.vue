@@ -245,7 +245,6 @@ const sortedAndFilteredUsers = computed(() => {
 });
 
 const openCenterDialog = (userId) => {
-  console.log(userId);
   selectedUser.value = userId;
   centerDialog.value = true;
 };
@@ -296,7 +295,7 @@ const deleteUser = async (user) => {
     deletionDialog.value = true;
   } catch (error) {
     console.error('Error previewing user deletion:', error);
-    snackbarStore.showNotification(error.message || 'Erreur lors de la suppression', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message || 'Erreur lors de la suppression');
   }
 };
 
@@ -308,7 +307,7 @@ const confirmDeletion = async () => {
     snackbarStore.showNotification('Utilisateur supprimé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error deleting user:', error);
-    snackbarStore.showNotification(error.message || 'Erreur lors de la suppression', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message || 'Erreur lors de la suppression');
   } finally {
     deleting.value = false;
   }
@@ -327,7 +326,7 @@ const deactivateUser = async (user) => {
     deactivationDialog.value = true;
   } catch (error) {
     console.error('Error previewing user deactivation:', error);
-    snackbarStore.showNotification(error.message || 'Erreur lors de la désactivation', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message || 'Erreur lors de la désactivation');
   }
 };
 
@@ -339,7 +338,7 @@ const confirmDeactivation = async () => {
     snackbarStore.showNotification('Compte désactivé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error deactivating user:', error);
-    snackbarStore.showNotification(error.message || 'Erreur lors de la désactivation', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message || 'Erreur lors de la désactivation');
   } finally {
     deactivating.value = false;
   }
@@ -351,7 +350,7 @@ const reactivateUser = async (user) => {
     snackbarStore.showNotification('Compte réactivé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error reactivating user:', error);
-    snackbarStore.showNotification(error.message || 'Erreur lors de la réactivation', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError(error.message || 'Erreur lors de la réactivation');
   }
 };
 
@@ -361,7 +360,7 @@ const makeAdmin = async (user) => {
     snackbarStore.showNotification('Statut admin octroyé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error making user admin:', error);
-    snackbarStore.showNotification("Erreur lors de l'octroi du statut admin", 'onError', 'mdi-alert-circle');
+    snackbarStore.showError("Erreur lors de l'octroi du statut admin");
   }
 };
 
@@ -399,12 +398,11 @@ const approveUser = async (user) => {
     snackbarStore.showNotification('Utilisateur approuvé', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Error approving user:', error);
-    snackbarStore.showNotification("Erreur lors de l'approbation", 'onError', 'mdi-alert-circle');
+    snackbarStore.showError("Erreur lors de l'approbation");
   }
 };
 
 const openUserDialog = (userId) => {
-  console.log(userId);
   selectedUser.value = userId;
   userDialog.value = true;
 };
@@ -415,7 +413,7 @@ const handleCenterChange = async () => {
     snackbarStore.showNotification('Utilisateurs chargés', 'onSuccess', 'mdi-check-circle');
   } catch (error) {
     console.error('Erreur lors du chargement des utilisateurs:', error);
-    snackbarStore.showNotification('Erreur lors du chargement des utilisateurs', 'onError', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du chargement des utilisateurs');
   }
 };
 

@@ -10,10 +10,9 @@ export const statService = {
    * @returns {Promise<Object>} Les statistiques (totalUsers, totalCenters, totalDemands).
    */
   async getStats() {
-    const response = await apiFetch(`/stat`, {
+    return apiFetch(`/stat`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**

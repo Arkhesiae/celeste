@@ -13,9 +13,8 @@ export const vacationService = {
    */
   async fetchVacationsOfUser(userId, dates) {
     const query = new URLSearchParams({ startDate: dates.startDate, endDate: dates.endDate });
-    const response = await apiFetch(`/user/${userId}/get-shifts-with-substitutions?${query}`, {
+    return apiFetch(`/user/${userId}/get-shifts-with-substitutions?${query}`, {
       method: 'GET',
     });
-    return response;
   },
 };

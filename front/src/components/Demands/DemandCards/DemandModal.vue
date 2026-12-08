@@ -186,7 +186,7 @@
         <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex justify-space-between align-center text-disabled">
             <span class="text-body-medium font-weight-medium text-medium-emphasis">Date</span>
-            <span class="text-body-medium text-disabled">{{ formatDate(posterDay(demand)) }}</span>
+            <span class="text-body-medium text-disabled">{{ fullDay(posterDay(demand)) }}</span>
           </div>
         </v-card>
 
@@ -313,7 +313,7 @@
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
 import { useDirectory } from '@/queries/users';
-import { useDate } from 'vuetify';
+import { useDayFormat } from '@/composables/useDayFormat.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useRotations } from '@/queries/rotations';
@@ -323,7 +323,7 @@ import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 const { getUser: getUserById } = useDirectory();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
-const date = useDate();
+const { fullDay } = useDayFormat();
 const { rotations: myRotations } = useRotations(() => authStore.userData.centerId);
 const { isMailingEnabled } = useMailingRule();
 const { sendAdminMail: sendMailToAdmin, fetchDemand, consultDemand } = useDemandActions();
@@ -437,12 +437,6 @@ const timeSinceCreation = computed(() => {
   return `${diffInDays} jour${diffInDays > 1 ? 's' : ''}`;
 });
 
-const formatDate = (dateString) => {
-  if (!dateString) return '';
-  const formattedDate = date.format(dateString, 'fullDate');
-  return formattedDate;
-};
-
 const formatType = (type) => {
   switch (type) {
     case 'switch':
@@ -474,7 +468,7 @@ const openParent = async (parentId) => {
     trail.value.push(props.demand);
     emit('update-demand', parent);
   } catch (error) {
-    snackbarStore.showNotification(error.message || 'Demande liée introuvable', 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError(error.message || 'Demande liée introuvable');
   } finally {
     loadingParentId.value = null;
   }

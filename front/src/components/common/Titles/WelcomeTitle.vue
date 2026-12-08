@@ -113,13 +113,11 @@ onMounted(() => {
   updateTitleMaxWidth();
 
   safeMarginTop.value = 64 + parseInt(safeAreaTop.value?.replace('px', ''));
-  console.log(safeMarginTop.value);
 
   // Observe intersection to toggle sticky state
   observer.value = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        console.log(entry.intersectionRatio);
         const titlePadding = 60;
         const initialTop = safeMarginTop.value;
         const threshold = (initialTop - titlePadding) * -1;

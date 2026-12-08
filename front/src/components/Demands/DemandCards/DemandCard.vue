@@ -20,7 +20,7 @@
           }}</span>
         </div>
         <div class="dot dot--xs" />
-        <span class="text-body-small font-weight-medium text-medium-emphasis">{{ formatDate(posterDay(demand)) }}</span>
+        <span class="text-body-small font-weight-medium text-medium-emphasis">{{ dayLabel(posterDay(demand)) }}</span>
 
         <v-icon
           v-if="demand?.dependsOn?.length"
@@ -86,13 +86,6 @@
             <HourRange :hours="getShiftHours" :ends-next-day="getShiftEndsNextDay" />
             <div class="py-0 text-body-small text-disabled" style="line-height: 1.2; font-size: 11px !important">
               Dans équipe {{ teamName }}
-            </div>
-            <div
-              v-if="compatibleInfoText"
-              class="text-body-small font-weight-medium"
-              style="line-height: 1.2; font-size: 10px !important; color: rgb(var(--v-theme-primary))"
-            >
-              {{ compatibleInfoText }}
             </div>
           </div>
           <v-chip variant="outlined" size="small" rounded="lg" class="font-weight-bold point-chip mr-2">
@@ -167,15 +160,13 @@
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
 import { useDirectory } from '@/queries/users';
-import { useDate } from 'vuetify';
+import { useDayFormat } from '@/composables/useDayFormat.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { useShifts } from '@/queries/planning';
 import { useDemandActions } from '@/queries/demands';
 import { useAuthStore } from '@/stores/authStore';
 import { useMyCenterTeams } from '@/queries/teams';
 import { useDisplay } from 'vuetify';
 import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
-import { formatPairsForDate, formatDateLabel, formatDateSuffix } from '@/utils/compatiblePairsFormat';
 
 const props = defineProps({
   demand: {
@@ -207,9 +198,8 @@ const authStore = useAuthStore();
 const { getUser: getUserById } = useDirectory();
 const snackbarStore = useSnackbarStore();
 const { getTeam: getTeamById } = useMyCenterTeams();
-const { shiftsByDay } = useShifts();
 const { markInterest: sendInterest } = useDemandActions();
-const date = useDate();
+const { dayLabel } = useDayFormat();
 const loading = ref({
   accept: false,
   interest: false,
@@ -234,92 +224,6 @@ const getShiftEndsNextDay = computed(() => {
   const ps = props.demand?.posterShift;
   const effective = ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
   return effective?.endsNextDay ?? false;
-});
-
-const compatibleVariationNames = computed(() => {
-  const vars = props.demand?.compatibleVariations;
-  if (!vars?.length) return '';
-  const baseName = props.demand?.posterShift?.shift?.name || '';
-  return vars.map((v) => baseName + (v?.name || '')).join(', ');
-});
-
-const compatiblePairsText = computed(() => {
-  const byDate = props.demand?.compatiblePairsByFetcherDate;
-  if (!byDate?.length) return '';
-  const demandDate = posterDay(props.demand);
-  const filtered = byDate.filter(({ date, pairs }) => !isUserAlreadyCompatibleForPairsDate(date, pairs));
-  if (!filtered.length) return '';
-  return filtered
-    .map((entry) => {
-      const { date, shiftName, baseShiftName, pairs, totalDemandVariations, totalFetcherVariations } = entry;
-      const dateLabel = formatDateLabel(date, demandDate);
-      const suffix = formatDateSuffix(dateLabel);
-      const pairsText = formatPairsForDate({
-        pairs,
-        baseShiftName,
-        shiftName,
-        totalDemandVariations,
-        totalFetcherVariations,
-      });
-      return pairsText ? pairsText + suffix : '';
-    })
-    .filter(Boolean)
-    .join(' • ');
-});
-
-/** Retourne true si l'utilisateur est déjà compatible pour cette date (sa vacation actuelle fait partie des variations compatibles) */
-const isUserAlreadyCompatibleForDate = (dateStr, variations) => {
-  const map = shiftsByDay.value;
-  const vacation = (map?.value ?? map)?.get?.(dateStr);
-  if (!vacation || !variations?.length) return false;
-  const userVar = vacation.selectedVariation;
-  const userKey = !userVar ? 'default' : ((userVar._id || userVar)?.toString?.() ?? null);
-  return variations.some((v) => (v?.isDefault ? userKey === 'default' : (v._id || v)?.toString?.() === userKey));
-};
-
-/** Pour compatiblePairsByFetcherDate : true si la vacation actuelle de l'utilisateur correspond à une fetcherVariation des pairs */
-const isUserAlreadyCompatibleForPairsDate = (dateStr, pairs) => {
-  const map = shiftsByDay.value;
-  const vacation = (map?.value ?? map)?.get?.(dateStr);
-  if (!vacation || !pairs?.length) return false;
-  const userVar = vacation.selectedVariation;
-  const userKey = !userVar ? 'default' : ((userVar._id || userVar)?.toString?.() ?? null);
-  return pairs.some((p) => {
-    const fv = p?.fetcherVariation;
-    const fvKey = fv?.isDefault ? 'default' : (fv?._id || fv)?.toString?.();
-    return fvKey === userKey;
-  });
-};
-
-const compatibleFetcherVariationNames = computed(() => {
-  const byDate = props.demand?.compatibleFetcherVariationsByDate;
-  if (!byDate?.length) return '';
-  const demandDate = posterDay(props.demand);
-  const filtered = byDate.filter(({ date, variations }) => !isUserAlreadyCompatibleForDate(date, variations));
-  if (!filtered.length) return '';
-  return filtered
-    .map(({ date, shiftName, variations }) => {
-      const names = (variations || [])
-        .map((v) => (v?.isDefault ? shiftName : shiftName + (v?.name || '')))
-        .filter(Boolean);
-      if (!names.length) return '';
-      const dateLabel = date === demandDate ? '' : formatDateLabel(date, demandDate);
-      return dateLabel ? `${names.join(', ')} (${dateLabel})` : names.join(', ');
-    })
-    .filter(Boolean)
-    .join(' • ');
-});
-
-const compatibleInfoText = computed(() => {
-  const hasPosterVariation = !!props.demand?.posterShift?.selectedVariation;
-  if (hasPosterVariation) {
-    const names = compatibleFetcherVariationNames.value;
-    return names ? `Compatible si vous êtes en : ${names}` : '';
-  }
-  const pairs = compatiblePairsText.value;
-  if (pairs) return `Compatible avec : ${pairs}`;
-  const names = compatibleVariationNames.value;
-  return names ? `Compatible avec : ${names}` : '';
 });
 
 const canSwitch = computed(() => {
@@ -403,21 +307,6 @@ const totalPoints = computed(() => {
 
   return demand.points || 0;
 });
-
-const formatDate = (dateString) => {
-  if (!dateString) return '';
-
-  const currentYear = new Date().getFullYear();
-  const dateYear = new Date(dateString).getFullYear();
-  const formattedDate = date.format(dateString, 'fullDate');
-  console.log(formattedDate);
-
-  if (dateYear !== currentYear) {
-    return formattedDate;
-  } else {
-    return date.format(dateString, 'normalDate');
-  }
-};
 
 const timeSinceCreation = computed(() => {
   if (!props.demand?.createdAt) return '';

@@ -290,7 +290,7 @@
 </template>
 
 <script setup>
-import { useDate } from 'vuetify';
+import { useDayFormat } from '@/composables/useDayFormat.js';
 import { toDateKey } from '@/utils/dateKey';
 import { demandService } from '@/services/demandService';
 import { useDemandActions, usePointsForecast } from '@/queries/demands';
@@ -310,7 +310,7 @@ const props = defineProps({
 // `published` : le serveur a enregistré la demande ; la fenêtre reste ouverte jusqu'à ce que l'utilisateur la ferme
 const emit = defineEmits(['published', 'update:date']);
 
-const dateUtil = useDate();
+const { fullDay } = useDayFormat();
 const dialogFrame = ref(null);
 const { createDemand } = useDemandActions();
 
@@ -367,7 +367,7 @@ const shiftName = computed(() => props.selectedShift?.shift?.name || 'Aucun shif
 
 const hasVariations = computed(() => props.selectedShift?.shift?.variations?.length > 0);
 
-const formattedDate = computed(() => (props.date ? dateUtil.format(props.date, 'fullDate') : ''));
+const formattedDate = computed(() => fullDay(props.date));
 
 const dialogTitle = computed(() =>
   props.dialogMode === 'substitution' ? 'Demander un remplacement' : 'Demande de permutation',

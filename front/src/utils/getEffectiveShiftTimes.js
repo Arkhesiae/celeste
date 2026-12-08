@@ -1,3 +1,5 @@
+import { sameId } from '@/utils/ids';
+
 /**
  * Retourne le nom à afficher pour une vacation : "nomShift" + "nomVariante" si variante sélectionnée (ex: J4B).
  * Un agent remplacé ne tient plus de vacation : on affiche celle qu'il a cédée (`substitution.gave`), que l'écran barre.
@@ -19,8 +21,7 @@ export function getDisplayShiftName(vacation) {
       return baseName + selectedVariation.name;
     }
     if (shift.variations?.length > 0) {
-      const variationId = (selectedVariation._id || selectedVariation)?.toString?.() || selectedVariation?.toString?.();
-      const variation = shift.variations.find((v) => (v._id || v)?.toString?.() === variationId);
+      const variation = shift.variations.find((v) => sameId(v, selectedVariation));
       if (variation?.name) return baseName + variation.name;
     }
   }
@@ -50,8 +51,7 @@ export function getEffectiveShiftTimes(shift, selectedVariation = null) {
     }
     // Sinon chercher dans shift.variations
     if (shift.variations?.length > 0) {
-      const variationId = (selectedVariation._id || selectedVariation)?.toString?.() || selectedVariation?.toString?.();
-      const variation = shift.variations.find((v) => (v._id || v)?.toString?.() === variationId);
+      const variation = shift.variations.find((v) => sameId(v, selectedVariation));
       if (variation?.startTime && variation?.endTime) {
         return {
           startTime: variation.startTime,

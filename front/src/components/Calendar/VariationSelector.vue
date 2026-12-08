@@ -90,6 +90,7 @@
 </template>
 
 <script setup lang="ts">
+import { sameId } from '@/utils/ids';
 interface Variation {
   _id: string;
   name: string;
@@ -128,10 +129,7 @@ const emit = defineEmits<{
 }>();
 
 function isVariationSelected(v: Variation): boolean {
-  if (!props.selectedVariation || !v) return false;
-  const selectedId =
-    typeof props.selectedVariation === 'string' ? props.selectedVariation : props.selectedVariation._id;
-  return selectedId?.toString() === v._id?.toString();
+  return sameId(props.selectedVariation, v);
 }
 </script>
 

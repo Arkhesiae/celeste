@@ -153,7 +153,6 @@ const updatePadding = () => {
 };
 
 const openDemand = (demand) => {
-  console.log('openDemand', demand);
   demandDeps.value.openDemandDetails(demand);
 };
 

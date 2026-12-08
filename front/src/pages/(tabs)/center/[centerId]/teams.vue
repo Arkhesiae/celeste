@@ -351,7 +351,7 @@ const addNewTeam = async () => {
     newTeamName.value = '';
   } catch (error) {
     console.error("Erreur lors de l'ajout de l'équipe:", error);
-    snackbarStore.showNotification("Erreur lors de l'ajout de l'équipe : " + error.message, 'onError');
+    snackbarStore.showError("Erreur lors de l'ajout de l'équipe : " + error.message);
   }
 };
 
@@ -361,7 +361,7 @@ const deletingTeam = ref(false);
 
 const notifyDeletionError = (error) => {
   console.error("Erreur lors de la suppression de l'équipe:", error);
-  snackbarStore.showNotification("Erreur lors de la suppression de l'équipe : " + error.message, 'onError');
+  snackbarStore.showError("Erreur lors de la suppression de l'équipe : " + error.message);
 };
 
 // Le premier appel ne change rien : il dit ce que la suppression ferait
@@ -492,7 +492,7 @@ const renameTeam = async () => {
     editTeamNameDialog.value = false;
   } catch (error) {
     console.error("Erreur lors de la mise à jour du nom de l'équipe:", error);
-    snackbarStore.showNotification("Erreur lors de la mise à jour du nom de l'équipe : " + error.message, 'onError');
+    snackbarStore.showError("Erreur lors de la mise à jour du nom de l'équipe : " + error.message);
   }
 };
 
@@ -502,7 +502,7 @@ const onDragEnd = async () => {
     snackbarStore.showNotification('Ordre des équipes mis à jour', 'onPrimary', 'mdi-sort');
   } catch (error) {
     console.error("Erreur lors de la mise à jour de l'ordre des équipes:", error);
-    snackbarStore.showNotification("Erreur lors de la mise à jour de l'ordre des équipes", 'onError');
+    snackbarStore.showError("Erreur lors de la mise à jour de l'ordre des équipes");
   }
 };
 
@@ -602,7 +602,7 @@ onMounted(async () => {
     orderedTeams.value = [...teams.value];
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
-    snackbarStore.showNotification('Erreur lors du chargement des données', 'onError');
+    snackbarStore.showError('Erreur lors du chargement des données');
   }
 });
 </script>

@@ -51,11 +51,10 @@ export const demandService = {
    * @returns {Promise<Object>} La demande créée.
    */
   async createDemand(demandData) {
-    const response = await apiFetch(`/demand`, {
+    return apiFetch(`/demand`, {
       method: 'POST',
       body: JSON.stringify(demandData),
     });
-    return response;
   },
 
   /**
@@ -64,10 +63,9 @@ export const demandService = {
    * @returns {Promise<void>}
    */
   async cancelDemand(demandId) {
-    const response = await apiFetch(`/demand/${demandId}/cancel`, {
+    return apiFetch(`/demand/${demandId}/cancel`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**
@@ -76,11 +74,10 @@ export const demandService = {
    * @returns {Promise<Object>} La demande acceptée.
    */
   async acceptDemand(demandId, confirm = false) {
-    const response = await apiFetch(`/demand/${demandId}/accept`, {
+    return apiFetch(`/demand/${demandId}/accept`, {
       method: 'POST',
       body: JSON.stringify({ confirmed: confirm }),
     });
-    return response;
   },
 
   /**
@@ -89,10 +86,9 @@ export const demandService = {
    * @returns {Promise<Object>} Les informations du shift.
    */
   async checkUserShift(date) {
-    const response = await apiFetch(`/demand/check-shift/${date}`, {
+    return apiFetch(`/demand/check-shift/${date}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -101,11 +97,10 @@ export const demandService = {
    * @returns {Promise<Object>} Les informations de l'échange.
    */
   async swapShifts(demandId, confirm = false) {
-    const response = await apiFetch(`/demand/${demandId}/swap`, {
+    return apiFetch(`/demand/${demandId}/swap`, {
       method: 'POST',
       body: JSON.stringify({ confirmed: confirm }),
     });
-    return response;
   },
 
   /**
@@ -114,10 +109,9 @@ export const demandService = {
    * @returns {Promise<Object>} Les informations de la demande.
    */
   async markInterest(demandId) {
-    const response = await apiFetch(`/demand/${demandId}/interest`, {
+    return apiFetch(`/demand/${demandId}/interest`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**
@@ -126,10 +120,9 @@ export const demandService = {
    * @returns {Promise<Object>} La demande mise à jour.
    */
   async unacceptDemand(demandId) {
-    const response = await apiFetch(`/demand/${demandId}/withdraw`, {
+    return apiFetch(`/demand/${demandId}/withdraw`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**
@@ -138,18 +131,16 @@ export const demandService = {
    * @returns {Promise<Array>} Liste des demandes recatégorisées
    */
   async recategorizeDemands(demandIds) {
-    const response = await apiFetch(`/demand/recategorize`, {
+    return apiFetch(`/demand/recategorize`, {
       method: 'POST',
       body: JSON.stringify({ demandIds }),
     });
-    return response;
   },
 
   async fetchCompatibleSwitches(date) {
-    const response = await apiFetch(`/demand/compatible-switches/${date}`, {
+    return apiFetch(`/demand/compatible-switches/${date}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -158,8 +149,7 @@ export const demandService = {
    * @returns {Promise<Array>} Liste de toutes les demandes du centre.
    */
   async fetchAllCenterDemands(centerId) {
-    const response = await apiFetch(`/demand/center/${centerId}/all`);
-    return response;
+    return apiFetch(`/demand/center/${centerId}/all`);
   },
 
   /**
@@ -177,10 +167,9 @@ export const demandService = {
    * @returns {Promise<Object>} La demande mise à jour.
    */
   async consultDemand(demandId) {
-    const response = await apiFetch(`/demand/${demandId}/consult`, {
+    return apiFetch(`/demand/${demandId}/consult`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**
@@ -198,10 +187,9 @@ export const demandService = {
    * @returns {Promise<Object>} Résultat de l'envoi.
    */
   async sendAdminMail(demandId) {
-    const response = await apiFetch(`/demand/${demandId}/send-email`, {
+    return apiFetch(`/demand/${demandId}/send-email`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**

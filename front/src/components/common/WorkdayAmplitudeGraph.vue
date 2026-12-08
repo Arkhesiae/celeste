@@ -210,7 +210,7 @@
       <v-chip
         v-for="limit in filteredLimits"
         :key="limit"
-        :color="isAnomalyFixableByVariation(limit) ? 'anomalySoft' : 'error'"
+        color="error"
         rounded
         variant="tonal"
         size="small"
@@ -219,7 +219,7 @@
         <v-icon start icon="mdi-alert-circle-outline" />
         {{ limitLabels[limit] || limit }}
         <v-tooltip activator="parent" location="bottom" open-on-click>
-          {{ getLimitTooltip(limit) }}
+          {{ NOT_FIXABLE_TOOLTIP }}
         </v-tooltip>
       </v-chip>
 
@@ -227,7 +227,7 @@
         v-for="(win, idx) in deduplicatedInvalidRest35"
         :key="'rest35-' + new Date(win.longestRestStart).getTime() + '-' + new Date(win.longestRestEnd).getTime()"
         rounded
-        :color="isRestWorkFixable ? 'anomalySoft' : 'error'"
+        color="error"
         variant="tonal"
         size="small"
         class="font-weight-bold cursor-pointer"
@@ -237,14 +237,14 @@
         <v-icon start icon="mdi-calendar-clock" />
         Repos hebdo : {{ formatRestMinutes(win.longestRest) }} / 35h
         <v-tooltip activator="parent" location="bottom" open-on-click>
-          {{ getRestWorkTooltip(win) }}
+          {{ NOT_FIXABLE_TOOLTIP }}
         </v-tooltip>
       </v-chip>
       <v-chip
         v-for="(win, idx) in deduplicatedInvalidWork48"
         :key="'work48-' + new Date(win.windowStart).getTime() + '-' + new Date(win.windowEnd).getTime()"
         rounded
-        :color="isRestWorkFixable ? 'anomalySoft' : 'error'"
+        color="error"
         variant="tonal"
         size="small"
         class="font-weight-bold cursor-pointer"
@@ -254,7 +254,7 @@
         <v-icon start icon="mdi-alarm" />
         Travail hebdo : {{ formatRestMinutes(win.totalWorkMinutes) }} / 48h
         <v-tooltip activator="parent" location="bottom" open-on-click>
-          {{ getRestWorkTooltip(win) }}
+          {{ NOT_FIXABLE_TOOLTIP }}
         </v-tooltip>
       </v-chip>
     </div>
@@ -262,11 +262,7 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
-import { formatPairsForDate, formatDateLabel, formatDateSuffix } from '@/utils/compatiblePairsFormat';
-import { useShifts } from '@/queries/planning';
 
-const { shiftsByDay } = useShifts();
 
 const props = defineProps({
   days: {
@@ -350,125 +346,8 @@ const limitLabels = {
   restAfterTwoNightsLimit: 'Repos < 48h après 2 nuits',
 };
 
-/** Anomalies modifiables en changeant une vacation élémentaire (demande ou accepter) */
-const VARIATION_FIXABLE_LIMITS = new Set([
-  'insufficientRest',
-  '35limit',
-  '48hLimit',
-  'consecutiveDaysLimit',
-  'nightControlRestLimit',
-  'consecutiveNightLimit',
-  'restAfterTwoNightsLimit',
-]);
-
-const isVariationFixable = (limit) => VARIATION_FIXABLE_LIMITS.has(limit);
-
-/** Orange uniquement si une modification de vacation élémentaire peut lever l'anomalie (potentiallyCompatible = certaines combinaisons passent) */
-const isAnomalyFixableByVariation = (limit) => {
-  if (!isVariationFixable(limit)) return false;
-  return props.demand?.potentiallyCompatible === true;
-};
-
-const isRestWorkFixable = computed(() => props.demand?.potentiallyCompatible === true);
-
-const TOOLTIP_NOT_FIXABLE = 'Ne peut pas être levée en modifiant une vacation élémentaire.';
-
-const isUserAlreadyCompatibleForDate = (dateStr, variations) => {
-  const map = shiftsByDay.value;
-  const vacation = (map?.value ?? map)?.get?.(dateStr);
-  if (!vacation || !variations?.length) return false;
-  const userVar = vacation.selectedVariation;
-  const userKey = !userVar ? 'default' : ((userVar._id || userVar)?.toString?.() ?? null);
-  return variations.some((v) => (v?.isDefault ? userKey === 'default' : (v._id || v)?.toString?.() === userKey));
-};
-
-const isUserAlreadyCompatibleForPairsDate = (dateStr, pairs) => {
-  const map = shiftsByDay.value;
-  const vacation = (map?.value ?? map)?.get?.(dateStr);
-  if (!vacation || !pairs?.length) return false;
-  const userVar = vacation.selectedVariation;
-  const userKey = !userVar ? 'default' : ((userVar._id || userVar)?.toString?.() ?? null);
-  return pairs.some((p) => {
-    const fv = p?.fetcherVariation;
-    const fvKey = fv?.isDefault ? 'default' : (fv?._id || fv)?.toString?.();
-    return fvKey === userKey;
-  });
-};
-
-/** Texte de compatibilité (même logique que DemandCard.compatibleInfoText) pour les tooltips */
-const compatibleInfoForTooltip = computed(() => {
-  const demand = props.demand;
-  if (!demand) return '';
-  const hasPosterVariation = !!demand?.posterShift?.selectedVariation;
-  const demandDate = posterDay(demand);
-
-  if (hasPosterVariation) {
-    const byDate = demand?.compatibleFetcherVariationsByDate;
-    if (!byDate?.length) return '';
-    const filtered = byDate.filter(({ date, variations }) => !isUserAlreadyCompatibleForDate(date, variations));
-    if (!filtered.length) return '';
-    const names = filtered
-      .map(({ date, shiftName, variations }) => {
-        const n = (variations || [])
-          .map((v) => (v?.isDefault ? shiftName : shiftName + (v?.name || '')))
-          .filter(Boolean);
-        if (!n.length) return '';
-        const dateLabel = date === demandDate ? '' : formatDateLabel(date, demandDate);
-        return dateLabel ? `${n.join(', ')} (${dateLabel})` : n.join(', ');
-      })
-      .filter(Boolean)
-      .join(' • ');
-    return names ? `Compatible si vous êtes en : ${names}` : '';
-  }
-
-  const byDate = demand?.compatiblePairsByFetcherDate;
-  if (byDate?.length) {
-    const filtered = byDate.filter(({ date, pairs }) => !isUserAlreadyCompatibleForPairsDate(date, pairs));
-    if (!filtered.length) return '';
-    const pairs = filtered
-      .map((entry) => {
-        const { date, shiftName, baseShiftName, pairs: p, totalDemandVariations, totalFetcherVariations } = entry;
-        const dateLabel = formatDateLabel(date, demandDate);
-        const suffix = formatDateSuffix(dateLabel);
-        const pairsText = formatPairsForDate({
-          pairs: p,
-          baseShiftName,
-          shiftName,
-          totalDemandVariations,
-          totalFetcherVariations,
-        });
-        return pairsText ? pairsText + suffix : '';
-      })
-      .filter(Boolean)
-      .join(' • ');
-    if (pairs) return `Compatible avec : ${pairs}`;
-  }
-
-  const vars = demand?.compatibleVariations;
-  if (vars?.length) {
-    const baseName = demand?.posterShift?.shift?.name || '';
-    const names = vars.map((v) => baseName + (v?.name || '')).join(', ');
-    return names ? `Compatible avec : ${names}` : '';
-  }
-  return '';
-});
-
-const getLimitTooltip = (limit) => {
-  if (!isAnomalyFixableByVariation(limit)) return TOOLTIP_NOT_FIXABLE;
-  return (
-    compatibleInfoForTooltip.value ||
-    "Précisez ou modifiez la vacation élémentaire du jour de remplacement (modal Demande) ou d'un jour concerné (calendrier)."
-  );
-};
-
-const getRestWorkTooltip = (win) => {
-  if (!isRestWorkFixable.value) return TOOLTIP_NOT_FIXABLE;
-  const start = new Date(win.windowStart).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  const end = new Date(win.windowEnd).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  const compat = compatibleInfoForTooltip.value;
-  if (compat) return compat;
-  return `Précisez la vacation du jour de remplacement ou modifiez celle d'un jour entre le ${start} et le ${end} (calendrier).`;
-};
+// Les anomalies ne se lèvent pas en changeant une vacation élémentaire (l'exploration des variations est retirée du front)
+const NOT_FIXABLE_TOOLTIP = 'Ne peut pas être levée en modifiant une vacation élémentaire.';
 
 onMounted(() => {
   // If centerDate is provided, center the 7-day viewing window (index 3 covers indices 3-9, with 6 in the middle)
@@ -512,7 +391,6 @@ const formatRestMinutes = (minutes) => {
 };
 
 const formatFullTimeRange = (start, end) => {
-  console.log(start, end);
   const s = start?.slice(11, 16);
 
   const e = end?.slice(11, 16);
@@ -667,15 +545,11 @@ const processedData = computed(() => {
 
   // 3. Process Work Shifts
   shifts.forEach((shift, idx) => {
-    // console.log(shift)
     const s = new Date(shift.start);
     const e = new Date(shift.end);
-    // console.log(s)
-    // console.log(e)
     const shiftId = shift.id !== undefined ? shift.id : idx; // Ensure unique ID
     const shiftName = shift.name || 'Shift';
 
-    // console.log(s, e)
     // Determine days spanned
     const sIdx = getColIndex(new Date(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate()));
 

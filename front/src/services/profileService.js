@@ -7,11 +7,10 @@ export const profileService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async updateEmail(newEmail) {
-    const response = await apiFetch(`/user/update-email`, {
+    return apiFetch(`/user/update-email`, {
       method: 'POST',
       body: JSON.stringify({ email: newEmail }),
     });
-    return response;
   },
 
   /**
@@ -20,11 +19,10 @@ export const profileService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async updatePhone(newPhone) {
-    const response = await apiFetch(`/user/update-phone`, {
+    return apiFetch(`/user/update-phone`, {
       method: 'POST',
       body: JSON.stringify({ phone: newPhone }),
     });
-    return response;
   },
 
   /**
@@ -32,10 +30,9 @@ export const profileService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async deletePhone() {
-    const response = await apiFetch(`/user/delete-phone`, {
+    return apiFetch(`/user/delete-phone`, {
       method: 'DELETE',
     });
-    return response;
   },
 
   /**
@@ -44,10 +41,9 @@ export const profileService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async updateBirthDate(newBirthDate) {
-    const response = await apiFetch(`/user/update-birthDate`, {
+    return apiFetch(`/user/update-birthDate`, {
       method: 'POST',
       body: JSON.stringify({ birthDate: newBirthDate }),
     });
-    return response;
   },
 };

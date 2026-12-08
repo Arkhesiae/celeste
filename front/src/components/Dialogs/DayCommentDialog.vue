@@ -68,7 +68,7 @@ const send = async (comment) => {
     open.value = false;
   } catch (err) {
     console.error(err);
-    snackbarStore.showNotification(err.message, 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError(err.message);
   } finally {
     saving.value = false;
   }

@@ -10,10 +10,9 @@ export const pointService = {
    * @returns {Promise<Object>} Les points de l'utilisateur
    */
   getUserPoints: async (id) => {
-    const response = await apiFetch(`/user/${id}/points`, {
+    return apiFetch(`/user/${id}/points`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -24,7 +23,7 @@ export const pointService = {
    * @returns {Promise<Object>} La transaction créée
    */
   transferPoints: async (toUserId, amount, description = '') => {
-    const response = await apiFetch('/user/points/transfer', {
+    return apiFetch('/user/points/transfer', {
       method: 'POST',
       body: JSON.stringify({
         toUserId,
@@ -32,7 +31,6 @@ export const pointService = {
         description,
       }),
     });
-    return response;
   },
 
   /**
@@ -42,9 +40,8 @@ export const pointService = {
    * @returns {Promise<Array>} Liste des transactions
    */
   getTransactionHistory: async (userId, limit = 1000) => {
-    const response = await apiFetch(`/user/${userId}/transactions?limit=${limit}`, {
+    return apiFetch(`/user/${userId}/transactions?limit=${limit}`, {
       method: 'GET',
     });
-    return response;
   },
 };

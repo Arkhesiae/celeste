@@ -12,10 +12,9 @@ export const userService = {
    * @returns {Promise<Array>} Liste des utilisateurs.
    */
   async getUsers() {
-    const response = await apiFetch(`/user`, {
+    return apiFetch(`/user`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -24,10 +23,9 @@ export const userService = {
    * @returns {Promise<Array>} Liste des utilisateurs du centre.
    */
   async fetchUsersByCenter(centerId) {
-    const response = await apiFetch(`/user/center/${centerId}`, {
+    return apiFetch(`/user/center/${centerId}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -36,10 +34,9 @@ export const userService = {
    * @returns {Promise<Object>} Les données de l'utilisateur.
    */
   async getUserById(id) {
-    const response = await apiFetch(`/user/${id}`, {
+    return apiFetch(`/user/${id}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -63,10 +60,9 @@ export const userService = {
    * @param {boolean} [confirm]
    */
   async deleteUser(id, confirm = false) {
-    const response = await apiFetch(`/user/${id}${confirm ? '?confirmed=true' : ''}`, {
+    return apiFetch(`/user/${id}${confirm ? '?confirmed=true' : ''}`, {
       method: 'DELETE',
     });
-    return response;
   },
 
   /**
@@ -97,11 +93,10 @@ export const userService = {
    * @returns {Promise<Object>} Les préférences mises à jour.
    */
   async updateUserPreferences(userId, preferences) {
-    const response = await apiFetch(`/user/${userId}/preferences`, {
+    return apiFetch(`/user/${userId}/preferences`, {
       method: 'PUT',
       body: JSON.stringify({ preferences }),
     });
-    return response;
   },
 
   /**
@@ -129,10 +124,9 @@ export const userService = {
    * @returns {Promise<Object>} Les utilisateurs groupés par équipe.
    */
   async fetchUsersAndGroupByTeam(centerId) {
-    const response = await apiFetch(`/user/teams/${centerId}`, {
+    return apiFetch(`/user/teams/${centerId}`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -160,10 +154,9 @@ export const userService = {
    * @returns {Promise<Array>} Liste des occurrences d'équipe.
    */
   async fetchTeamOccurrencesOfUser(userId) {
-    const response = await apiFetch(`/user/${userId}/team-occurrences`, {
+    return apiFetch(`/user/${userId}/team-occurrences`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -172,10 +165,9 @@ export const userService = {
    * @returns {Promise<Object>} Les données de l'équipe.
    */
   async fetchCurrentTeamOfUser(userId) {
-    const response = await apiFetch(`/user/${userId}/current-team`, {
+    return apiFetch(`/user/${userId}/current-team`, {
       method: 'GET',
     });
-    return response;
   },
 
   /**
@@ -184,10 +176,9 @@ export const userService = {
    * @returns {Promise<Object>} L'utilisateur approuvé.
    */
   async approvePendingUser(userId) {
-    const response = await apiFetch(`/user/pending/${userId}/approve`, {
+    return apiFetch(`/user/pending/${userId}/approve`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**
@@ -196,10 +187,9 @@ export const userService = {
    * @returns {Promise<void>}
    */
   async deletePendingUser(userId) {
-    const response = await apiFetch(`/user/pending/${userId}`, {
+    return apiFetch(`/user/pending/${userId}`, {
       method: 'DELETE',
     });
-    return response;
   },
 
   /**
@@ -208,10 +198,9 @@ export const userService = {
    * @returns {Promise<Object>} L'utilisateur mis à jour.
    */
   async makeAdmin(userId) {
-    const response = await apiFetch(`/user/${userId}/make-admin`, {
+    return apiFetch(`/user/${userId}/make-admin`, {
       method: 'POST',
     });
-    return response;
   },
 
   /**
@@ -220,11 +209,10 @@ export const userService = {
    * @returns {Promise<Object>} L'utilisateur mis à jour.
    */
   async removeAdmin(userId, confirm = false) {
-    const response = await apiFetch(`/user/${userId}/remove-admin`, {
+    return apiFetch(`/user/${userId}/remove-admin`, {
       method: 'POST',
       body: JSON.stringify({ confirmed: confirm }),
     });
-    return response;
   },
 
   /**
@@ -234,10 +222,9 @@ export const userService = {
    * @returns {Promise<Object>} La réponse de l'assignation.
    */
   async assignCenter(userId, centerId, confirm = false) {
-    const response = await apiFetch(`/user/${userId}/assign-center`, {
+    return apiFetch(`/user/${userId}/assign-center`, {
       method: 'POST',
       body: JSON.stringify({ centerId, confirmed: confirm }),
     });
-    return response;
   },
 };

@@ -179,7 +179,7 @@ const toggleFrame = async () => {
 
 // Les dialogues signalent leur résultat par `success` / `error` avec un message
 const notifySuccess = (message) => snackbarStore.showNotification(message, 'onPrimary', 'mdi-check-circle');
-const notifyError = (message) => snackbarStore.showNotification(message, 'onError', 'mdi-close-circle');
+const notifyError = (message) => snackbarStore.showError(message);
 
 // États des dialogues
 const showEmailDialog = ref(false);

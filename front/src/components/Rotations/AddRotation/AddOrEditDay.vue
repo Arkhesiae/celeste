@@ -398,10 +398,8 @@ watch(
   (newValue) => {
     if (newValue) {
       dialogMode.value = 'edit';
-      console.log('newValue', newValue);
       newDay.value = copyDay(newValue);
       if (newDay.value.default) newDay.value.default.points ??= DEFAULT_SHIFT_POINTS;
-      console.log('newDay', newDay.value);
 
       // Déterminer le type d'heures basé sur les variants existants
       hourType.value = newValue.variations?.length > 0 || newValue.variants?.length > 0 ? 'variable' : 'fixed';

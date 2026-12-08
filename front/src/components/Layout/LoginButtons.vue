@@ -121,7 +121,7 @@ const CREDENTIALS_BY_ROLE = {
 
 const TEST_USER_PASSWORD = import.meta.env.VITE_USER_PASS || 'user';
 
-const notifyError = (message) => snackbarStore.showNotification(message, 'onError', 'mdi-alert-circle');
+const notifyError = (message) => snackbarStore.showError(message);
 
 const notifySuccess = (message) => snackbarStore.showNotification(message, 'onSuccess', 'mdi-check-circle');
 

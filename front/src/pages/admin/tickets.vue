@@ -154,7 +154,6 @@ const router = useRouter();
 const route = useRoute();
 const snackbarStore = useSnackbarStore();
 
-console.log(route.meta);
 
 // États
 const ticketDialog = ref(false);

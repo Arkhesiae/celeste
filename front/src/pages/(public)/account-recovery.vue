@@ -128,7 +128,6 @@ async function handleRecovery() {
       equipe: oldAccount.value.equipe,
     };
 
-    console.log('in handleRecovery', newAccount);
 
     // Possibilité d'ajouter login ici si besoin
     const res = await fetch(`${API_URL}/account-recovery/recover`, {
@@ -140,7 +139,6 @@ async function handleRecovery() {
     });
 
     const userData = await handleResponse(res);
-    console.log(userData);
     step.value = 5;
   } catch (e) {
     step4Error.value = e.message || 'Erreur lors de la récupération du compte.';

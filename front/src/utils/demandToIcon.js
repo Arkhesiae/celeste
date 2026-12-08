@@ -1,3 +1,5 @@
+import { sameId } from '@/utils/ids';
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 export const DEMAND_TYPE = {
@@ -56,8 +58,8 @@ export function getDemandIcon(demand, userId) {
     return FALLBACK_ICON;
   }
 
-  const isPoster = demand?.posterId?.toString() === userId;
-  const isAccepter = demand?.accepterId?.toString() === userId;
+  const isPoster = sameId(demand?.posterId, userId);
+  const isAccepter = sameId(demand?.accepterId, userId);
   let role = null;
   if (isAccepter) {
     role = ROLE.ACCEPTER;

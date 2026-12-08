@@ -429,9 +429,9 @@ const handleLogin = async () => {
     if (error.code === 'ACCOUNT_INACTIVE') {
       // La fenêtre « compte désactivé » est déjà ouverte (apiFetch)
     } else if (error.status === 401) {
-      snackbarStore.showNotification('Identifiants incorrects', 'onError', 'mdi-alert-circle');
+      snackbarStore.showError('Identifiants incorrects');
     } else {
-      snackbarStore.showNotification(error.message || 'Erreur de connexion', 'onError', 'mdi-alert-circle');
+      snackbarStore.showError(error.message || 'Erreur de connexion');
     }
     console.error('Erreur de connexion:', error);
   } finally {
@@ -448,7 +448,7 @@ const handlePasswordResetSuccess = (message) => {
 };
 
 const handlePasswordResetError = (message) => {
-  snackbarStore.showNotification(message, 'onError', 'mdi-alert-circle');
+  snackbarStore.showError(message);
 };
 
 const backToStep1 = () => {

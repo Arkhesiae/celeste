@@ -283,7 +283,7 @@ const deleteAssignment = async () => {
     await sendAssignmentDeletion(dateKey.value);
   } catch (err) {
     console.error(err);
-    snackbarStore.showNotification(err.message, 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError(err.message);
   }
 };
 
@@ -292,7 +292,7 @@ const undoMods = async () => {
     await sendRestoration(dateKey.value);
   } catch (err) {
     console.error(err);
-    snackbarStore.showNotification('Erreur : ' + err.message, 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError('Erreur : ' + err.message);
   }
 };
 
@@ -352,7 +352,7 @@ const registerEntry = async (payload) => {
     );
   } catch (error) {
     console.error(error);
-    snackbarStore.showNotification('Erreur : ' + error.message, 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError('Erreur : ' + error.message);
   }
 };
 

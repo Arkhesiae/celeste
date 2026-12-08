@@ -73,7 +73,6 @@ const formattedOccurenceDate = computed(() => (date) => {
 });
 
 const handleDelete = (occurrenceId) => {
-  console.log('handleDelete', occurrenceId);
   emit('delete-occurrence', occurrenceId);
 };
 </script>

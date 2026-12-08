@@ -47,14 +47,3 @@ export function sameDateKey(a, b) {
   return Boolean(ka && kb && ka === kb);
 }
 
-/** Compare des ids Mongo (string | ObjectId | {_id}) */
-export function sameId(a, b) {
-  const idOf = (v) => {
-    if (v == null) return null;
-    if (typeof v === 'object' && v._id != null) return String(v._id);
-    return String(v);
-  };
-  const ia = idOf(a);
-  const ib = idOf(b);
-  return Boolean(ia && ib && ia === ib);
-}

@@ -29,9 +29,11 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-18) Move the remaining raw `v-dialog` components onto `BaseDialog` / `GenericDialog`: ConfirmChangeDialog, TeamChangeImpactDialog, ForgotPasswordDialog, UserTeamCard, RotationItem, WorkshiftSummary, AddOrEditDay, TicketList, TicketDetails, UserCardDetails, AdminDemandCard, VersionSelector, the admin pages (announcements, emails, rules, tickets) and demands/index.vue.
 
 ## In progress
+
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-08) Front cleanup: native Android folder and the front variation-exploration text removed; service functions return `apiFetch` directly; `snackbarStore.showError`, `useDayFormat`, `utils/ids.js` replace local copies; `MobileNavigationDrawer` uses `defineModel`.
 - (2026-12-05) Team grid: day comments shown in the cells (notes become readable by the members of the center).
 - (2026-12-07) `CalendarMobile` and `CalendarDesktop` merged into `CalendarMonth` (one week grid, `.calendar-week`, 7 equal columns); switches of the parameters page back to the default Material 3 look. Not yet checked on screen (#162, #163 kept open until then).
 - (2026-12-05) Option « Cadre de niveau sur mon avatar »: the onboarding level frames the avatar everywhere; person avatars unified on `UserAvatar`, letters sized with the avatar. Found #163.

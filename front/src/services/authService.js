@@ -12,13 +12,12 @@ export const authService = {
    * @returns {Promise<Object>} Les informations d'authentification.
    */
   async login(credentials) {
-    const response = await apiFetch(`/auth/login`, {
+    return apiFetch(`/auth/login`, {
       method: 'POST',
       credentials: 'include',
       body: JSON.stringify(credentials),
       allowRetry: false,
     });
-    return response;
   },
 
   /**
@@ -26,12 +25,11 @@ export const authService = {
    * @returns {Promise<void>}
    */
   async logout() {
-    const response = await apiFetch(`/auth/logout`, {
+    return apiFetch(`/auth/logout`, {
       method: 'POST',
       credentials: 'include',
       allowRetry: false,
     });
-    return response;
   },
 
   /**
@@ -40,12 +38,11 @@ export const authService = {
    * @returns {Promise<Object>} Les nouveaux tokens.
    */
   async refreshToken() {
-    const response = await apiFetch(`/auth/refresh`, {
+    return apiFetch(`/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
       allowRetry: false,
     });
-    return response;
   },
 
   /**
@@ -54,11 +51,10 @@ export const authService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async requestPasswordReset(email) {
-    const response = await apiFetch(`/auth/reset-password-request`, {
+    return apiFetch(`/auth/reset-password-request`, {
       method: 'POST',
       body: JSON.stringify({ email }),
     });
-    return response;
   },
 
   /**
@@ -68,11 +64,10 @@ export const authService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async resetPassword(token, newPassword) {
-    const response = await apiFetch(`/auth/reset-password`, {
+    return apiFetch(`/auth/reset-password`, {
       method: 'POST',
       body: JSON.stringify({ token, newPassword }),
     });
-    return response;
   },
 
   /**
@@ -81,11 +76,10 @@ export const authService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async verifyCurrentPassword(currentPassword) {
-    const response = await apiFetch(`/auth/verify-password`, {
+    return apiFetch(`/auth/verify-password`, {
       method: 'POST',
       body: JSON.stringify({ currentPassword }),
     });
-    return response;
   },
 
   /**
@@ -94,10 +88,9 @@ export const authService = {
    * @returns {Promise<Object>} La réponse du serveur.
    */
   async updatePassword(newPassword) {
-    const response = await apiFetch(`/auth/update-password`, {
+    return apiFetch(`/auth/update-password`, {
       method: 'POST',
       body: JSON.stringify({ newPassword }),
     });
-    return response;
   },
 };

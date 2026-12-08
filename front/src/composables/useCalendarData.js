@@ -39,7 +39,7 @@ export function useCalendarData(calendarDays, neighbors = null) {
   );
 
   // Le contrôle du temps de travail, lui, échoue en silence : ses indicateurs disparaissent, rien d'autre
-  const notify = (message) => snackbarStore.showNotification(message, 'onError', 'mdi-alert-outline');
+  const notify = (message) => snackbarStore.showError(message);
   watch(shifts.error, (error) => error && notify(error.message));
   watch(demands.error, (error) => error && notify('Erreur lors du chargement des demandes : ' + error.message));
 }

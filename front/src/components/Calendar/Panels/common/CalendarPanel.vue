@@ -222,7 +222,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { planningModificationService } from '@/services/planningModificationService';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
-import { useDate } from 'vuetify';
+import { useDayFormat } from '@/composables/useDayFormat.js';
 import { sameDateKey, toDateKey } from '@/utils/dateKey';
 
 const {
@@ -261,12 +261,9 @@ const entryDialog = ref(false);
 const confirmationDialog = ref(false);
 const confirmationDialogTitle = ref('Confirmation');
 const confirmationDialogMessage = ref('');
-const date = useDate();
+const { fullDay } = useDayFormat();
 
-const formattedDate = computed(() => {
-  if (!props.selectedDate) return '';
-  return date.format(props.selectedDate, 'fullDate');
-});
+const formattedDate = computed(() => fullDay(props.selectedDate));
 
 const entries = ref([]);
 const emit = defineEmits(['openRemplaDialog', 'openDrawer', 'cancel', 'openAbsenceDialog', 'withdraw']);
@@ -341,8 +338,7 @@ const registerEntry = async () => {
     entryDialog.value = false;
     entries.value = await fetchEntries();
   } catch (error) {
-    snackbarStore.showNotification(error.message, 'onError', 'mdi-alert-circle-outline');
-    console.log(error);
+    snackbarStore.showError(error.message);
   } finally {
     entrySaving.value = false;
   }
@@ -357,8 +353,7 @@ const confirmEntry = async () => {
 
     entries.value = await fetchEntries();
   } catch (err) {
-    console.log(err);
-    snackbarStore.showNotification('Erreur : ' + err.message, 'onError', 'mdi-alert-circle-outline');
+    snackbarStore.showError('Erreur : ' + err.message);
   }
 };
 

@@ -282,14 +282,12 @@ const closeAddDialog = () => {
 
 const setContainerHeight = () => {
   if (container.value) {
-    console.log(header.value.$el.offsetHeight + 'px');
     containerHeight.value = header.value.$el.offsetHeight;
   }
 };
 
 const setHeaderWidth = () => {
   if (container.value) {
-    console.log(container.value.offsetWidth);
     headerWidth.value = container.value.offsetWidth;
   }
 };
@@ -400,7 +398,7 @@ onMounted(async () => {
     }
   } catch (error) {
     console.error(error.message);
-    snackbarStore.showNotification(error.message, 'onError');
+    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }

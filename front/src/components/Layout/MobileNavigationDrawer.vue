@@ -1,7 +1,7 @@
 <template>
   <v-slide-y-reverse-transition>
     <div
-      v-if="modelValue && smAndDown"
+      v-if="open && smAndDown"
       class="d-flex w-100 position-fixed"
       style="
         margin-top: calc(64px + var(--safe-area-top));
@@ -119,14 +119,8 @@ import { useOnboarding } from '@/onboarding/queries';
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { parametersPath } from '@/utils/profilePaths.js';
 
-defineProps({
-  modelValue: {
-    type: Boolean,
-    required: true,
-  },
-});
-
-const emit = defineEmits(['update:modelValue']);
+// Le tiroir ouvert ou fermé : le `v-model` du parent
+const open = defineModel({ type: Boolean, required: true });
 
 const router = useRouter();
 const { smAndDown } = useDisplay();
@@ -160,13 +154,13 @@ const lastName = computed(() => userInfo.value?.lastName?.toUpperCase() ?? '');
 
 const handleClick = (path) => {
   router.push({ path });
-  emit('update:modelValue', false);
+  open.value = false;
 };
 
 const openLink = (link) => {
   if (link.action) {
     link.action();
-    emit('update:modelValue', false);
+    open.value = false;
   } else {
     handleClick(link.path);
   }
@@ -174,7 +168,7 @@ const openLink = (link) => {
 
 const handleLogout = async () => {
   await authStore.logOut();
-  emit('update:modelValue', false);
+  open.value = false;
   await router.push({ path: '/login', replace: true });
 };
 </script>

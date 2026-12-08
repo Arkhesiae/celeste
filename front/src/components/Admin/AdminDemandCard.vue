@@ -284,7 +284,7 @@ export default {
 
 <style scoped>
 .demand-card {
-  transition: all 0.2s ease;
+  transition: box-shadow 0.2s ease;
 }
 
 .demand-card:hover {

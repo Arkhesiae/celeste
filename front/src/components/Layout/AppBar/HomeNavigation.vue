@@ -47,39 +47,6 @@ defineEmits(['navigate-contact', 'navigate-get-started', 'navigate-login', 'open
 </script>
 
 <style scoped>
-.block {
-  position: relative;
-  z-index: 0;
-  overflow: visible !important;
-  opacity: 1 !important;
-}
-
-.block:after,
-.block:before {
-  content: '';
-  position: absolute;
-  left: -1.5px;
-  top: -1.5px;
-  border-radius: 10px;
-  background: linear-gradient(
-    45deg,
-    #ffc0d4,
-    rgba(237, 202, 255, 0.94),
-    rgba(250, 152, 248, 0.05),
-    rgba(159, 159, 248, 0.22),
-    #ffccdd
-  );
-  background-size: 400%;
-  width: calc(100% + 3px);
-  height: calc(100% + 3px);
-  z-index: -1;
-  animation: steam 7s linear infinite;
-}
-
-.block:after {
-  filter: blur(5px);
-}
-
 .nav-link:hover {
   color: rgba(var(--v-theme-primary), 1) !important;
   transition: color 0.3s ease;

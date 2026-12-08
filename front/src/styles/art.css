@@ -25,6 +25,10 @@
 
 /* Écran radar de la page d'accueil : on ne voit que son quart, très discret */
 .art--radar {
+  /* Hors de l'écran le navigateur ne calcule ni ne dessine plus le radar, donc plus ses formes qui oscillent (animations SVG, sur le fil principal).
+     Sa taille est donnée (100 % de sa couche), ce que ce réglage exige. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 820px;
   opacity: 0.85;
   width: 100%;
   height: 100%;

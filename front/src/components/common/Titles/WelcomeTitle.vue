@@ -196,43 +196,6 @@ const headerStyle = reactive({
   animation: animatedTextGradient 15s linear infinite;
 }
 
-.block {
-  position: relative;
-  z-index: 0;
-  overflow: visible !important;
-}
-
-.block:after,
-.block:before {
-  content: '';
-  position: absolute;
-  left: -1.5px;
-  top: -1.5px;
-  opacity: 0.81;
-  border-radius: 24px;
-  background: linear-gradient(
-    45deg,
-    #ffc0d4,
-    rgba(237, 202, 255, 0.94),
-    rgba(250, 152, 248, 0.05),
-    rgba(159, 159, 248, 0.22),
-    #ffccdd
-  );
-  background-size: 400%;
-  width: calc(100% + 3px);
-  height: calc(100% + 3px);
-  z-index: -1;
-  animation: steam 15s linear infinite;
-}
-
-.block:after {
-  filter: blur(20px);
-}
-
-.block:before {
-  filter: blur(3px);
-}
-
 img.logo-md {
   transform-origin: bottom right;
   transform: scale(0.7);

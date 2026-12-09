@@ -1,6 +1,6 @@
 # Known issues
 
-Last reviewed: 2026-11-25. Every issue below was checked against the code on that date unless it says otherwise. Scope: `backend/` in full (static checks, route/auth review); `front/` only where noted.
+Last reviewed: 2026-12-09 (each open issue checked again against the code; fixed ones removed). Scope: `backend/` in full (static checks, route/auth review); `front/` only where noted.
 
 This file lists **open issues only** (a fixed one is removed: its fix is described in `CLAUDE.md`, the roadmap and git history), **ranked by how easy they are to fix** (cheapest first, severity breaking ties). **Numbers were reassigned on 2026-11-28 and follow the ranking of that day**; they then stay the same until the next reordering, and a new issue takes the next free number. They start at 101 so that the former numbers (1 to 99, still used by the roadmap, git history and comments about closed issues) keep one meaning: the "Was" column maps them. **P0** = the app cannot run or is trivially compromised; **P1** = serious security/correctness defect; **P2** = latent bug or hardening; **P3** = cosmetic or housekeeping.
 
@@ -32,12 +32,8 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 | 122 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day | 22 |
 | 123 | Navigation restructuring only partly verified | P2 | 1 day of testing | 56 |
 | 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
-| 125 | A switch's points do not start from the rotation | P3 | 1 h, after a decision | 86 |
 | 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision | new |
-| 156 | Some XP quests reward real actions that can be done just to earn them | P2 | 1-3 h, after a decision | new |
 | 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h | new |
-| 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h | new |
-| 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h | new |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -50,16 +46,8 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 
 ## Under an hour
 
-### 163. Light theme: the switches of the parameters page barely show their state — P2
-`front/src/pages/profile/[userId]/parameters.vue` (scoped `:deep(.v-switch__track)`: a 5 % white track): in the light theme an enabled and a disabled switch look nearly the same and the thumb is hard to see. Seen on 2026-12-05 in headless Edge (e-mail switches, on by default, and the level frame one, whose subtitle also says the state).
-**Fix:** drop those overrides, or colour them from the theme.
-
-### 162. Mobile calendar: the Sunday tile wraps onto its own line at 390 px — P2
-`front/src/components/Calendar/CalendarMonth.vue` (formerly `CalendarMobile.vue`; week rows, `v-row` with `px-4 ga-1`): in some weeks the seventh day goes to the next line and takes the full width. Seen on 2026-12-05 in headless Edge at 390 px, on the committed code before the planning issues as well; not checked on a device.
-**Fix:** lay the week out as a 7-column grid.
-
 ### 159. Android app refused by CORS — P1
-`backend/server.js:50` no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.
+`backend/server.js:47` (origin allowlist) no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.
 **Fix:** add the origin back.
 
 ### 160. A refused avatar upload is not reported — P2
@@ -67,7 +55,7 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 **Fix:** go through `apiFetch`, without the JSON content type for a `FormData` body.
 
 ### 164. Without a built front, any non-API address answers 500 instead of 404 — P3
-`backend/server.js:88` (SPA catch-all) sends `public/index.html`, which only exists in the Docker image (the Dockerfile copies the built front there). In development the file is missing, so every GET outside `/api` (a mistyped address, or a front whose `VITE_API_URL` lacks `/api`) logs `ENOENT ... public/index.html` and answers a generic 500. Seen on 2026-12-08: a local `front/.env.local` with `VITE_API_URL=http://<host>:3000` filled the backend log with these errors at every page load.
+`backend/server.js:90` (SPA catch-all) sends `public/index.html`, which only exists in the Docker image (the Dockerfile copies the built front there). In development the file is missing, so every GET outside `/api` (a mistyped address, or a front whose `VITE_API_URL` lacks `/api`) logs `ENOENT ... public/index.html` and answers a generic 500. Seen on 2026-12-08: a local `front/.env.local` with `VITE_API_URL=http://<host>:3000` filled the backend log with these errors at every page load.
 **Fix:** answer 404 (`AppError`) when `index.html` does not exist, or register the catch-all only when it does.
 
 ### 165. In a mobile browser the `--safe-area-*` variables are forced to 0 — P2
@@ -101,7 +89,7 @@ Windows only. When the working directory of `vite build` has a lowercase drive l
 **Fix:** return `mailSent` and say so on screen.
 
 ### 112. A network error at session resume ends the session — P2
-Read in the code, not reproduced: any failure of the token refresh, a network error included, calls the server logout (`front/src/stores/authStore.js`, `initializeAuth`). `handleResponse` (`front/src/config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26). The other half of this issue (one failed startup read logging the user out) was fixed on 2026-11-30: the startup reads are settled independently.
+Read in the code, not reproduced: any failure of the token refresh, a network error included, calls the server logout (`front/src/stores/authStore.js`, `initializeAuth`). `handleResponse` (`front/src/config/api.js`) turns a 200 that is not JSON into `{}` (seen on 2026-11-26).
 **Fix:** log out only when the session is refused, otherwise offer a retry; treat a successful non-JSON response as an error.
 
 ### 113. Intermittent router error when a page is opened directly — P2
@@ -163,11 +151,6 @@ The client may send `confirmed: true` at any time; the server does not check tha
 ### 124. Duplicate day and variation names are never detected — P3
 `registerShift` and `registerVariation` (`rotation.create.js`) look for the same name in `newRotation.days` / `shift.variations`, which hold ids, not documents: the check never matches (the first one also compares ids with an array). Two days or two variations of a day can have the same name. **Decide** whether this can legitimately happen before enforcing it; if not, check the received names in `rotation.days.js`.
 
-### 125. A switch's points do not start from the rotation — P3
-**Replacement fixed 2026-11-30:** `DemandForm.vue` starts the replacement slider at the `default.points` of the day given away. **What remains:** each accepted switch still starts at 0, and the server stores what the form sends. **Decide** whether a switch should start from the points of the shift taken.
-
-
-
 ### 157. The server lets a swap-only demand be accepted as a replacement — P2
 `POST /demand/:id/accept` never reads `demand.type` (`assertCanAccept`, `services/demand/demand.acceptCheck.js`): a demand of type `switch` can be taken as a replacement by a direct call. The front hides « Remplacer » for it (`DemandModal.vue`). The author asked for a shift in return and would be left replaced. Found by reading on 2026-12-01, not reproduced. It matters more since users without a team, who cannot swap, may accept replacements.
 **Fix:** refuse `accept` (not `swap`) when `demand.type === 'switch'`, with a test.
@@ -202,7 +185,7 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 **Fix:** needs a decision. Check equivalence for every rotation length in the center's activation history (without reducing the offset modulo the current length, if the formula allows it), include deleted teams and centers, and add a `--check` that counts every team still read through `cycleStartDate`.
 
 ### 129. Day-field (`Date` → `YYYY-MM-DD`) and cycle migrations are not finished — P1
-The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: on the local database (dry-runs of 2026-11-29) one "Bordeaux" center is blocked (11 teams for a 12-day rotation) and another is ready; the day fields show 10 demands to fill and 1 rotation whose twin differs, all explained by data older than the dual write. See also #139 and #140.
+The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: on the local database (dry-runs of 2026-11-29) one "Bordeaux" center is blocked (11 teams for a 12-day rotation) and another is ready; the day fields show 10 demands to fill and 1 rotation whose twin differs, all explained by data older than the dual write. See also #140.
 
 ### 130. Concurrent shifts on one day: what remains — P3
 A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), but by decision it is not modelled with several shifts, so on such a day:
@@ -218,16 +201,16 @@ Open on purpose: the owner decided not to act on these yet. They are not ranked 
 ### 138. A test announcement goes to two hardcoded personal addresses — P2
 `getMailList` (`backend/controllers/announcement.controller.js`) returns two fixed personal addresses when `testMode` is true, whoever sends it: any administrator's "Envoi test" mails those people, and the addresses are in the source.
 **If taken up:** send a test to the sender's own address.
-*(Made on purpose, owner's decision of 2026-11-28. Nothing changed.)*
+*(Made on purpose, owner's decision of 2026-11-28.)*
 
 ### 137. The contact-message feature is unused and half-wired — P3
 Nothing in the front creates a message (`createMessage` of `messageStore.js` is called by no screen) and no link leads to `pages/messages.vue`; tickets do that job. In `backend/controllers/message.controller.js`, `senderId` reads `req.user._id` (the token carries `userId`), so it is always empty; a message to a "local" administrator goes to the first one found in any center; `Message.centerId` is never filled. Since 2026-11-28 only the master reads messages. Found by reading the code; the local database holds none.
 **If taken up:** delete the feature (model, routes, store, service, page), or finish it with a center per message.
-*(Ignored, owner's decision of 2026-11-28. Nothing changed.)*
+*(Ignored, owner's decision of 2026-11-28.)*
 
 ### 106. The rotation creation form keeps its content once closed — P3
 `front/src/components/Rotations/AddRotation/AddRotation.vue`: nothing resets `newRotation` and `currentWindow` when the dialog closes (it stays mounted), so the next "Ajouter" shows the previous name and days, and a failed save keeps them only by that accident (the dialog closes on submit).
-*(Made on purpose, owner's decision of 2026-11-28. Nothing changed.) Was #87.*
+*(Made on purpose, owner's decision of 2026-11-28.) Was #87.*
 
 ### 131. `FranceSection.vue` is used nowhere — P3
 `components/Landing/FranceSection.vue` (the France map for the landing page) is imported nowhere since the placeholder comment was removed from `landing.vue` on 2026-11-25. The project rule is that dead front code is deleted.
@@ -242,22 +225,22 @@ Existing production accounts `admin-<oaci>@celeste-app.fr` still have the old gu
 
 ### 133. Account recovery does not prove ownership of the legacy account — P1
 `initiateAccountRecovery` (`controllers/accountRecovery.controller.js`, public route) lets anyone who knows a legacy account's `login` or old email claim it: nothing proves the caller owns it, because the OTP step is client side only. Proof of ownership would need, for instance, a code sent to the old address.
-*(By design and not critical, owner's decision of 2026-11-26. Nothing changed.)*
+*(By design and not critical, owner's decision of 2026-11-26.)*
 *Was #50.*
 
 ### 134. Startup admin accounts count as ordinary members — P2
 `backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out (`personAccount()`, `utils/accounts.js`). Member and user lists still include them (so the admin panel's « Utilisateurs » tile does not equal the length of the list it opens), and they can send any number of points to a colleague. Read from the code, not reproduced.
-*(Considered okay, owner's decision of 2026-11-28. Nothing changed.)*
+*(Considered okay, owner's decision of 2026-11-28.)*
 *Was #91.*
 
 ### 135. Center and role in the access token can be stale — P2
 `middleware/centerAuth.js` (`loadCaller`) and the role guards trust `centerId`, `adminType` and `isAdmin` from the access token, so a user moved to another center or demoted keeps the old center and rights, **writes included**, until the token expires. The refresh reads them again from the database. The delay is `ACCESS_TOKEN_EXPIRY` (default 15 min): raising it widens the window. Deactivated and deleted accounts are not concerned: `verifyToken` re-reads the account on every authenticated route and refuses them.
-*(15 minutes of stale data is acceptable, owner's decision of 2026-11-28. Nothing changed.)*
+*(15 minutes of stale data is acceptable, owner's decision of 2026-11-28.)*
 *Was #39.*
 
 ### 136. `Demand.reservedForUserId` is not enforced — P3
 The field is in `models/Demand.js` and nothing reads or writes it, so no demand can be reserved today. Whoever starts writing it must also enforce it in `assertCanAccept`, and clean it in `user.delete.js`.
-*(Unused for now and might be used later: not an issue, owner's decision of 2026-11-28. Nothing changed.)*
+*(Unused for now and might be used later: not an issue, owner's decision of 2026-11-28.)*
 *Was part of S9.*
 
 ---

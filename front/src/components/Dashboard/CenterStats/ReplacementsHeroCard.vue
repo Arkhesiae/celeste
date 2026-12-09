@@ -3,7 +3,7 @@
     <!-- L'écran radar du tableau de bord dans le coin de la carte : ses formes oscillent et palpitent en continu -->
     <ArtRadarField class="art art--corner hero-card__radar" :tones="RADAR_TONES" :seed="7" />
 
-    <span class="text-body-small text-uppercase opacity-80 position-relative">{{ label }}</span>
+    <span class="text-title-small opacity-80 position-relative">{{ label }}</span>
 
     <div class="position-relative">
       <div class="hero-card__value font-weight-black">{{ totals.replacements }}</div>

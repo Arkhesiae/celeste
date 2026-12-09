@@ -8,6 +8,7 @@
     >
       <template #actions>
         <v-btn
+          v-if="!smAndDown"
           variant="tonal"
           color="primary"
           prepend-icon="mdi-account-group-outline"
@@ -16,6 +17,7 @@
           Utilisateurs
         </v-btn>
         <v-btn
+          v-if="!smAndDown"
           variant="tonal"
           color="primary"
           prepend-icon="mdi-file-clock-outline"
@@ -29,18 +31,50 @@
       </template>
     </MainTitle>
 
-    <!-- Mobile : bouton d'action flottant. Même ordre (0) que la barre du bas et monté avant elle : il se plaçait
-         dessous ; order="1" le range après la barre, donc au-dessus d'elle. -->
-    <v-fab
-      v-if="smAndDown"
-      app
-      :order="1"
-      icon="mdi-plus"
-      color="primary"
-      location="bottom end"
-      aria-label="Ajouter une équipe"
-      @click="openAddTeamDialog"
-    />
+    <!-- Mobile : boutons d'action flottants. Même ordre (0) que la barre du bas et monté avant elle, le principal se plaçait
+         dessous ; order="1" le range après la barre, donc au-dessus d'elle, et `layout` y réserve sa place pour que les petits
+         (Utilisateurs, Tours de service : les boutons du titre sur ordinateur) s'empilent au-dessus (order 2 puis 3), comme sur le profil. -->
+    <template v-if="smAndDown">
+      <v-fab
+        app
+        layout
+        :order="1"
+        icon="mdi-plus"
+        color="primary"
+        location="bottom end"
+        aria-label="Ajouter une équipe"
+        @click="openAddTeamDialog"
+      />
+      <v-fab
+        app
+        layout
+        :order="2"
+        size="small"
+        rounded="12"
+        variant="flat"
+        elevation="0"
+        icon="mdi-account-group-outline"
+        color="surfaceContainerHigh"
+        location="bottom end"
+        class="center-fab--small"
+        aria-label="Utilisateurs"
+        @click="router.push({ path: '/center/users', query: { center: centerId } })"
+      />
+      <v-fab
+        app
+        :order="3"
+        size="small"
+        rounded="12"
+        variant="flat"
+        elevation="0"
+        icon="mdi-file-clock-outline"
+        color="surfaceContainerHigh"
+        location="bottom end"
+        class="center-fab--small"
+        aria-label="Tours de service"
+        @click="router.push({ path: '/center/rotations', query: { center: centerId } })"
+      />
+    </template>
 
     <v-alert v-if="teamCountWarning" type="warning" rounded="xl" class="mb-4" icon="mdi-alert-outline">
       {{ teamCountWarning }}
@@ -608,6 +642,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Petit bouton flottant : 40 px de large contre 56 px pour le principal ; 12 px de marge Vuetify + 8 px les centrent sur le même axe */
+.center-fab--small :deep(.v-fab__container) {
+  margin-inline-end: 20px;
+}
+
 .v-card {
   transition: transform 0.2s;
 }

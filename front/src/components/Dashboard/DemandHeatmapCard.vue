@@ -4,7 +4,7 @@
 
     <div class="d-flex align-start justify-space-between ga-2 mb-3">
       <div class="d-flex flex-column">
-        <span class="text-body-small text-uppercase text-disabled"> Charge des demandes </span>
+        <span class="text-title-small text-disabled"> Charge des demandes </span>
         <span class="text-title-medium font-weight-medium">{{ MONTHS }} prochains mois</span>
       </div>
       <v-progress-circular v-if="loading" indeterminate size="18" width="2" color="primary" />

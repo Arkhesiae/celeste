@@ -1,7 +1,7 @@
 <template>
   <!-- Aide sous le tour de service actif : les jours travaillés de son cycle et les points de chacun, tels que réglés dans le tour -->
   <section v-if="days.length" class="mb-4" :class="smAndDown ? 'mx-4' : 'mx-0'" :aria-labelledby="titleId">
-    <h3 :id="titleId" class="text-body-small text-uppercase text-disabled mb-2">Points par jour</h3>
+    <h3 :id="titleId" class="text-title-small text-disabled mb-2">Points par jour</h3>
 
     <!-- Une vraie liste ; `role` : Safari la perd sans ses puces -->
     <Swiper

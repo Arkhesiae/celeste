@@ -1,7 +1,7 @@
 <template>
   <v-card elevation="0" color="surfaceContainer" class="pa-6 d-flex flex-column ga-4">
     <div class="d-flex flex-column">
-      <span class="text-body-small text-uppercase text-disabled">Points échangés</span>
+      <span class="text-title-small text-primary">Points échangés</span>
       <span class="text-title-medium font-weight-bold">{{ title }}</span>
     </div>
 

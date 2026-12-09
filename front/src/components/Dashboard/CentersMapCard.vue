@@ -2,7 +2,7 @@
   <v-card elevation="0" class="pa-4" color="surfaceContainer">
     <div class="d-flex align-start justify-space-between ga-2 mb-3">
       <div class="d-flex flex-column">
-        <span class="text-body-small text-uppercase text-disabled">Activité des centres</span>
+        <span class="text-title-small text-primary">Activité des centres</span>
         <span class="text-title-medium font-weight-medium">Demandes à venir</span>
       </div>
       <v-progress-circular v-if="loading || pendingLocations > 0" indeterminate size="18" width="2" color="primary" />

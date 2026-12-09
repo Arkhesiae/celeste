@@ -9,7 +9,7 @@
     />
 
     <div class="d-flex flex-column">
-      <span class="text-body-small text-uppercase opacity-70">Points</span>
+      <span class="text-title-small opacity-70">Points</span>
       <div class="d-flex align-baseline ga-2">
         <span class="text-display-small font-weight-black">{{ format(points.average) }}</span>
         <span class="text-body-medium">en moyenne</span>

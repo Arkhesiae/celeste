@@ -1,7 +1,7 @@
 <template>
   <v-card elevation="0" color="surfaceContainer" class="pa-6">
     <div class="d-flex flex-column mb-3">
-      <span class="text-body-small text-uppercase text-disabled">Activité</span>
+      <span class="text-title-small text-primary">Activité</span>
       <span class="text-title-medium font-weight-bold">Vacations reprises sur 6 mois</span>
     </div>
 

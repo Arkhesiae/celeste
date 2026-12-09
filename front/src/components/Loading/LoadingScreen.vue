@@ -5,7 +5,7 @@
         <!-- `loading-stack` : le fond de l'effet, les bulles passent ainsi derrière le logo -->
         <div class="loading-stack d-flex justify-center align-center flex-column pa-6" style="max-width: 600px">
           <!-- Le logo : la barre annonce le chargement. Largeur et hauteur aux proportions du dessin -->
-          <Logo width="94" height="160" />
+          <Logo width="64" height="64" />
           <div class="progress-container position-relative mt-8">
             <!-- Effervescence, comme sur la carte des points : les formes naissent juste au-dessus de la barre et s'effacent en montant -->
             <div class="progress-fizz">

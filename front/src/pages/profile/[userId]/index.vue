@@ -61,19 +61,19 @@
     </v-row>
 
     <v-slide-y-transition appear>
-      <v-row :class="smAndDown ? 'px-4' : ''">
+      <!-- align="start" : chaque carte garde la hauteur de son contenu, au lieu de s'étirer sur la plus haute des deux -->
+      <v-row align="start" :class="smAndDown ? 'px-4' : ''">
         <v-col cols="12" md="4">
           <PointsCard
             @show-history="router.push(transactionHistoryPath(authStore.userData.userId))"
             rounded="xl"
             color="surfaceContainer"
             class="pa-6"
-            height="100%"
             @transfer="transferDialog = true"
           />
         </v-col>
         <v-col :class="smAndDown ? 'my-16' : ''" cols="12" md="8">
-          <UserTeamCard height="100%" @show-team-change-dialog="openAddDialog" />
+          <UserTeamCard @show-team-change-dialog="openAddDialog" />
         </v-col>
       </v-row>
     </v-slide-y-transition>

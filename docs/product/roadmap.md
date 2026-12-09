@@ -33,6 +33,10 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-09) Profile: compact team card (`UserTeamCard.vue`, one header line on the model of « Mes points »: icon, title, since when, team name); the points and team cards keep their own height instead of stretching to the taller one.
+- (2026-12-09) Dashboard colours (Material 3 fixed roles): the active rotation card in `primaryFixed` / `onPrimaryFixed` / `onPrimaryFixedVariant`; the labels of the surface cards (busiest days, monthly activity, centers map, profile points flow) in primary; every dashboard card title in `text-title-small`, no longer uppercase.
+- (2026-12-09) Center teams page on small screens: « Utilisateurs » and « Tours de service » become small floating buttons stacked above the « Ajouter une équipe » one (title buttons kept on desktop).
+- (2026-12-09) Bottom safe area (mobile browser): the bottom bar extends under the home indicator with `env(safe-area-inset-bottom)`, and `styles/safe-area.css` lifts the `app` FABs and the page bottom by the same inset (Vuetify's snackbar method).
 - (2026-12-09) Navigation unified: the bottom bar and the mobile drawer use the desktop rail's `VNavigationBtn` and its entries (`composables/useNavigationItems.js`); bottom bar order is now Accueil, Demandes, Planning, Mon centre / Centres.
 - (2026-12-09) Dashboard: between 840 and 1145 px (`md`) the two columns are stacked, as on mobile, instead of squeezing the left one.
 - (2026-12-09) Dashboard on mobile: own demand cards show their background again (`filled` prop of `OwnDemandCard`; the demands page keeps them transparent on mobile).

@@ -48,10 +48,12 @@ const items = computed(() => [homeItem.value, ...mainItems.value]);
 </script>
 
 <style scoped>
+/* La barre garde 64 px de boutons (sa prop `height`, la taille que connaît la mise en page de Vuetify) et se prolonge sous l'indicateur
+   d'accueil par la zone de sécurité, comme le veut Material 3. Le reste de la page s'en écarte d'autant : styles/safe-area.css */
 .bottom-nav {
   position: fixed;
-  height: calc(64px + var(--safe-area-bottom) + env(safe-area-inset-bottom)) !important;
-  padding-bottom: calc(var(--safe-area-bottom) + env(safe-area-inset-bottom)) !important;
+  height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
 }
 
 /* Libellé sous l'icône : comme sur le rail du bureau */

@@ -1,14 +1,16 @@
 <template>
+  <!-- Couleurs « fixed » de Material 3, comme la bannière de mise en avant de ses exemples : fond primaryFixed, texte onPrimaryFixed, texte
+       secondaire onPrimaryFixedVariant ; elles restent les mêmes en thème clair et sombre -->
   <v-card
     elevation="0"
     class="mb-4 pa-6"
     :class="smAndDown ? 'mx-4' : 'mx-0'"
-    color="surfaceContainer"
+    color="primaryFixed"
     @click="rotationsDialog = true"
   >
     <div class="d-flex align-center justify-space-between position-relative">
       <div class="d-flex flex-column ga-2" style="flex: 1; min-width: 0">
-        <span class="text-body-small text-uppercase text-disabled pa-0"> Tour de service actif </span>
+        <span class="text-title-small text-onPrimaryFixedVariant pa-0"> Tour de service actif </span>
 
         <div v-if="loading" class="rotation-skeleton">
           <v-skeleton-loader type="text" class="rotation-skeleton__title" />
@@ -22,19 +24,19 @@
                 <div class="text-headline-small font-weight-medium">
                   {{ activeRotation.name }}
                 </div>
-                <div class="text-medium-emphasis">
+                <div class="text-onPrimaryFixedVariant">
                   Actif depuis le {{ formatDay(activationDay(activeRotation), undefined, undefined) }}
                 </div>
               </div>
             </div>
           </div>
-          <div v-else class="d-flex align-center ga-4 text-medium-emphasis">
+          <div v-else class="d-flex align-center ga-4 text-onPrimaryFixedVariant">
             <span>Aucun tour de service actif</span>
           </div>
         </div>
       </div>
       <UndrawTimeManagement class="art-illustration art-illustration--static" style="width: 70px" />
-      <v-icon icon="mdi-chevron-right" color="primary" size="24" />
+      <v-icon icon="mdi-chevron-right" size="24" />
     </div>
 
     <!-- La page des tours de service, en plein écran (la même que /rotation) -->

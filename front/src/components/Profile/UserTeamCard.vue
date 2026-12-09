@@ -1,140 +1,97 @@
 <template>
-  <v-card elevation="0" class="pa-6 bite" color="surfaceContainer" height="100%">
-    <!-- En-tête avec l'icône et le menu -->
-    <div class="d-flex justify-space-between align-center pa-0">
-      <div class="d-flex align-center">
-        <span class="text-title-large">Mon équipe</span>
-        <v-btn
-          icon
-          variant="text"
-          color="default"
-          size="small"
-          class="ml-1 text-medium-emphasis"
-          @click="showInfo = true"
-        >
-          <v-icon>mdi-information-outline</v-icon>
-        </v-btn>
+  <!-- Compacte, sur le modèle de « Mes points » : une ligne d'en-tête (icône, titre, depuis quand ; l'équipe à droite), puis le renfort,
+       les actions, ce qui est à venir et la frise. La carte prend la hauteur de son contenu -->
+  <v-card elevation="0" class="pa-4 d-flex flex-column ga-4" color="surfaceContainer">
+    <div class="d-flex align-center ga-4">
+      <div class="team-icon bg-primaryContainer text-onPrimaryContainer" aria-hidden="true">
+        <v-icon size="22">mdi-account-group-outline</v-icon>
       </div>
-    </div>
 
-    <v-card-title class="text-headline-large d-flex flex-column align-center">
-      <div v-if="permanentTeam" class="d-flex flex-column align-center">
-        <p class="text-label-medium text-medium-emphasis">équipe</p>
-        <p class="text-display-large font-weight-medium text-primary">
-          {{ permanentTeam ? permanentTeam.teamName : 'Aucune équipe' }}
+      <div class="flex-grow-1 min-width-0">
+        <div class="d-flex align-center">
+          <p class="text-body-medium font-weight-bold mb-0">Mon équipe</p>
+          <v-btn
+            icon="mdi-information-outline"
+            variant="text"
+            size="x-small"
+            class="ml-1 text-medium-emphasis"
+            aria-label="Comment fonctionne mon équipe ?"
+            @click="showInfo = true"
+          />
+        </div>
+        <p class="text-body-small text-disabled mt-n1 mb-0">
+          {{ permanentTeam ? `depuis le ${formattedPermanentTeamDate}` : 'Aucune équipe' }}
         </p>
-        <p class="team-subtitle">depuis le {{ formattedPermanentTeamDate }}</p>
       </div>
-      <p v-else>Aucune équipe</p>
 
-      <v-menu location="bottom end" offset="10" @click.stop>
-        <template #activator="{ props }">
-          <v-chip v-if="showTemporaryTeamChip" v-bind="props" color="onBackground" rounded="lg">
-            <v-icon class="mr-2"> mdi-handshake-outline </v-icon>
-            Renforce l'équipe {{ temporaryTeam?.teamName }} jusqu'au {{ formattedTemporaryTeamDate }} inclus
-          </v-chip>
-        </template>
-        <v-list rounded="xl" class="pa-4" bg-color="onBackground">
-          <v-list-item
-            rounded="xl"
-            prepend-icon="mdi-delete-outline"
-            @click="handleDeleteOccurrence(temporaryTeam?._id)"
-          >
-            <v-list-item-title>Annuler le renfort</v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-menu>
-    </v-card-title>
-
-    <div class="d-flex align-center justify-center mb-4">
-      <div v-if="hasCenter" style="max-width: 600px" class="d-none d-md-flex ga-2">
-        <!-- Prop stacked : l'icône (prepend-icon) est centrée au-dessus du libellé -->
-        <v-btn
-          stacked
-          prepend-icon="mdi-account-switch-outline"
-          size="small"
-          variant="flat"
-          height="52px"
-          color="primary"
-          class="team-change-btn"
-          rounded="xl"
-          @click="promptDialog('Changement')"
-        >
-          Changement d'équipe
-        </v-btn>
-        <v-btn
-          stacked
-          prepend-icon="mdi-handshake-outline"
-          color="surfaceContainer"
-          size="small"
-          height="52px"
-          variant="flat"
-          class="team-reinforcement-btn"
-          rounded="lg"
-          @click="promptDialog('Renfort')"
-        >
-          Renfort
-        </v-btn>
-      </div>
-      <div class="center-alert bg-error text-onError pa-4 rounded-xl ga-2 d-flex" v-else>
-        <v-icon>mdi-alert-outline</v-icon>
-        Aucun centre
-      </div>
+      <!-- L'équipe dans une pastille de la hauteur de l'icône : centrée sur la ligne, avec sa marge -->
+      <span v-if="permanentTeam" class="team-name text-title-large font-weight-bold text-primary">
+        <span class="text-truncate">{{ permanentTeam.teamName }}</span>
+      </span>
     </div>
 
-    <div class="d-flex align-center justify-space-between pa-0 mb-3">
-      <div class="text-body-large">
-        {{ nextOccurrences?.length > 0 ? 'A venir' : 'Aucun changement à venir' }}
-      </div>
-      <div>
-        <v-scroll-x-transition mode="out-in">
-          <v-btn
-            v-if="isHistoryRevealed === false"
-            color="background"
-            variant="flat"
-            class="elevated-shadow"
-            size="small"
-            rounded="16"
-            append-icon="mdi-history"
-            @click="$router.push('/profile/' + authStore.userData.userId + '/change-history')"
-          >
-            Historique
-          </v-btn>
+    <v-menu v-if="showTemporaryTeamChip" location="bottom end" offset="10" @click.stop>
+      <template #activator="{ props }">
+        <v-chip v-bind="props" color="onBackground" rounded="lg" class="align-self-start" prepend-icon="mdi-handshake-outline">
+          Renforce l'équipe {{ temporaryTeam?.teamName }} jusqu'au {{ formattedTemporaryTeamDate }} inclus
+        </v-chip>
+      </template>
+      <v-list rounded="xl" class="pa-4" bg-color="onBackground">
+        <v-list-item rounded="xl" prepend-icon="mdi-delete-outline" @click="handleDeleteOccurrence(temporaryTeam?._id)">
+          <v-list-item-title>Annuler le renfort</v-list-item-title>
+        </v-list-item>
+      </v-list>
+    </v-menu>
 
-          <v-btn
-            v-else
-            color="background"
-            class="elevated-shadow"
-            rounded="lg"
-            append-icon="mdi-chevron-right"
-            @click="isHistoryRevealed = false"
-          >
-            A venir
-          </v-btn>
-        </v-scroll-x-transition>
-      </div>
+    <!-- Sur mobile, ces deux actions sont des boutons flottants (page du profil) -->
+    <div v-if="hasCenter" class="d-none d-md-flex ga-2">
+      <v-btn
+        prepend-icon="mdi-account-switch-outline"
+        size="small"
+        variant="flat"
+        color="primary"
+        @click="promptDialog('Changement')"
+      >
+        Changement d'équipe
+      </v-btn>
+      <v-btn prepend-icon="mdi-handshake-outline" size="small" variant="tonal" @click="promptDialog('Renfort')">
+        Renfort
+      </v-btn>
     </div>
-    <div />
+    <div v-else class="bg-error text-onError pa-3 rounded-lg ga-2 d-flex align-center">
+      <v-icon>mdi-alert-outline</v-icon>
+      Aucun centre
+    </div>
 
-    <v-card-text class="pa-0">
-      <v-card color="transparent" class="pa-0" elevation="0" rounded=".">
-        <v-scroll-x-transition mode="out-in">
-          <div>
-            <TeamOccurrence
-              v-for="nextOccurrence in nextOccurrences"
-              :key="nextOccurrence._id"
-              :occurrence="nextOccurrence"
-              @delete-occurrence="handleDeleteOccurrence"
-            />
-          </div>
-        </v-scroll-x-transition>
-      </v-card>
-    </v-card-text>
+    <div class="d-flex flex-column ga-2">
+      <div class="d-flex align-center justify-space-between">
+        <span class="text-title-small">
+          {{ nextOccurrences?.length > 0 ? 'À venir' : 'Aucun changement à venir' }}
+        </span>
+        <v-btn
+          variant="text"
+          size="small"
+          append-icon="mdi-history"
+          @click="$router.push('/profile/' + authStore.userData.userId + '/change-history')"
+        >
+          Historique
+        </v-btn>
+      </div>
+      <TeamOccurrence
+        v-for="nextOccurrence in nextOccurrences"
+        :key="nextOccurrence._id"
+        :occurrence="nextOccurrence"
+        @delete-occurrence="handleDeleteOccurrence"
+      />
+    </div>
 
     <!-- Mes équipes sur ~1 an : passé, présent et à venir ; les renforts sont hachurés -->
-    <div v-if="timelineWindow" class="mt-6">
-      <TeamTimeline :rows="timelineRows" :window="timelineWindow" empty-text="Aucune équipe sur cette période." />
-    </div>
+    <TeamTimeline
+      v-if="timelineWindow"
+      :rows="timelineRows"
+      :window="timelineWindow"
+      empty-text="Aucune équipe sur cette période."
+    />
   </v-card>
 
   <!-- Dialogue d'information pour mobile -->
@@ -203,7 +160,6 @@ import { useDisplay } from 'vuetify';
 const emit = defineEmits(['show-team-change-dialog']);
 
 const { smAndDown } = useDisplay();
-const isHistoryRevealed = ref(false);
 const showInfo = ref(false);
 const showConfirmationDialog = ref(false);
 const occurrenceToDelete = ref(null);
@@ -234,7 +190,6 @@ const hasCenter = computed(() => !!authStore.userData.centerId);
 
 const permanentTeam = computed(() => teamOccurrences.value?.permanentTeam);
 const temporaryTeam = computed(() => teamOccurrences.value?.temporaryTeam);
-const allOccurrences = computed(() => teamOccurrences.value?.allOccurrences);
 const nextOccurrences = computed(() => teamOccurrences.value?.nextOccurrences);
 
 const formattedPermanentTeamDate = computed(() => {
@@ -290,35 +245,29 @@ const cancelImpact = () => {
 };
 </script>
 
-<style>
-.team-subtitle {
-  color: rgba(var(--v-theme-onSurface), 0.7);
-  font-size: 12px;
+<style scoped>
+/* La pastille de l'icône, à la taille de l'icône des points de « Mes points » */
+.team-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
 }
 
-.team-reinforcement-btn {
-  border-radius: 12px !important;
-}
-
-.elevated-shadow {
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.096),
-    0 0 0 1px rgba(255, 255, 255, 0.007),
-    0 4px 8px rgba(0, 0, 0, 0.048);
-}
-
-.gradient {
-  color: transparent;
-  font-weight: 700 !important;
-  background: linear-gradient(
-    to right,
-    rgb(var(--v-theme-primary)) 00%,
-    #a779cd 40%,
-    rgb(var(--v-theme-permutation)) 90%,
-    #dc8474 80%
-  );
-  background-size: 200% auto;
-  background-clip: text;
-  animation: animatedTextGradient 15s linear infinite;
+/* L'équipe : même hauteur et même rayon que la pastille de l'icône, le nom centré, au moins carrée */
+.team-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 40px;
+  max-width: 40%;
+  height: 40px;
+  padding-inline: 12px;
+  border-radius: 12px;
+  line-height: 1;
+  background: rgba(var(--v-theme-primary), 0.12);
 }
 </style>

@@ -2,7 +2,7 @@
   <v-card elevation="0" class="success-card pa-6 d-flex flex-column justify-space-between align-center ga-3">
     <ArtRadarRings tone="primary" :opacity="0.25" :decreasing="20" :origin="{ x: '0%', y: '100%' }" />
 
-    <span class="text-body-small text-uppercase opacity-80 align-self-start">Demandes qui trouvent preneur</span>
+    <span class="text-title-small opacity-80 align-self-start">Demandes qui trouvent preneur</span>
 
     <v-progress-circular
       :model-value="totals.successRate ?? 0"

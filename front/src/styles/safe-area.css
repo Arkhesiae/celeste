@@ -1,0 +1,14 @@
+/* Zone de sécurité du bas (indicateur d'accueil des iPhone), pour ce que la mise en page de Vuetify place au-dessus de la barre du bas.
+   Vuetify n'en tient pas compte : sa mise en page ne connaît que la prop `height` de la barre (64 px), et la barre se prolonge sous
+   l'indicateur en CSS (BottomNavigation.vue). Même méthode que le VSnackbar de Vuetify : `env(safe-area-inset-bottom)`, lu grâce à
+   `viewport-fit=cover` (index.html), nul sans encoche ni indicateur. Ces règles hors couche l'emportent sur la couche `vuetify-components`. */
+
+/* Les boutons flottants posés par la mise en page (`v-fab app`, en bas) : `bottom` est en ligne (Vuetify) ; la marge s'y ajoute */
+.v-fab--app.v-fab--bottom {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Le bas du contenu, pour que la fin de la page ne passe pas sous la barre prolongée */
+.v-main {
+  padding-bottom: calc(var(--v-layout-bottom) + env(safe-area-inset-bottom, 0px));
+}

@@ -2,7 +2,7 @@
   <v-card elevation="0" class="podium-card pa-6">
     <div class="d-flex align-start justify-space-between ga-3 mb-2">
       <div class="d-flex flex-column min-width-0">
-        <span class="text-body-small text-uppercase opacity-70">Podium</span>
+        <span class="text-title-small opacity-70">Podium</span>
         <span class="text-title-medium font-weight-bold">Meilleurs remplaçants</span>
       </div>
       <UndrawWinners class="art-illustration art-illustration--static flex-none mt-n3" style="width: 60px" />

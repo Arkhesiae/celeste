@@ -19,6 +19,7 @@
           <OwnDemandCard
             :demand="demand"
             :dot="false"
+            filled
             @open-details="emit('openDetails', $event)"
             @cancel-demand="emit('cancelDemand', $event)"
             @withdraw-demand="emit('withdrawDemand', $event)"

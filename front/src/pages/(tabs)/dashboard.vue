@@ -30,7 +30,6 @@
       <v-row>
         <v-col
           cols="12"
-          md="auto"
           lg="auto"
           xl="auto"
           style="min-width: 0; width: 0"
@@ -48,8 +47,8 @@
           <CenterStatsSection class="mt-8" />
         </v-col>
 
-        <!-- Sur mobile, empilée sous la colonne de gauche : le même écart qu'entre ses sections -->
-        <v-col :class="smAndDown ? 'mt-8' : 'right-col'">
+        <!-- Sous `lg`, empilée sous la colonne de gauche (côte à côte, la colonne de gauche était écrasée) : le même écart qu'entre ses sections -->
+        <v-col :class="mdAndDown ? 'mt-8' : 'right-col'">
           <!-- L'illustration est hors du flux, posée sur le bas du titre : la ligne a la hauteur du titre, comme dans la colonne de gauche -->
           <div class="position-relative mb-4">
             <span class="d-block text-title-large font-weight-medium pa-0"> Mon centre </span>
@@ -127,7 +126,7 @@ const demandDeps = ref(null);
 const userName = authStore.userData.name;
 const pointSectionVisible = ref(false);
 
-const { smAndDown } = useDisplay();
+const { smAndDown, mdAndDown } = useDisplay();
 
 // Stats
 const stats = ref({

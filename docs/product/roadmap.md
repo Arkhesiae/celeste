@@ -33,6 +33,11 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-09) Navigation unified: the bottom bar and the mobile drawer use the desktop rail's `VNavigationBtn` and its entries (`composables/useNavigationItems.js`); bottom bar order is now Accueil, Demandes, Planning, Mon centre / Centres.
+- (2026-12-09) Dashboard: between 840 and 1145 px (`md`) the two columns are stacked, as on mobile, instead of squeezing the left one.
+- (2026-12-09) Dashboard on mobile: own demand cards show their background again (`filled` prop of `OwnDemandCard`; the demands page keeps them transparent on mobile).
+- (2026-12-09) Mobile drawer: the level tag sits beside the logout button instead of under the name, so the user card no longer grows taller.
+- (2026-12-09) Dashboard rotation points tiles: « pts » replaced by the point icon (`PointIcon`), « points » kept for screen readers.
 - (2026-12-09) Points card chart: the balance line, its shaded area, today's dot and the rising bubbles (new `tones` prop of `ShapeFizz`) in the `secondary` colour, the minimum line and its label in the theme's `error` colour.
 - (2026-12-09) `CORS_ORIGINS` (backend `.env`, optional, comma-separated): extra front origins allowed by CORS, e.g. the dev front on `localhost` and on the LAN IP.
 - (2026-12-08) Public app bar: on mobile, an assistance button replaces the user menu button for visitors; the app bar's « Se connecter » and the login card's « Continuer » / « Se connecter » take the landing page's « Se connecter » style.

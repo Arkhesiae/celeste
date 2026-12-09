@@ -33,40 +33,45 @@
             <div class="d-flex justify-space-between align-center ga-2 pl-2">
               <UserAvatar :size="32" :badge="missingPhone" />
 
-              <div class="d-flex flex-column ml-2">
+              <div class="d-flex flex-column ml-2 min-width-0">
                 <span class="text-title-small">{{ firstName }}</span>
                 <span class="text-title-small">
                   <b>{{ lastName }}</b>
                 </span>
-                <LevelTag v-if="progress && authStore.userData.centerId" :xp="progress.xp" class="mt-1" />
               </div>
             </div>
 
-            <v-btn
-              color="error"
-              variant="text"
-              icon="mdi-logout"
-              aria-label="Se déconnecter"
-              @click.stop="handleLogout"
-            />
+            <!-- Le niveau à côté de la déconnexion, pas sous le nom : la carte garde sa hauteur -->
+            <div class="d-flex align-center ga-1 min-width-0">
+              <LevelTag v-if="progress && authStore.userData.centerId" :xp="progress.xp" />
+              <v-btn
+                color="error"
+                variant="text"
+                icon="mdi-logout"
+                aria-label="Se déconnecter"
+                @click.stop="handleLogout"
+              />
+            </div>
           </v-card>
         </v-scale-transition>
 
         <div class="d-flex w-100 flex-column" style="max-width: 400px">
           <v-fade-transition v-if="isLoggedIn" appear>
-            <v-list class="pa-0 ga-1 d-flex flex-column" bg-color="transparent" rounded="30">
-              <v-list-item
-                v-for="link in menuLinks"
-                :key="link.title"
-                class="bg-surfaceContainer text-body-medium font-weight-bold pa-6 rounded-lg"
-                :title="link.title"
-                @click="openLink(link)"
-              >
-                <template #prepend>
-                  <v-icon :icon="link.icon" color="primary" />
-                </template>
-              </v-list-item>
-            </v-list>
+            <!-- Les boutons du rail du bureau (VNavigationBtn), en ligne : icône et titre dans la pastille ; mêmes entrées que le bas du rail -->
+            <nav class="d-flex flex-column ga-1" aria-label="Aide et réglages">
+              <VNavigationBtn
+                v-for="navItem in secondaryItems"
+                :key="navItem.title"
+                :to="navItem.path"
+                :active="navItem.isActive"
+                :icon="navItem.iconInactive"
+                :active-icon="navItem.iconActive"
+                :text="navItem.title"
+                color="primary"
+                base-color="onBackground"
+                @click="openLink(navItem)"
+              />
+            </nav>
           </v-fade-transition>
 
           <v-btn
@@ -116,8 +121,8 @@ import { useAuthStore } from '@/stores/authStore.js';
 import { useDirectory } from '@/queries/users';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import { useOnboarding } from '@/onboarding/queries';
-import { useAssistanceStore } from '@/stores/assistanceStore.js';
-import { parametersPath } from '@/utils/profilePaths.js';
+import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
+import { useNavigationItems } from '@/composables/useNavigationItems.js';
 
 // Le tiroir ouvert ou fermé : le `v-model` du parent
 const open = defineModel({ type: Boolean, required: true });
@@ -125,20 +130,14 @@ const open = defineModel({ type: Boolean, required: true });
 const router = useRouter();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const assistance = useAssistanceStore();
 const { users } = useDirectory();
 const { progress } = useOnboarding();
 
 const { isLoggedIn } = storeToRefs(authStore);
 const missingPhone = computed(() => !authStore.userData?.phone);
 
-// Les pages principales sont dans la barre du bas ; le tiroir porte le reste
-const menuLinks = computed(() => [
-  // Une fenêtre, pas une page
-  { title: 'Assistance', action: () => assistance.open(), icon: 'mdi-help-circle-outline' },
-  { title: 'Informations', path: '/information', icon: 'mdi-information-outline' },
-  { title: 'Paramètres', path: parametersPath(authStore.userData.userId), icon: 'mdi-cog-outline' },
-]);
+// Les pages principales sont dans la barre du bas ; le tiroir porte le reste, comme le bas du rail du bureau
+const { secondaryItems } = useNavigationItems();
 
 const externalLinks = [
   { title: 'Icnagenda', href: 'https://icnagenda.FR' },
@@ -157,13 +156,10 @@ const handleClick = (path) => {
   open.value = false;
 };
 
-const openLink = (link) => {
-  if (link.action) {
-    link.action();
-    open.value = false;
-  } else {
-    handleClick(link.path);
-  }
+// Le bouton navigue lui-même (`to`) ; une entrée sans page (l'assistance) ouvre sa fenêtre. Le tiroir se ferme dans les deux cas
+const openLink = (navItem) => {
+  navItem.action?.();
+  open.value = false;
 };
 
 const handleLogout = async () => {

@@ -15,9 +15,13 @@
       role="presentation"
     >
       <SwiperSlide v-for="day in days" :key="day.id" tag="li" class="points-slide">
-        <div class="tile tile--static day--work points-tile align-center" :title="day.hint">
+        <div class="tile tile--static points-tile align-center" :title="day.hint">
           <span class="text-label-large font-weight-bold">{{ day.name }}</span>
-          <span class="text-label-small opacity-80">{{ day.points }} pts</span>
+          <span class="d-inline-flex align-center ga-1 text-label-small">
+            <span class="opacity-80">{{ day.points }}</span>
+            <PointIcon :size="14" />
+            <span class="d-sr-only">points</span>
+          </span>
         </div>
       </SwiperSlide>
     </Swiper>

@@ -22,13 +22,12 @@
       <VNavigationBtn
         v-for="navItem in visibleItems"
         :key="navItem.path"
-        :to="navItem.tab ? tabTarget(navItem.tab, navItem.path) : navItem.path"
-        :active="navItem.match ? navItem.match(route.path) : undefined"
+        :to="navItem.to"
+        :active="navItem.isActive"
         stacked
         :icon="navItem.iconInactive"
         :active-icon="navItem.iconActive"
         :badge="navItem.badgeCount > 0 ? navItem.badgeCount : false"
-        :value="navItem.value"
         color="primary"
         base-color="onBackground"
       >
@@ -42,6 +41,7 @@
           v-for="navItem in footerItems"
           :key="navItem.title"
           :to="navItem.path"
+          :active="navItem.isActive"
           stacked
           :icon="navItem.iconInactive"
           :active-icon="navItem.iconActive"
@@ -63,95 +63,18 @@ import { storeToRefs } from 'pinia';
 import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useDemands } from '@/queries/demands';
 import { tabTarget } from '@/router/tabMemory.js';
-import { useAssistanceStore } from '@/stores/assistanceStore.js';
-import { parametersPath } from '@/utils/profilePaths.js';
+import { useNavigationItems } from '@/composables/useNavigationItems.js';
 
-const { availableSubstitutions, availableSwitches, otherDemands } = useDemands();
 const authStore = useAuthStore();
-const assistance = useAssistanceStore();
 const { smAndDown } = useDisplay();
 const route = useRoute();
 const isHome = computed(() => route.name === '/(tabs)/dashboard');
 
 const { isLoggedIn } = storeToRefs(authStore);
-const isMaster = computed(() => authStore.userData.adminType === 'master');
-const centerId = computed(() => authStore.userData.centerId);
 
-const demandsCount = computed(
-  () => availableSubstitutions.value.length + availableSwitches.value.length + otherDemands.value.length,
-);
-
-// `show: false` retire l'entrée. « Mon centre » dépend du centre : un administrateur principal sans centre choisit d'abord un centre
-// (« Centres »). `match` remplace la comparaison de l'adresse pour savoir si l'entrée est active.
-const navigationItems = computed(() => [
-  {
-    path: '/demand-page/demands',
-    tab: 'demands',
-    title: 'Demandes',
-    value: 'replace',
-    iconActive: 'mdi-account-arrow-left',
-    iconInactive: 'mdi-account-arrow-left-outline',
-    badgeCount: demandsCount.value,
-  },
-  {
-    path: '/planning/calendar',
-    tab: 'planning',
-    title: 'Planning',
-    value: 'rep',
-    iconActive: 'mdi-calendar',
-    iconInactive: 'mdi-calendar-outline',
-    // Calendrier et grille de l'équipe sont deux vues d'un même planning (voir PlanningSwitch.vue)
-    match: (path) => path.startsWith('/planning'),
-  },
-  {
-    path: `/center/${centerId.value}/teams`,
-    tab: 'center',
-    match: (path) => path.startsWith('/center/'),
-    title: 'Mon centre',
-    value: 'my-center',
-    iconActive: 'mdi-airport',
-    iconInactive: 'mdi-airport',
-    show: !isMaster.value && !!centerId.value,
-  },
-  {
-    path: '/center/centers',
-    tab: 'center',
-    match: (path) => path.startsWith('/center/'),
-    title: 'Centres',
-    value: 'centers',
-    iconActive: 'mdi-home',
-    iconInactive: 'mdi-home-outline',
-    show: isMaster.value,
-  },
-]);
-
-const visibleItems = computed(() => navigationItems.value.filter((item) => item.show !== false));
-
-// Bas du rail : Informations (financement, notes de versions), Assistance et Paramètres, comme dans le tiroir mobile, en icônes seules (pleine sur la page active)
-const footerItems = computed(() => [
-  {
-    path: '/information',
-    title: 'Infos',
-    value: 'information',
-    iconActive: 'mdi-information',
-    iconInactive: 'mdi-information-outline',
-  },
-  {
-    // Une fenêtre, pas une page
-    action: () => assistance.open(),
-    title: 'Assistance',
-    iconActive: 'mdi-help-circle',
-    iconInactive: 'mdi-help-circle-outline',
-  },
-  {
-    path: parametersPath(authStore.userData.userId),
-    title: 'Paramètres',
-    iconActive: 'mdi-cog',
-    iconInactive: 'mdi-cog-outline',
-  },
-]);
+// Les entrées, partagées avec la barre du bas et le tiroir mobile ; en bas du rail, Infos, Assistance et Paramètres en icônes seules
+const { mainItems: visibleItems, secondaryItems: footerItems } = useNavigationItems();
 </script>
 
 <style scoped>

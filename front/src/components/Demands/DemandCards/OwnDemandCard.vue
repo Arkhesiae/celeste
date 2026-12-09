@@ -3,7 +3,7 @@
     <div v-if="dot" class="dot dot-big" :class="dotClass" />
     <v-card
       v-touch-hold.mouse="openMenu"
-      :class="[smAndDown ? 'demand-card__mobile pl-2' : 'pl-4', { 'demand-card--owner': isOwner && !smAndDown }]"
+      :class="[smAndDown ? ['pl-2', { 'demand-card__mobile': !filled }] : 'pl-4', { 'demand-card--owner': isOwner && !smAndDown }]"
       variant="flat"
       rounded="lg"
       class="demand-card pa-3 flex-1-1"
@@ -232,6 +232,11 @@ const props = defineProps({
   fullName: {
     type: Boolean,
     default: true,
+  },
+  // Garde le fond de la carte sur mobile (tableau de bord) ; sinon il est transparent sur mobile
+  filled: {
+    type: Boolean,
+    default: false,
   },
 });
 

@@ -28,17 +28,6 @@
             </v-btn>
           </div>
 
-          <v-btn
-            prepend-icon="mdi-filter-variant"
-            color="onBackground"
-            rounded="lg"
-            flat
-            size="small"
-            height="32"
-            @click="showFilters = !showFilters"
-          >
-            Filtres
-          </v-btn>
         </div>
       </template>
     </MainTitle>
@@ -46,54 +35,17 @@
     <v-row>
       <v-col cols="12">
         <v-card class="py-6 pa-0" color="transparent" flat>
-          <!-- Filtres -->
-          <v-slide-y-transition>
-            <div v-if="showFilters" class="mb-4">
-              <v-row>
-                <v-col cols="12" sm="4" class="py-0">
-                  <v-select
-                    v-model="filters.type"
-                    :items="ticketTypes"
-                    label="Type de ticket"
-                    clearable
-                    variant="solo-filled"
-                    flat
-                    height="32"
-                    rounded="xl"
-                    density="comfortable"
-                  />
-                </v-col>
-                <v-col cols="12" sm="4" class="py-0">
-                  <v-select
-                    v-model="filters.status"
-                    :items="[
-                      { title: 'Tous', value: 'all' },
-                      { title: 'En cours', value: 'in_progress' },
-                      { title: 'Traité', value: 'done' },
-                      { title: 'Fermé', value: 'closed' },
-                    ]"
-                    label="Statut"
-                    variant="solo-filled"
-                    flat
-                    rounded="xl"
-                    density="comfortable"
-                  />
-                </v-col>
-                <v-col cols="12" sm="4" class="py-0">
-                  <v-text-field
-                    v-model="filters.search"
-                    label="Rechercher"
-                    prepend-inner-icon="mdi-magnify"
-                    variant="solo-filled"
-                    flat
-                    rounded="xl"
-                    density="comfortable"
-                    clearable
-                  />
-                </v-col>
-              </v-row>
-            </div>
-          </v-slide-y-transition>
+          <!-- Les filtres de toutes les listes (FilterChipGroup, comme la page des demandes) : le statut avec la recherche, puis le type -->
+          <div class="d-flex flex-column ga-2 mb-4">
+            <FilterChipGroup
+              v-model="filters.status"
+              v-model:search="filters.search"
+              :filters="statusFilters"
+              searchable
+              search-label="Rechercher un ticket"
+            />
+            <FilterChipGroup v-model="typeFilter" :filters="typeFilters" />
+          </div>
 
           <!-- Router view pour les sous-pages avec transition -->
           <router-view v-slot="{ Component, route }">
@@ -158,7 +110,6 @@ const snackbarStore = useSnackbarStore();
 // États
 const ticketDialog = ref(false);
 const deleteDialog = ref(false);
-const showFilters = ref(false);
 const selectedTicket = ref(null);
 const ticketToDelete = ref(null);
 const deleting = ref(false);
@@ -170,11 +121,25 @@ const filters = ref({
   search: '',
 });
 
-const ticketTypes = [
-  { title: "Demande d'assistance", value: 'assistance' },
-  { title: 'Signaler un bug', value: 'review' },
-  { title: 'Autre', value: 'other' },
+const statusFilters = [
+  { value: 'all', label: 'Tous' },
+  { value: 'in_progress', label: 'En cours' },
+  { value: 'done', label: 'Traités' },
+  { value: 'closed', label: 'Fermés' },
 ];
+const typeFilters = [
+  { value: 'all', label: 'Tous les types' },
+  { value: 'assistance', label: "Demandes d'assistance" },
+  { value: 'review', label: 'Bugs signalés' },
+  { value: 'other', label: 'Autres' },
+];
+// Les sous-pages lisent `filters.type` à `null` pour « tous » ; la chip « Tous les types » a besoin d'une valeur
+const typeFilter = computed({
+  get: () => filters.value.type ?? 'all',
+  set: (value) => {
+    filters.value.type = value === 'all' ? null : value;
+  },
+});
 
 // Méthodes
 const openTicketDetails = (ticket) => {

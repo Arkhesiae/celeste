@@ -26,34 +26,15 @@
       </template>
     </MainTitle>
 
-    <v-row class="justify-space-between align-center mb-4">
-      <v-col cols="12" md="6">
-        <v-chip-group v-model="selectedFilter" column variant="flat" color="onBackground">
-          <v-chip variant="text" rounded="lg" value="all"> Tous </v-chip>
-          <v-chip variant="text" color="tertiary" rounded="lg" value="admin"> Administrateurs </v-chip>
-          <v-chip variant="text" rounded="lg" value="user"> Utilisateurs </v-chip>
-          <v-chip variant="text" rounded="lg" value="pending"> En attente </v-chip>
-          <v-chip v-if="authStore.userData.isAdmin" variant="text" rounded="lg" value="inactive"> Désactivés </v-chip>
-        </v-chip-group>
-      </v-col>
-
-      <v-col cols="12" md="6" class="d-flex justify-end">
-        <v-text-field
-          v-model="searchQuery"
-          label="Rechercher un utilisateur"
-          prepend-inner-icon="mdi-magnify"
-          variant="solo"
-          flat
-          rounded="xl"
-          single-line
-          hide-details
-          density="compact"
-          class="search-field w-100"
-          style="max-width: 360px"
-          clearable
-        />
-      </v-col>
-    </v-row>
+    <!-- Les filtres de toutes les listes (FilterChipGroup, comme la page des demandes), avec la recherche -->
+    <FilterChipGroup
+      v-model="selectedFilter"
+      v-model:search="searchQuery"
+      :filters="userFilters"
+      searchable
+      search-label="Rechercher un utilisateur"
+      class="mb-4"
+    />
 
     <v-row>
       <div v-if="isLoading || !showUserList">
@@ -190,26 +171,33 @@ const isLoading = ref(false);
 //   { text: 'Date d\'inscription', sortValue: 'createdAt' },
 // ];
 
-const filteredUsers = computed(() => {
-  let filtered = users.value;
+// Les comptes du centre affiché : un centre imposé, sinon celui de l'utilisateur sauf pour l'administrateur principal
+const scopedUsers = computed(() => {
   if (!users.value) return [];
-
-  // Un centre imposé, sinon celui de l'utilisateur sauf pour l'administrateur principal
   const scopeCenterId =
     props.centerId ?? (authStore.userData.adminType !== 'master' ? authStore.userData.centerId : null);
-  if (scopeCenterId) {
-    filtered = filtered.filter((user) => user.centerId === scopeCenterId);
-  }
+  return scopeCenterId ? users.value.filter((user) => user.centerId === scopeCenterId) : users.value;
+});
 
-  if (selectedFilter.value === 'admin') {
-    filtered = filtered.filter((user) => user.isAdmin);
-  } else if (selectedFilter.value === 'pending') {
-    filtered = filtered.filter((user) => user.status === 'pending');
-  } else if (selectedFilter.value === 'user') {
-    filtered = filtered.filter((user) => !user.isAdmin);
-  } else if (selectedFilter.value === 'inactive') {
-    filtered = filtered.filter((user) => user.isActive === false);
-  }
+// Un filtre : son libellé et sa règle ; le nombre affiché sur chaque chip est celui des comptes du centre qui la suivent
+const USER_FILTERS = [
+  { value: 'all', label: 'Tous', keep: () => true },
+  { value: 'admin', label: 'Administrateurs', keep: (user) => user.isAdmin },
+  { value: 'user', label: 'Utilisateurs', keep: (user) => !user.isAdmin },
+  { value: 'pending', label: 'En attente', keep: (user) => user.status === 'pending' },
+  { value: 'inactive', label: 'Désactivés', keep: (user) => user.isActive === false, adminOnly: true },
+];
+const userFilters = computed(() =>
+  USER_FILTERS.filter((filter) => !filter.adminOnly || authStore.userData.isAdmin).map(({ value, label, keep }) => ({
+    value,
+    label,
+    count: scopedUsers.value.filter(keep).length,
+  })),
+);
+
+const filteredUsers = computed(() => {
+  const rule = USER_FILTERS.find((filter) => filter.value === selectedFilter.value) ?? USER_FILTERS[0];
+  let filtered = scopedUsers.value.filter(rule.keep);
 
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase().trim();

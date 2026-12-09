@@ -15,51 +15,18 @@
       </template>
     </MainTitle>
 
-    <v-row class="justify-space-between align-center mb-4">
-      <v-col cols="12" md="6">
-        <v-chip-group v-model="selectedFilter" column variant="flat" color="onBackground">
-          <v-chip variant="text" rounded="lg" value="all"> Tous </v-chip>
-          <v-chip variant="text" rounded="lg" value="Approche"> Approches </v-chip>
-          <v-chip variant="text" rounded="lg" value="CRNA"> CRNAs </v-chip>
-          <v-chip variant="text" rounded="lg" value="Autre"> Autres </v-chip>
-        </v-chip-group>
-      </v-col>
-
-      <v-col cols="12" md="6" class="d-flex justify-end ga-2">
-        <v-text-field
-          v-model="searchQuery"
-          label="Rechercher"
-          variant="solo"
-          flat
-          rounded="xl"
-          single-line
-          hide-details
-          density="compact"
-          class="search-field"
-          style="max-width: 300px"
-          clearable
-        />
-        <v-menu color="onBackground" rounded="lg">
-          <template #activator="{ props }">
-            <v-btn color="primary" variant="text" rounded="lg" v-bind="props">
-              <span class="text-label-medium">{{ sortBy ? sortBy : 'Trier par' }}</span>
-              <v-icon>mdi-chevron-down</v-icon>
-            </v-btn>
-          </template>
-          <v-list color="onBackground" bg-color="onBackground" rounded="xl" class="pa-4">
-            <v-list-item rounded="lg" @click="sortBy = 'name'">
-              <v-list-item-title>Nom</v-list-item-title>
-            </v-list-item>
-            <v-list-item rounded="lg" @click="sortBy = 'OACI'">
-              <v-list-item-title>Indicateur OACI</v-list-item-title>
-            </v-list-item>
-            <v-list-item rounded="lg" @click="sortBy = 'usersCount'">
-              <v-list-item-title>Nombre de membres</v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </v-menu>
-      </v-col>
-    </v-row>
+    <!-- Les filtres de toutes les listes (FilterChipGroup, comme la page des demandes), avec le tri et la recherche -->
+    <FilterChipGroup
+      v-model="selectedFilter"
+      v-model:sort="sortBy"
+      v-model:sort-order="sortOrder"
+      v-model:search="searchQuery"
+      :filters="centerFilters"
+      :sort-options="sortOptions"
+      searchable
+      search-label="Rechercher un centre"
+      class="mb-4"
+    />
 
     <v-row>
       <v-col cols="12" class="d-flex justify-space-between align-center">
@@ -224,7 +191,20 @@ const { data: activeRotations, refresh: refreshActiveRotations } = adminData(['r
   centerService.fetchActiveRotations(),
 );
 
-const sortBy = ref('');
+// Le type de chaque filtre (Center.type) ; le nombre affiché sur chaque chip est celui des centres de ce type
+const CENTER_FILTERS = [
+  { value: 'all', label: 'Tous' },
+  { value: 'app', label: 'Approches' },
+  { value: 'crna', label: 'CRNAs' },
+  { value: 'other', label: 'Autres' },
+];
+const sortOptions = [
+  { text: 'Nom', tag: 'name' },
+  { text: 'Indicateur OACI', tag: 'OACI' },
+  { text: 'Nombre de membres', tag: 'members' },
+];
+const sortBy = ref(sortOptions[0]);
+const sortOrder = ref('asc');
 const selectedFilter = ref('all');
 const searchQuery = ref('');
 const addDialog = ref(false);
@@ -252,15 +232,28 @@ const oaciModel = computed({
 
 const activeRotationOfCenter = computed(() => (centerId) => activeRotations.value[centerId]);
 
+const centerFilters = computed(() =>
+  CENTER_FILTERS.map(({ value, label }) => ({
+    value,
+    label,
+    count: value === 'all' ? centers.value.length : centers.value.filter((center) => center.type === value).length,
+  })),
+);
+
+// Le critère de tri choisi (sortOptions), dans l'ordre choisi
+const compareCenters = (a, b) => {
+  if (sortBy.value?.tag === 'members') {
+    return (usersCountByCenter.value?.[a._id] ?? 0) - (usersCountByCenter.value?.[b._id] ?? 0);
+  }
+  const key = sortBy.value?.tag ?? 'name';
+  return String(a[key] ?? '').localeCompare(String(b[key] ?? ''), 'fr');
+};
+
 const filteredAndSortedCenters = computed(() => {
   let filtered = centers.value;
 
-  if (selectedFilter.value === 'Approche') {
-    filtered = filtered.filter((center) => center.type === 'app');
-  } else if (selectedFilter.value === 'CRNA') {
-    filtered = filtered.filter((center) => center.type === 'crna');
-  } else if (selectedFilter.value === 'Autre') {
-    filtered = filtered.filter((center) => center.type === 'other');
+  if (selectedFilter.value !== 'all') {
+    filtered = filtered.filter((center) => center.type === selectedFilter.value);
   }
 
   if (searchQuery.value) {
@@ -271,7 +264,9 @@ const filteredAndSortedCenters = computed(() => {
     );
   }
 
-  return filtered.sort((a, b) => a.name.localeCompare(b.name));
+  // Une copie : `sort` modifierait la liste lue par la requête
+  const direction = sortOrder.value === 'desc' ? -1 : 1;
+  return [...filtered].sort((a, b) => direction * compareCenters(a, b));
 });
 
 const isFormValid = ref(false);

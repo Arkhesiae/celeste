@@ -2,10 +2,10 @@
   <!-- Les 7 prochains jours à partir d'aujourd'hui : travail cumulé et plus long repos, comparés aux limites du serveur (la tuile du calendrier,
        sans ses commandes). Rien ne s'affiche tant que le serveur n'a pas répondu, ni s'il échoue : le tableau de bord n'en a pas besoin. -->
   <section v-if="limits" class="mb-4">
-    <div class="d-flex align-center justify-space-between ga-4 mb-2">
-      <div class="d-flex flex-column" style="min-width: 0">
+    <div class="d-flex align-center justify-space-between ga-4 mb-4">
+      <div class="d-flex flex-column min-width-0">
         <span class="text-title-large font-weight-medium">Mes 7 prochains jours</span>
-        <span class="text-body-small text-medium-emphasis">Travail et repos à venir, à partir d'aujourd'hui</span>
+        <span class="text-body-medium text-medium-emphasis">Travail et repos à venir, à partir d'aujourd'hui</span>
       </div>
       <UndrawChilling class="art-illustration art-illustration--static flex-none" style="width: 110px" />
     </div>

@@ -2,42 +2,8 @@
   <v-container class="pa-4">
     <MainTitle title="Historique des changements d'équipe" subtitle="Voir tous les changements d'équipe" />
 
-    <v-row class="ma-0">
-      <div class="d-flex justify-center chip-container pa-2">
-        <v-chip-group v-model="selectedChangeType" class="pa-0 ma-0 ga-2 d-flex justify-center">
-          <v-chip
-            class="pa-0 ma-0 mr-2 px-4 text-body-medium"
-            value="all"
-            size="large"
-            rounded="lg"
-            color="primary"
-            variant="text"
-          >
-            Tous
-          </v-chip>
-          <v-chip
-            class="pa-0 ma-0 mr-2 px-4 text-body-medium"
-            value="Changement"
-            size="large"
-            rounded="lg"
-            color="primary"
-            variant="text"
-          >
-            Changements
-          </v-chip>
-          <v-chip
-            class="pa-0 ma-0 px-4 text-body-medium"
-            value="Renfort"
-            size="large"
-            rounded="lg"
-            color="primary"
-            variant="text"
-          >
-            Renforts
-          </v-chip>
-        </v-chip-group>
-      </div>
-    </v-row>
+    <!-- Les filtres de toutes les listes (FilterChipGroup, comme la page des demandes) -->
+    <FilterChipGroup v-model="selectedChangeType" :filters="changeFilters" class="mb-4" />
 
     <v-row>
       <v-col cols="12">
@@ -114,6 +80,13 @@ const occurrences = computed(() => {
   return (teamOccurrences.value?.allOccurrences ?? []).filter((o) => occurrenceDays(o).from <= todayKey());
 });
 
+const countOf = (type) => occurrences.value.filter((o) => o.type === type).length;
+const changeFilters = computed(() => [
+  { value: 'all', label: 'Tous', count: occurrences.value.length },
+  { value: 'Changement', label: 'Changements', count: countOf('Changement') },
+  { value: 'Renfort', label: 'Renforts', count: countOf('Renfort') },
+]);
+
 const filteredOccurrences = computed(() => {
   const filtered =
     selectedChangeType.value === 'all'
@@ -129,12 +102,6 @@ const filteredOccurrences = computed(() => {
 <style scoped>
 .occurrence-item {
   border-radius: 16px !important;
-}
-
-.chip-container {
-  background-color: rgba(var(--v-theme-surface), 1);
-  margin-bottom: 16px;
-  border-radius: 20px;
 }
 
 .occurrence-item:last-child {

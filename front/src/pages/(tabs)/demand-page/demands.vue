@@ -11,7 +11,21 @@
     </MainTitle>
 
     <!-- Mobile : bouton d'action flottant ; order="1" le place au-dessus de la barre de navigation du bas (même ordre 0 = dessous) -->
-
+    <v-fab
+      v-if="smAndDown"
+      app
+      layout
+      :order="1"
+      location="bottom end"
+      flat
+      elevation="0"
+      rounded="24"
+      color="primary"
+      icon="mdi-book-open-variant"
+      aria-label="Règles de travail"
+      title="Règles de travail"
+      @click="showRulesDialog = true"
+    />
 
     <router-view />
 

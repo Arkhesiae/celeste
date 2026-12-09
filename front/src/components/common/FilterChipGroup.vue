@@ -30,15 +30,31 @@
       </v-slide-group-item>
     </v-slide-group>
 
-    <!-- Tri, sur sa propre ligne : le critère et l'ordre choisis sont deux v-model de plus -->
-    <SortSplitButton
-      v-if="sortOptions.length"
-      v-model:sort="sort"
-      v-model:order="sortOrder"
-      class="align-self-start"
-      :options="sortOptions"
-      :label="sortLabel"
-    />
+    <!-- Tri et recherche, sur leur propre ligne : le critère et l'ordre choisis, et le texte cherché, sont des v-model de plus -->
+    <div v-if="sortOptions.length || searchable" class="d-flex align-center flex-wrap ga-2">
+      <SortSplitButton
+        v-if="sortOptions.length"
+        v-model:sort="sort"
+        v-model:order="sortOrder"
+        :options="sortOptions"
+        :label="sortLabel"
+      />
+      <v-text-field
+        v-if="searchable"
+        v-model="search"
+        :placeholder="searchLabel"
+        :aria-label="searchLabel"
+        prepend-inner-icon="mdi-magnify"
+        variant="solo-filled"
+        flat
+        rounded="pill"
+        density="compact"
+        single-line
+        hide-details
+        clearable
+        class="filter-search"
+      />
+    </div>
   </div>
 </template>
 
@@ -48,6 +64,8 @@
 const modelValue = defineModel({ type: String, required: true });
 const sort = defineModel('sort', { type: Object, default: null });
 const sortOrder = defineModel('sortOrder', { type: String, default: 'asc' });
+// Le texte cherché (`v-model:search`), avec `searchable` : le même champ de recherche pour toutes les listes filtrées
+const search = defineModel('search', { type: String, default: '' });
 
 const props = defineProps({
   filters: {
@@ -61,6 +79,14 @@ const props = defineProps({
   sortLabel: {
     type: String,
     default: 'Trier par',
+  },
+  searchable: {
+    type: Boolean,
+    default: false,
+  },
+  searchLabel: {
+    type: String,
+    default: 'Rechercher',
   },
 });
 
@@ -79,6 +105,12 @@ if (!sort.value && props.sortOptions.length) sort.value = props.sortOptions[0];
 .filter-chip-group :deep(.v-slide-group) {
   min-width: 0;
   max-width: 100%;
+}
+
+/* La recherche : à côté du tri, elle prend la place qui reste, sans dépasser 360 px */
+.filter-search {
+  flex: 1 1 200px;
+  max-width: 360px;
 }
 
 .chip-custom {

@@ -1,41 +1,7 @@
 <template>
   <div>
-    <v-row class="ma-0 pt-0 position-sticky top-0">
-      <div class="d-flex justify-center chip-container pa-2">
-        <v-chip-group v-model="selectedTransactionType" class="pa-0 ma-0 ga-2 d-flex justify-center">
-          <v-chip
-            class="pa-0 ma-0 mr-2 px-4 text-body-medium"
-            value="all"
-            size="large"
-            rounded="lg"
-            color="primary"
-            variant="text"
-          >
-            Toutes
-          </v-chip>
-          <v-chip
-            class="pa-0 ma-0 mr-2 px-4 text-body-medium"
-            value="received"
-            size="large"
-            rounded="lg"
-            color="primary"
-            variant="text"
-          >
-            Reçues
-          </v-chip>
-          <v-chip
-            class="pa-0 ma-0 px-4 text-body-medium"
-            value="sent"
-            size="large"
-            rounded="lg"
-            color="primary"
-            variant="text"
-          >
-            Envoyées
-          </v-chip>
-        </v-chip-group>
-      </div>
-    </v-row>
+    <!-- Les filtres de toutes les listes (FilterChipGroup, comme la page des demandes) -->
+    <FilterChipGroup v-model="selectedTransactionType" :filters="transactionFilters" class="mb-4" />
 
     <v-row class="">
       <!-- Colonne de gauche : Historique des transactions -->
@@ -90,6 +56,12 @@ import { useTransactions } from '@/queries/points';
 
 const { transactions, pendingTransactions, loading: isLoading } = useTransactions();
 const selectedTransactionType = ref('all');
+const countOf = (flow) => transactions.value.filter((t) => t.flow === flow).length;
+const transactionFilters = computed(() => [
+  { value: 'all', label: 'Toutes', count: transactions.value.length },
+  { value: 'received', label: 'Reçues', count: countOf('received') },
+  { value: 'sent', label: 'Envoyées', count: countOf('sent') },
+]);
 
 const filteredTransactions = computed(() => {
   const filtered =
@@ -117,12 +89,6 @@ const filteredTransactions = computed(() => {
 </script>
 
 <style scoped>
-.chip-container {
-  background-color: rgba(var(--v-theme-surface), 1);
-  margin-bottom: 16px;
-  border-radius: 20px;
-}
-
 .transaction-item:last-child {
   border-bottom: none;
 }

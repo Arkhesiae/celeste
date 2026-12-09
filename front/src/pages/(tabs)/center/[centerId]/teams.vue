@@ -80,6 +80,19 @@
       {{ teamCountWarning }}
     </v-alert>
 
+    <!-- Les filtres de toutes les listes (FilterChipGroup, comme la page des demandes), avec le tri et la recherche -->
+    <FilterChipGroup
+      v-model="selectedFilter"
+      v-model:sort="sortBy"
+      v-model:sort-order="sortDirection"
+      v-model:search="searchQuery"
+      :filters="teamFilters"
+      :sort-options="teamSortOptions"
+      searchable
+      search-label="Rechercher une équipe"
+      class="mb-4"
+    />
+
     <v-row>
       <v-col v-if="filteredAndSortedTeams.length === 0" cols="12" class="d-flex flex-column align-center ga-4 py-8">
         <UndrawNobodyHome class="art-illustration art-illustration--static" style="width: 260px" />
@@ -306,7 +319,15 @@ const centerName = computed(() => {
 // États
 const selectedFilter = ref('all');
 const searchQuery = ref('');
-const sortBy = ref('order');
+// Une équipe « placée » a une position dans le cycle (PUT /team/:id/cycle-position écrit aussi cycleStartDate)
+const isPlaced = (team) => !!team.cycleStartDate;
+const teamSortOptions = [
+  { text: 'Ordre', tag: 'order' },
+  { text: 'Nom', tag: 'name' },
+  { text: 'Membres', tag: 'members' },
+  { text: 'Début de cycle', tag: 'cycleStartDate' },
+];
+const sortBy = ref(teamSortOptions[0]);
 const sortDirection = ref('asc');
 const addTeamDialog = ref(false);
 const cycleDialog = ref(false);
@@ -326,13 +347,33 @@ const membersPanel = ref(false);
 const selectedTeamForMembers = ref(null);
 
 // Computed properties
+const teamFilters = computed(() => [
+  { value: 'all', label: 'Toutes', count: teams.value.length },
+  { value: 'active', label: 'Placées dans le cycle', count: teams.value.filter(isPlaced).length },
+  { value: 'inactive', label: 'Sans position', count: teams.value.filter((team) => !isPlaced(team)).length },
+]);
+
+// Le critère de tri choisi (teamSortOptions), dans l'ordre choisi
+const compareTeams = (a, b) => {
+  switch (sortBy.value?.tag) {
+    case 'members':
+      return teamMembers.value(a._id).length - teamMembers.value(b._id).length;
+    case 'cycleStartDate':
+      return new Date(a.cycleStartDate || 0) - new Date(b.cycleStartDate || 0);
+    case 'name':
+      return String(a.name).localeCompare(String(b.name), 'fr', { numeric: true });
+    default:
+      return a.order - b.order;
+  }
+};
+
 const filteredAndSortedTeams = computed(() => {
   let filtered = teams.value;
 
   if (selectedFilter.value === 'active') {
-    filtered = filtered.filter((team) => team.cycleStartDate);
+    filtered = filtered.filter(isPlaced);
   } else if (selectedFilter.value === 'inactive') {
-    filtered = filtered.filter((team) => !team.cycleStartDate);
+    filtered = filtered.filter((team) => !isPlaced(team));
   }
 
   if (searchQuery.value) {
@@ -340,21 +381,9 @@ const filteredAndSortedTeams = computed(() => {
     filtered = filtered.filter((team) => team.name.toLowerCase().includes(query));
   }
 
-  if (sortBy.value === 'order') {
-    return filtered.sort((a, b) => a.order - b.order);
-  }
-
-  return filtered.sort((a, b) => {
-    let comparison = 0;
-    if (sortBy.value === 'members') {
-      comparison = teamMembers(a._id).length - teamMembers(b._id).length;
-    } else if (sortBy.value === 'cycleStartDate') {
-      comparison = new Date(a.cycleStartDate || 0) - new Date(b.cycleStartDate || 0);
-    } else {
-      comparison = String(a[sortBy.value]).localeCompare(String(b[sortBy.value]));
-    }
-    return sortDirection.value === 'asc' ? comparison : -comparison;
-  });
+  // Une copie : `sort` modifierait la liste lue par la requête
+  const direction = sortDirection.value === 'desc' ? -1 : 1;
+  return [...filtered].sort((a, b) => direction * compareTeams(a, b));
 });
 
 const teamMembers = computed(() => (teamId) => {

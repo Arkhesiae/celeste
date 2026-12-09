@@ -32,13 +32,13 @@
         id="work-window-card"
         elevation="0"
         color="surfaceContainer"
-        class="work-tile pa-4"
+        class="work-tile pa-6"
       >
-        <!-- En-tête : la période de 7 jours et de quoi la faire glisser jour par jour -->
-        <div class="d-flex align-start justify-space-between ga-2 mb-3">
+        <!-- En-tête : la période de 7 jours et de quoi la faire glisser jour par jour. Étiquette et titre des cartes du tableau de bord -->
+        <div class="d-flex align-start justify-space-between ga-2 mb-4">
           <div class="d-flex flex-column">
-            <span class="text-body-small text-uppercase text-disabled">Fenêtre de 7 jours</span>
-            <span class="text-title-medium font-weight-medium">{{ rangeLabel }}</span>
+            <span class="text-title-small text-primary">Fenêtre de 7 jours</span>
+            <span class="text-title-medium font-weight-bold">{{ rangeLabel }}</span>
           </div>
           <div class="d-flex align-center">
             <v-btn
@@ -271,22 +271,23 @@ const daysSummary = computed(() => windowDays.value.map((day) => day.title).join
   font-variant-numeric: tabular-nums;
 }
 
-/* Verdict : icône + texte, teinte du thème (jamais la teinte seule) */
+/* Verdict : icône + texte, sur les conteneurs Material 3 du thème (jamais la teinte seule) */
 .verdict {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 .verdict--ok {
-  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 16%, transparent);
+  background: rgb(var(--v-theme-primaryContainer));
+  color: rgb(var(--v-theme-onPrimaryContainer));
 }
 
 .verdict--ko {
-  background: color-mix(in srgb, rgb(var(--v-theme-error)) 18%, transparent);
-  color: rgb(var(--v-theme-error));
+  background: rgb(var(--v-theme-errorContainer));
+  color: rgb(var(--v-theme-onErrorContainer));
 }
 
 .days {

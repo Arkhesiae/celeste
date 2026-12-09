@@ -32,7 +32,7 @@
         >0</span
       >
 
-      <span class="dot dot--primary points-track__now" :style="{ left: `${NOW_X}%`, top: `${yOf(balance)}%` }" />
+      <span class="dot dot--secondary points-track__now" :style="{ left: `${NOW_X}%`, top: `${yOf(balance)}%` }" />
       <span class="points-track__label points-track__label--min" :style="{ top: `${minY}%` }" aria-hidden="true">
         min. {{ MIN_POINTS_BALANCE }}
       </span>
@@ -162,8 +162,6 @@ const label = computed(() => {
 <style scoped>
 /* Comme l'effervescence : hors du flux, derrière le contenu du parent (`position: relative; isolation: isolate`) */
 .points-track {
-  /* Un vrai rouge dans les deux thèmes : la couleur `error` du thème clair est un bordeaux sombre */
-  --track-min: 229, 57, 53;
   position: absolute;
   /* Posée bas : le solde, au-dessus, reste dégagé */
   inset: 60px 0 0;
@@ -247,13 +245,13 @@ const label = computed(() => {
 }
 
 .points-track__shade {
-  stop-color: rgb(var(--v-theme-primary));
+  stop-color: rgb(var(--v-theme-secondary));
 }
 
 .points-track__past,
 .points-track__future {
   fill: none;
-  stroke: rgba(var(--v-theme-primary), 0.45);
+  stroke: rgba(var(--v-theme-secondary), 0.45);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -263,7 +261,7 @@ const label = computed(() => {
 }
 
 .points-track__min {
-  stroke: rgb(var(--track-min));
+  stroke: rgb(var(--v-theme-error));
   stroke-width: 1.5;
 }
 
@@ -287,7 +285,7 @@ const label = computed(() => {
 
 .points-track__label--min {
   left: 2px;
-  color: rgb(var(--track-min));
+  color: rgb(var(--v-theme-error));
 }
 
 /* Sous son palier : l’icône de la dernière demande est sur le palier, au même endroit */

@@ -20,6 +20,7 @@
 
       <template v-if="smAndDown">
         <v-btn
+          v-if="isLoggedIn"
           value="profile"
           active-color="onPrimary"
           active-class="active-item"
@@ -31,6 +32,9 @@
 
           <UserAvatar :size="28" :badge="missingPhone" />
         </v-btn>
+
+        <!-- Visiteur : pas de menu utilisateur (le tiroir mobile n'existe pas dans la mise en page publique), l'assistance à la place -->
+        <v-btn v-else icon="mdi-help-circle-outline" variant="text" aria-label="Assistance" @click="navigateToContact" />
       </template>
 
       <template v-else>

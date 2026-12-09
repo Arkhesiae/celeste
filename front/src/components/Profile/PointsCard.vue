@@ -10,7 +10,7 @@
         <!-- Les points et le transfert, sur un fond effervescent : les bulles naissent juste au-dessus des transactions et s'effacent en montant. Tout au fond, la courbe des points -->
         <div class="points-fizz" :class="{ 'points-fizz--track': hasTrack }">
           <PointsTrack v-if="hasTrack" :balance="points" :transactions="transactions" />
-          <ShapeFizz :count="fizzCount" :duration="fizzDuration" :floating="isBalanceEmpty" />
+          <ShapeFizz :tones="['secondary']" :count="fizzCount" :duration="fizzDuration" :floating="isBalanceEmpty" />
 
           <!-- Section des points -->
           <div class="points-section justify-center align-center flex-column mb-6">

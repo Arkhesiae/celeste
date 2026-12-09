@@ -15,17 +15,24 @@
 
   <v-scroll-y-reverse-transition>
     <div v-if="!showButtons" class="d-flex">
+      <!-- Même bouton que « Se connecter » de la page d'accueil (pages/(public)/landing.vue) -->
       <div class="d-flex mx-5">
-        <v-btn
-          variant="flat"
-          size="small"
-          rounded="lg"
-          color="onBackground"
-          append-icon="mdi-arrow-right"
-          @click="$emit('navigate-login')"
-        >
-          Se connecter
-        </v-btn>
+        <ShapeBurst>
+          <v-btn
+            class="px-6"
+            variant="flat"
+            style="border-radius: 200px !important"
+            height="35px"
+            size="x-small"
+            color="surfaceContainer"
+            @click="$emit('navigate-login')"
+          >
+            <template #append>
+              <v-icon color="primary"> mdi-arrow-right </v-icon>
+            </template>
+            Se connecter
+          </v-btn>
+        </ShapeBurst>
       </div>
     </div>
   </v-scroll-y-reverse-transition>

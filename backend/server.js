@@ -39,6 +39,9 @@ import { initializeRules } from './services/rule/index.js';
 app.use(cors({
   origin: [
     process.env.FRONT_URL,
+    // Origines supplémentaires, séparées par des virgules (ex. le front en localhost et sur l'IP du réseau local)
+    ...(process.env.CORS_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean),
+    'http://192.168.1.36:30035',
     'http://celeste-app.fr',
     'https://celeste-app.fr',
     'capacitor://localhost',

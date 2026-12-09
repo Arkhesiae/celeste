@@ -186,38 +186,43 @@
                   </v-btn>
                   <v-spacer />
 
-                  <v-btn
-                    v-if="currentStep === 1"
-                    class="px-4"
-                    variant="flat"
-                    size="small"
-                    rounded="lg"
-                    color="onBackground"
-                    append-icon="mdi-arrow-right"
-                    :class="smAndDown ? 'login-button-mobile' : 'login-button'"
-                    :loading="loggingIn"
-                    type="button"
-                    @click="tryGoToStep2"
-                  >
-                    Continuer
-                  </v-btn>
+                  <!-- « Continuer » et « Se connecter » : même bouton que « Se connecter » de la page d'accueil (pages/(public)/landing.vue) -->
+                  <ShapeBurst v-if="currentStep === 1" :disabled="loggingIn">
+                    <v-btn
+                      class="px-8"
+                      variant="flat"
+                      style="border-radius: 200px !important"
+                      height="48px"
+                      color="surfaceContainer"
+                      :loading="loggingIn"
+                      type="button"
+                      @click="tryGoToStep2"
+                    >
+                      <template #append>
+                        <v-icon color="primary"> mdi-arrow-right </v-icon>
+                      </template>
+                      Continuer
+                    </v-btn>
+                  </ShapeBurst>
 
-                  <v-btn
-                    v-if="currentStep === 2"
-                    class="px-4"
-                    variant="flat"
-                    rounded="lg"
-                    size="small"
-                    color="onBackground"
-                    append-icon="mdi-login"
-                    :class="smAndDown ? 'login-button-mobile' : 'login-button'"
-                    :disabled="!validStep2 || loggingIn"
-                    :loading="loggingIn"
-                    type="button"
-                    @click="handleLogin"
-                  >
-                    Se connecter
-                  </v-btn>
+                  <ShapeBurst v-if="currentStep === 2" :disabled="!validStep2 || loggingIn">
+                    <v-btn
+                      class="px-8"
+                      variant="flat"
+                      style="border-radius: 200px !important"
+                      height="48px"
+                      color="surfaceContainer"
+                      :disabled="!validStep2 || loggingIn"
+                      :loading="loggingIn"
+                      type="button"
+                      @click="handleLogin"
+                    >
+                      <template #append>
+                        <v-icon color="primary"> mdi-arrow-right </v-icon>
+                      </template>
+                      Se connecter
+                    </v-btn>
+                  </ShapeBurst>
 
                 </div>
               </v-card-actions>
@@ -468,7 +473,6 @@ const backToStep1 = () => {
 </script>
 
 <style scoped>
-.login-button,
 .create-account-button,
 .back-button {
   border-radius: 12px !important;
@@ -477,14 +481,6 @@ const backToStep1 = () => {
     opacity 0.2s;
 }
 
-.login-button-mobile {
-  border-radius: 16px !important;
-  display: flex;
-  width: 100%;
-  height: 48px !important;
-}
-
-.login-button:active,
 .create-account-button:active,
 .back-button:active {
   transform: scale(0.98);

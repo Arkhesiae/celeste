@@ -59,12 +59,17 @@ const props = defineProps({
     type: Array,
     default: () => ['circle', 'circle', 'circle', 'circle', 'hexagon', 'diamond', 'triangle'],
   },
+  // Couleurs du thème tirées au hasard (celles de `randomShape` sans valeur)
+  tones: {
+    type: Array,
+    default: undefined,
+  },
 });
 
 const between = (min, max) => min + Math.random() * (max - min);
 
 const makeBubble = (index) => {
-  const shape = randomShape({ size: 18, kinds: props.shapes, outlinedChance: 0.25 });
+  const shape = randomShape({ size: 18, kinds: props.shapes, tones: props.tones, outlinedChance: 0.25 });
   const duration = Math.round(props.duration * between(0.65, 1.35));
   return {
     id: index,

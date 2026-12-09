@@ -334,13 +334,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/haptic': RouteRecordInfo<
-      '/haptic',
-      '/haptic',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
     '/information': RouteRecordInfo<
       '/information',
       '/information',
@@ -428,13 +421,6 @@ declare module 'vue-router/auto-routes' {
       '/profile/:userId/transaction-history',
       { userId: ParamValue<true> },
       { userId: ParamValue<false> },
-      | never
-    >,
-    '/test-graph': RouteRecordInfo<
-      '/test-graph',
-      '/test-graph',
-      Record<never, never>,
-      Record<never, never>,
       | never
     >,
   }
@@ -799,14 +785,6 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/haptic.vue': {
-      routes:
-        | '/haptic'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
     'src/pages/information.vue': {
       routes:
         | '/information'
@@ -905,14 +883,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/profile/[userId]/transaction-history.vue': {
       routes:
         | '/profile/[userId]/transaction-history'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/test-graph.vue': {
-      routes:
-        | '/test-graph'
       views:
         | never
       pathParamNames:

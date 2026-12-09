@@ -12,7 +12,7 @@
       >
         <!-- Le logo sur l'accueil, l'icône d'accueil ailleurs -->
         <v-scale-transition mode="out-in">
-          <Logo v-if="isHome" key="logo" class="desktop-nav__logo" width="42" height="42" />
+          <Logo v-if="isHome" key="logo" class="desktop-nav__logo" width="30" height="30" />
           <v-icon v-else key="home" icon="mdi-home" color="background" />
         </v-scale-transition>
       </v-btn>

@@ -33,6 +33,10 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-09) Points card chart: the balance line, its shaded area, today's dot and the rising bubbles (new `tones` prop of `ShapeFizz`) in the `secondary` colour, the minimum line and its label in the theme's `error` colour.
+- (2026-12-09) `CORS_ORIGINS` (backend `.env`, optional, comma-separated): extra front origins allowed by CORS, e.g. the dev front on `localhost` and on the LAN IP.
+- (2026-12-08) Public app bar: on mobile, an assistance button replaces the user menu button for visitors; the app bar's « Se connecter » and the login card's « Continuer » / « Se connecter » take the landing page's « Se connecter » style.
+- (2026-12-08) New logo `front/src/assets/LOGO2.svg` used by `Logo.vue` (app bar, desktop rail, loading screen) and the favicon (SVG and PNG).
 - (2026-12-08) Front cleanup: native Android folder and the front variation-exploration text removed; service functions return `apiFetch` directly; `snackbarStore.showError`, `useDayFormat`, `utils/ids.js` replace local copies; `MobileNavigationDrawer` uses `defineModel`.
 - (2026-12-05) Team grid: day comments shown in the cells (notes become readable by the members of the center).
 - (2026-12-07) `CalendarMobile` and `CalendarDesktop` merged into `CalendarMonth` (one week grid, `.calendar-week`, 7 equal columns); switches of the parameters page back to the default Material 3 look. Not yet checked on screen (#162, #163 kept open until then).

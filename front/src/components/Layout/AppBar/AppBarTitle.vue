@@ -2,7 +2,6 @@
   <v-app-bar-title style="margin-left: 10px" class="d-flex align-center" @click="$emit('title-click')">
     <div class="d-flex align-center">
       <v-btn
-        v-if="smAndDown"
         flat
         size="small"
         icon
@@ -10,24 +9,10 @@
         :active="isHomepage || isDashboard"
       >
         <v-icon>
-          <Logo width="36" height="36" />
+          <Logo width="26" height="26" />
         </v-icon>
       </v-btn>
-      <div v-else class="d-flex align-center">
-        <v-icon>
-          <Logo />
-        </v-icon>
-
-        <v-btn
-          flat
-          :color="isDev ? 'error' : 'primary'"
-          class="text-label-medium"
-          style="font-weight: 900 !important"
-          :active="isHomepage || isDashboard"
-        >
-          {{ isDev ? 'dev' : APP_TITLE }}
-        </v-btn>
-      </div>
+    
       <span v-if="isDev" class="text-label-medium version-text text-medium-emphasis ml-2">
         {{ userName }}
       </span>

@@ -12,6 +12,7 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 |---|---|---|---|---|
 | 159 | Android app refused by CORS (`https://localhost` removed) | P1 | under 1 h | new |
 | 160 | A refused avatar upload is not reported | P2 | 1 h | new |
+| 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h | new |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h | 94 |
 | 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
 | 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
@@ -63,6 +64,10 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 ### 160. A refused avatar upload is not reported — P2
 `updateAvatar` (`front/src/services/userService.js:113`) calls `fetch` directly: it does not look at the response status and does not renew an expired access token. After 15 minutes, or on any refusal, the dialog says the avatar was saved and the picture disappears. Read in the code on 2026-12-03, not reproduced.
 **Fix:** go through `apiFetch`, without the JSON content type for a `FormData` body.
+
+### 164. Without a built front, any non-API address answers 500 instead of 404 — P3
+`backend/server.js:88` (SPA catch-all) sends `public/index.html`, which only exists in the Docker image (the Dockerfile copies the built front there). In development the file is missing, so every GET outside `/api` (a mistyped address, or a front whose `VITE_API_URL` lacks `/api`) logs `ENOENT ... public/index.html` and answers a generic 500. Seen on 2026-12-08: a local `front/.env.local` with `VITE_API_URL=http://<host>:3000` filled the backend log with these errors at every page load.
+**Fix:** answer 404 (`AppError`) when `index.html` does not exist, or register the catch-all only when it does.
 
 ### 105. An unknown user address answers "admin rights required" instead of 404 — P3
 `backend/routes/user.routes.js:80` and `:91`: `router.use(isAdmin)` and `router.use(isMasterAdmin)` also run for requests that no route of the file matches, so any unknown `/api/user/...` address (for instance the former `/user/:id/points/transfer`, still called by an app not updated) answers 403 about admin rights to everyone but the master admin, who gets the 404. Nothing is exposed; the message misleads the person and whoever debugs. Seen in `test/routeAccess.db.test.js` on 2026-11-28; the other route files with a `router.use` guard were not checked.

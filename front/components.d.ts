@@ -97,7 +97,6 @@ declare module 'vue' {
     ListHeader: typeof import('./src/components/common/ListHeader.vue')['default']
     Loading: typeof import('./src/components/common/Loaders/Loading.vue')['default']
     LoadingScreen: typeof import('./src/components/Loading/LoadingScreen.vue')['default']
-    LocalRecommendationsCard: typeof import('./src/components/Dashboard/LocalRecommendationsCard.vue')['default']
     LoginButtons: typeof import('./src/components/Layout/LoginButtons.vue')['default']
     LoginComponent: typeof import('./src/components/Login/LoginComponent.vue')['default']
     Logo: typeof import('./src/components/Assets/Logo.vue')['default']

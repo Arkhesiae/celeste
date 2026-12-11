@@ -1,5 +1,7 @@
 <template>
-  <v-container class="mb-16">
+  <v-container class="mb-16 position-relative">
+    <!-- Tour de contrôle dans le coin du titre : le dessin des « tours » de service -->
+    <ArtTower v-if="!embedded" class="art art--corner" style="top: 24px; right: 16px; width: 112px; opacity: 0.25" />
     <MainTitle v-if="!embedded" title="Tours de service" subtitle="Créer, modifier et activer un tour de service" />
 
     <!-- Dans une fenêtre sur mobile, il n'y a pas de bouton flottant : les mêmes actions sont ici -->

@@ -56,8 +56,6 @@
             <UndrawAircraft class="art-illustration" style="width: 100px; right: 0; bottom: 0" />
           </div>
 
-          <LocalRecommendationsCard />
-
           <ActiveRotationCard />
 
           <RotationPointsTiles />

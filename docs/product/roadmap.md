@@ -33,6 +33,8 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-11) Users page on mobile: the « Utilisateurs / Candidatures / Mutations » buttons show their icons only (name and pending count kept as the button's label). Not checked on a screen.
+- (2026-12-11) Dashboard: the « Recommandations locales » card (CRNA Nord only, fixed table) is removed; its control tower drawing moved to the corner of the rotations page title.
 - (2026-12-11) XP onboarding: « Consultez le sage » (writing to the assistance) is an optional side quest without XP, no longer part of « Prise en main »; 4250 XP in total, level thresholds lowered by 50 (250, 650, 1350, 2550, 4250). An account that had earned it keeps it and loses its 50 XP, not its level.
 - (2026-12-11) Financing page in the dashboard style: budget, cost per user and balance-over-time cards, expenses filtered by year or month with a monthly chart, a category breakdown and the table, restyled cost cards. Patch note `v1.0` completed; the released version is again selected by default when a future one is listed. Checked in headless Edge with a mock API (1440, 1100 dark, 390 px); not on a device or against the real backend.
 - (2026-12-11) Dashboard donation card: real starting figures (0 €, no donor) instead of the animated placeholders, title « Céleste 1.0 : un an déjà », deadline computed from the end of campaign (1 February 2027, UTC).

@@ -33,6 +33,9 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-11) Financing page in the dashboard style: budget, cost per user and balance-over-time cards, expenses filtered by year or month with a monthly chart, a category breakdown and the table, restyled cost cards. Patch note `v1.0` completed; the released version is again selected by default when a future one is listed. Checked in headless Edge with a mock API (1440, 1100 dark, 390 px); not on a device or against the real backend.
+- (2026-12-11) Dashboard donation card: real starting figures (0 €, no donor) instead of the animated placeholders, title « Céleste 1.0 : un an déjà », deadline computed from the end of campaign (1 February 2027, UTC).
+- (2026-12-11) Desktop rail: the main navigation buttons sit slightly above the middle of the screen's height, 16 px apart.
 - (2026-12-11) Landing page: the hero block is centred on the screen at any height (`dvh`) instead of a fixed 800 px row.
 - (2026-12-11) Parallax art (admin panel, dashboard, landing): constant speed (0.1 px per scrolled px) whatever the page length; on a barely scrolling page (admin panel on desktop) it moved several times faster than the page. Measured on a test page in headless Edge, not on the app screens.
 - (2026-12-11) Dashboard: the « Aucune équipe assignée » alert uses the secondary container instead of the error colour (no team is not a fault); the alerts' chevron follows the alert's colour.

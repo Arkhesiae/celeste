@@ -1,16 +1,17 @@
 <template>
-  <v-row justify="center">
+  <v-row justify="center" class="mb-12">
     <v-col cols="12" sm="10" md="8" lg="8">
       <div class="campaign-header mb-8">
         <v-sheet class="icon-badge mx-auto mb-5" rounded="xl" color="primary-lighten-5" width="72" height="72">
           <v-icon icon="mdi-fire" size="36" color="primary" />
         </v-sheet>
 
-        <h2 class="campaign-title text-center mb-3">Un an déjà</h2>
+        <h2 class="campaign-title text-center mb-3">Céleste 1.0 : un an déjà</h2>
 
         <p class="campaign-desc text-center text-medium-emphasis text-body-large">
-          Votre don, quel que soit son montant, permet de financer des actions concrètes pour les familles dans le
-          besoin de notre région. Chaque geste compte et transforme des vies.
+          Céleste simplifie les remplacements et les permutations de vacations entre contrôleurs. Vos dons financent ce
+          qui le fait tourner : le serveur et la base de données, le nom de domaine, l’envoi des e-mails et les outils de
+          développement. Chaque contribution, quel que soit son montant, aide à garder le service en ligne.
         </p>
       </div>
 
@@ -61,11 +62,11 @@
           <div class="d-flex align-center ga-4 flex-wrap mt-3">
             <div class="d-flex align-center ga-1">
               <v-icon icon="mdi-clock-outline" size="14" color="primary" />
-              <span class="text-body-small text-medium-emphasis">23 jours restants</span>
+              <span class="text-body-small text-medium-emphasis">{{ deadlineLabel }}</span>
             </div>
             <div class="d-flex align-center ga-1">
               <v-icon icon="mdi-account-group-outline" size="14" color="primary" />
-              <span class="text-body-small text-medium-emphasis">{{ donors }} donateurs</span>
+              <span class="text-body-small text-medium-emphasis">{{ donorsLabel }}</span>
             </div>
           </div>
         </v-card-text>
@@ -124,10 +125,30 @@
 <script setup lang="ts">
 // Titre de la carte : la police n'est chargée qu'avec cette carte
 import '@fontsource/dm-serif-display/latin-400.css';
+import { Temporal } from 'temporal-polyfill';
+
+// La campagne s'arrête au début de ce jour, en UTC
+const CAMPAIGN_END = Temporal.PlainDate.from('2027-02-01');
+
+const daysLeft = Temporal.Now.plainDateISO('UTC').until(CAMPAIGN_END, { largestUnit: 'days' }).days;
+const endLabel = CAMPAIGN_END.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(
+  /^1 /,
+  '1er ',
+);
+const deadlineLabel =
+  daysLeft > 1
+    ? `${daysLeft} jours restants, jusqu'au ${endLabel}`
+    : daysLeft === 1
+      ? 'Dernier jour de la campagne'
+      : `Campagne terminée le ${endLabel}`;
 
 const raised = ref(0);
 const goal = 400;
 const donors = ref(0);
+const donorsLabel = computed(() => {
+  if (!donors.value) return 'Soyez le premier à participer';
+  return donors.value === 1 ? '1 donateur' : `${donors.value} donateurs`;
+});
 const snack = ref(false);
 const snackText = ref('');
 const copiedId = ref<string | null>(null);
@@ -212,24 +233,6 @@ async function copyValue(item: PaymentItem) {
     copiedId.value = null;
   }, 2000);
 }
-
-onMounted(() => {
-  const target = 1000;
-  const duration = 1800;
-  const steps = 80;
-  const increment = target / steps;
-  let current = 0;
-  let donorsCurrent = 0;
-  const donorTarget = 198;
-
-  const timer = setInterval(() => {
-    current = Math.min(current + increment, target);
-    donorsCurrent = Math.min(Math.round((current / target) * donorTarget), donorTarget);
-    raised.value = Math.round(current);
-    donors.value = donorsCurrent;
-    if (current >= target) clearInterval(timer);
-  }, duration / steps);
-});
 </script>
 
 <style scoped>

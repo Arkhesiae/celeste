@@ -1,42 +1,44 @@
 <template>
   <v-navigation-drawer v-if="!smAndDown && isLoggedIn" rail order="-1" border="none" rail-width="96px">
-    <div class="py-6 d-flex align-center justify-space-evenly">
-      <v-btn
-        icon
-        class="desktop-nav__home"
-        elevation="0"
-        color="primary"
-        :to="tabTarget('dashboard', '/dashboard')"
-        :ripple="false"
-        aria-label="Tableau de bord"
-      >
-        <!-- Le logo sur l'accueil, l'icône d'accueil ailleurs -->
-        <v-scale-transition mode="out-in">
-          <Logo v-if="isHome" key="logo" class="desktop-nav__logo" width="30" height="30" />
-          <v-icon v-else key="home" icon="mdi-home" color="background" />
-        </v-scale-transition>
-      </v-btn>
-    </div>
+    <!-- Trois rangées : le logo, les entrées principales, les aides. La dernière prend un peu plus de la place restante que la première :
+         les entrées principales sont donc un peu au-dessus du milieu de l'écran (elles remontent encore si la fenêtre est trop basse) -->
+    <div class="desktop-nav">
+      <div class="py-6 d-flex align-start justify-center">
+        <v-btn
+          icon
+          class="desktop-nav__home"
+          elevation="0"
+          color="primary"
+          :to="tabTarget('dashboard', '/dashboard')"
+          :ripple="false"
+          aria-label="Tableau de bord"
+        >
+          <!-- Le logo sur l'accueil, l'icône d'accueil ailleurs -->
+          <v-scale-transition mode="out-in">
+            <Logo v-if="isHome" key="logo" class="desktop-nav__logo" width="30" height="30" />
+            <v-icon v-else key="home" icon="mdi-home" color="background" />
+          </v-scale-transition>
+        </v-btn>
+      </div>
 
-    <nav class="mt-16" aria-label="Navigation principale">
-      <VNavigationBtn
-        v-for="navItem in visibleItems"
-        :key="navItem.path"
-        :to="navItem.to"
-        :active="navItem.isActive"
-        stacked
-        :icon="navItem.iconInactive"
-        :active-icon="navItem.iconActive"
-        :badge="navItem.badgeCount > 0 ? navItem.badgeCount : false"
-        color="primary"
-        base-color="onBackground"
-      >
-        <span class="desktop-nav__text">{{ navItem.title }}</span>
-      </VNavigationBtn>
-    </nav>
+      <nav class="d-flex flex-column ga-4" aria-label="Navigation principale">
+        <VNavigationBtn
+          v-for="navItem in visibleItems"
+          :key="navItem.path"
+          :to="navItem.to"
+          :active="navItem.isActive"
+          stacked
+          :icon="navItem.iconInactive"
+          :active-icon="navItem.iconActive"
+          :badge="navItem.badgeCount > 0 ? navItem.badgeCount : false"
+          color="primary"
+          base-color="onBackground"
+        >
+          <span class="desktop-nav__text">{{ navItem.title }}</span>
+        </VNavigationBtn>
+      </nav>
 
-    <template #append>
-      <nav class="py-4" aria-label="Aide et réglages">
+      <nav class="py-4 align-self-end" aria-label="Aide et réglages">
         <VNavigationBtn
           v-for="navItem in footerItems"
           :key="navItem.title"
@@ -54,7 +56,7 @@
           @click="navItem.action?.()"
         />
       </nav>
-    </template>
+    </div>
   </v-navigation-drawer>
 </template>
 
@@ -77,6 +79,12 @@ const { mainItems: visibleItems, secondaryItems: footerItems } = useNavigationIt
 </script>
 
 <style scoped>
+.desktop-nav {
+  display: grid;
+  grid-template-rows: 3fr auto 4fr;
+  min-height: 100%;
+}
+
 /* Libellé sous l'icône : un cran sous les 12 px du composant (le contenu du slot s'affiche dans le libellé) */
 .desktop-nav__text {
   font-size: 0.6875rem;

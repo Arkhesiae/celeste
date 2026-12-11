@@ -320,13 +320,14 @@ function getStatus(versions) {
   const today = new Date();
   // Trie les versions par date décroissante
   const sorted = [...versions].sort((a, b) => parseReleaseDate(b.releaseDate) - parseReleaseDate(a.releaseDate));
-  return sorted.map((v, idx) => {
+  // La plus récente déjà sortie, qu'une version à venir la précède ou non
+  const current = sorted.find((v) => parseReleaseDate(v.releaseDate) < today);
+  return sorted.map((v) => {
     const releaseDate = parseReleaseDate(v.releaseDate);
     if (releaseDate >= today) {
       return { ...v, status: 'future' };
     }
-    if (idx === 0) {
-      // La plus récente déjà sortie
+    if (v.id === current?.id) {
       return { ...v, status: 'current' };
     }
     return { ...v, status: 'stable' };
@@ -381,7 +382,7 @@ const shareVersion = () => {
 // Lifecycle
 onMounted(() => {
   // Sélectionner automatiquement la version actuelle
-  const currentVersion = PATCH_NOTES.find((version) => version.status === 'current');
+  const currentVersion = computedVersions.value.find((version) => version.status === 'current');
   if (currentVersion) {
     selectedVersion.value = currentVersion;
   }

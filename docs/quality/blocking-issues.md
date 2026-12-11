@@ -267,6 +267,14 @@ The field is in `models/Demand.js` and nothing reads or writes it, so no demand 
 
 ---
 
+### 167. The donation card of the dashboard shows what looks like a sample IBAN — P1
+`front/src/components/Financement/Donations.vue` (`paymentItems`): `FR76 3000 6000 0112 3456 7890 189` has the digits of the usual documentation example. Users are invited to copy it: a donation would not arrive. Put the real account (or remove the line) before release. Not checked: the phone number.
+
+### 168. The figures of the financing page are typed by hand and stop in January 2026 — P3
+`front/src/data/funding.js`: no expense after 2026-01-11, and the recurring costs still count the AI agent (15 € a month, "jusqu'à janvier 2026"), so the yearly total and the cost per user are probably too high. Impact: the page can show a budget that is better than the real one.
+
+---
+
 ## Not covered
 - `front/` beyond the issues listed above (auth storage in the browser, Capacitor config, XSS in rendered content). Mail layouts were checked in a desktop browser only.
 - Runtime behaviour in production: tests run on scratch databases (`backend/test/`); the app was never exercised end to end against the production topology (replica set, team-change, cycle-position and rotation approval flows).

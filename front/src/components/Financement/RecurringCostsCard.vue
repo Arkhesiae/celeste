@@ -1,85 +1,40 @@
 <template>
-  <v-card elevation="0" class="pa-6" color="surfaceContainerLow">
-    <div class="d-flex align-center justify-space-between mb-8">
-      <h2 class="text-body-medium font-weight-medium my-0" style="font-weight: 700 !important ; font-size: 1.2rem">
-        <v-icon icon="mdi-calendar-month" color="onBackground" class="mr-2" size="16" />
-        Coûts Récurrents
-      </h2>
+  <v-card elevation="0" color="surfaceContainer" class="pa-6 d-flex flex-column ga-4">
+    <div class="d-flex flex-column">
+      <span class="text-title-small text-primary">Coûts récurrents</span>
+      <span class="text-title-medium font-weight-bold">{{ formatEuro(totalAnnualCosts) }} par an</span>
     </div>
 
-    <v-list class="bg-transparent">
-      <v-list-item v-for="(cout, index) in recurringCosts" :key="index" class="mb-2 rounded-lg">
-        <div class="d-flex align-center ga-5">
-          <v-icon
-            :icon="cout.icon"
-            :color="`rgba(var(--v-theme-primary), ${costPercentage(cout, totalAnnualCosts)})`"
-            size="20"
-          />
-          <div class="d-flex flex-column">
-            <v-list-item-title class="font-weight-medium">
-              {{ cout.nom }}
-            </v-list-item-title>
-            <v-list-item-subtitle class="mt-1">
-              {{ cout.description }}
-            </v-list-item-subtitle>
-          </div>
+    <ul class="d-flex flex-column ga-4 pa-0" role="list">
+      <li v-for="cost in costs" :key="cost.nom" class="d-flex align-center ga-3">
+        <v-avatar color="primaryContainer" rounded="lg" size="40">
+          <v-icon :icon="cost.icon" size="20" aria-hidden="true" />
+        </v-avatar>
+        <div class="d-flex flex-column flex-grow-1 min-width-0 ga-1">
+          <span class="text-body-medium font-weight-bold">{{ cost.nom }}</span>
+          <span class="text-body-small text-medium-emphasis">{{ cost.description }}</span>
+          <!-- Part du total annuel -->
+          <v-progress-linear :model-value="cost.share" color="primary" height="4" rounded aria-hidden="true" />
         </div>
-        <template #append>
-          <div class="text-right">
-            <div class="font-weight-bold">{{ cout.cout }}€</div>
-            <div class="text-body-small text-medium-emphasis">
-              {{ cout.periodicite }}
-            </div>
-          </div>
-        </template>
-      </v-list-item>
-    </v-list>
-    <v-divider class="my-4" />
-    <div class="d-flex justify-space-between align-center">
-      <span class="text-title-large font-weight-medium">Total Annuel</span>
-      <span class="text-title-large font-weight-bold">{{ totalAnnualCosts }}€</span>
-    </div>
-    <!-- Métriques importantes -->
+        <div class="d-flex flex-column align-end text-no-wrap">
+          <span class="text-body-medium font-weight-bold">{{ formatEuro(cost.cout) }}</span>
+          <span class="text-body-small text-medium-emphasis">{{ PERIODS[cost.periodicite] }}</span>
+        </div>
+      </li>
+    </ul>
   </v-card>
-  <v-row class="my-16">
-    <v-col cols="12" md="6">
-      <div class="text-center pa-4 rounded-xl bg-onBackground">
-        <v-icon icon="mdi-account-group" size="32" class="mb-2" />
-        <div class="text-title-large font-weight-bold">
-          {{ userCount }}
-        </div>
-        <div class="text-body-small">Utilisateurs actifs</div>
-      </div>
-    </v-col>
-    <v-col cols="12" md="6">
-      <div class="text-center pa-4 rounded-xl bg-surfaceContainerHighest">
-        <v-icon icon="mdi-currency-eur" size="32" class="mb-2" />
-        <div class="text-title-large font-weight-bold">{{ costPerUser }}€</div>
-        <div class="text-body-small">Coût par utilisateur/an</div>
-      </div>
-    </v-col>
-  </v-row>
 </template>
 
 <script setup>
 import { useFunding } from '@/composables/useFunding';
-import { usePublicStats } from '@/queries/stats';
+import { formatEuro, yearlyCost } from '@/utils/funding';
 
-const costPercentage = computed(() => (cout, totalAnnualCosts) => {
-  if (!cout || !totalAnnualCosts) return 0;
-  const occurence =
-    cout?.periodicite === 'mois' ? 12 : cout?.periodicite === 'annuel' ? 1 : cout?.periodicite === 'semestriel' ? 2 : 1;
-  const percentage = ((cout?.cout * occurence) / totalAnnualCosts) * 100;
+const PERIODS = { mois: 'par mois', semestriel: 'par semestre', annuel: 'par an' };
 
-  return Math.min(1, Math.random() * 0.01 + 0.2 + percentage / 100);
-});
+const { recurringCosts, totalAnnualCosts } = useFunding();
 
-const funding = useFunding();
-// Sans le nombre d'utilisateurs, la carte reste affichée sans le coût par personne
-const { totalUsers: userCount } = usePublicStats();
-
-const recurringCosts = computed(() => funding.recurringCosts);
-const totalAnnualCosts = computed(() => funding.totalAnnualCosts);
-
-const costPerUser = computed(() => Math.round((totalAnnualCosts.value / userCount.value) * 100) / 100);
+// Du poste le plus lourd sur l'année au plus léger
+const costs = [...recurringCosts]
+  .sort((a, b) => yearlyCost(b) - yearlyCost(a))
+  .map((cost) => ({ ...cost, share: (yearlyCost(cost) / totalAnnualCosts) * 100 }));
 </script>

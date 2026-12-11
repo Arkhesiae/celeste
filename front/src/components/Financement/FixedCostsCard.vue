@@ -1,39 +1,28 @@
 <template>
-  <v-card elevation="0" class="pa-6" color="surfaceContainerLow">
-    <div class="d-flex align-center justify-space-between mb-4">
-      <h2 class="text-body-medium font-weight-medium mt-0 mb-4" style="font-weight: 700 !important ; font-size: 1.2rem">
-        <v-icon icon="mdi-cog" color="primary" class="mr-2" size="16" />
-        Coûts Fixes
-      </h2>
+  <v-card elevation="0" color="surfaceContainer" class="pa-6 d-flex flex-column ga-4">
+    <div class="d-flex flex-column">
+      <span class="text-title-small text-primary">Coûts fixes</span>
+      <span class="text-title-medium font-weight-bold">{{ formatEuro(totalFixedCosts) }} au départ</span>
     </div>
-    <v-list class="bg-transparent">
-      <v-list-item v-for="(cout, index) in fixedCosts" :key="index" class="mb-2 rounded-lg">
-        <template #prepend>
-          <v-icon :icon="cout.icon" :color="cout.color" size="20" />
-        </template>
-        <v-list-item-title class="font-weight-medium">
-          {{ cout.nom }}
-        </v-list-item-title>
-        <v-list-item-subtitle class="mt-1">
-          {{ cout.description }}
-        </v-list-item-subtitle>
-        <template #append>
-          <span class="font-weight-bold">{{ cout.cout }}€</span>
-        </template>
-      </v-list-item>
-    </v-list>
-    <v-divider class="my-4" />
-    <div class="d-flex justify-space-between align-center">
-      <span class="text-title-large font-weight-medium">Total Fixes</span>
-      <span class="text-title-large font-weight-bold">{{ funding.totalFixedCosts }}€</span>
-    </div>
+
+    <ul class="d-flex flex-column ga-4 pa-0" role="list">
+      <li v-for="cost in fixedCosts" :key="cost.nom" class="d-flex align-center ga-3">
+        <v-avatar color="primaryContainer" rounded="lg" size="40">
+          <v-icon :icon="cost.icon" size="20" aria-hidden="true" />
+        </v-avatar>
+        <div class="d-flex flex-column flex-grow-1 min-width-0">
+          <span class="text-body-medium font-weight-bold">{{ cost.nom }}</span>
+          <span class="text-body-small text-medium-emphasis">{{ cost.description }}</span>
+        </div>
+        <span class="text-body-medium font-weight-bold text-no-wrap">{{ formatEuro(cost.cout) }}</span>
+      </li>
+    </ul>
   </v-card>
 </template>
 
 <script setup>
 import { useFunding } from '@/composables/useFunding';
+import { formatEuro } from '@/utils/funding';
 
-const funding = useFunding();
-
-const fixedCosts = computed(() => funding.fixedCosts);
+const { fixedCosts, totalFixedCosts } = useFunding();
 </script>

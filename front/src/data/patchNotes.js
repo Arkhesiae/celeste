@@ -9,6 +9,11 @@ export const PATCH_NOTES = [
       'Première version 1.0, une refonte complète : planning recalculé à partir des tours de service, demandes plus sûres et plus claires, contrôle des règles de repos, parcours XP, statistiques, nouvelle navigation et nouvelle identité visuelle.',
     improvements: [
       {
+        title: 'Nouveau logo, nouvelle identité',
+        description:
+          "Un nouveau logo (barre d'application, favicon, écran de chargement), une icône dédiée aux points et une nouvelle phrase d'accueil : « Une pointe de magie sur vos remplas ».",
+      },
+      {
         title: 'Planning calculé à partir des tours de service',
         description:
           "Les vacations ne sont plus saisies jour par jour : elles se calculent depuis le tour de service en vigueur et la position de chaque équipe dans le cycle. Les variantes, VIC, disponibilités, renforts et remplacements s'y superposent, et l'historique d'une journée se lit étape par étape.",
@@ -26,7 +31,7 @@ export const PATCH_NOTES = [
       {
         title: 'Contrôle des règles de repos et de charge',
         description:
-          'Le calendrier signale les repos de 11 h non respectés, les semaines sans 35 h de repos continu, les semaines de plus de 48 h, plus de 5 jours consécutifs et les règles propres aux nuits. Une tuile « 7 jours » détaille chaque fenêtre, aussi sur le tableau de bord.',
+          'Sous le calendrier, des tuiles listent les anomalies du mois : repos de 11 h non respecté, semaine sans 35 h de repos continu ou de plus de 48 h, plus de 5 jours consécutifs, règles propres aux nuits. Choisir une tuile met en évidence les jours concernés. Une tuile « 7 jours » détaille chaque fenêtre, aussi sur le tableau de bord.',
       },
       {
         title: 'Calendrier plus lisible et plus riche',
@@ -36,7 +41,7 @@ export const PATCH_NOTES = [
       {
         title: "Grille d'équipe",
         description:
-          "Une vue membres × jours (6, 12 ou 24 jours) qui n'affiche que ce qui s'écarte de la vacation habituelle de l'équipe : remplacements, permutations, variantes, absences.",
+          "Une vue membres × jours (6, 12 ou 24 jours) qui n'affiche que ce qui s'écarte de la vacation habituelle de l'équipe : remplacements, permutations, variantes, absences. Les commentaires de journée y apparaissent et sont visibles par les membres du centre.",
       },
       {
         title: 'Équipes et tours de service mieux protégés',
@@ -56,17 +61,27 @@ export const PATCH_NOTES = [
       {
         title: 'Nouveau tableau de bord',
         description:
-          'Carte des centres, calendrier des demandes en carte de chaleur, statistiques du centre (taux de réussite, activité sur 6 mois, podium des remplaçants), points par jour du tour en cours, bannières publiées par les administrateurs, et vos propres chiffres sur le profil.',
+          'Carte des centres, calendrier des demandes en carte de chaleur, statistiques du centre (taux de réussite, activité sur 6 mois, podium des remplaçants), points par jour du tour en cours et bannières publiées par les administrateurs.',
       },
       {
         title: 'Parcours XP (expérimental)',
         description:
-          'Une carte en haut du tableau de bord et du profil vous guide : profil, première demande, première acceptation, transferts, paliers de points. Niveaux « Remplaçant recrue » à « Remplaçant légende », avec un badge à côté de votre nom une fois toutes les quêtes accomplies, et deux quêtes de saison pour les nuits de Noël et du 31 décembre.',
+          'Une carte en haut du tableau de bord et du profil vous guide : profil, première demande, première acceptation, transferts, entraide, paliers de points et quêtes de saison. Six niveaux, du fer au diamant, de « Remplaçant recrue » à « Remplaçant légende », affichés à côté de votre nom et, si vous le souhaitez, en cadre autour de votre avatar.',
+      },
+      {
+        title: 'Vos chiffres sur le profil',
+        description:
+          'Remplacements repris, réussite de vos demandes, rang dans le centre, activité par mois et points reçus ou versés.',
+      },
+      {
+        title: 'Financement',
+        description:
+          'La page de financement reprend le style du tableau de bord : budget, coût par utilisateur, évolution du budget, dépenses filtrables par année ou par mois avec leur répartition, et détail des coûts. Une carte de campagne de dons apparaît sur le tableau de bord.',
       },
       {
         title: 'Navigation et design',
         description:
-          'Interface Material 3 (Vuetify 4), police Google Sans pour les titres et la navigation, navigation par onglets qui se souvient de la page où vous étiez, retour de position de défilement, illustrations et animations discrètes, thème clair et sombre harmonisés.',
+          'Interface Material 3 (Vuetify 4), police Google Sans pour les titres et la navigation, navigation par onglets qui se souvient de la page où vous étiez, retour de position de défilement, mêmes filtres, tri et recherche sur toutes les listes, illustrations et animations discrètes, thème clair et sombre harmonisés.',
       },
       {
         title: 'E-mails refaits',
@@ -88,7 +103,7 @@ export const PATCH_NOTES = [
       {
         title: 'Calcul du repos de 35 h et des règles de nuit',
         description:
-          'Corrections du repos hebdomadaire, des journées VIC et des variantes dans les règles de repos et de charge.',
+          'Corrections du repos hebdomadaire, des journées VIC et des variantes dans les règles de repos et de charge. Les affectations travaillées (formation, bureau, stage…) comptent désormais comme du travail.',
       },
       {
         title: 'Demandes passées',

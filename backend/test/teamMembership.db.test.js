@@ -27,7 +27,7 @@ import { computeUserShifts } from '../services/planning/planning.userShifts.js';
 import { getUserCurrentTeam, getUserTeamOccurrences, getUsersGroupedByTeam } from '../services/user/user.teamRead.js';
 import { getCenterTeamsTimeline, getUserTeamTimeline } from '../services/user/user.teamTimeline.js';
 import { getUsersByCenter } from '../services/user/user.list.js';
-import { assignTeamToUser, deleteTeamOccurrence } from '../services/user/user.team.js';
+import { assignTeamToUser, deleteTeamOccurrence, leaveTeam } from '../services/user/user.team.js';
 import { assignUserToCenter } from '../services/user/user.account.js';
 import { getWorkCheck } from '../services/user/user.workCheck.js';
 import { createDemand } from '../services/demand/demand.creation.js';
@@ -243,6 +243,20 @@ test('a new center whose day is behind: a team assigned from its today is not hi
   const added = (await User.findById(user._id)).teams.find((o) => String(o.teamId) === String(b.teams[0]._id));
   await deleteTeamOccurrence(String(user._id), String(added._id), { confirmed: true });
   for (const key of FUTURE) assert.equal(await ownerOf(user._id, key), null, key);
+});
+
+test('leaving the team: no team from today, past kept, planned changes removed, only once', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const { user } = await withHistory();
+  const pastBefore = await snapshot(user._id, PAST);
+
+  const first = await leaveTeam(String(user._id));
+  if (first.needsApproval) await leaveTeam(String(user._id), { confirmed: true });
+  for (const key of FUTURE) assert.equal(await ownerOf(user._id, key), null, `no team on ${key}`);
+  assert.equal((await getUserTeamOccurrences(user._id)).permanentTeam, null);
+  assert.deepEqual(await snapshot(user._id, PAST), pastBefore);
+
+  await assert.rejects(leaveTeam(String(user._id)), { code: 'NO_TEAM_TO_LEAVE' });
 });
 
 test('coming back to a former center does not bring the former team back', async (t) => {

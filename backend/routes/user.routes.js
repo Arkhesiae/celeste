@@ -53,6 +53,7 @@ router.get('/:memberId/current-team', userController.getUserCurrentTeam);
 router.get('/:id/team-occurrences', userController.getUserTeamOccurrences);
 router.delete('/:id/team-occurrences/:occurrenceId', hasNoPendingCenterTransfer, userController.deleteTeamOccurrence);
 router.post('/:id/assign-team', hasNoPendingCenterTransfer, userController.assignTeamToUser);
+router.post('/:id/leave-team', hasNoPendingCenterTransfer, userController.leaveTeam);
 
 // Routes pour les shifts
 router.get('/:id/get-shifts-with-substitutions', userController.getUserShiftsWithSubstitutions);   // ?startDate=&endDate=

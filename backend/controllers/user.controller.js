@@ -249,6 +249,18 @@ const deleteTeamOccurrence = async (req, res, next) => {
     }
 };
 
+// Quitter son équipe à partir d'aujourd'hui
+const leaveTeam = async (req, res, next) => {
+    try {
+        const id = assertId(req.params.id, 'ID utilisateur');
+        const result = await userService.leaveTeam(id, { confirmed: req.body?.confirmed === true, actorId: req.user.userId });
+        if (result.needsApproval) return res.status(409).json(result); // approbation requise : impact détaillé
+        res.json({ message: 'Vous avez quitté votre équipe', changes: result.changes });
+    } catch (error) {
+        next(error);
+    }
+};
+
 // Assigner une équipe à un utilisateur
 const assignTeamToUser = async (req, res, next) => {
     try {
@@ -480,6 +492,7 @@ export {
     getUsersAndGroupByTeam,
     getUserTeamOccurrences,
     deleteTeamOccurrence,
+    leaveTeam,
     assignTeamToUser,
     getUserShiftsWithSubstitutions,
     updateUserPreferences,

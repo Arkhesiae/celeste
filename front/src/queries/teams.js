@@ -105,6 +105,7 @@ export function useTeamActions() {
     updateTeamsOrder: write((teamIds) => teamService.updateTeamsOrder(teamIds)),
     // `teamData` peut contenir `confirmed` et `replaceOccurrenceId` ; 409 → { needsApproval: true, ... }
     assignUserToTeam: write((userId, teamData) => teamService.assignToTeam(userId, teamData)),
+    leaveTeam: write((userId, confirmed = false) => teamService.leaveTeam(userId, confirmed)),
     deleteTeamOccurrence: write((userId, occurrenceId, confirmed = false) =>
       teamService.deleteTeamOccurrence(userId, occurrenceId, confirmed),
     ),

@@ -88,16 +88,23 @@ export const teamService = {
   },
 
   /**
+   * Quitte son équipe à partir d'aujourd'hui. Sans `confirmed`, la réponse peut être `{ needsApproval: true, ... }` (409).
+   */
+  async leaveTeam(userId, confirmed = false) {
+    return apiFetch(`/user/${userId}/leave-team`, {
+      method: 'POST',
+      body: JSON.stringify({ confirmed }),
+    });
+  },
+
+  /**
    * Supprime une occurrence d'équipe. Sans `confirmed`, la réponse peut être `{ needsApproval: true, ... }`
    * (409) si des demandes ou entrées de calendrier seraient annulées.
    */
   async deleteTeamOccurrence(userId, occurrenceId, confirmed = false) {
-    return apiFetch(
-      `/user/${userId}/team-occurrences/${occurrenceId}${confirmed ? '?confirmed=true' : ''}`,
-      {
-        method: 'DELETE',
-      },
-    );
+    return apiFetch(`/user/${userId}/team-occurrences/${occurrenceId}${confirmed ? '?confirmed=true' : ''}`, {
+      method: 'DELETE',
+    });
   },
 
   /**

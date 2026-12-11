@@ -38,6 +38,7 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 | 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h | new |
 | 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h | new |
 | 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h | new |
+| 166 | On touch devices tooltips now need a long press | P3 | 1-2 h, after a decision | new |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -57,6 +58,10 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 ### 162. Mobile calendar: the Sunday tile wraps onto its own line at 390 px — P2
 `front/src/components/Calendar/CalendarMonth.vue` (formerly `CalendarMobile.vue`; week rows, `v-row` with `px-4 ga-1`): in some weeks the seventh day goes to the next line and takes the full width. Seen on 2026-12-05 in headless Edge at 390 px, on the committed code before the planning issues as well; not checked on a device.
 **Fix:** lay the week out as a 7-column grid.
+
+### 166. On touch devices tooltips now need a long press — P3
+Since Vuetify 4.4 a hover `v-tooltip` no longer opens on tap. Touched: the concurrent-shifts icon of `CalendarDayBlock.vue:57`, the bars of `MonthlyActivityCard.vue:32`, the variation hours of `VariationSelector.vue:37`, the refused swap of `DemandCard.vue:109`, the day type icons of `DayList.vue:4` and the icon buttons' labels (`ShiftCard.vue`, `CalendarPanel.vue`, `VariationSelector.vue`). `TeamGrid.vue` opens on click on touch devices and is not touched. Read in the installed code on 2026-12-11, not tried on a device.
+**Fix:** decide which of these must answer a tap; give those `:open-on-hover="false"` and `open-on-click` on touch devices, or write the information on screen.
 
 ### 159. Android app refused by CORS — P1
 `backend/server.js:50` no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.

@@ -33,6 +33,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-11) Vuetify 4.3.4 to 4.4.0: `VHeatmap` and `VNavigationBtn` moved from labs to core (explicit imports removed); build checked, no screen exercised in a browser. Tooltips now open on long press on touch devices (known issue #166).
 - (2026-12-09) Demands page on mobile: a floating button (`mdi-book-open-variant`) opens the work rules, which had no entry point below `md` (the title with its button is desktop only).
 - (2026-12-09) Work rules dialog of the demands page (`RulesDialog.vue`): dashboard card styling: the source as a `.tile` link, one list of rule tiles on `raised` (icon in a `primaryContainer` badge, no « Calculé » chip: the section title says it), the provisions Celeste does not check grouped in one card (primary label, bold title), the closing note as an info alert; the text « is de 11 heures » corrected to « est de 11 heures ».
 - (2026-12-09) One filter layout everywhere: `FilterChipGroup` (chips with counts, sort split button, optional search) on transactions, team change history, users, centers (sort fixed), tickets (no more hidden filter panel) and teams (controls added); the rotations page has no filter to convert.

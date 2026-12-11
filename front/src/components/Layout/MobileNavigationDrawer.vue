@@ -121,7 +121,6 @@ import { useAuthStore } from '@/stores/authStore.js';
 import { useDirectory } from '@/queries/users';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import { useOnboarding } from '@/onboarding/queries';
-import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
 import { useNavigationItems } from '@/composables/useNavigationItems.js';
 
 // Le tiroir ouvert ou fermé : le `v-model` du parent

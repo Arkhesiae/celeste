@@ -60,7 +60,6 @@
 
 <script setup>
 import { storeToRefs } from 'pinia';
-import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 import { tabTarget } from '@/router/tabMemory.js';

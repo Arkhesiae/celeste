@@ -6,8 +6,8 @@
     </ParallaxLayer>
 
     <v-container fluid class="landing-content">
-      <v-row align="center" justify="start" style="min-height: 800px">
-        <v-col cols="12" sm="12" md="12" lg="12" class="py-16">
+      <v-row align="center" justify="start" class="hero">
+        <v-col cols="12" sm="12" md="12" lg="12" class="py-4">
           <div class="d-flex align-center" :class="mdAndUp ? 'justify-start' : 'justify-center'">
             <v-card variant="text" style="z-index: 34 !important">
               <v-card-text class="d-flex align-start flex-column" :class="{ 'align-center': !mdAndUp }">
@@ -299,6 +299,13 @@ onUnmounted(() => {
 .landing-content {
   position: relative;
   z-index: 1;
+}
+
+/* Le bloc d'accueil remplit l'écran et son milieu est celui de l'écran : on retire deux fois ce qui le précède (la barre du haut, de la
+   couleur de la page, et la marge du conteneur), autant en bas qu'en haut. `dvh` suit la barre d'adresse des navigateurs mobiles. Sur un écran
+   trop bas, il prend simplement la hauteur de son contenu. */
+.hero {
+  min-height: calc(100dvh - 2 * (var(--v-layout-top, 64px) + var(--safe-area-top, 0px) + 16px));
 }
 
 .gradient {

@@ -33,6 +33,9 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-11) Landing page: the hero block is centred on the screen at any height (`dvh`) instead of a fixed 800 px row.
+- (2026-12-11) Parallax art (admin panel, dashboard, landing): constant speed (0.1 px per scrolled px) whatever the page length; on a barely scrolling page (admin panel on desktop) it moved several times faster than the page. Measured on a test page in headless Edge, not on the app screens.
+- (2026-12-11) Dashboard: the « Aucune équipe assignée » alert uses the secondary container instead of the error colour (no team is not a fault); the alerts' chevron follows the alert's colour.
 - (2026-12-11) Vuetify 4.3.4 to 4.4.0: `VHeatmap` and `VNavigationBtn` moved from labs to core (explicit imports removed); build checked, no screen exercised in a browser. Tooltips now open on long press on touch devices (known issue #166).
 - (2026-12-09) Demands page on mobile: a floating button (`mdi-book-open-variant`) opens the work rules, which had no entry point below `md` (the title with its button is desktop only).
 - (2026-12-09) Work rules dialog of the demands page (`RulesDialog.vue`): dashboard card styling: the source as a `.tile` link, one list of rule tiles on `raised` (icon in a `primaryContainer` badge, no « Calculé » chip: the section title says it), the provisions Celeste does not check grouped in one card (primary label, bold title), the closing note as an info alert; the text « is de 11 heures » corrected to « est de 11 heures ».

@@ -218,7 +218,7 @@ const quests = computed(() => {
     .filter((id) => served.has(id) && QUESTS[id])
     .map((id) => ({ ...QUESTS[id], ...served.get(id) }));
 });
-// Les quêtes de saison, sans XP, ne comptent pas : le badge n'en dépend pas
+// Les quêtes sans XP (annexes, imprévus, saison) ne comptent pas : le badge n'en dépend pas
 const counted = computed(() => quests.value.filter((quest) => quest.xp));
 const doneCount = computed(() => counted.value.filter((quest) => quest.done).length);
 

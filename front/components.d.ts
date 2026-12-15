@@ -135,6 +135,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RulesDialog: typeof import('./src/components/Dialogs/RulesDialog.vue')['default']
+    ServiceBoard: typeof import('./src/components/Teams/ServiceBoard.vue')['default']
     SettingsRow: typeof import('./src/components/Profile/Parameters/SettingsRow.vue')['default']
     SettingsSection: typeof import('./src/components/Profile/Parameters/SettingsSection.vue')['default']
     SetupAlerts: typeof import('./src/components/Dashboard/SetupAlerts.vue')['default']

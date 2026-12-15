@@ -135,6 +135,17 @@ export const teamService = {
   },
 
   /**
+   * Le tableau de service d'un jour : qui travaille, par équipe puis par vacation.
+   * @param {string} centerId
+   * @param {string} date - YYYY-MM-DD
+   * @returns {Promise<{ date: string, teams: Array<{ team, shift, members: Array }> }>}
+   */
+  async getServiceBoard(centerId, date) {
+    const params = new URLSearchParams({ date });
+    return apiFetch(`/team/center/${centerId}/service-board?${params}`, { method: 'GET' });
+  },
+
+  /**
    * Met à jour l'ordre des équipes.
    * @param {Array<string>} teamIds - Liste ordonnée des IDs des équipes.
    * @returns {Promise<Array>} Liste mise à jour des équipes.

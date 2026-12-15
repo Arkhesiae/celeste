@@ -1,5 +1,6 @@
 import Team from '../models/Team.js';
 import { isValidId } from '../utils/ids.js';
+import { assertDay } from '../utils/validation.js';
 import { AppError } from '../error/AppError.js';
 import * as centerService from '../services/center/index.js';
 import * as teamService from '../services/team/index.js';
@@ -105,6 +106,17 @@ const getTeamGrid = async (req, res, next) => {
     }
 };
 
+// Tableau de service : qui travaille un jour, par équipe puis par vacation
+const getServiceBoard = async (req, res, next) => {
+    try {
+        const { centerId } = req.params;
+        if (!isValidId(centerId)) throw new AppError('ID de centre invalide', 400);
+        res.json(await teamService.getServiceBoard(centerId, assertDay(req.query.date)));
+    } catch (error) {
+        next(error);
+    }
+};
+
 // Place une équipe à un jour de la rotation : { day (1..N), date (YYYY-MM-DD, aujourd'hui côté centre), swap? }
 const setTeamCyclePosition = async (req, res, next) => {
     try {
@@ -175,6 +187,7 @@ export {
     getPublicTeamsByCenter,
     getAllTeams,
     getTeamGrid,
+    getServiceBoard,
     setTeamCyclePosition,
     updateTeamName,
     updateTeamsOrder

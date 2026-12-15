@@ -27,6 +27,9 @@ router.get('/:centerId', teamController.getTeamsByCenter);
 // Récupérer toutes les équipes
 router.get('/', resolveCenterId, teamController.getAllTeams);
 
+// Tableau de service d'un jour (membres du centre ou master) : ?date=YYYY-MM-DD
+router.get('/center/:centerId/service-board', teamController.getServiceBoard);
+
 // Grille de l'équipe (membres du centre ou master) : ?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD, 93 jours maximum
 router.get('/:id/grid', teamController.getTeamGrid);
 

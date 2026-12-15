@@ -6,12 +6,12 @@
           <v-icon icon="mdi-fire" size="36" color="primary" />
         </v-sheet>
 
-        <h2 class="campaign-title text-center mb-3">Céleste 1.0 : un an déjà</h2>
+        <h2 class="campaign-title text-center mb-3">En route vers Céleste 1.0</h2>
 
         <p class="campaign-desc text-center text-medium-emphasis text-body-large">
           Céleste simplifie les remplacements et les permutations de vacations entre contrôleurs. Vos dons financent ce
-          qui le fait tourner : le serveur et la base de données, le nom de domaine, l’envoi des e-mails et les outils de
-          développement. Chaque contribution, quel que soit son montant, aide à garder le service en ligne.
+          qui le fait tourner : le serveur et la base de données, le nom de domaine, l’envoi des e-mails et les outils
+          de développement. Chaque contribution, quel que soit son montant, aide à garder le service en ligne.
         </p>
       </div>
 
@@ -68,6 +68,27 @@
               <v-icon icon="mdi-account-group-outline" size="14" color="primary" />
               <span class="text-body-small text-medium-emphasis">{{ donorsLabel }}</span>
             </div>
+          </div>
+
+          <!-- Où va l'argent : les deux teintes sont celles de la barre (jusqu'à l'objectif, puis au-delà) -->
+          <div class="allocation-wrap mt-4">
+            <ul class="allocation">
+              <li class="allocation__item">
+                <v-icon icon="mdi-server-network" size="16" class="allocation__icon" />
+                <span class="allocation__text"
+                  ><strong>Jusqu'à {{ formatCurrency(goal) }}</strong> : faire tourner Céleste (serveur, domaine,
+                  e-mails) pendant 1 à 2 ans</span
+                >
+              </li>
+              <li class="allocation__item allocation__item--personal">
+                <v-icon icon="mdi-coffee" size="16" class="allocation__icon" />
+                <span class="allocation__text"
+                  ><strong>Au-delà</strong> : un coup de pouce, de quoi payer un café ou mettre à jour ma station de
+                  travail</span
+                >
+              </li>
+            </ul>
+            <UndrawDrinkCoffee class="art-illustration art-illustration--static allocation__art" />
           </div>
         </v-card-text>
       </v-card>
@@ -143,7 +164,7 @@ const deadlineLabel =
       : `Campagne terminée le ${endLabel}`;
 
 const raised = ref(0);
-const goal = 400;
+const goal = 450;
 const donors = ref(0);
 const donorsLabel = computed(() => {
   if (!donors.value) return 'Soyez le premier à participer';
@@ -246,7 +267,7 @@ async function copyValue(item: PaymentItem) {
 }
 
 .campaign-desc {
-  max-width: 600px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
@@ -286,6 +307,61 @@ async function copyValue(item: PaymentItem) {
 
 .min-width-0 {
   min-width: 0;
+}
+
+/* Répartition des dons : chaque ligne reprend la teinte de sa part de la barre */
+.allocation-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.allocation {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allocation__art {
+  flex-shrink: 0;
+  width: 88px;
+  height: auto;
+}
+
+@media (max-width: 420px) {
+  .allocation__art {
+    display: none;
+  }
+}
+
+.allocation__item {
+  --allocation-accent: var(--v-theme-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(var(--allocation-accent), 0.12);
+}
+
+.allocation__item--personal {
+  --allocation-accent: var(--v-theme-secondary);
+  background: rgba(var(--allocation-accent), 0.2);
+}
+
+.allocation__icon {
+  flex-shrink: 0;
+}
+
+.allocation__text {
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 .progress-wrap {

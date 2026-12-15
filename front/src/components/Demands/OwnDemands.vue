@@ -20,7 +20,7 @@
       <div :key="ownFilter" class="pa-0">
         <div v-if="demands.length > 0" class="d-flex flex-column ga-2">
           <OwnDemandCard
-            v-for="(demand, index) in demands"
+            v-for="demand in demands"
             :key="demand.id"
             :demand="demand"
             :small="true"

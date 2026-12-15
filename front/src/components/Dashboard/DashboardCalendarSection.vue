@@ -138,7 +138,7 @@ const openDemandForm = (mode) => {
   showDemandForm.value = true;
 };
 
-const handleOpenDrawer = (type) => {
+const handleOpenDrawer = () => {
   showDrawer.value = true;
 };
 </script>

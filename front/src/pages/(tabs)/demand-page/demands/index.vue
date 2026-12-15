@@ -11,10 +11,14 @@
       aria-label="Choisir la liste de demandes"
     >
       <v-btn value="others" aria-label="Demandes des autres" title="Demandes des autres">
-        <v-icon icon="mdi-account-group-outline" />
+        <v-badge :model-value="availableCount > 0" :content="availableCount" color="primary" floating>
+          <v-icon icon="mdi-account-group-outline" />
+        </v-badge>
       </v-btn>
       <v-btn value="mine" aria-label="Mes demandes" title="Mes demandes">
-        <v-icon icon="mdi-account-outline" />
+        <v-badge :model-value="ownPendingCount > 0" :content="ownPendingCount" color="primary" floating>
+          <v-icon icon="mdi-account-outline" />
+        </v-badge>
       </v-btn>
     </v-btn-toggle>
   </div>

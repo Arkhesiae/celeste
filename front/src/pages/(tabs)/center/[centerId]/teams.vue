@@ -571,11 +571,6 @@ const onDragEnd = async () => {
   }
 };
 
-const openReorderDialog = () => {
-  orderedTeams.value = [...teams.value];
-  reorderDialog.value = true;
-};
-
 const closeReorderDialog = async () => {
   await onDragEnd();
   reorderDialog.value = false;

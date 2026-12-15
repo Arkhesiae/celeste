@@ -21,16 +21,11 @@
 </template>
 
 <script setup>
-import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-
-// Constants
-const APP_TITLE = 'Céleste';
 
 const isDev = ref(import.meta.env.DEV);
 // Reactive data
 const currentDate = ref('');
-const { smAndDown } = useDisplay();
 
 const authStore = useAuthStore();
 const userName = computed(() => authStore.userData?.name);

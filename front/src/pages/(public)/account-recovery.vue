@@ -72,7 +72,7 @@ async function goNext() {
       params.append('center', form.value.center);
       // Possibilité d'ajouter login ici si besoin
       const res = await fetch(`${API_URL}/account-recovery/legacy-user?${params.toString()}`);
-      const userData = await handleResponse(res);
+      await handleResponse(res);
       // On prend le premier utilisateur trouvé
       const user = userData.user;
       const newCenter = userData.newCenter;
@@ -138,7 +138,7 @@ async function handleRecovery() {
       body: JSON.stringify(newAccount),
     });
 
-    const userData = await handleResponse(res);
+    await handleResponse(res);
     step.value = 5;
   } catch (e) {
     step4Error.value = e.message || 'Erreur lors de la récupération du compte.';

@@ -31,23 +31,6 @@ defineProps({
 
 defineEmits(['day-click']);
 
-const getProgressStyle = (startTime, endTime) => {
-  if (!startTime || !endTime) return { width: '0%' };
-
-  const totalMinutesInDay = 1440;
-  const convertToMinutes = (time) => {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
-  };
-
-  const startMinutes = convertToMinutes(startTime);
-  const endMinutes = convertToMinutes(endTime);
-  const percentage = ((endMinutes - startMinutes) / totalMinutesInDay) * 100;
-
-  return {
-    width: `${percentage}%`,
-  };
-};
 </script>
 
 <style scoped>

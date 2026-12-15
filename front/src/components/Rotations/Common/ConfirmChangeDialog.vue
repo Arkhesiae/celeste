@@ -272,7 +272,7 @@ const handleDialogClose = (value) => {
 
 watch(
   () => props.pendingActivation?.changes,
-  (changes) => {
+  () => {
     changeIndex.value = 0;
   },
   { immediate: true },

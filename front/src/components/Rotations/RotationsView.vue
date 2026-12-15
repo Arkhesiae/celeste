@@ -232,7 +232,6 @@ const activateTimeZone = computed(() =>
   activateParams.value.centerId ? timeZoneOf(activateParams.value.centerId) : undefined,
 );
 const isAdmin = computed(() => authStore.userData.isAdmin);
-const isMaster = computed(() => authStore.userData.adminType === 'master');
 
 const selectedCenterId = ref(props.centerId ?? authStore.userData.centerId);
 
@@ -415,13 +414,9 @@ const onActivationSuccess = (result) => {
 };
 
 const buildChangeMessage = (change) => {
-  let dateInterval = '';
-  // const ruleChange = '';
-  if (change.to) {
-    dateInterval = 'du ' + formatDay(change.from) + ' au ' + formatDay(change.to);
-  } else {
-    dateInterval = 'à partir du ' + formatDay(change.from);
-  }
+  const dateInterval = change.to
+    ? 'du ' + formatDay(change.from) + ' au ' + formatDay(change.to)
+    : 'à partir du ' + formatDay(change.from);
 
   return (
     'Changement ' +

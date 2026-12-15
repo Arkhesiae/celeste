@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-const props = defineProps({
+defineProps({
   items: { type: Array, required: true },
   itemKey: { type: String, required: true },
   itemTitle: { type: String, required: true },
@@ -83,7 +83,6 @@ const isScrolledToBottom = ref(false);
 const isScrolledToTop = ref(false);
 
 function selectItem(item) {
-  item[props.itemKey] = item[props.itemKey];
   modelValue.value = item;
 }
 

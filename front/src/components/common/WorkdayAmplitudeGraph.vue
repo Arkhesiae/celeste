@@ -224,7 +224,7 @@
       </v-chip>
 
       <v-chip
-        v-for="(win, idx) in deduplicatedInvalidRest35"
+        v-for="win in deduplicatedInvalidRest35"
         :key="'rest35-' + new Date(win.longestRestStart).getTime() + '-' + new Date(win.longestRestEnd).getTime()"
         rounded
         color="error"
@@ -241,7 +241,7 @@
         </v-tooltip>
       </v-chip>
       <v-chip
-        v-for="(win, idx) in deduplicatedInvalidWork48"
+        v-for="win in deduplicatedInvalidWork48"
         :key="'work48-' + new Date(win.windowStart).getTime() + '-' + new Date(win.windowEnd).getTime()"
         rounded
         color="error"
@@ -476,11 +476,6 @@ const onIncompatibilityHover = (win) => {
   }
 
   activeRestSegments.value = segments;
-};
-
-const displayRestSegment = (colIndex, segment) => {
-  if (colIndex < 0 || colIndex >= (processedData.value.columns.length || 13)) return;
-  activeRestSegments.value = [...activeRestSegments.value, { colIndex, ...segment }];
 };
 
 const getRestSegmentStyle = (colIndex) => {

@@ -1,6 +1,6 @@
 <template>
   <v-list v-if="!loading" bg-color="transparent" class="ticket-list pa-0 ma-0">
-    <div v-for="(ticket, index) in tickets">
+    <div v-for="(ticket, index) in tickets" :key="ticket._id ?? index">
       <v-list-item rounded="lg" class="py-3 ticket-item" @click="$emit('open-ticket', ticket)">
         <div class="d-flex align-center justify-space-between ga-1">
           <div class="d-flex align-start ga-1 flex-column min-width-0">
@@ -133,12 +133,6 @@ const updateStatus = async (newStatus) => {
   }
 };
 
-const ticketTypes = [
-  { title: "Demande d'assistance", value: 'assistance' },
-  { title: 'Signaler un bug', value: 'review' },
-  { title: 'Autre', value: 'other' },
-];
-
 const getTicketIcon = (type) => {
   switch (type) {
     case 'assistance':
@@ -147,17 +141,6 @@ const getTicketIcon = (type) => {
       return 'mdi-bug';
     default:
       return 'mdi-email';
-  }
-};
-
-const getTicketColor = (type) => {
-  switch (type) {
-    case 'assistance':
-      return 'onBackground';
-    case 'review':
-      return 'onBackground';
-    default:
-      return 'primary';
   }
 };
 

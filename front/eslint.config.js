@@ -44,6 +44,20 @@ export default typescriptEslint.config(
       'vue/block-order': ['warn', { order: ['template', 'script', 'style'] }],
       // Layout of attributes belongs to Prettier
       'vue/first-attribute-linebreak': 'off',
+      // Vuetify data tables name their slots `#item.<key>`
+      'vue/valid-v-slot': ['error', { allowModifiers: true }],
+    },
+  },
+  {
+    // Single-word names kept on purpose: the file name is the auto-import name used across the app
+    files: [
+      'src/components/Assets/Logo.vue',
+      'src/components/Financement/Donations.vue',
+      'src/components/Rotations/Timeline/Timeline.vue',
+      'src/components/common/Loaders/Loading.vue',
+    ],
+    rules: {
+      'vue/multi-word-component-names': 'off',
     },
   },
   {

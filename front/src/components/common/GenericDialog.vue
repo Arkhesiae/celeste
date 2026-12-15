@@ -82,7 +82,7 @@ import { useDisplay } from 'vuetify';
 
 const modelValue = defineModel<boolean>({ default: false });
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     title: string;
     maxWidth?: string | number;

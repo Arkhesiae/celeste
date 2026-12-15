@@ -220,7 +220,7 @@ const sortedAndFilteredUsers = computed(() => {
   if (!sortKey) return filteredUsers.value;
 
   return [...filteredUsers.value].sort((a, b) => {
-    let comparison = 0;
+    let comparison;
 
     if (sortKey === 'createdAt') {
       comparison = new Date(a[sortKey]).getTime() - new Date(b[sortKey]).getTime();

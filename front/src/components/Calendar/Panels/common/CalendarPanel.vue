@@ -48,7 +48,7 @@
           </template>
 
           <v-card class="pa-4 rounded-lg">
-            <div v-for="(entry, index) in entries" :key="entry._id">
+            <div v-for="entry in entries" :key="entry._id">
               <span class="text-body-small">{{ entry.createdAt }} : {{ entry.type }} {{ entry.subType }}</span>
             </div>
           </v-card>
@@ -383,7 +383,7 @@ const acceptedAsAccepter = computed(() => {
 
 const lastAccepted = computed(() => {
   if (!props.selectedDate) return null;
-  return acceptedAsAccepter.value.sort((a, b) => b.createdAt - a.createdAt)[0];
+  return [...acceptedAsAccepter.value].sort((a, b) => b.createdAt - a.createdAt)[0];
 });
 
 const acceptedAsPoster = computed(() => {

@@ -495,7 +495,7 @@ const rules = {
   email: (value) => {
     if (!value) return 'Adresse email requise';
     // Regex plus simple et performante pour valider les emails
-    const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/g;
+    const emailRegex = /^[\w.-]+@([\w-]+\.)+[\w-]{2,4}$/;
     return emailRegex.test(value) || 'Adresse email invalide';
   },
   min: (min) => (value) => value?.length >= min || `Doit contenir au moins ${min} caractères`,
@@ -543,7 +543,8 @@ const validateStep = async (stepNum) => {
       }
       break;
 
-    case 3: // Mot de passe
+    case 3: {
+      // Mot de passe
       const passwordValid = rules.min(8)(user.value.password) === true;
       const passwordMatch =
         user.value.password && user.value.confirmPassword && rules.matchPassword(user.value.confirmPassword) === true;
@@ -558,6 +559,7 @@ const validateStep = async (stepNum) => {
         stepErrors.value[3] = '';
       }
       break;
+    }
 
     case 4: // Informations personnelles
       isValid = !!user.value.name && !!user.value.lastName;

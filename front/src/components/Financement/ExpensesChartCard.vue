@@ -94,8 +94,10 @@ const bars = computed(() =>
   cursor: pointer;
 }
 
-.bars__button:hover {
-  background: rgba(var(--v-theme-onSurface), 0.05);
+@media (hover: hover) {
+  .bars__button:hover {
+    background: rgba(var(--v-theme-onSurface), 0.05);
+  }
 }
 
 .bars__button:focus-visible {

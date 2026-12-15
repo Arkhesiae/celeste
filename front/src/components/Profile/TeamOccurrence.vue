@@ -87,8 +87,10 @@ const handleDelete = (occurrenceId) => {
   margin-bottom: 6px;
 }
 
-.occurrence-card:hover {
-  border-color: rgba(var(--v-border-color), 0.3);
+@media (hover: hover) {
+  .occurrence-card:hover {
+    border-color: rgba(var(--v-border-color), 0.3);
+  }
 }
 
 /* ── Icon badge ── */

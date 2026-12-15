@@ -117,8 +117,10 @@ const summary = computed(
   flex: 1;
 }
 
-.trend__month:hover {
-  background: rgba(var(--v-theme-onSurface), 0.05);
+@media (hover: hover) {
+  .trend__month:hover {
+    background: rgba(var(--v-theme-onSurface), 0.05);
+  }
 }
 
 .trend__end {

@@ -167,7 +167,9 @@ const handleUpdate = (updatedDay) => {
   transition: transform 0.2s;
 }
 
-.day-card:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .day-card:hover {
+    transform: translateY(-2px);
+  }
 }
 </style>

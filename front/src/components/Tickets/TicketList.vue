@@ -179,8 +179,10 @@ const formatDateExtraShort = (date) => {
   border: 1px solid rgba(var(--v-theme-surfaceContainerHigh), 0.1);
 }
 
-.ticket-item:hover {
-  background-color: rgba(var(--v-theme-surfaceVariant), 0.1);
+@media (hover: hover) {
+  .ticket-item:hover {
+    background-color: rgba(var(--v-theme-surfaceVariant), 0.1);
+  }
 }
 
 .unread {
@@ -213,8 +215,10 @@ const formatDateExtraShort = (date) => {
   cursor: pointer;
 }
 
-.hover-underline:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .hover-underline:hover {
+    text-decoration: underline;
+  }
 }
 
 /* Responsive adjustments */

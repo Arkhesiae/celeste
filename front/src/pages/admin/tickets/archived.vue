@@ -33,7 +33,7 @@ defineEmits(['open-ticket']);
 const archivedTickets = computed(() => sortedTickets.value.filter((ticket) => ticket.archived));
 
 const filteredTickets = computed(() => {
-  let tickets = [...archivedTickets.value].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  let tickets = archivedTickets.value.toSorted((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   if (props.filters.type) {
     tickets = tickets.filter((ticket) => ticket.type === props.filters.type);

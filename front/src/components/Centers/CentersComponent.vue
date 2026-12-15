@@ -266,7 +266,7 @@ const filteredAndSortedCenters = computed(() => {
 
   // Une copie : `sort` modifierait la liste lue par la requête
   const direction = sortOrder.value === 'desc' ? -1 : 1;
-  return [...filtered].sort((a, b) => direction * compareCenters(a, b));
+  return filtered.toSorted((a, b) => direction * compareCenters(a, b));
 });
 
 const isFormValid = ref(false);

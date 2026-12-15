@@ -181,7 +181,7 @@ const onSortChange = (option) => {
 
 .list-header {
   background-color: transparent;
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
   position: relative;
   border-radius: 0px !important;
   display: flex;

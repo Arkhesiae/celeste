@@ -271,8 +271,10 @@ async function copyValue(item: PaymentItem) {
   transition: opacity 0.15s;
 }
 
-.copy-card:hover {
-  opacity: 0.85;
+@media (hover: hover) {
+  .copy-card:hover {
+    opacity: 0.85;
+  }
 }
 
 .copy-value {

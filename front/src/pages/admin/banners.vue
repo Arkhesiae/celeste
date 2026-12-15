@@ -517,8 +517,10 @@ onMounted(async () => {
 .stat-card {
   transition: transform 0.2s ease;
 }
-.stat-card:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .stat-card:hover {
+    transform: translateY(-2px);
+  }
 }
 
 /* ── Announcement row ───────────────────────────────────────────────────── */
@@ -544,8 +546,10 @@ onMounted(async () => {
   opacity: 0.5;
 }
 
-.announcement-row:hover {
-  background: rgba(var(--v-theme-surfaceContainerHigh), 1);
+@media (hover: hover) {
+  .announcement-row:hover {
+    background: rgba(var(--v-theme-surfaceContainerHigh), 1);
+  }
 }
 
 .row-accent {

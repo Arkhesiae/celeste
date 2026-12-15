@@ -219,7 +219,7 @@ const sortedAndFilteredUsers = computed(() => {
   const sortKey = sortBy.value?.sortValue;
   if (!sortKey) return filteredUsers.value;
 
-  return [...filteredUsers.value].sort((a, b) => {
+  return filteredUsers.value.toSorted((a, b) => {
     let comparison;
 
     if (sortKey === 'createdAt') {

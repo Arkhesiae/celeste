@@ -8,9 +8,9 @@ import { todayKey } from '@/utils/dayFields';
  */
 export function useFunding() {
   const today = todayKey();
-  const sorted = [...BUDGET_EVOLUTION].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = BUDGET_EVOLUTION.toSorted((a, b) => a.date.localeCompare(b.date));
   // De la plus récente à la plus ancienne
-  const expenses = [...EXPENSES].sort((a, b) => b.date.localeCompare(a.date));
+  const expenses = EXPENSES.toSorted((a, b) => b.date.localeCompare(a.date));
 
   // Le reste (ou le déficit) d'une campagne passe à la suivante
   let carried = 0;

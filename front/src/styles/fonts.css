@@ -35,3 +35,22 @@ h6,
 .v-tab {
   font-family: var(--font-display);
 }
+
+/* Retours à la ligne : titres équilibrés, textes courants sans mot orphelin (ignoré par les navigateurs qui ne le gèrent pas) */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+[class*='text-display-'],
+[class*='text-headline-'],
+[class*='text-title-'] {
+  text-wrap: balance;
+}
+
+p,
+li,
+[class*='text-body-'] {
+  text-wrap: pretty;
+}

@@ -135,7 +135,7 @@ function isVariationSelected(v: Variation): boolean {
 
 <style scoped>
 .chips-container {
-  transition: all 0.5s ease-in-out;
+  transition: opacity 0.5s ease-in-out;
 
   padding: 0px;
   overflow-x: auto;
@@ -153,7 +153,7 @@ function isVariationSelected(v: Variation): boolean {
   gap: 2px;
   overflow-x: auto;
   overflow-y: hidden;
-  transition: all 0.5s ease-in-out;
+  transition: opacity 0.5s ease-in-out;
   white-space: nowrap;
   scrollbar-width: none;
 }

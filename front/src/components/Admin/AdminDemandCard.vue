@@ -275,7 +275,9 @@ export default {
   transition: box-shadow 0.2s ease;
 }
 
-.demand-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+@media (hover: hover) {
+  .demand-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  }
 }
 </style>

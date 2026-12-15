@@ -62,8 +62,10 @@ const copyToClipboard = async () => {
   cursor: pointer;
 }
 
-.hover-underline:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .hover-underline:hover {
+    text-decoration: underline;
+  }
 }
 
 .text-email {

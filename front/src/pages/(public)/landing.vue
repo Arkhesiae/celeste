@@ -404,9 +404,11 @@ onUnmounted(() => {
   transition: all 0.3s ease;
 }
 
-.v-card:hover .v-icon {
-  transform: scale(1.1);
-  transition: all 0.3s ease;
+@media (hover: hover) {
+  .v-card:hover .v-icon {
+    transform: scale(1.1);
+    transition: all 0.3s ease;
+  }
 }
 
 .card-enter-active {

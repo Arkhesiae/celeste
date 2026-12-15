@@ -7,6 +7,7 @@
         icon
         :color="isDev ? 'error' : 'primary'"
         :active="isHomepage || isDashboard"
+        aria-label="Céleste, accueil"
       >
         <v-icon>
           <Logo width="26" height="26" />

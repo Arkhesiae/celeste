@@ -87,8 +87,10 @@ const highest = computed(() => Math.max(1, ...bars.value.map((bar) => bar.total)
   padding: 4px 0;
 }
 
-.bars__item:hover {
-  background: rgba(var(--v-theme-onSurface), 0.05);
+@media (hover: hover) {
+  .bars__item:hover {
+    background: rgba(var(--v-theme-onSurface), 0.05);
+  }
 }
 
 .bars__item:focus-visible {

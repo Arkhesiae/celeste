@@ -385,7 +385,7 @@ const filteredAndSortedTeams = computed(() => {
 
   // Une copie : `sort` modifierait la liste lue par la requête
   const direction = sortDirection.value === 'desc' ? -1 : 1;
-  return [...filtered].sort((a, b) => direction * compareTeams(a, b));
+  return filtered.toSorted((a, b) => direction * compareTeams(a, b));
 });
 
 const teamMembers = computed(() => (teamId) => {

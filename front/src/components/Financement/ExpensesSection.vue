@@ -92,7 +92,7 @@ const previous = computed(() => periods.value.findLast((value) => value < period
 const next = computed(() => periods.value.find((value) => value > period.value) ?? null);
 
 const labelOf = (value) => (value.length > 4 ? formatDay(`${value}-01`, { month: 'long', year: 'numeric' }) : value);
-const periodItems = computed(() => [...periods.value].reverse().map((value) => ({ value, title: labelOf(value) })));
+const periodItems = computed(() => periods.value.toReversed().map((value) => ({ value, title: labelOf(value) })));
 
 const filtered = computed(() => expensesOfPeriod(props.expenses, scope.value, period.value));
 

@@ -67,7 +67,7 @@ const isLoading = ref(false);
 const selectedCenterId = ref(null);
 
 const sortedDemands = computed(() => {
-  return [...demands.value].sort((a, b) => {
+  return demands.value.toSorted((a, b) => {
     const dateA = new Date(a.createdAt);
     const dateB = new Date(b.createdAt);
     return dateB - dateA; // Plus récent en premier

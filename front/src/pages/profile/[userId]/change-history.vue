@@ -93,7 +93,7 @@ const filteredOccurrences = computed(() => {
       ? occurrences.value
       : occurrences.value.filter((o) => o.type === selectedChangeType.value);
 
-  return [...filtered].sort((a, b) => {
+  return filtered.toSorted((a, b) => {
     return (occurrenceDays(b).from ?? '').localeCompare(occurrenceDays(a).from ?? '');
   });
 });

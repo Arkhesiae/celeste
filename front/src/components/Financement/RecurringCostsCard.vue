@@ -34,7 +34,7 @@ const PERIODS = { mois: 'par mois', semestriel: 'par semestre', annuel: 'par an'
 const { recurringCosts, totalAnnualCosts } = useFunding();
 
 // Du poste le plus lourd sur l'année au plus léger
-const costs = [...recurringCosts]
-  .sort((a, b) => yearlyCost(b) - yearlyCost(a))
+const costs = recurringCosts
+  .toSorted((a, b) => yearlyCost(b) - yearlyCost(a))
   .map((cost) => ({ ...cost, share: (yearlyCost(cost) / totalAnnualCosts) * 100 }));
 </script>

@@ -80,7 +80,7 @@ export function buildPointsTrack(balance, transactions, now = Temporal.Now.insta
 
   // À rebours : le solde d'avant un transfert est celui d'après, moins ce qu'il a apporté
   let before = balance;
-  const changes = [...done].reverse().map((transaction) => {
+  const changes = done.toReversed().map((transaction) => {
     const point = { at: Math.min(transaction.at, now), points: before, demand: demandKindOf(transaction) };
     before -= deltaOf(transaction);
     return point;

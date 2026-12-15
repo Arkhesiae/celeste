@@ -117,7 +117,7 @@ const currentTitle = computed(() => filterInfo[ownFilter.value]?.title || 'Mes d
 const currentSubtitle = computed(() => filterInfo[ownFilter.value]?.subtitle || '');
 
 const sortDemands = (demands) => {
-  return [...demands].sort((a, b) => (posterDay(a) ?? '').localeCompare(posterDay(b) ?? ''));
+  return demands.toSorted((a, b) => (posterDay(a) ?? '').localeCompare(posterDay(b) ?? ''));
 };
 
 const demands = computed(() => {

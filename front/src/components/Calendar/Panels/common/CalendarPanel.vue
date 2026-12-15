@@ -383,7 +383,7 @@ const acceptedAsAccepter = computed(() => {
 
 const lastAccepted = computed(() => {
   if (!props.selectedDate) return null;
-  return [...acceptedAsAccepter.value].sort((a, b) => b.createdAt - a.createdAt)[0];
+  return acceptedAsAccepter.value.toSorted((a, b) => b.createdAt - a.createdAt)[0];
 });
 
 const acceptedAsPoster = computed(() => {
@@ -439,12 +439,12 @@ watch(
   font-weight: bold;
   font-size: 0.75rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .fade-expand-enter-active,
 .fade-expand-leave-active {
-  transition: all 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .fade-expand-enter-from,

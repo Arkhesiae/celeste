@@ -1,5 +1,23 @@
 <template>
-  <v-row justify="center" class="mb-12">
+  <!-- Avant le début de la campagne, seul le compte à rebours est montré -->
+  <v-row v-if="!started" justify="center" class="mb-12">
+    <v-col cols="12" sm="10" md="8" lg="8">
+      <v-card variant="outlined" class="countdown-card text-center pa-6" role="timer" :aria-label="countdownLabel">
+        <v-icon icon="mdi-calendar-clock-outline" size="32" color="primary" class="mb-3" />
+        <h2 class="campaign-title mb-1">Prochaine campagne de financement</h2>
+        <p class="text-body-medium text-medium-emphasis mb-5">À partir du {{ startLabel }}</p>
+
+        <ul class="countdown" aria-hidden="true">
+          <li v-for="unit in countdownUnits" :key="unit.label" class="countdown__unit">
+            <span class="countdown__value">{{ unit.value }}</span>
+            <span class="text-label-medium text-medium-emphasis">{{ unit.label }}</span>
+          </li>
+        </ul>
+      </v-card>
+    </v-col>
+  </v-row>
+
+  <v-row v-else justify="center" class="mb-12">
     <v-col cols="12" sm="10" md="8" lg="8">
       <div class="campaign-header mb-8">
         <v-sheet class="icon-badge mx-auto mb-5" rounded="xl" color="primary-lighten-5" width="72" height="72">
@@ -148,6 +166,44 @@
 import '@fontsource/dm-serif-display/latin-400.css';
 import { Temporal } from 'temporal-polyfill';
 
+// La campagne commence au début de ce jour, en UTC : avant, la carte ne montre que le compte à rebours
+const CAMPAIGN_START = Temporal.PlainDate.from('2027-01-01');
+const startMs = CAMPAIGN_START.toZonedDateTime('UTC').epochMilliseconds;
+const startLabel = CAMPAIGN_START.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(
+  /^1 /,
+  '1er ',
+);
+
+const now = ref(Date.now());
+const started = computed(() => now.value >= startMs);
+let ticker = null;
+onMounted(() => {
+  // Plus rien à décompter une fois la campagne commencée
+  if (started.value) return;
+  ticker = setInterval(() => {
+    now.value = Date.now();
+    if (started.value) clearInterval(ticker);
+  }, 1000);
+});
+onBeforeUnmount(() => clearInterval(ticker));
+
+const countdownUnits = computed(() => {
+  const left = Math.max(0, startMs - now.value);
+  const totalSeconds = Math.floor(left / 1000);
+  const pad = (value) => String(value).padStart(2, '0');
+  return [
+    { label: 'jours', value: Math.floor(totalSeconds / 86400) },
+    { label: 'heures', value: pad(Math.floor((totalSeconds % 86400) / 3600)) },
+    { label: 'minutes', value: pad(Math.floor((totalSeconds % 3600) / 60)) },
+    { label: 'secondes', value: pad(totalSeconds % 60) },
+  ];
+});
+// Lu une fois par les lecteurs d'écran, sans annoncer chaque seconde
+const countdownLabel = computed(() => {
+  const [days, hours, minutes] = countdownUnits.value;
+  return `Prochaine campagne de financement dans ${days.value} jours, ${Number(hours.value)} heures et ${Number(minutes.value)} minutes`;
+});
+
 // La campagne s'arrête au début de ce jour, en UTC
 const CAMPAIGN_END = Temporal.PlainDate.from('2027-02-01');
 
@@ -264,6 +320,36 @@ async function copyValue(item: PaymentItem) {
   font-style: italic;
   line-height: 1.2;
   color: rgb(var(--v-theme-onSurface));
+}
+
+.countdown-card {
+  border: 1px solid rgba(var(--v-theme-primary), 0.3) !important;
+}
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.countdown__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 4px;
+  border-radius: 16px;
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.countdown__value {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(26px, 6vw, 40px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .campaign-desc {

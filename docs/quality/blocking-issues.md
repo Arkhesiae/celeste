@@ -271,7 +271,7 @@ The field is in `models/Demand.js` and nothing reads or writes it, so no demand 
 `front/src/components/Financement/Donations.vue` (`paymentItems`): `FR76 3000 6000 0112 3456 7890 189` has the digits of the usual documentation example. Users are invited to copy it: a donation would not arrive. Put the real account (or remove the line) before release. Not checked: the phone number.
 
 ### 168. The figures of the financing page are typed by hand and stop in January 2026 — P3
-`front/src/data/funding.js`: no expense after 2026-01-11, and the recurring costs still count the AI agent (15 € a month, "jusqu'à janvier 2026"), so the yearly total and the cost per user are probably too high. Impact: the page can show a budget that is better than the real one.
+`front/src/data/funding.js`: no expense after 2026-01-11, and the recurring costs counted the AI agent at 15 € a month (fixed 2026-12-15). Impact: the page can show a budget that is better than the real one. Update 2026-12-15: the six missing Hetzner invoices (Feb to Dec 2026) were added from the Hetzner invoice list; AWS mails run through December 2026 and Anthropic from November 2026. The recurring costs now hold the averages actually paid (server 4.99 €/month, agent IA 9.34 €/month averaged over the 19 months since June 2025, unpaid months included, mails 3.36 €/month, domain 18.70 €/year, database and backups 0). Still missing: Cursor / Anthropic between February and October 2026 and a domain renewal in 2026.
 
 ---
 

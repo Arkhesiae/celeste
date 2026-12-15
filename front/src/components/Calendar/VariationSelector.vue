@@ -43,6 +43,7 @@
               variant="flat"
               :color="isVariationSelected(v) ? 'primary' : 'surfaceContainerHigh'"
               :class="isVariationSelected(v) ? 'selected' : ''"
+              :loading="pending === `variation:${v._id}`"
               @click="emit('select-variation', v)"
             >
               {{ v.name }}
@@ -57,6 +58,7 @@
               size="small"
               variant="flat"
               :color="status === 'vic' ? 'secondary' : 'surfaceContainerHigh'"
+              :loading="pending === 'vic'"
               @click="emit('register-vic')"
             >
               VIC
@@ -78,6 +80,7 @@
               rounded="lg"
               size="small"
               flat
+              :loading="pending === 'absence'"
               @click="emit('register-absence')"
             >
               <v-icon>mdi-cancel</v-icon>
@@ -108,6 +111,8 @@ interface Props {
   status?: string;
   variations?: Variation[];
   selectedVariation?: Variation | null | string;
+  /** Le bouton dont l'écriture est en cours (`variation:<id>`, `vic`, `absence`) : il charge, les autres sont inactifs */
+  pending?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -118,6 +123,7 @@ const props = withDefaults(defineProps<Props>(), {
   status: '',
   variations: () => [],
   selectedVariation: null,
+  pending: null,
 });
 
 const emit = defineEmits<{
@@ -127,6 +133,7 @@ const emit = defineEmits<{
   'register-vic': [];
   'register-absence': [];
 }>();
+
 
 function isVariationSelected(v: Variation): boolean {
   return sameId(props.selectedVariation, v);

@@ -118,6 +118,7 @@
         :presence="presence"
         :has-no-demand="hasNoDemand"
         :status="status"
+        :pending="pendingKey"
         :variations="variations"
         :selected-variation="selectedVariation"
         @register-mdda="openMddaDialog"
@@ -318,26 +319,40 @@ const basePayload = () => ({
   confirmCreation: true,
 });
 
+// Le bouton cliqué (`variation:<id>`, `vic`, `absence`) montre un indicateur de chargement, les autres sont inactifs le temps de l'écriture
+const pendingKey = ref(null);
+
 const selectVariationForDay = (variation) =>
-  registerEntry({
-    ...basePayload(),
-    entryType: 'variation',
-    selectedVariation: variation?._id ?? null,
-  });
+  registerEntry(
+    {
+      ...basePayload(),
+      entryType: 'variation',
+      selectedVariation: variation?._id ?? null,
+    },
+    `variation:${variation?._id}`,
+  );
 
 const registerAbsence = () =>
-  registerEntry({
-    ...basePayload(),
-    entryType: presence.value === 'present' ? 'disp' : 'pres',
-  });
+  registerEntry(
+    {
+      ...basePayload(),
+      entryType: presence.value === 'present' ? 'disp' : 'pres',
+    },
+    'absence',
+  );
 
 const registerVIC = () =>
-  registerEntry({
-    ...basePayload(),
-    entryType: 'vic',
-  });
+  registerEntry(
+    {
+      ...basePayload(),
+      entryType: 'vic',
+    },
+    'vic',
+  );
 
-const registerEntry = async (payload) => {
+const registerEntry = async (payload, key = null) => {
+  if (pendingKey.value) return;
+  pendingKey.value = key;
   try {
     const res = await sendEntry(payload);
     const updated = res?.userShift?.[0];
@@ -353,6 +368,8 @@ const registerEntry = async (payload) => {
   } catch (error) {
     console.error(error);
     snackbarStore.showError('Erreur : ' + error.message);
+  } finally {
+    pendingKey.value = null;
   }
 };
 
@@ -425,7 +442,9 @@ const confirmMdda = async ({ startTime, endTime }) => {
 
 .fade-expand-enter-active,
 .fade-expand-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .fade-expand-enter-from,

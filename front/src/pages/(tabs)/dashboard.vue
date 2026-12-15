@@ -10,7 +10,7 @@
         <WelcomeTitle :user-name="userName"> </WelcomeTitle>
       </Transition>
   <Transition name="donations-transition" appear>
-        <Donations></Donations>
+        <Donations class="py-16 my-16"></Donations>
       </Transition>
 
       <!-- Parcours de découverte (expérimental) -->
@@ -107,6 +107,9 @@
       <TransferDialog v-model="transferDialog" />
 
       <DemandDependencies ref="demandDeps" />
+
+      <!-- TEMPORARY(welcome-1.0) : fenêtre d'accueil de la version 1.0, montrée une seule fois -->
+      <WelcomeV1Dialog />
     </v-container>
   </div>
 </template>

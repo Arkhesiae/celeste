@@ -110,7 +110,10 @@ test('only past demands of the last twelve months are counted, and only active m
   assert.deepEqual(body.topReplacers.map((r) => [r.lastName, r.count, r.rank]), [['Best', 2, 1], ['Second', 1, 2]]);
   assert.deepEqual(Object.keys(body.topReplacers[0]).sort(), ['_id', 'avatar', 'count', 'lastName', 'name', 'rank'], 'nothing else about a person');
   assert.deepEqual(body.mine, { replacements: 2, swaps: 1, points: -5 });
-  assert.deepEqual(body.points, { average: 8.3, min: -5, max: 20 });
+  assert.deepEqual(body.points, {
+    average: 8.3, min: -5, max: 20,
+    distribution: [{ value: -5, count: 1 }, { value: 10, count: 1 }, { value: 20, count: 1 }],
+  });
   assert.deepEqual(body.topShift, { name: 'J', count: 7 }, 'shifts of the same name are added up');
   assert.equal(body.months.length, 6);
   assert.equal(body.months.at(-1).month, today.toString().slice(0, 7));

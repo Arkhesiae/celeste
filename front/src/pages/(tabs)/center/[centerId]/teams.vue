@@ -7,27 +7,29 @@
       back-to="/center/centers"
     >
       <template #actions>
-        <v-btn
-          v-if="!smAndDown"
-          variant="tonal"
-          color="primary"
-          prepend-icon="mdi-account-group-outline"
-          @click="router.push({ path: '/center/users', query: { center: centerId } })"
-        >
-          Utilisateurs
-        </v-btn>
-        <v-btn
-          v-if="!smAndDown"
-          variant="tonal"
-          color="primary"
-          prepend-icon="mdi-file-clock-outline"
-          @click="router.push({ path: '/center/rotations', query: { center: centerId } })"
-        >
-          Tours de service
-        </v-btn>
-        <v-btn v-if="!smAndDown" color="primary" prepend flat prepend-icon="mdi-plus" @click="openAddTeamDialog">
-          Ajouter une équipe
-        </v-btn>
+        <div class="d-flex ga-3">
+          <v-btn
+            v-if="!smAndDown"
+            variant="tonal"
+            color="primary"
+            prepend-icon="mdi-account-group-outline"
+            @click="router.push({ path: '/center/users', query: { center: centerId } })"
+          >
+            Utilisateurs
+          </v-btn>
+          <v-btn
+            v-if="!smAndDown"
+            variant="tonal"
+            color="primary"
+            prepend-icon="mdi-file-clock-outline"
+            @click="router.push({ path: '/center/rotations', query: { center: centerId } })"
+          >
+            Tours de service
+          </v-btn>
+          <v-btn v-if="!smAndDown" color="primary" prepend flat prepend-icon="mdi-plus" @click="openAddTeamDialog">
+            Ajouter une équipe
+          </v-btn>
+        </div>
       </template>
     </MainTitle>
 

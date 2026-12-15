@@ -120,6 +120,7 @@ declare module 'vue' {
     PointsAverageCard: typeof import('./src/components/Dashboard/CenterStats/PointsAverageCard.vue')['default']
     PointsCard: typeof import('./src/components/Profile/PointsCard.vue')['default']
     PointsCardMobile: typeof import('./src/components/Transaction/PointsCardMobile.vue')['default']
+    PointsDistributionChart: typeof import('./src/components/Dashboard/CenterStats/PointsDistributionChart.vue')['default']
     PointsFlowCard: typeof import('./src/components/Profile/Stats/PointsFlowCard.vue')['default']
     PointsSlider: typeof import('./src/components/Demands/PointsSlider.vue')['default']
     PointsTrack: typeof import('./src/components/Profile/PointsTrack.vue')['default']

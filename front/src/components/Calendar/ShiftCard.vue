@@ -360,11 +360,6 @@ const registerEntry = async (payload, key = null) => {
       throw new Error(res?.message || 'Réponse serveur invalide');
     }
     emit('entry-registered', updated);
-    snackbarStore.showNotification(
-      payload.type === 'hourPatch' ? 'MDDA enregistrée' : 'Modification enregistrée',
-      'onPrimary',
-      payload.type === 'hourPatch' ? 'mdi-clock-fast' : 'mdi-check',
-    );
   } catch (error) {
     console.error(error);
     snackbarStore.showError('Erreur : ' + error.message);

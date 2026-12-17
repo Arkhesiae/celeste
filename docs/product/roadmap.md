@@ -34,6 +34,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-17) Dashboard dot map card (`DotMapCard.vue`): canvas dot grid, France outline sampled by the dots, shape morphing, city chips; France outline extracted to `assets/map/franceOutline.js` (shared with the landing section).
 - (2026-12-11) Dashboard center statistics: the points card shows the share of members per balance (columns and smoothed curve).
 - (2026-12-11) Profile team card: « Quitter l'équipe » leaves the user without a team from today (past kept, planned changes and reinforcements removed, impact confirmation when demands or entries are affected). Service tested on a scratch database; not checked on a screen.
 - (2026-12-11) Users page on mobile: the « Utilisateurs / Candidatures / Mutations » buttons show their icons only (name and pending count kept as the button's label). Not checked on a screen.

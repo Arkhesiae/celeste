@@ -273,12 +273,6 @@ const demandsForDate = (dateStr) => (dateStr ? (demandsMap.value.get(dateStr) ??
   font-weight: 900 !important;
 }
 
-.selected {
-  border-radius: 16px !important;
-  color: rgb(var(--v-theme-onPrimary)) !important;
-  background: rgba(var(--v-theme-primary), 1) !important;
-}
-
 .day_label_container {
   justify-content: center;
   display: flex;

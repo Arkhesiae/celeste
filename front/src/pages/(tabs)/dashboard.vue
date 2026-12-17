@@ -84,6 +84,7 @@
           </v-card>
 
           <DemandHeatmapCard class="my-4" />
+<!--      <DotMapCard class="my-4" /> -->
 
         </v-col>
       </v-row>

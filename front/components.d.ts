@@ -71,6 +71,7 @@ declare module 'vue' {
     DesktopNavigationDrawer2: typeof import('./src/components/Layout/DesktopNavigationDrawer2.vue')['default']
     DevelopmentCostsCard: typeof import('./src/components/Financement/DevelopmentCostsCard.vue')['default']
     Donations: typeof import('./src/components/Financement/Donations.vue')['default']
+    DotMapCard: typeof import('./src/components/Dashboard/DotMapCard.vue')['default']
     EditRotationNameDialog: typeof import('./src/components/Rotations/Common/EditRotationNameDialog.vue')['default']
     EmailButton: typeof import('./src/components/Tickets/EmailButton.vue')['default']
     EmailDialog: typeof import('./src/components/Profile/Parameters/EmailDialog.vue')['default']

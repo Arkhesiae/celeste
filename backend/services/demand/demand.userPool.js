@@ -15,13 +15,15 @@ const limit = pLimit(10);
  * @param {Object} demand.posterShift - Le shift du poster
  * @param {Array} demand.acceptedSwitches - Les shifts acceptés pour l'échange
  * @param {string} demand.centerId - L'ID du centre
+ * @param {Object} [options]
+ * @param {Array} [options.userIds] - ne calculer que pour ces personnes (mails différés)
  * @returns {Promise<Array>} Liste des utilisateurs avec leurs capacités (canSwitch, limit)
  */
-const computeUserPool = async (demand) => {
+const computeUserPool = async (demand, { userIds } = {}) => {
     try {
         const users = await User.find({
             centerId: demand.centerId,
-            _id: { $ne: demand.posterId },
+            _id: userIds ? { $in: userIds, $ne: demand.posterId } : { $ne: demand.posterId },
             ...activeAccount(),
             registrationStatus: 'verified',
             'preferences.emails.all': { $ne: false },

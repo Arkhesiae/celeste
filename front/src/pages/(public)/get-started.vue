@@ -18,7 +18,7 @@ const handleExistingAccount = () => {
 </script>
 
 <template>
-  <v-container class="fill-height">
+  <v-container class="fill-height d-flex align-center">
     <v-row justify="center">
       <v-col cols="12" md="6">
         <Transition name="fade">

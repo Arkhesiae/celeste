@@ -125,6 +125,7 @@ declare module 'vue' {
     PointsFlowCard: typeof import('./src/components/Profile/Stats/PointsFlowCard.vue')['default']
     PointsSlider: typeof import('./src/components/Demands/PointsSlider.vue')['default']
     PointsTrack: typeof import('./src/components/Profile/PointsTrack.vue')['default']
+    ProgressRadarLayer: typeof import('./src/components/Assets/Art/ProgressRadarLayer.vue')['default']
     RadarBurst: typeof import('./src/components/common/RadarBurst.vue')['default']
     RecurringCostsCard: typeof import('./src/components/Financement/RecurringCostsCard.vue')['default']
     ReplacementsHeroCard: typeof import('./src/components/Dashboard/CenterStats/ReplacementsHeroCard.vue')['default']

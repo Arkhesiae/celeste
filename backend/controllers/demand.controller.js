@@ -199,7 +199,8 @@ const createDemand = async (req, res, next) => {
 
         const userPool = await demandService.computeUserPool(populatedDemand);
         if (userPool.length > 0) {
-            emailService.sendAvailableDemandEmail(userPool, populatedDemand)
+            // Tout de suite, ou par vagues de solde si le centre l'a choisi (règle « Envoi différé des demandes »)
+            demandService.dispatchAvailableDemandMails(populatedDemand, userPool)
                 .then(results => console.log(`📧 Notifications envoyées:`, results))
                 .catch(error => console.error('❌ Erreur notifications:', error));
         }

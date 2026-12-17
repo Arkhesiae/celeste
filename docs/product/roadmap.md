@@ -337,3 +337,4 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Missing `next` fixed in controllers; local admin password now comes from `LOCAL_ADMIN_PASSWORD`.
 - (2026-11-02) Duplicate `toDateKey` removed from `CalendarPanel.vue`.
 - (2026-11-02) Period helpers added: `services/user/user.sanitizePeriod.js` (cancel/withdraw substitutions, deactivate shift calendar entries, combined sanitize).
+- (2026-12-17) New-demand mail sent in waves by recipient balance band (rule « Envoi différé des demandes », `demand.mailWaves.js`, `DemandMail`, 5-min job, settings dialog on the rules page). Not run against MongoDB.

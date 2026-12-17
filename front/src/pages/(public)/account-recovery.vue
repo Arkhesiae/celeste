@@ -72,7 +72,7 @@ async function goNext() {
       params.append('center', form.value.center);
       // Possibilité d'ajouter login ici si besoin
       const res = await fetch(`${API_URL}/account-recovery/legacy-user?${params.toString()}`);
-      await handleResponse(res);
+      const userData = await handleResponse(res);
       // On prend le premier utilisateur trouvé
       const user = userData.user;
       const newCenter = userData.newCenter;
@@ -128,7 +128,6 @@ async function handleRecovery() {
       equipe: oldAccount.value.equipe,
     };
 
-
     // Possibilité d'ajouter login ici si besoin
     const res = await fetch(`${API_URL}/account-recovery/recover`, {
       method: 'POST',
@@ -148,261 +147,287 @@ async function handleRecovery() {
 </script>
 
 <template>
-  <v-container class="fill-height d-flex justify-center align-center">
+  <v-container class="fill-height d-flex justify-center align-center recovery-page">
+    <!-- Radar du coin haut-droit : il se remplit à mesure que la récupération avance -->
+    <ProgressRadarLayer :progress="step / 5" :seed="23" />
+
     <v-row>
       <v-col cols="12" class="d-flex justify-center align-center">
-        <v-card
-          flat
-          class="pa-6 smooth-height"
-          max-width="1200px"
-          :class="smAndDown ? 'bg-transparent px-0' : ''"
-          style="transition: all 0.3s ease-in-out"
-        >
-          <v-card-title class="pl-0 text-label-medium font-weight-bold"> CéLESTE </v-card-title>
-          <v-row style="transition: all 0.3s ease-in-out">
-            <v-col cols="12" md="6">
-              <v-scroll-y-transition appear hide-on-leave>
-                <div class="d-flex flex-column justify-center align-start mt-8">
-                  <span class="pl-0 text-headline-large font-weight-medium">Récupérer mon compte</span>
-                  <span class="text-body-medium text-medium-emphasis pl-0">
-                    Remplissez les champs pour récupérer votre compte.
-                  </span>
-                </div>
-              </v-scroll-y-transition>
-              <v-alert class="mt-4" color="pendingDemand" rounded="xl" icon="mdi-mail">
-                <span class="text-body-medium pl-0">
-                  Nous vous rappelons qu'il est préférable de ne pas utiliser l'adresse aviation-civile.gouv.fr.
-                  <br />
-                  <b> Si vous ne recevez pas l'email, veuillez patienter quelques instants et réessayer </b>
-                </span>
-              </v-alert>
-            </v-col>
-            <v-col cols="12" md="6" style="transition: all 0.3s ease-in-out">
-              <v-window v-model="step" class="mt-8" style="transition: all 0.3s ease-in-out">
-                <!-- Étape 1 : Identification -->
-                <v-window-item :value="1">
-                  <v-card-title class="pl-0 text-title-large"> Mes identifiants </v-card-title>
-                  <span class="text-body-medium text-medium-emphasis pl-0 mb-4 d-block">
-                    Entrez l'email et le centre de votre ancien compte.
-                  </span>
-                  <v-form>
-                    <v-text-field
-                      v-model="form.login"
-                      label="Email ou login de l'ancien compte"
-                      required
-                      rounded="xl"
-                      variant="solo-filled"
-                      flat
-                      :rules="[(v) => !!v || 'L\'email est requis']"
-                      class="mb-4"
-                    />
-                    <v-select
-                      v-model="form.center"
-                      label="Centre"
-                      required
-                      rounded="xl"
-                      variant="solo-filled"
-                      flat
-                      :rules="[(v) => !!v || 'Le centre est requis']"
-                      class="mb-4"
-                      :items="centers"
-                      item-title="name"
-                      item-value="OACI"
-                    />
-                    <v-alert v-if="step1Error" color="error" rounded="xl" class="mb-2 d-flex align-center">
-                      <v-icon color="error" size="24" class="mr-2"> mdi-alert-circle </v-icon>
-                      {{ step1Error }}
-                    </v-alert>
-                  </v-form>
-                </v-window-item>
-
-                <!-- Étape 2 : Affichage infos + choix email -->
-                <v-window-item :value="2">
-                  <v-card
-                    style="border-radius: 16px !important"
-                    color="surfaceContainerHigh"
-                    flat
-                    class="pa-4 d-flex justify-space-between"
-                  >
-                    <div class="d-flex flex-column">
-                      <div class="text-body-large">
-                        {{ oldAccount.firstName.charAt(0).toUpperCase() + oldAccount.firstName.slice(1) }}
-                      </div>
-                      <div class="text-body-large">
-                        <b>{{ oldAccount.lastName.toUpperCase() }}</b>
-                      </div>
-                    </div>
-                    <div class="d-flex justify-space-between flex-column">
-                      <div class="text-headline-small font-weight-bold">
-                        {{ oldAccount.points }}
-                      </div>
-                      <div class="text-body-medium text-medium-emphasis mt-n3">Points</div>
-                    </div>
-                  </v-card>
-                  <div class="d-flex justify-space-between">
-                    <div class="text-body-medium text-medium-emphasis mt-1">
-                      Equipe : <b>{{ oldAccount.equipe }}</b>
-                    </div>
-                    <div class="text-body-medium text-medium-emphasis mt-1">
-                      Centre : <b>{{ getCenterName(oldAccount.center) }}</b>
-                    </div>
+        <v-slide-y-reverse-transition hide-on-leave appear>
+          <v-card
+            flat
+            class="pa-6 smooth-height"
+            max-width="1200px"
+            :color="smAndDown ? 'transparent' : 'surfaceContainer'"
+            :rounded="smAndDown ? '0' : 'xl'"
+            :class="smAndDown ? 'px-0' : ''"
+            style="transition: all 0.3s ease-in-out"
+          >
+            <v-card-title class="pl-0 text-label-medium font-weight-bold"> CéLESTE </v-card-title>
+            <v-row style="transition: all 0.3s ease-in-out">
+              <v-col cols="12" md="6">
+                <v-scroll-y-transition appear hide-on-leave>
+                  <div class="d-flex flex-column justify-center align-start mt-8">
+                    <span class="pl-0 text-headline-large font-weight-medium">Récupérer mon compte</span>
+                    <span class="text-body-medium text-medium-emphasis pl-0">
+                      Remplissez les champs pour récupérer votre compte.
+                    </span>
                   </div>
-
-                  <div class="text-body-medium text-medium-emphasis mt-8">
-                    Email actuel : <b>{{ oldAccount.email }}</b>
-                  </div>
-
-                  <v-radio-group v-model="useOldEmail" class="mt-4">
-                    <v-radio color="primary" :value="true" label="Garder l'adresse email actuelle" />
-                    <v-radio
-                      color="permutation"
-                      class="text-body-large"
-                      :value="false"
-                      label="Utiliser une nouvelle adresse email"
-                    />
-                  </v-radio-group>
-                  <div class="mt-4" style="transition: all 0.3s ease-in-out">
-                    <v-slide-y-transition>
+                </v-scroll-y-transition>
+                <v-alert class="mt-4" color="pendingDemand" rounded="xl" icon="mdi-mail">
+                  <span class="text-body-medium pl-0">
+                    Nous vous rappelons qu'il est préférable de ne pas utiliser l'adresse aviation-civile.gouv.fr.
+                    <br />
+                    <b> Si vous ne recevez pas l'email, veuillez patienter quelques instants et réessayer </b>
+                  </span>
+                </v-alert>
+              </v-col>
+              <v-col cols="12" md="6" style="transition: all 0.3s ease-in-out">
+                <v-window v-model="step" class="mt-8" style="transition: all 0.3s ease-in-out">
+                  <!-- Étape 1 : Identification -->
+                  <v-window-item :value="1">
+                    <v-card-title class="pl-0 text-title-large"> Mes identifiants </v-card-title>
+                    <span class="text-body-medium text-medium-emphasis pl-0 mb-4 d-block">
+                      Entrez l'email et le centre de votre ancien compte.
+                    </span>
+                    <v-form>
                       <v-text-field
-                        v-show="!useOldEmail"
-                        v-model="newEmail"
-                        label="Nouvelle adresse email"
-                        type="email"
+                        v-model="form.login"
+                        label="Email ou login de l'ancien compte"
+                        required
                         rounded="xl"
                         variant="solo-filled"
                         flat
-                        :rules="[(v) => !!v || 'L\'email est requis', (v) => /.+@.+\..+/.test(v) || 'Email invalide']"
-                        class="mb-2"
+                        :rules="[(v) => !!v || 'L\'email est requis']"
+                        class="mb-4"
                       />
-                    </v-slide-y-transition>
-                  </div>
-                  <v-alert
-                    v-if="step2Error"
-                    type="error"
-                    class="mb-2"
-                    color="error"
-                    rounded="xl"
-                    icon="mdi-alert-outline"
-                  >
-                    {{ step2Error }}
-                  </v-alert>
-                </v-window-item>
+                      <v-select
+                        v-model="form.center"
+                        label="Centre"
+                        required
+                        rounded="xl"
+                        variant="solo-filled"
+                        flat
+                        :rules="[(v) => !!v || 'Le centre est requis']"
+                        class="mb-4"
+                        :items="centers"
+                        item-title="name"
+                        item-value="OACI"
+                      />
+                      <v-alert v-if="step1Error" color="error" rounded="xl" class="mb-2 d-flex align-center">
+                        <v-icon color="error" size="24" class="mr-2"> mdi-alert-circle </v-icon>
+                        {{ step1Error }}
+                      </v-alert>
+                    </v-form>
+                  </v-window-item>
 
-                <!-- Étape 3 : OTP -->
-                <v-window-item :value="3">
-                  <v-slide-y-transition mode="out-in">
-                    <OTPVerification
-                      v-if="!otpVerified"
-                      :email="useOldEmail ? oldAccount.email : newEmail"
-                      @verified="handleOtpVerified"
-                      @error="handleOtpError"
-                    />
-                    <div v-else>
-                      <span class="text-headline-small text-medium-emphasis mt-1">Addresse email vérifiée</span>
+                  <!-- Étape 2 : Affichage infos + choix email -->
+                  <v-window-item :value="2">
+                    <v-card
+                      style="border-radius: 16px !important"
+                      color="surfaceContainerHigh"
+                      flat
+                      class="pa-4 d-flex justify-space-between"
+                    >
+                      <div class="d-flex flex-column">
+                        <div class="text-body-large">
+                          {{ oldAccount.firstName.charAt(0).toUpperCase() + oldAccount.firstName.slice(1) }}
+                        </div>
+                        <div class="text-body-large">
+                          <b>{{ oldAccount.lastName.toUpperCase() }}</b>
+                        </div>
+                      </div>
+                      <div class="d-flex justify-space-between flex-column">
+                        <div class="text-headline-small font-weight-bold">
+                          {{ oldAccount.points }}
+                        </div>
+                        <div class="text-body-medium text-medium-emphasis mt-n3">Points</div>
+                      </div>
+                    </v-card>
+                    <div class="d-flex justify-space-between">
+                      <div class="text-body-medium text-medium-emphasis mt-1">
+                        Equipe : <b>{{ oldAccount.equipe }}</b>
+                      </div>
+                      <div class="text-body-medium text-medium-emphasis mt-1">
+                        Centre : <b>{{ getCenterName(oldAccount.center) }}</b>
+                      </div>
                     </div>
-                  </v-slide-y-transition>
-                </v-window-item>
 
-                <!-- Étape 4 : Nouveau mot de passe -->
-                <v-window-item :value="4">
-                  <v-card-title class="pl-0 text-headline-small"> Définir un nouveau mot de passe </v-card-title>
-                  <v-form>
-                    <v-text-field
-                      v-model="newPassword"
-                      rounded="xl"
-                      variant="solo-filled"
-                      flat
-                      autocomplete="new-password"
-                      label="Nouveau mot de passe"
-                      type="password"
-                      :rules="passwordRules"
-                      class="mb-2"
-                    />
-                    <v-text-field
-                      v-model="confirmPassword"
-                      rounded="xl"
-                      variant="solo-filled"
-                      flat
-                      autocomplete="new-password"
-                      label="Confirmer le mot de passe"
-                      type="password"
-                      :rules="confirmPasswordRules"
-                      class="mb-2"
-                    />
+                    <div class="text-body-medium text-medium-emphasis mt-8">
+                      Email actuel : <b>{{ oldAccount.email }}</b>
+                    </div>
+
+                    <v-radio-group v-model="useOldEmail" class="mt-4">
+                      <v-radio color="primary" :value="true" label="Garder l'adresse email actuelle" />
+                      <v-radio
+                        color="permutation"
+                        class="text-body-large"
+                        :value="false"
+                        label="Utiliser une nouvelle adresse email"
+                      />
+                    </v-radio-group>
+                    <div class="mt-4" style="transition: all 0.3s ease-in-out">
+                      <v-slide-y-transition>
+                        <v-text-field
+                          v-show="!useOldEmail"
+                          v-model="newEmail"
+                          label="Nouvelle adresse email"
+                          type="email"
+                          rounded="xl"
+                          variant="solo-filled"
+                          flat
+                          :rules="[(v) => !!v || 'L\'email est requis', (v) => /.+@.+\..+/.test(v) || 'Email invalide']"
+                          class="mb-2"
+                        />
+                      </v-slide-y-transition>
+                    </div>
                     <v-alert
-                      v-if="step4Error"
+                      v-if="step2Error"
                       type="error"
                       class="mb-2"
                       color="error"
                       rounded="xl"
                       icon="mdi-alert-outline"
                     >
-                      {{ step4Error }}
+                      {{ step2Error }}
                     </v-alert>
-                  </v-form>
-                </v-window-item>
+                  </v-window-item>
 
-                <!-- Étape 5 : Confirmation -->
-                <v-window-item :value="5">
-                  <v-card-title class="pl-0 text-headline-small"> Confirmation </v-card-title>
-                  <div class="my-6 text-center">
-                    <v-icon color="primary" size="48"> mdi-check </v-icon>
-                    <div class="mt-4">
-                      {{ successMessage }}
+                  <!-- Étape 3 : OTP -->
+                  <v-window-item :value="3">
+                    <v-slide-y-transition mode="out-in">
+                      <OTPVerification
+                        v-if="!otpVerified"
+                        :email="useOldEmail ? oldAccount.email : newEmail"
+                        @verified="handleOtpVerified"
+                        @error="handleOtpError"
+                      />
+                      <div v-else>
+                        <span class="text-headline-small text-medium-emphasis mt-1">Addresse email vérifiée</span>
+                      </div>
+                    </v-slide-y-transition>
+                  </v-window-item>
+
+                  <!-- Étape 4 : Nouveau mot de passe -->
+                  <v-window-item :value="4">
+                    <v-card-title class="pl-0 text-headline-small"> Définir un nouveau mot de passe </v-card-title>
+                    <v-form>
+                      <v-text-field
+                        v-model="newPassword"
+                        rounded="xl"
+                        variant="solo-filled"
+                        flat
+                        autocomplete="new-password"
+                        label="Nouveau mot de passe"
+                        type="password"
+                        :rules="passwordRules"
+                        class="mb-2"
+                      />
+                      <v-text-field
+                        v-model="confirmPassword"
+                        rounded="xl"
+                        variant="solo-filled"
+                        flat
+                        autocomplete="new-password"
+                        label="Confirmer le mot de passe"
+                        type="password"
+                        :rules="confirmPasswordRules"
+                        class="mb-2"
+                      />
+                      <v-alert
+                        v-if="step4Error"
+                        type="error"
+                        class="mb-2"
+                        color="error"
+                        rounded="xl"
+                        icon="mdi-alert-outline"
+                      >
+                        {{ step4Error }}
+                      </v-alert>
+                    </v-form>
+                  </v-window-item>
+
+                  <!-- Étape 5 : Confirmation -->
+                  <v-window-item :value="5">
+                    <v-card-title class="pl-0 text-headline-small"> Confirmation </v-card-title>
+                    <div class="my-6 text-center">
+                      <v-scale-transition appear>
+                        <ShapeBurst trigger="continuous" :count="6" :size="10" :distance="22">
+                          <v-icon color="primary" size="48"> mdi-check </v-icon>
+                        </ShapeBurst>
+                      </v-scale-transition>
+                      <div class="mt-4">
+                        {{ successMessage }}
+                      </div>
                     </div>
-                  </div>
-                </v-window-item>
-              </v-window>
-            </v-col>
-          </v-row>
+                  </v-window-item>
+                </v-window>
+              </v-col>
+            </v-row>
 
-          <v-row>
-            <v-col cols="12" md="6" offset-md="6">
-              <v-card-actions class="mt-4">
-                <v-btn v-if="step > 1" variant="text" color="onSurface" @click="goBack"> Retour </v-btn>
-                <v-spacer />
-                <v-btn
-                  v-if="step < 4"
-                  variant="flat"
-                  color="onBackground"
-                  rounded="lg"
-                  append-icon="mdi-arrow-right"
-                  :disabled="!canGoNext"
-                  @click="goNext"
-                >
-                  Continuer
-                </v-btn>
-                <v-btn
-                  v-if="step === 4"
-                  variant="flat"
-                  color="onBackground"
-                  rounded="lg"
-                  append-icon="mdi-arrow-right"
-                  :disabled="!canGoNext"
-                  @click="handleRecovery"
-                >
-                  Récupérer
-                </v-btn>
-                <v-btn
-                  v-if="step === 5"
-                  variant="flat"
-                  color="onBackground"
-                  rounded="lg"
-                  append-icon="mdi-arrow-right"
-                  @click="router.push('/login')"
-                >
-                  Se connecter
-                </v-btn>
-              </v-card-actions>
-            </v-col>
-          </v-row>
-        </v-card>
+            <v-row>
+              <v-col cols="12" md="6" offset-md="6">
+                <v-card-actions class="mt-4 pa-0">
+                  <v-btn v-if="step > 1 && step < 5" variant="text" color="onSurface" @click="goBack"> Retour </v-btn>
+                  <v-spacer />
+                  <!-- Mêmes boutons et même micro-animation (formes qui jaillissent au survol) que le reste du site -->
+                  <ShapeBurst v-if="step < 4" :disabled="!canGoNext" :count="5" :size="9" :distance="14">
+                    <v-btn
+                      color="primary"
+                      variant="flat"
+                      rounded="xl"
+                      class="px-6"
+                      append-icon="mdi-arrow-right"
+                      :disabled="!canGoNext"
+                      @click="goNext"
+                    >
+                      Continuer
+                    </v-btn>
+                  </ShapeBurst>
+                  <ShapeBurst v-else-if="step === 4" :disabled="!canGoNext" :count="5" :size="9" :distance="14">
+                    <v-btn
+                      color="primary"
+                      variant="flat"
+                      rounded="xl"
+                      class="px-6"
+                      append-icon="mdi-arrow-right"
+                      :disabled="!canGoNext"
+                      @click="handleRecovery"
+                    >
+                      Récupérer
+                    </v-btn>
+                  </ShapeBurst>
+                  <v-btn
+                    v-else
+                    color="onBackground"
+                    rounded="lg"
+                    class="px-4"
+                    variant="flat"
+                    prepend-icon="mdi-login"
+                    @click="router.push('/login')"
+                  >
+                    Se connecter
+                  </v-btn>
+                </v-card-actions>
+              </v-col>
+            </v-row>
+          </v-card>
+        </v-slide-y-reverse-transition>
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <style scoped>
+.recovery-page {
+  position: relative;
+}
+
+.recovery-page > :not(.progress-radar) {
+  position: relative;
+  z-index: 1;
+}
+
 .smooth-height {
   transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;

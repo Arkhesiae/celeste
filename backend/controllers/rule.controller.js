@@ -18,7 +18,6 @@ export const getAllRules = async (req, res, next) => {
           }),
     );
   } catch (error) {
-    console.error('Error fetching rules:', error);
     next(error);
   }
 };
@@ -38,7 +37,6 @@ export const updateRule = async (req, res, next) => {
     const updatedRule = await ruleService.updateRule(centerId, name, { value, mode });
     res.status(200).json(updatedRule);
   } catch (error) {
-    console.error('Error updating rule:', error);
     next(error);
   }
 };
@@ -55,7 +53,6 @@ export const toggleLock = async (req, res, next) => {
     const rule = await ruleService.toggleLock(name, locked);
     res.status(200).json(rule);
   } catch (error) {
-    console.error('Error locking rule:', error);
     next(error);
   }
 };
@@ -72,7 +69,6 @@ export const deleteRuleOverride = async (req, res, next) => {
     const updatedRule = await ruleService.deleteOverride(centerId, name);
     res.status(200).json(updatedRule);
   } catch (error) {
-    console.error('Error deleting rule override:', error);
     next(error);
   }
 };

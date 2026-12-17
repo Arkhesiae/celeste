@@ -1,9 +1,7 @@
 <template>
   <v-container class="d-flex fill-height creation-page">
     <!-- Radar dans le coin haut-droit : ses anneaux et ses formes apparaissent à mesure que les étapes avancent -->
-    <div class="creation-radar" aria-hidden="true">
-      <ArtRadarField class="art art--radar" :seed="11" :progress="artProgress" />
-    </div>
+    <ProgressRadarLayer :progress="artProgress" />
 
     <v-row justify="center" align-content="center">
       <v-col cols="12" class="d-flex justify-center align-center">
@@ -614,19 +612,7 @@ const validateStep = async (stepNum) => {
   position: relative;
 }
 
-/* Le radar occupe le coin haut-droit de la fenêtre, sous le contenu, et ne gêne aucun clic */
-.creation-radar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: min(820px, 100vw);
-  aspect-ratio: 1;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.creation-page > :not(.creation-radar) {
+.creation-page > :not(.progress-radar) {
   position: relative;
   z-index: 1;
 }

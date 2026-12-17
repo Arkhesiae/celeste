@@ -13,6 +13,7 @@ export * from './demand.expiry.js';
 export * from './demand.list.js';
 export * from './demand.pendingTransactions.js';
 export * from './demand.reminder.js';
+export * from './demand.mailWaves.js';
 export * from './demand.withdraw.js';
 export * from './demand.compatibility.js';
 export * from './demand.heatmap.js';

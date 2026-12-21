@@ -34,8 +34,9 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
-- (2026-12-21) Production compose: `docker-compose.replicaset.yml` merged into `docker-compose.yml`, settings read from `.env`, database restarts by itself. Not applied on the server yet.
-- (2026-12-21) Production cut-over: procedure rewritten and rehearsed in a throwaway copy on the test server (`docs/deployment/preproduction.md` § 5). Production switched the same day; `upgradeFromV1.js` (accepted demands in the planning) was still to be applied there.
+- (2026-12-21) Points history: a transfer whose sender's account was deleted shows « Compte supprimé » instead of breaking the list (`queries/points.js`; deployed).
+- (2026-12-21) Production compose: `docker-compose.replicaset.yml` merged into `docker-compose.yml`, settings read from `.env`, database restarts by itself. In use on the server.
+- (2026-12-21) Production switched to the new version: procedure rehearsed on the test server (`docs/deployment/preproduction.md` § 5), `upgradeFromV1.js` applied with `--force` (222 accepted demands now in the planning, 3 deleted rotations cleared).
 - (2026-12-21) Mails: the title font (Google Sans) now loads in mail clients that support web fonts (`/api/mail-assets` open to every origin).
 - (2026-12-17) Dashboard dot map card (`DotMapCard.vue`): canvas dot grid, France outline sampled by the dots, shape morphing, city chips; France outline extracted to `assets/map/franceOutline.js` (shared with the landing section).
 - (2026-12-11) Dashboard center statistics: the points card shows the share of members per balance (columns and smoothed curve).

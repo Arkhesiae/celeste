@@ -9,7 +9,7 @@ import { applyPendingTransfers } from '@/utils/pointsTrack';
 
 /** Une transaction du serveur, vue de l'utilisateur `userId` */
 const toOwnTransaction = (transaction, userId) => {
-  const sent = transaction.sender._id === userId;
+  const sent = transaction.sender?._id === userId;
   const other = sent ? transaction.receiver : transaction.sender;
   return {
     id: transaction._id,
@@ -23,7 +23,8 @@ const toOwnTransaction = (transaction, userId) => {
     // L’instant tel quel, pour la courbe des points
     effectiveAt: transaction.effectiveDate ?? transaction.createdAt,
     userId: other?._id,
-    userName: other?.name + ' ' + other?.lastName,
+    // Le compte de l’autre personne peut avoir été supprimé
+    userName: other ? `${other.name} ${other.lastName}` : 'Compte supprimé',
   };
 };
 

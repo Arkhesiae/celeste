@@ -69,8 +69,9 @@ app.use(cookieParser());
 // Les avatars téléversés ne sont pas suivis par git : le dossier est créé au besoin
 fs.mkdirSync(AVATARS_DIRECTORY, { recursive: true });
 app.use('/api/avatars', express.static(AVATARS_DIRECTORY));
-// Décor des mails (PNG), chargé par les clients de messagerie : public, il ne contient aucune donnée
-app.use('/api/mail-assets', express.static(MAIL_ASSETS_DIRECTORY));
+// Décor des mails (images et polices), chargé par les clients de messagerie : public, il ne contient aucune donnée. Ouvert à toutes les
+// origines : un navigateur refuse une police venue d'un autre site sans cette autorisation (une image n'en a pas besoin)
+app.use('/api/mail-assets', cors(), express.static(MAIL_ASSETS_DIRECTORY));
 // Aperçu des mails (navigation entre les modèles), pour le développement seulement
 if (process.env.NODE_ENV !== 'production') {
   app.use('/preview', emailPreviewRouter);

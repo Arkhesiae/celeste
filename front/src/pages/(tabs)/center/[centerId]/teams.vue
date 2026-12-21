@@ -7,27 +7,29 @@
       back-to="/center/centers"
     >
       <template #actions>
-        <v-btn
-          v-if="!smAndDown"
-          variant="tonal"
-          color="primary"
-          prepend-icon="mdi-account-group-outline"
-          @click="router.push({ path: '/center/users', query: { center: centerId } })"
-        >
-          Utilisateurs
-        </v-btn>
-        <v-btn
-          v-if="!smAndDown"
-          variant="tonal"
-          color="primary"
-          prepend-icon="mdi-file-clock-outline"
-          @click="router.push({ path: '/center/rotations', query: { center: centerId } })"
-        >
-          Tours de service
-        </v-btn>
-        <v-btn v-if="!smAndDown" color="primary" prepend flat prepend-icon="mdi-plus" @click="openAddTeamDialog">
-          Ajouter une équipe
-        </v-btn>
+        <div class="d-flex ga-3">
+          <v-btn
+            v-if="!smAndDown"
+            variant="tonal"
+            color="primary"
+            prepend-icon="mdi-account-group-outline"
+            @click="router.push({ path: '/center/users', query: { center: centerId } })"
+          >
+            Utilisateurs
+          </v-btn>
+          <v-btn
+            v-if="!smAndDown"
+            variant="tonal"
+            color="primary"
+            prepend-icon="mdi-file-clock-outline"
+            @click="router.push({ path: '/center/rotations', query: { center: centerId } })"
+          >
+            Tours de service
+          </v-btn>
+          <v-btn v-if="!smAndDown" color="primary" prepend flat prepend-icon="mdi-plus" @click="openAddTeamDialog">
+            Ajouter une équipe
+          </v-btn>
+        </div>
       </template>
     </MainTitle>
 
@@ -383,7 +385,7 @@ const filteredAndSortedTeams = computed(() => {
 
   // Une copie : `sort` modifierait la liste lue par la requête
   const direction = sortDirection.value === 'desc' ? -1 : 1;
-  return [...filtered].sort((a, b) => direction * compareTeams(a, b));
+  return filtered.toSorted((a, b) => direction * compareTeams(a, b));
 });
 
 const teamMembers = computed(() => (teamId) => {
@@ -567,11 +569,6 @@ const onDragEnd = async () => {
     console.error("Erreur lors de la mise à jour de l'ordre des équipes:", error);
     snackbarStore.showError("Erreur lors de la mise à jour de l'ordre des équipes");
   }
-};
-
-const openReorderDialog = () => {
-  orderedTeams.value = [...teams.value];
-  reorderDialog.value = true;
 };
 
 const closeReorderDialog = async () => {

@@ -41,7 +41,6 @@
 
 <script setup>
 import { occurrenceDays } from '@/utils/dayFields.js';
-import { useDisplay } from 'vuetify';
 
 const props = defineProps({
   occurrence: {
@@ -52,8 +51,6 @@ const props = defineProps({
 
 const emit = defineEmits(['delete-occurrence']);
 
-const activeCardId = ref(null);
-const { smAndDown } = useDisplay();
 
 const relativeDays = computed(() => {
   const today = new Date();
@@ -90,8 +87,10 @@ const handleDelete = (occurrenceId) => {
   margin-bottom: 6px;
 }
 
-.occurrence-card:hover {
-  border-color: rgba(var(--v-border-color), 0.3);
+@media (hover: hover) {
+  .occurrence-card:hover {
+    border-color: rgba(var(--v-border-color), 0.3);
+  }
 }
 
 /* ── Icon badge ── */

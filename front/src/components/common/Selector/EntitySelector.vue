@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-const props = defineProps({
+defineProps({
   items: { type: Array, required: true },
   itemKey: { type: String, required: true },
   itemTitle: { type: String, required: true },
@@ -73,7 +73,7 @@ const props = defineProps({
   prefix: { type: String, default: '' },
   itemStatus: { type: String, default: '' },
   title: { type: String, default: 'Sélectionner un élément' },
-  maxHeight: { type: String, default: '40vh' },
+  maxHeight: { type: String, default: '40dvh' },
 });
 
 const modelValue = defineModel();
@@ -83,7 +83,6 @@ const isScrolledToBottom = ref(false);
 const isScrolledToTop = ref(false);
 
 function selectItem(item) {
-  item[props.itemKey] = item[props.itemKey];
   modelValue.value = item;
 }
 
@@ -177,9 +176,11 @@ onMounted(() => {
   transition: all 0.2s ease-in-out;
 }
 
-.version-hover:hover {
-  border-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 10%, transparent);
-  /* color: rgba(var(--v-theme-onPrimary), 1); */
+@media (hover: hover) {
+  .version-hover:hover {
+    border-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 10%, transparent);
+    /* color: rgba(var(--v-theme-onPrimary), 1); */
+  }
 }
 
 .selected-version {
@@ -193,6 +194,6 @@ onMounted(() => {
 }
 
 .transition-all {
-  transition: all 0.2s ease-in-out;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
 }
 </style>

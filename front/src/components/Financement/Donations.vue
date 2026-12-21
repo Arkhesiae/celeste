@@ -1,16 +1,35 @@
 <template>
-  <v-row justify="center">
+  <!-- Avant le début de la campagne, seul le compte à rebours est montré -->
+  <v-row v-if="!started" justify="center" class="mb-12">
+    <v-col cols="12" sm="10" md="8" lg="8">
+      <v-card variant="outlined" class="countdown-card text-center pa-6" role="timer" :aria-label="countdownLabel">
+        <v-icon icon="mdi-calendar-clock-outline" size="32" color="primary" class="mb-3" />
+        <h2 class="campaign-title mb-1">Prochaine campagne de financement</h2>
+        <p class="text-body-medium text-medium-emphasis mb-5">À partir du {{ startLabel }}</p>
+
+        <ul class="countdown" aria-hidden="true">
+          <li v-for="unit in countdownUnits" :key="unit.label" class="countdown__unit">
+            <span class="countdown__value">{{ unit.value }}</span>
+            <span class="text-label-medium text-medium-emphasis">{{ unit.label }}</span>
+          </li>
+        </ul>
+      </v-card>
+    </v-col>
+  </v-row>
+
+  <v-row v-else justify="center" class="mb-12">
     <v-col cols="12" sm="10" md="8" lg="8">
       <div class="campaign-header mb-8">
         <v-sheet class="icon-badge mx-auto mb-5" rounded="xl" color="primary-lighten-5" width="72" height="72">
           <v-icon icon="mdi-fire" size="36" color="primary" />
         </v-sheet>
 
-        <h2 class="campaign-title text-center mb-3">Un an déjà</h2>
+        <h2 class="campaign-title text-center mb-3">En route vers Céleste 1.0</h2>
 
         <p class="campaign-desc text-center text-medium-emphasis text-body-large">
-          Votre don, quel que soit son montant, permet de financer des actions concrètes pour les familles dans le
-          besoin de notre région. Chaque geste compte et transforme des vies.
+          Céleste simplifie les remplacements et les permutations de vacations entre contrôleurs. Vos dons financent ce
+          qui le fait tourner : le serveur et la base de données, le nom de domaine, l’envoi des e-mails et les outils
+          de développement. Chaque contribution, quel que soit son montant, aide à garder le service en ligne.
         </p>
       </div>
 
@@ -61,12 +80,33 @@
           <div class="d-flex align-center ga-4 flex-wrap mt-3">
             <div class="d-flex align-center ga-1">
               <v-icon icon="mdi-clock-outline" size="14" color="primary" />
-              <span class="text-body-small text-medium-emphasis">23 jours restants</span>
+              <span class="text-body-small text-medium-emphasis">{{ deadlineLabel }}</span>
             </div>
             <div class="d-flex align-center ga-1">
               <v-icon icon="mdi-account-group-outline" size="14" color="primary" />
-              <span class="text-body-small text-medium-emphasis">{{ donors }} donateurs</span>
+              <span class="text-body-small text-medium-emphasis">{{ donorsLabel }}</span>
             </div>
+          </div>
+
+          <!-- Où va l'argent : les deux teintes sont celles de la barre (jusqu'à l'objectif, puis au-delà) -->
+          <div class="allocation-wrap mt-4">
+            <ul class="allocation">
+              <li class="allocation__item">
+                <v-icon icon="mdi-server-network" size="16" class="allocation__icon" />
+                <span class="allocation__text"
+                  ><strong>Jusqu'à {{ formatCurrency(goal) }}</strong> : faire tourner Céleste (serveur, domaine,
+                  e-mails) pendant 1 à 2 ans</span
+                >
+              </li>
+              <li class="allocation__item allocation__item--personal">
+                <v-icon icon="mdi-coffee" size="16" class="allocation__icon" />
+                <span class="allocation__text"
+                  ><strong>Au-delà</strong> : un coup de pouce, de quoi payer un café ou mettre à jour ma station de
+                  travail</span
+                >
+              </li>
+            </ul>
+            <UndrawDrinkCoffee class="art-illustration art-illustration--static allocation__art" />
           </div>
         </v-card-text>
       </v-card>
@@ -124,10 +164,68 @@
 <script setup lang="ts">
 // Titre de la carte : la police n'est chargée qu'avec cette carte
 import '@fontsource/dm-serif-display/latin-400.css';
+import { Temporal } from 'temporal-polyfill';
+
+// La campagne commence au début de ce jour, en UTC : avant, la carte ne montre que le compte à rebours
+const CAMPAIGN_START = Temporal.PlainDate.from('2027-01-01');
+const startMs = CAMPAIGN_START.toZonedDateTime('UTC').epochMilliseconds;
+const startLabel = CAMPAIGN_START.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(
+  /^1 /,
+  '1er ',
+);
+
+const now = ref(Date.now());
+const started = computed(() => now.value >= startMs);
+let ticker = null;
+onMounted(() => {
+  // Plus rien à décompter une fois la campagne commencée
+  if (started.value) return;
+  ticker = setInterval(() => {
+    now.value = Date.now();
+    if (started.value) clearInterval(ticker);
+  }, 1000);
+});
+onBeforeUnmount(() => clearInterval(ticker));
+
+const countdownUnits = computed(() => {
+  const left = Math.max(0, startMs - now.value);
+  const totalSeconds = Math.floor(left / 1000);
+  const pad = (value) => String(value).padStart(2, '0');
+  return [
+    { label: 'jours', value: Math.floor(totalSeconds / 86400) },
+    { label: 'heures', value: pad(Math.floor((totalSeconds % 86400) / 3600)) },
+    { label: 'minutes', value: pad(Math.floor((totalSeconds % 3600) / 60)) },
+    { label: 'secondes', value: pad(totalSeconds % 60) },
+  ];
+});
+// Lu une fois par les lecteurs d'écran, sans annoncer chaque seconde
+const countdownLabel = computed(() => {
+  const [days, hours, minutes] = countdownUnits.value;
+  return `Prochaine campagne de financement dans ${days.value} jours, ${Number(hours.value)} heures et ${Number(minutes.value)} minutes`;
+});
+
+// La campagne s'arrête au début de ce jour, en UTC
+const CAMPAIGN_END = Temporal.PlainDate.from('2027-02-01');
+
+const daysLeft = Temporal.Now.plainDateISO('UTC').until(CAMPAIGN_END, { largestUnit: 'days' }).days;
+const endLabel = CAMPAIGN_END.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(
+  /^1 /,
+  '1er ',
+);
+const deadlineLabel =
+  daysLeft > 1
+    ? `${daysLeft} jours restants, jusqu'au ${endLabel}`
+    : daysLeft === 1
+      ? 'Dernier jour de la campagne'
+      : `Campagne terminée le ${endLabel}`;
 
 const raised = ref(0);
-const goal = 400;
+const goal = 450;
 const donors = ref(0);
+const donorsLabel = computed(() => {
+  if (!donors.value) return 'Soyez le premier à participer';
+  return donors.value === 1 ? '1 donateur' : `${donors.value} donateurs`;
+});
 const snack = ref(false);
 const snackText = ref('');
 const copiedId = ref<string | null>(null);
@@ -212,24 +310,6 @@ async function copyValue(item: PaymentItem) {
     copiedId.value = null;
   }, 2000);
 }
-
-onMounted(() => {
-  const target = 1000;
-  const duration = 1800;
-  const steps = 80;
-  const increment = target / steps;
-  let current = 0;
-  let donorsCurrent = 0;
-  const donorTarget = 198;
-
-  const timer = setInterval(() => {
-    current = Math.min(current + increment, target);
-    donorsCurrent = Math.min(Math.round((current / target) * donorTarget), donorTarget);
-    raised.value = Math.round(current);
-    donors.value = donorsCurrent;
-    if (current >= target) clearInterval(timer);
-  }, duration / steps);
-});
 </script>
 
 <style scoped>
@@ -242,8 +322,38 @@ onMounted(() => {
   color: rgb(var(--v-theme-onSurface));
 }
 
+.countdown-card {
+  border: 1px solid rgba(var(--v-theme-primary), 0.3) !important;
+}
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.countdown__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 4px;
+  border-radius: 16px;
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.countdown__value {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(26px, 6vw, 40px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
 .campaign-desc {
-  max-width: 600px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
@@ -268,8 +378,10 @@ onMounted(() => {
   transition: opacity 0.15s;
 }
 
-.copy-card:hover {
-  opacity: 0.85;
+@media (hover: hover) {
+  .copy-card:hover {
+    opacity: 0.85;
+  }
 }
 
 .copy-value {
@@ -281,6 +393,61 @@ onMounted(() => {
 
 .min-width-0 {
   min-width: 0;
+}
+
+/* Répartition des dons : chaque ligne reprend la teinte de sa part de la barre */
+.allocation-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.allocation {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allocation__art {
+  flex-shrink: 0;
+  width: 88px;
+  height: auto;
+}
+
+@media (max-width: 420px) {
+  .allocation__art {
+    display: none;
+  }
+}
+
+.allocation__item {
+  --allocation-accent: var(--v-theme-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(var(--allocation-accent), 0.12);
+}
+
+.allocation__item--personal {
+  --allocation-accent: var(--v-theme-secondary);
+  background: rgba(var(--allocation-accent), 0.2);
+}
+
+.allocation__icon {
+  flex-shrink: 0;
+}
+
+.allocation__text {
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 .progress-wrap {

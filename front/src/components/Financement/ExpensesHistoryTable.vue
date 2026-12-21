@@ -1,52 +1,54 @@
 <template>
-  <div class="pa-0 rounded-xl">
-    <h2 class="text-title-large font-weight-medium mb-4">Historique des dépenses</h2>
-    <v-table class="pa-4 ma-0 rounded-xl bg-surfaceContainerLow">
+  <v-card elevation="0" color="surfaceContainer" class="pa-6 d-flex flex-column ga-2">
+    <div class="d-flex flex-column">
+      <span class="text-title-small text-primary">Détail</span>
+      <span class="text-title-medium font-weight-bold">Historique des dépenses</span>
+    </div>
+
+    <v-table class="bg-transparent" density="comfortable">
       <thead>
         <tr>
           <th v-if="!smAndDown">Catégorie</th>
           <th>Nom</th>
           <th>Date</th>
-          <th align="end">Montant</th>
+          <th class="text-end">Montant</th>
         </tr>
       </thead>
       <tbody>
-        <!-- Ligne du reste de la campagne précédente -->
-        <tr>
-          <td :colspan="smAndDown ? 2 : 3" class="font-weight-bold text-medium-emphasis">
-            Reste de la campagne précédente
+        <tr v-for="(expense, index) in expenses" :key="index">
+          <td v-if="!smAndDown">{{ EXPENSE_CATEGORIES[expense.categorie]?.label }}</td>
+          <td :class="{ 'text-body-small': smAndDown }">{{ expense.description }}</td>
+          <td class="text-body-small text-medium-emphasis text-no-wrap">
+            {{ formatDay(expense.date, { day: '2-digit', month: '2-digit', year: 'numeric' }) }}
           </td>
-          <td align="end" class="font-weight-bold text-onSurface opacity-50">
-            {{ previousCampaignsRemainder }}
-          </td>
+          <td class="text-end font-weight-bold text-primary text-no-wrap">{{ formatEuro(expense.montant) }}</td>
         </tr>
-        <!-- Dépenses de la campagne sélectionnée -->
-        <tr v-for="(depense, index) in campaignExpenses" :key="index">
-          <td v-if="!smAndDown">
-            {{ depense.categorie }}
+        <tr v-if="!expenses.length">
+          <td :colspan="smAndDown ? 3 : 4" class="text-center text-medium-emphasis">
+            Aucune dépense sur cette période
           </td>
-          <td :class="smAndDown ? 'text-body-small text-medium-emphasis' : ''">
-            {{ depense.description }}
-          </td>
-          <td class="text-body-small text-medium-emphasis">
-            {{ depense.date }}
-          </td>
-          <td align="end" class="font-weight-bold text-primary">-{{ depense.montant }}€</td>
-        </tr>
-        <tr v-if="!Array.isArray(campaignExpenses) || !campaignExpenses.length">
-          <td colspan="4" class="text-center text-medium-emphasis">Aucune dépense enregistrée</td>
         </tr>
       </tbody>
+      <tfoot v-if="expenses.length">
+        <tr>
+          <th :colspan="smAndDown ? 2 : 3" class="font-weight-bold">Total</th>
+          <td class="text-end font-weight-bold text-no-wrap">{{ formatEuro(sumAmounts(expenses)) }}</td>
+        </tr>
+      </tfoot>
     </v-table>
-  </div>
+  </v-card>
 </template>
 
 <script setup>
 import { useDisplay } from 'vuetify';
+import { EXPENSE_CATEGORIES } from '@/data/funding';
+import { formatDay } from '@/utils/dayFields';
+import { formatEuro, sumAmounts } from '@/utils/funding';
+
 const { smAndDown } = useDisplay();
 
 defineProps({
-  campaignExpenses: { type: Array, required: true },
-  previousCampaignsRemainder: { type: Number, required: true },
+  // De la plus récente à la plus ancienne
+  expenses: { type: Array, required: true },
 });
 </script>

@@ -19,7 +19,7 @@ export const useTickets = defineQuery(() => {
     ...query,
     loading: firstLoad(query),
     tickets,
-    sortedTickets: computed(() => [...tickets.value].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))),
+    sortedTickets: computed(() => tickets.value.toSorted((a, b) => new Date(b.createdAt) - new Date(a.createdAt))),
     unreadCount: computed(() => tickets.value.filter((ticket) => !ticket.isRead).length),
   };
 });

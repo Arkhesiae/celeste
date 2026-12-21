@@ -1,7 +1,7 @@
 /**
  * Parcours de découverte (« XP », expérimental) : les quêtes et ce qu'elles rapportent. Leur libellé, leur icône, leur chapitre et le
  * nom des niveaux sont dans le front (front/src/onboarding/quests.js) ; la façon de les vérifier dans
- * services/onboarding/onboarding.progress.js. Total : 4300 XP. Le badge est acquis quand toutes les quêtes le sont, et le reste même
+ * services/onboarding/onboarding.progress.js. Total : 4250 XP. Le badge est acquis quand toutes les quêtes le sont, et le reste même
  * si une quête est ajoutée ensuite.
  *
  * Les quêtes `starter` forment la prise en main : tant qu'elles ne sont pas toutes acquises, les autres sont verrouillées (ni
@@ -14,9 +14,9 @@
  *  - `weekend` : le nombre de remplacements acceptés dont la vacation commence un samedi ou un dimanche ;
  *  - `balance` : le solde de points au moment de la lecture ; un `target` négatif s'atteint en descendant jusqu'à lui.
  *
- * Les quêtes `special` sont hors badge : sans XP et non exigées. Ce sont celles de saison (acquises un jour de l'année seulement) et
- * les imprévus (annuler, se désister), que personne ne doit avoir à provoquer. Elles
- * restent vérifiables après le badge. Elles se débloquent comme les autres avec la prise en main.
+ * Les quêtes `special` sont hors badge : sans XP et non exigées. Ce sont les quêtes annexes (facultatives), celles de saison (acquises un
+ * jour de l'année seulement) et les imprévus (annuler, se désister), que personne ne doit avoir à provoquer. Elles restent
+ * vérifiables après le badge. Elles se débloquent comme les autres avec la prise en main.
  */
 import { MIN_POINTS_BALANCE } from './points.js';
 
@@ -28,7 +28,6 @@ export const ONBOARDING_QUESTS = [
     { id: 'note', xp: 50, starter: true },         // écrire une note sur un jour du planning
     { id: 'entry', xp: 50, starter: true },        // ajouter une affectation à son calendrier
     { id: 'variation', xp: 50, starter: true },    // choisir la variante d'une vacation (acquise si le centre n'en a aucune)
-    { id: 'assistance', xp: 50, starter: true },   // écrire à l'assistance
 
     // Missions
     { id: 'demand', xp: 150 },      // publier une demande
@@ -59,6 +58,9 @@ export const ONBOARDING_QUESTS = [
     { id: 'points40', xp: 100, measure: 'balance', target: 40 },
     { id: 'points80', xp: 150, measure: 'balance', target: 80 },
     { id: 'points100', xp: 200, measure: 'balance', target: 100 },
+
+    // Annexes : hors badge, facultatives
+    { id: 'assistance', xp: 0, special: true },     // écrire à l'assistance
 
     // Imprévus : hors badge
     { id: 'cancel', xp: 0, special: true },         // une de ses demandes est annulée

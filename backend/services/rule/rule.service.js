@@ -4,7 +4,6 @@ import { AppError } from '../../error/AppError.js';
 
 export const getAllRules = async (centerId) => {
     const rules = await Rule.find();
-    console.log(centerId);
     if (!centerId) {
         return rules.map(rule => ({
             ...rule.toObject(),
@@ -20,7 +19,7 @@ export const getAllRules = async (centerId) => {
         return {
             ...rule.toObject(),
             value: effectiveValue,
-            isOverridden: effectiveValue !== rule.defaultValue,
+            isOverridden: Boolean(override) && !rule.locked, // `!==` comparait des objets par référence : toujours vrai pour une valeur objet
             mode: override ? override.mode : 'static' // default to static if no override
         };
     });

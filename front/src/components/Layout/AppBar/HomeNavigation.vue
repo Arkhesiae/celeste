@@ -54,9 +54,11 @@ defineEmits(['navigate-contact', 'navigate-get-started', 'navigate-login', 'open
 </script>
 
 <style scoped>
-.nav-link:hover {
-  color: rgba(var(--v-theme-primary), 1) !important;
-  transition: color 0.3s ease;
+@media (hover: hover) {
+  .nav-link:hover {
+    color: rgba(var(--v-theme-primary), 1) !important;
+    transition: color 0.3s ease;
+  }
 }
 
 :deep(.nav-link.v-btn .v-btn__overlay) {

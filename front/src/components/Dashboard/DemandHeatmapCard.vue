@@ -61,7 +61,6 @@ import { Temporal } from 'temporal-polyfill';
 import { useQuery } from '@pinia/colada';
 import { KEYS } from '@/queries/shared';
 import { demandService } from '@/services/demandService';
-import { VHeatmap } from 'vuetify/labs/VHeatmap';
 import { useAuthStore } from '@/stores/authStore';
 import { useCenters } from '@/queries/centers';
 

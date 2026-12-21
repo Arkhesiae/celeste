@@ -18,7 +18,8 @@
 
     <v-alert
       v-if="!teamUnknown && !currentTeam"
-      color="error"
+      color="secondaryContainer"
+      variant="flat"
       rounded="xl"
       class="mb-4 pa-4 cursor-pointer"
       icon="mdi-alert-circle-outline"

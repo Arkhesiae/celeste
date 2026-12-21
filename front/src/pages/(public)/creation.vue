@@ -1,5 +1,8 @@
 <template>
-  <v-container class="d-flex fill-height">
+  <v-container class="d-flex fill-height creation-page">
+    <!-- Radar dans le coin haut-droit : ses anneaux et ses formes apparaissent à mesure que les étapes avancent -->
+    <ProgressRadarLayer :progress="artProgress" />
+
     <v-row justify="center" align-content="center">
       <v-col cols="12" class="d-flex justify-center align-center">
         <v-slide-y-reverse-transition hide-on-leave appear>
@@ -18,17 +21,24 @@
                 <v-scroll-y-transition appear hide-on-leave>
                   <div v-if="step < 6 || step === 7">
                     <v-card-title class="pl-0 text-headline-large"> Créer mon compte </v-card-title>
-                    <span class="text-body-medium text-medium-emphasis pl-0">
-                      Accéder à toutes vos demandes de remplacements, permutations et bien d'autres nouvelles
-                      fonctionnalités !
-                    </span>
-                    <a
-                      class="text-body-small d-flex align-center cursor-pointer"
-                      style="color: rgb(var(--v-theme-pendingDemand)); text-decoration: none"
-                      @click="router.push('/account-recovery')"
+                    <!-- Sur mobile le fond est celui de la page : le texte est posé dans une carte pour mieux ressortir -->
+                    <v-card
+                      flat
+                      :color="smAndDown ? 'surfaceContainer' : 'transparent'"
+                      :rounded="smAndDown ? 'xl' : '0'"
+                      :class="smAndDown ? 'pa-4 mt-2' : 'pa-0'"
                     >
-                      J'ai déjà un compte et je souhaite le récupérer ?
-                    </a>
+                      <span class="text-body-medium text-medium-emphasis pl-0">
+                        Accéder à toutes vos demandes de remplacements, permutations et bien d'autres nouvelles
+                        fonctionnalités !
+                      </span>
+                      <a
+                        class="text-body-small d-flex align-center cursor-pointer text-primary text-decoration-none mt-2"
+                        @click="router.push('/account-recovery')"
+                      >
+                        J'ai déjà un compte et je souhaite le récupérer ?
+                      </a>
+                    </v-card>
                   </div>
                   <div v-else-if="step === 6">
                     <v-card-title class="pl-0 text-headline-large"> Collecte des données </v-card-title>
@@ -433,6 +443,8 @@ const activeSidePanel = ref(null);
 
 // Computed properties
 const progressValue = computed(() => ((step.value - 1) * 100) / 8);
+// Avancement du dessin : 1/8 à la première étape, tout à la dernière
+const artProgress = computed(() => step.value / 8);
 // Pas encore connecté : la liste publique
 const { teams: centerTeams, isLoading: loadingTeams, error: teamsError } = usePublicTeams(() => user.value.centerId);
 watch(teamsError, (error) => {
@@ -495,7 +507,7 @@ const rules = {
   email: (value) => {
     if (!value) return 'Adresse email requise';
     // Regex plus simple et performante pour valider les emails
-    const emailRegex = /^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/g;
+    const emailRegex = /^[\w.-]+@([\w-]+\.)+[\w-]{2,4}$/;
     return emailRegex.test(value) || 'Adresse email invalide';
   },
   min: (min) => (value) => value?.length >= min || `Doit contenir au moins ${min} caractères`,
@@ -543,7 +555,8 @@ const validateStep = async (stepNum) => {
       }
       break;
 
-    case 3: // Mot de passe
+    case 3: {
+      // Mot de passe
       const passwordValid = rules.min(8)(user.value.password) === true;
       const passwordMatch =
         user.value.password && user.value.confirmPassword && rules.matchPassword(user.value.confirmPassword) === true;
@@ -558,6 +571,7 @@ const validateStep = async (stepNum) => {
         stepErrors.value[3] = '';
       }
       break;
+    }
 
     case 4: // Informations personnelles
       isValid = !!user.value.name && !!user.value.lastName;
@@ -594,6 +608,15 @@ const validateStep = async (stepNum) => {
 </script>
 
 <style scoped>
+.creation-page {
+  position: relative;
+}
+
+.creation-page > :not(.progress-radar) {
+  position: relative;
+  z-index: 1;
+}
+
 .block {
   position: relative;
   z-index: 0;

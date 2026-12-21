@@ -2,6 +2,7 @@ import User, { LegacyUser } from '../../models/User.js';
 import Demand from '../../models/Demand.js';
 import { CalendarEntry } from '../../models/CalendarEntry.js';
 import DayComment from '../../models/DayComment.js';
+import DemandMail from '../../models/DemandMail.js';
 import PointTransfer from '../../models/PointTransfer.js';
 import Ticket from '../../models/Ticket.js';
 import Message from '../../models/Message.js';
@@ -49,6 +50,7 @@ const ownedBy = (user) => {
     return [
         [CalendarEntry, { userId: user._id }],
         [DayComment, { userId: user._id }],
+        [DemandMail, { userId: user._id }],
         [Demand, { posterId: user._id }],
         [PointTransfer, { $or: [{ sender: user._id }, { receiver: user._id }] }],
         [Ticket, { $or: [{ senderId: user._id }, ...byAddress('senderEmail')] }],

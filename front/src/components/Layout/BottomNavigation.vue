@@ -30,7 +30,6 @@
 
 <script setup>
 import { storeToRefs } from 'pinia';
-import { VNavigationBtn } from 'vuetify/labs/VNavigationBtn';
 import { useDisplay } from 'vuetify';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { useAuthStore } from '@/stores/authStore.js';

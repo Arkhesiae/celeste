@@ -1,188 +1,84 @@
 <template>
-  <v-card
-    elevation="0"
-    :class="!smAndDown ? 'pl-16' : 'pl-2 pr-2'"
-    class="pt-16 pb-4 overflow-visible d-flex flex-column"
-    color="transparent"
-    height="100%"
-  >
-    <div class="d-flex align-start flex-column justify-start mb-4 mt-4">
-      <div class="ml-0 mb-2">
-        <span v-if="currentCampaign?.status === 'en_cours'" class="text-headline-small font-weight-bold">
-          Budget Actuel
-        </span>
-        <span v-else-if="currentCampaign?.status === 'a_venir'" class="text-headline-small font-weight-bold">
-          Montant prévisionnel
-        </span>
-        <span v-else class="text-headline-small font-weight-bold"> Restant non utilisé </span>
-      </div>
-      <div class="d-flex align-end text-display-large font-weight-bold">
-        <v-slide-y-transition mode="out-in">
-          <span
-            :key="remainingBudget"
-            class="text-display-large font-weight-bold mr-2"
-            :class="{ 'text-error': remainingBudget < 0 }"
-            >{{ Math.trunc(remainingBudget * 100) / 100 }}</span
-          >
-        </v-slide-y-transition>
-        <span class="text-headline-small font-weight-bold opacity-50">€</span>
-      </div>
+  <!-- La carte mise en avant de la page (rôles « fixed » de Material 3, les mêmes en thème clair et sombre) -->
+  <v-card elevation="0" color="primaryFixed" class="budget-card pa-6 d-flex flex-column justify-space-between ga-4">
+    <ArtRadarRings tone="primary" :opacity="0.25" :decreasing="20" :origin="{ x: '100%', y: '0%' }" />
+
+    <div class="d-flex flex-column">
+      <span class="text-title-small text-onPrimaryFixedVariant">{{ TITLES[campaign.status] }}</span>
+      <span class="budget-card__value font-weight-black">{{ formatEuro(campaign.remaining) }}</span>
+      <span v-if="campaign.remaining < 0" class="d-flex align-center ga-1 text-body-small font-weight-bold">
+        <v-icon icon="mdi-alert" size="16" aria-hidden="true" /> Budget dépassé
+      </span>
+      <span v-else class="text-body-small text-onPrimaryFixedVariant">
+        {{ percentage }} % des {{ formatEuro(envelope) }} disponibles
+      </span>
     </div>
-    <p class="text-medium-emphasis">État du financement et projections</p>
-    <!-- Barre de progression -->
-    <div class="d-flex flex-column justify-space-between flex-grow-1">
-      <div class="my-16">
-        <div class="d-flex justify-space-between align-center mb-2">
-          <span class="text-body-medium font-weight-medium">Enveloppe restante</span>
-          <span class="text-body-medium text-medium-emphasis">{{ progressPercentage }}%</span>
-        </div>
-        <!-- Barre de progression avec indicateur de budget utilisé -->
-        <div class="position-relative mb-2">
-          <v-progress-linear
-            :model-value="progressPercentage"
-            :bg-color="remainingBudget < 0 ? 'error' : 'remplacement'"
-            color="primary"
-            height="12"
-            rounded
-            class="mb-2 animated-progress"
-          />
-          <!-- Indicateur de budget utilisé -->
-          <div
-            v-if="previousCampaignsRemainder > 0"
-            class="budget-used-indicator"
-            :style="{ left: `${(previousCampaignsRemainder / (campaignAmount + previousCampaignsRemainder)) * 100}%` }"
-          >
-            <div class="dot dot--outlined indicator-dot" />
-            <div class="indicator-label">
-              <div class="text-body-medium font-weight-bold text-onSurface opacity-50">
-                {{ previousCampaignsRemainder }}€
-              </div>
-              <div class="label-subtitle">reste campagne précédente</div>
-            </div>
-          </div>
-        </div>
-        <div class="d-flex justify-space-between text-body-small text-medium-emphasis">
-          <span>0€</span>
-          <span>{{ campaignAmount + previousCampaignsRemainder }}€</span>
-        </div>
+
+    <v-progress-linear
+      :model-value="percentage"
+      color="onPrimaryFixedVariant"
+      height="12"
+      rounded
+      aria-label="Part du budget restante"
+    />
+
+    <dl class="d-flex flex-column ga-1 text-body-small">
+      <div v-for="line in lines" :key="line.label" class="d-flex justify-space-between ga-4">
+        <dt class="text-onPrimaryFixedVariant">{{ line.label }}</dt>
+        <dd class="font-weight-bold text-no-wrap">{{ line.value }}</dd>
       </div>
-      <!-- Informations détaillées du budget -->
-      <div class="mt-12 pa-4 rounded-xl" style="background-color: rgba(var(--v-theme-surfaceContainer), 0.55)">
-        <div v-if="previousCampaignsRemainder !== 0" class="d-flex justify-space-between align-center mb-2">
-          <span v-if="previousCampaignsRemainder > 0" class="text-onSurface text-body-medium font-weight-medium"
-            >Enveloppe restante de la campagne précédente</span
-          >
-          <span v-else class="text-body-medium font-weight-medium">Déficit de la campagne précédente</span>
-          <span class="text-body-medium font-weight-bold text-onSurface opacity-50"
-            >{{ previousCampaignsRemainder }}€</span
-          >
-        </div>
-        <div class="d-flex justify-space-between align-center mb-2">
-          <span class="text-onSurface text-body-medium font-weight-medium"
-            >Budget de la campagne {{ currentCampaignIndex }}</span
-          >
-          <span class="text-body-medium font-weight-bold">{{ campaignAmount }}€</span>
-        </div>
-        <div class="d-flex justify-space-between align-center">
-          <span class="text-onSurface text-body-medium font-weight-medium"
-            >Dépenses de la campagne {{ currentCampaignIndex }}</span
-          >
-          <span class="text-body-medium font-weight-bold text-primary">-{{ campaignExpenses }}€</span>
-        </div>
-      </div>
-    </div>
+    </dl>
+
+    <v-chip-group v-if="campaigns.length > 1" v-model="selected" mandatory aria-label="Campagne">
+      <v-chip v-for="item in campaigns" :key="item.index" :value="item.index" size="small" filter>
+        Campagne {{ item.index }}
+      </v-chip>
+    </v-chip-group>
+    <span v-else class="text-label-small text-onPrimaryFixedVariant">{{ since }}</span>
   </v-card>
 </template>
 
 <script setup>
-import { useFunding } from '@/composables/useFunding';
-import { useDisplay } from 'vuetify';
-const { smAndDown } = useDisplay();
-
-const funding = useFunding();
+import { formatDay } from '@/utils/dayFields';
+import { formatEuro } from '@/utils/funding';
 
 const props = defineProps({
-  remainingBudget: { type: Number, required: true },
-  campaignAmount: { type: Number, required: true },
-  campaignExpenses: { type: Number, required: true },
-  previousCampaignsRemainder: { type: Number, required: true },
-  currentCampaignIndex: { type: Number, required: true },
+  // Les campagnes de `useFunding`, de la plus ancienne à la plus récente
+  campaigns: { type: Array, required: true },
 });
 
-const currentCampaign = computed(() => {
-  return funding.campaignsWithStatus.find((c) => c.index === props.currentCampaignIndex);
-});
+// L'index de la campagne affichée
+const selected = defineModel({ type: Number, required: true });
 
-const progressPercentage = computed(() => {
-  return Math.max(
-    0,
-    Math.min(
-      100,
-      Math.round(
-        (Math.max(0, props.remainingBudget) / (props.campaignAmount + props.previousCampaignsRemainder)) * 100,
-      ),
-    ),
-  );
+const TITLES = { en_cours: 'Budget actuel', a_venir: 'Montant prévisionnel', termine: 'Restant non utilisé' };
+
+const campaign = computed(() => props.campaigns[selected.value]);
+const envelope = computed(() => campaign.value.montant + campaign.value.previousRemainder);
+const percentage = computed(() =>
+  envelope.value > 0 ? Math.max(0, Math.min(100, Math.round((campaign.value.remaining / envelope.value) * 100))) : 0,
+);
+const since = computed(() => `${campaign.value.description}, depuis le ${formatDay(campaign.value.date)}`);
+
+const lines = computed(() => {
+  const { index, montant, spent, previousRemainder } = campaign.value;
+  const carried = previousRemainder
+    ? [{ label: 'Reste de la campagne précédente', value: formatEuro(previousRemainder) }]
+    : [];
+  return [
+    ...carried,
+    { label: `Budget de la campagne ${index}`, value: formatEuro(montant) },
+    { label: 'Dépenses', value: `− ${formatEuro(spent)}` },
+  ];
 });
 </script>
 
 <style scoped>
-.budget-used-indicator {
-  position: absolute;
-  top: 2px;
-  transform: translateX(-50%);
-  transition: all 0.3s ease;
-  opacity: 1;
-  z-index: 10;
+.budget-card {
+  isolation: isolate;
 }
 
-.budget-used-indicator.visible {
-  opacity: 1;
-}
-
-/* Repère de budget utilisé (forme : styles/dot.css), centré au-dessus de son libellé */
-.indicator-dot {
-  margin: 0 auto 8px;
-}
-
-.indicator-label {
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-theme-primary), 0.02);
-  border-radius: 8px;
-  padding: 6px 10px;
-  text-align: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  min-width: 80px;
-}
-
-.label-subtitle {
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-onSurface), 0.7);
-  line-height: 1;
-  margin-top: 2px;
-}
-
-/* Animation du gradient sur la barre de progression */
-.animated-progress :deep(.v-progress-linear__determinate) {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(var(--v-theme-primary), 0.3) 15%,
-    rgba(255, 255, 255, 0.4) 50%,
-    rgba(var(--v-theme-primary), 0.3) 85%,
-    transparent 100%
-  );
-  background-size: 300px 100%;
-  animation: gradient-shift 6s ease-in-out infinite;
-}
-
-@keyframes gradient-shift {
-  0% {
-    background-position: -300px 0;
-  }
-
-  100% {
-    background-position: 100vw 0;
-  }
+.budget-card__value {
+  font-size: 3.5rem;
+  line-height: 1.1;
 }
 </style>

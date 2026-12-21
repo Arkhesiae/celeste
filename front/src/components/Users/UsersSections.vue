@@ -13,16 +13,28 @@
           aria-label="Utilisateurs"
           @update:model-value="goTo"
         >
-          <v-btn v-for="item in sections" :key="item.value" :value="item.value" :prepend-icon="item.icon">
-            {{ item.title }}
-            <v-badge
-              v-if="item.badge > 0"
-              color="error"
-              :content="item.badge"
-              inline
-              class="ml-2"
-              :aria-label="`${item.badge} en attente`"
-            />
+          <!-- Sur mobile, l'icône seule : le nom et le nombre en attente passent dans le libellé du bouton -->
+          <v-btn
+            v-for="item in sections"
+            :key="item.value"
+            :value="item.value"
+            :prepend-icon="smAndDown ? undefined : item.icon"
+            :aria-label="smAndDown ? iconLabel(item) : undefined"
+          >
+            <v-badge v-if="smAndDown" :model-value="item.badge > 0" color="error" :content="item.badge">
+              <v-icon :icon="item.icon" />
+            </v-badge>
+            <template v-else>
+              {{ item.title }}
+              <v-badge
+                v-if="item.badge > 0"
+                color="error"
+                :content="item.badge"
+                inline
+                class="ml-2"
+                :aria-label="`${item.badge} en attente`"
+              />
+            </template>
           </v-btn>
         </v-btn-toggle>
       </div>
@@ -81,6 +93,8 @@ const sections = computed(() => [
     badge: pendingCount.value,
   },
 ]);
+
+const iconLabel = (item) => (item.badge > 0 ? `${item.title}, ${item.badge} en attente` : item.title);
 
 const section = computed(() => sections.value.find((item) => item.path === route.path)?.value ?? 'members');
 

@@ -60,13 +60,12 @@ export function getDemandIcon(demand, userId) {
 
   const isPoster = sameId(demand?.posterId, userId);
   const isAccepter = sameId(demand?.accepterId, userId);
-  let role = null;
+  let role;
   if (isAccepter) {
     role = ROLE.ACCEPTER;
   } else if (isPoster) {
     role = ROLE.POSTER;
   } else {
-    role = null;
     throw new Error('User is not poster or accepter');
   }
 

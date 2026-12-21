@@ -36,9 +36,22 @@ test('free text is escaped and keeps its line breaks', () => {
 });
 
 test('every demand mail links to Celeste', () => {
-  const demandMails = ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'replacementReminder', 'administrationRequest'];
+  const demandMails = ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'replacementReminder'];
   for (const key of Object.keys(MAIL_SAMPLES).filter((k) => demandMails.includes(sampleTemplate(k)))) {
     assert.match(renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data), /<a\s[^>]*href="https:\/\/celeste-app\.fr"/, key);
+  }
+});
+
+test('the administration mail has no button, no email address, no points and names the center by its OACI code', () => {
+  const html = renderMail('administrationRequest', MAIL_SAMPLES.administrationRequest.data);
+  assert.doesNotMatch(html, /Se connecter|mailto:|points|Administrateur|publié sur Céleste|paramètres/i);
+  assert.match(html, /Paris CRNA \(LFFF\)/);
+  assert.match(html, /href="tel:|Alex MARTIN/); // le nom et le téléphone restent
+});
+
+test('every mail shows the Celeste logo in its header', () => {
+  for (const key of Object.keys(MAIL_SAMPLES)) {
+    assert.match(renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data), /<img[^>]*src="[^"]*\/logo\.png"/, key);
   }
 });
 
@@ -55,7 +68,7 @@ test('points mails say what they should for each recipient and reason', () => {
 
 test('demand mails give the contact details of the other person, the phone only when known', () => {
   const html = (key) => renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data);
-  for (const key of ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'systemCancelPoster', 'replacementReminder', 'administrationRequest']) {
+  for (const key of ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'systemCancelPoster', 'replacementReminder']) {
     assert.match(html(key), /href="mailto:[^"]+@example\.com"/, key);
   }
   assert.match(html('availableDemand'), /href="tel:06 12 34 56 78"/);

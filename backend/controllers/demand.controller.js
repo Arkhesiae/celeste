@@ -199,7 +199,8 @@ const createDemand = async (req, res, next) => {
 
         const userPool = await demandService.computeUserPool(populatedDemand);
         if (userPool.length > 0) {
-            emailService.sendAvailableDemandEmail(userPool, populatedDemand)
+            // Tout de suite, ou par vagues de solde si le centre l'a choisi (règle « Envoi différé des demandes »)
+            demandService.dispatchAvailableDemandMails(populatedDemand, userPool)
                 .then(results => console.log(`📧 Notifications envoyées:`, results))
                 .catch(error => console.error('❌ Erreur notifications:', error));
         }
@@ -369,7 +370,7 @@ const sendAdminEmail = async (req, res, next) => {
         const populatedDemand = await Demand.findById(demandId).populate([
             { path: 'posterId', select: 'name lastName email personalData.phoneNumber' },
             { path: 'accepterId', select: 'name lastName email personalData.phoneNumber' },
-            { path: 'centerId', select: 'name' },
+            { path: 'centerId', select: 'name OACI' },
             { path: 'posterShift.shift', populate: { path: 'variations' } },
             { path: 'posterShift.selectedVariation' },
             { path: 'posterShift.teamId', select: 'name' },

@@ -88,16 +88,23 @@ export const teamService = {
   },
 
   /**
+   * Quitte son équipe à partir d'aujourd'hui. Sans `confirmed`, la réponse peut être `{ needsApproval: true, ... }` (409).
+   */
+  async leaveTeam(userId, confirmed = false) {
+    return apiFetch(`/user/${userId}/leave-team`, {
+      method: 'POST',
+      body: JSON.stringify({ confirmed }),
+    });
+  },
+
+  /**
    * Supprime une occurrence d'équipe. Sans `confirmed`, la réponse peut être `{ needsApproval: true, ... }`
    * (409) si des demandes ou entrées de calendrier seraient annulées.
    */
   async deleteTeamOccurrence(userId, occurrenceId, confirmed = false) {
-    return apiFetch(
-      `/user/${userId}/team-occurrences/${occurrenceId}${confirmed ? '?confirmed=true' : ''}`,
-      {
-        method: 'DELETE',
-      },
-    );
+    return apiFetch(`/user/${userId}/team-occurrences/${occurrenceId}${confirmed ? '?confirmed=true' : ''}`, {
+      method: 'DELETE',
+    });
   },
 
   /**
@@ -125,6 +132,17 @@ export const teamService = {
   async getTeamGrid(teamId, startDate, endDate) {
     const params = new URLSearchParams({ startDate, endDate });
     return apiFetch(`/team/${teamId}/grid?${params}`, { method: 'GET' });
+  },
+
+  /**
+   * Le tableau de service d'un jour : qui travaille, par équipe puis par vacation.
+   * @param {string} centerId
+   * @param {string} date - YYYY-MM-DD
+   * @returns {Promise<{ date: string, teams: Array<{ team, shift, members: Array }> }>}
+   */
+  async getServiceBoard(centerId, date) {
+    const params = new URLSearchParams({ date });
+    return apiFetch(`/team/center/${centerId}/service-board?${params}`, { method: 'GET' });
   },
 
   /**

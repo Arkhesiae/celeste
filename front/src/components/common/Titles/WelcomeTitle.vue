@@ -162,17 +162,6 @@ onUnmounted(() => {
   }
   observer.value.disconnect();
 });
-
-const headerStyle = reactive({
-  position: computed(() => (isSticky.value ? 'fixed' : 'relative')),
-  background: 'rgba(var(--v-theme-background), 1)',
-  top: computed(() => (isSticky.value ? safeMarginTop.value + 'px' : '0px')),
-  padding: computed(() => (isSticky.value ? '4px 16px !important' : '64px 16px !important')),
-  width: computed(() => headerWidth.value),
-  zIndex: '10',
-
-  borderBottom: computed(() => (isSticky.value ? '1px solid rgba(var(--v-theme-onSurface), 0.001)' : 'none')),
-});
 </script>
 
 <style scoped>

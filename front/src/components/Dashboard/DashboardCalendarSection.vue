@@ -31,7 +31,6 @@
     :model-value="showBottomSheet"
     inset
     scrim="true"
-    class="safe-area-bottom"
     @update:model-value="onBottomSheetClose"
   >
     <CalendarPanel
@@ -138,7 +137,7 @@ const openDemandForm = (mode) => {
   showDemandForm.value = true;
 };
 
-const handleOpenDrawer = (type) => {
+const handleOpenDrawer = () => {
   showDrawer.value = true;
 };
 </script>

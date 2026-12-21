@@ -100,7 +100,7 @@ const { timeZoneOf, refresh: refreshCenters } = useCenters();
 
 const { teams: centerTeams, refresh: refreshTeams } = useCenterTeams(() => props.centerId);
 const { currentTeam, refresh: refreshMyTeam } = useMyTeam();
-const teams = computed(() => [...centerTeams.value].sort((a, b) => a.order - b.order));
+const teams = computed(() => centerTeams.value.toSorted((a, b) => a.order - b.order));
 const timeZone = computed(() => timeZoneOf(props.centerId));
 
 // Sur mobile, une seule durée : 6 jours

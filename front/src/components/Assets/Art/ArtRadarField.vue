@@ -14,19 +14,25 @@
     focusable="false"
   >
     <g>
-      <circle cx="900" cy="0" r="100" opacity="0.8" />
-      <circle cx="900" cy="0" r="200" opacity="0.7" />
-      <circle cx="900" cy="0" r="300" opacity="0.6" />
-      <circle cx="900" cy="0" r="400" opacity="0.5" />
-      <circle cx="900" cy="0" r="500" opacity="0.4" />
-      <circle cx="900" cy="0" r="600" opacity="0.3" />
-      <circle cx="900" cy="0" r="700" opacity="0.2" />
-      <circle cx="900" cy="0" r="800" opacity="0.1" />
+      <circle
+        v-for="ring in RINGS"
+        :key="ring"
+        cx="900"
+        cy="0"
+        :r="ring * 100"
+        class="radar-ring"
+        :class="{ 'radar-ring--hidden': ring > visibleRings }"
+        :style="{ opacity: (9 - ring) / 10 }"
+      />
     </g>
 
     <!-- position (fixe) > apparition avec rebond > mouvement discret en boucle > la forme -->
     <g v-for="(shape, index) in shapes" :key="index" :transform="`translate(${shape.x} ${shape.y})`">
-      <g class="radar-pop" :style="{ '--pop-delay': shape.popDelay }">
+      <g
+        class="radar-pop"
+        :class="{ 'radar-pop--hidden': index >= visibleShapes }"
+        :style="{ '--pop-delay': progressive ? `${(index % 4) * 0.08}s` : shape.popDelay }"
+      >
         <g
           class="radar-idle"
           :class="`radar-idle--${shape.motion}`"
@@ -58,7 +64,17 @@ const props = defineProps({
     type: Array,
     default: undefined,
   },
+  // Avancement de 0 à 1 : les anneaux et les formes apparaissent au fur et à mesure (une page en plusieurs étapes). Sans elle, tout est affiché
+  progress: {
+    type: Number,
+    default: undefined,
+  },
 });
+
+const RINGS = [1, 2, 3, 4, 5, 6, 7, 8]; // rayons en centaines d'unités
+const progressive = computed(() => props.progress !== undefined);
+const visibleRings = computed(() => (progressive.value ? Math.ceil(props.progress * RINGS.length) : RINGS.length));
+const visibleShapes = computed(() => (progressive.value ? Math.ceil(props.progress * SPOTS.length) : SPOTS.length));
 
 // emplacements figés : [x, y, taille], dans le repère de 900 × 900 du dessin
 const SPOTS = [
@@ -104,6 +120,26 @@ const shapes = SPOTS.map(([x, y, size], index) => {
 </script>
 
 <style scoped>
+.radar-ring {
+  transform-origin: 900px 0;
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Anneau pas encore atteint : il s'efface en se resserrant sur le coin, et s'élargit jusqu'à sa place en apparaissant */
+.radar-ring--hidden {
+  opacity: 0 !important;
+  transform: scale(0.85);
+}
+
+/* Forme pas encore atteinte : absente ; quand elle ne l'est plus, l'animation d'apparition se joue */
+.radar-pop--hidden {
+  animation: none !important;
+  transform: scale(0);
+  opacity: 0;
+}
+
 .radar-pop,
 .radar-idle {
   transform-box: fill-box;
@@ -161,6 +197,9 @@ const shapes = SPOTS.map(([x, y, size], index) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .radar-ring {
+    transition: none;
+  }
   .radar-pop,
   .radar-idle--sway,
   .radar-idle--pulse {

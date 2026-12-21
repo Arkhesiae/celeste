@@ -145,10 +145,6 @@ const toggleMobileDrawer = () => {
   emit('toggle-mobile-drawer');
 };
 
-const toggleDrawer = () => {
-  emit('toggle-drawer');
-};
-
 const navigateToProfile = () => {
   router.push({ path: `/profile/${authStore.userData.userId}` });
 };

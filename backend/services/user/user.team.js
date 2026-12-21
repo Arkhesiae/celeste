@@ -12,6 +12,8 @@ import { getCenterTimeZone } from '../center/center.timezone.js';
 import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 import { findLiveTeam } from '../team/team.find.js';
+import { endTeamMembership } from '../team/team.membership.js';
+import { getTeamAtDay } from '../team/team.atDay.js';
 
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -151,6 +153,25 @@ export async function deleteTeamOccurrence (userId, occurrenceId, { confirmed = 
         confirmed,
         actorId,
     );
+}
+
+/**
+ * Quitte son équipe : plus aucune équipe à partir d'aujourd'hui (jour du centre). Le passé reste, les changements et renforts à venir
+ * sont retirés et la marque « sans équipe » est posée (`endTeamMembership`).
+ * @param {string} userId
+ * @param {{ confirmed?: boolean, actorId?: string }} [opts]
+ * @returns {Promise<{ changes: Array } | { needsApproval: true, segments, teams, changes: Array }>}
+ */
+export async function leaveTeam (userId, { confirmed = false, actorId } = {}) {
+    const { centerId } = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'centerId' });
+    const today = todayIn(await getCenterTimeZone(centerId)).toString();
+    return applyTeamChange(userId, (user) => {
+        // Sans ce refus, une page restée ouverte retirerait les changements à venir de quelqu'un qui n'a déjà plus d'équipe
+        if (!getTeamAtDay(user.teams, today)) {
+            throw new AppError("Aucune équipe à quitter aujourd'hui", 400, 'NO_TEAM_TO_LEAVE');
+        }
+        return endTeamMembership(user.teams, today);
+    }, confirmed, actorId);
 }
 
 /**

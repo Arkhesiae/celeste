@@ -10,7 +10,7 @@
         <WelcomeTitle :user-name="userName"> </WelcomeTitle>
       </Transition>
   <Transition name="donations-transition" appear>
-        <Donations></Donations>
+        <Donations class="py-16 my-16"></Donations>
       </Transition>
 
       <!-- Parcours de découverte (expérimental) -->
@@ -56,8 +56,6 @@
             <UndrawAircraft class="art-illustration" style="width: 100px; right: 0; bottom: 0" />
           </div>
 
-          <LocalRecommendationsCard />
-
           <ActiveRotationCard />
 
           <RotationPointsTiles />
@@ -86,6 +84,7 @@
           </v-card>
 
           <DemandHeatmapCard class="my-4" />
+<!--      <DotMapCard class="my-4" /> -->
 
         </v-col>
       </v-row>
@@ -109,6 +108,9 @@
       <TransferDialog v-model="transferDialog" />
 
       <DemandDependencies ref="demandDeps" />
+
+      <!-- TEMPORARY(welcome-1.0) : fenêtre d'accueil de la version 1.0, montrée une seule fois -->
+      <WelcomeV1Dialog />
     </v-container>
   </div>
 </template>

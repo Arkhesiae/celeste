@@ -6,7 +6,7 @@
         <slot />
       </v-card-text>
     </div>
-    <v-icon v-if="chevron" icon="mdi-chevron-right" color="error" size="32" class="mr-2" />
+    <v-icon v-if="chevron" icon="mdi-chevron-right" size="32" class="mr-2" />
   </div>
 </template>
 

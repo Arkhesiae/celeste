@@ -34,7 +34,6 @@
                   <v-list-item-subtitle>
                     <v-chip
                       rounded="lg"
-                      color="onBackground"
                       :color="user.registrationStatus === 'pending' ? 'warning' : 'success'"
                       size="small"
                     >

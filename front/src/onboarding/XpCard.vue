@@ -1,7 +1,13 @@
 <template>
   <!-- Parcours de découverte (expérimental), en haut du tableau de bord : niveau, barre d'XP et une carte de quêtes. Un complément pour
        prendre le site en main : il se replie, et rien d'autre n'en dépend -->
-  <section v-if="level" class="xp-card" :class="{ 'xp-card--legend': hasBadge }" :aria-labelledby="titleId">
+  <section
+    v-if="level"
+    class="xp-card"
+    :class="{ 'xp-card--legend': hasBadge }"
+    :style="metalVars(level.metal)"
+    :aria-labelledby="titleId"
+  >
     <!-- En-tête : niveau, XP et barre de progression -->
     <div class="d-flex align-center ga-3">
       <ShapeBurst v-if="hasBadge" trigger="continuous" :count="8" :size="12" :distance="18">
@@ -218,7 +224,7 @@ const quests = computed(() => {
     .filter((id) => served.has(id) && QUESTS[id])
     .map((id) => ({ ...QUESTS[id], ...served.get(id) }));
 });
-// Les quêtes de saison, sans XP, ne comptent pas : le badge n'en dépend pas
+// Les quêtes sans XP (annexes, imprévus, saison) ne comptent pas : le badge n'en dépend pas
 const counted = computed(() => quests.value.filter((quest) => quest.xp));
 const doneCount = computed(() => counted.value.filter((quest) => quest.done).length);
 
@@ -309,14 +315,18 @@ const start = (quest) => {
 <style scoped>
 .xp-card {
   /* Bordure en dégradé : le fond plein couvre l'intérieur (padding-box), le dégradé se voit à travers la bordure transparente */
-  --xp-border-from: rgba(var(--v-theme-primary), 0.07);
-  --xp-border-to: rgba(var(--v-theme-primary), .04  );
+  --xp-border-from: rgba(var(--v-theme-surfaceContainer), 0.97);
+  --xp-border-to: rgba(var(--v-theme-surfaceContainer), .7  );
   container-type: inline-size;
   padding: 16px;
   border-radius: 24px;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background:
-    linear-gradient(rgba(var(--v-theme-primary),0.05), rgb(var(--v-theme-surfaceContainer))) padding-box,
+    linear-gradient(
+        color-mix(in srgb, var(--metal-base) 12%, rgba(var(--v-theme-surfaceContainer), .9)),
+        rgb(var(--v-theme-surfaceContainer))
+      )
+      padding-box,
     linear-gradient(0deg, var(--xp-border-from), var(--xp-border-to)) border-box;
 }
 

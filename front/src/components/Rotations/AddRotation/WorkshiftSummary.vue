@@ -22,7 +22,6 @@ const { smAndDown } = useDisplay();
 const showDetailsDialog = ref(false);
 const selectedDay = ref(null);
 const selectedDayIndex = ref(null);
-const updatedDay = ref(null);
 
 const openDetails = (day, index) => {
   selectedDay.value = day;
@@ -106,7 +105,7 @@ const handleUpdate = (updatedDay) => {
                 <div class="ml-2 ga-1 d-flex align-start">
                   <v-chip
                     v-for="variant in day[variantKey(day)]"
-                    v-if="day[variantKey(day)]?.length > 0"
+                    :key="variant._id ?? variant.name"
                     color="secondary"
                     variant="flat"
                     rounded="xl"
@@ -168,7 +167,9 @@ const handleUpdate = (updatedDay) => {
   transition: transform 0.2s;
 }
 
-.day-card:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .day-card:hover {
+    transform: translateY(-2px);
+  }
 }
 </style>

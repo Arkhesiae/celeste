@@ -13,8 +13,18 @@
           aria-label="Planning"
           @update:model-value="goTo"
         >
-          <v-btn value="calendar" prepend-icon="mdi-calendar-outline">Calendrier</v-btn>
-          <v-btn value="grid" prepend-icon="mdi-view-week-outline">Grille</v-btn>
+          <!-- Sur mobile, des icônes seules (le nom reste en aria-label et en infobulle), comme les autres onglets -->
+          <v-btn
+            v-for="item in SECTIONS"
+            :key="item.value"
+            :value="item.value"
+            :prepend-icon="smAndDown ? undefined : item.icon"
+            :aria-label="item.label"
+            :title="item.label"
+          >
+            <v-icon v-if="smAndDown" :icon="item.icon" />
+            <template v-else>{{ item.label }}</template>
+          </v-btn>
         </v-btn-toggle>
       </div>
     </v-container>
@@ -30,6 +40,12 @@ definePage({ meta: { tab: 'planning' } });
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
 
+const SECTIONS = [
+  { value: 'calendar', label: 'Calendrier', icon: 'mdi-calendar-outline' },
+  { value: 'grid', label: 'Grille', icon: 'mdi-view-week-outline' },
+  { value: 'board', label: 'Tableau de service', icon: 'mdi-clipboard-list-outline' },
+];
+
 const route = useRoute();
 const router = useRouter();
 const { smAndDown } = useDisplay();
@@ -38,8 +54,11 @@ const authStore = useAuthStore();
 // Un administrateur principal sans centre n'a pas de grille : il n'y a alors rien à alterner
 const centerId = computed(() => authStore.userData.centerId);
 
-// La section affichée est la fin de l'adresse : /planning/calendar ou /planning/grid
-const section = computed(() => (route.path.endsWith('/grid') ? 'grid' : 'calendar'));
+// La section affichée est la fin de l'adresse : /planning/calendar, /planning/grid ou /planning/board
+const section = computed(() => {
+  if (route.path.endsWith('/grid')) return 'grid';
+  return route.path.endsWith('/board') ? 'board' : 'calendar';
+});
 
 // La grille s'ouvre sur l'équipe de l'utilisateur (voir pages/planning/grid.vue)
 const goTo = (value) => {

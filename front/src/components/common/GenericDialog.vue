@@ -82,7 +82,7 @@ import { useDisplay } from 'vuetify';
 
 const modelValue = defineModel<boolean>({ default: false });
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     title: string;
     maxWidth?: string | number;
@@ -155,7 +155,7 @@ onUnmounted(() => {
 
 <style scoped>
 .transition-all {
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
 }
 
 /* Un conteneur posé dans le slot (div d-flex...) occupe toute la largeur de la rangée d'actions */

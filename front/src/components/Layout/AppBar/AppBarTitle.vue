@@ -7,6 +7,7 @@
         icon
         :color="isDev ? 'error' : 'primary'"
         :active="isHomepage || isDashboard"
+        aria-label="Céleste, accueil"
       >
         <v-icon>
           <Logo width="26" height="26" />
@@ -21,16 +22,11 @@
 </template>
 
 <script setup>
-import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore.js';
-
-// Constants
-const APP_TITLE = 'Céleste';
 
 const isDev = ref(import.meta.env.DEV);
 // Reactive data
 const currentDate = ref('');
-const { smAndDown } = useDisplay();
 
 const authStore = useAuthStore();
 const userName = computed(() => authStore.userData?.name);

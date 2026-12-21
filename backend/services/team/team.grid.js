@@ -35,12 +35,12 @@ const assertGridPeriod = (startDate, endDate) => {
  * en sort ces jours-là). `isRenfort` : aucun de ces jours ne vient d'une affectation permanente.
  * @returns {Promise<Array<{ user: Object, inTeamDates: Set<string>, isRenfort: boolean }>>}
  */
-const findGridMembers = async (team, dates) => {
+export const findGridMembers = async (team, dates) => {
     const users = await User.find({
         centerId: team.center,
         ...activeAccount(),
         'teams.teamId': team._id,
-    }).select('name lastName teams').lean();
+    }).select('name lastName teams avatar preferences.avatarFrame onboarding').lean();
 
     return users.flatMap((user) => {
         const inTeamDates = new Set();
@@ -60,7 +60,7 @@ const findGridMembers = async (team, dates) => {
  * tour en vigueur, équipe sans position dans le cycle) est absent des deux résultats.
  * @returns {Promise<{ teamShifts: Object, shiftIdByDate: Map<string, string> }>}
  */
-const readTeamShifts = async (team, dates) => {
+export const readTeamShifts = async (team, dates) => {
     const readShift = createTeamShiftReader();
     const shifts = await Promise.all(dates.map((date) => readShift(team, date)));
 
@@ -83,7 +83,7 @@ const readTeamShifts = async (team, dates) => {
  * Avec qui chaque membre a un remplacement ou une permutation, lu sur les entrées de calendrier de la période (la dernière du jour).
  * @returns {Promise<(userId, date: string) => ({ name: string, isSwitch: boolean } | null)>}
  */
-const readCounterparts = async (userIds, dates) => {
+export const readCounterparts = async (userIds, dates) => {
     const assignments = await Assignment.find({
         userId: { $in: userIds }, date: { $in: dates }, active: true, subType: 'substitution', 'substitution.id': { $ne: null },
     }).select('userId date substitution.id createdAt').sort({ createdAt: 1 }).lean();

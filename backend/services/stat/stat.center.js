@@ -126,10 +126,18 @@ export async function getCenterStats (centerId, viewerId) {
                 average: Math.round((balances.reduce((sum, value) => sum + value, 0) / balances.length) * 10) / 10,
                 min: Math.min(...balances),
                 max: Math.max(...balances),
+                distribution: balanceDistribution(balances),
             }
             : null,
         mine,
     };
+}
+
+/** Combien de membres ont chaque solde, du plus bas au plus haut : des nombres seuls, aucun nom */
+function balanceDistribution (balances) {
+    const counts = new Map();
+    for (const value of balances) counts.set(value, (counts.get(value) ?? 0) + 1);
+    return [...counts].sort(([a], [b]) => a - b).map(([value, count]) => ({ value, count }));
 }
 
 /** La vacation la plus demandée, par nom : chaque rotation a ses propres documents `Shift`, un même « J » en a donc plusieurs */

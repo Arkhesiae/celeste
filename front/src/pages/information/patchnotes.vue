@@ -117,7 +117,7 @@
                 :item-status="'status'"
                 :model-value="selectedVersion"
                 title="Sélectionner une version"
-                max-height="40vh"
+                max-height="40dvh"
                 @update:model-value="selectVersionFromDialog"
               >
                 <template #statusChip="{ item }">
@@ -319,14 +319,15 @@ function parseReleaseDate(dateStr) {
 function getStatus(versions) {
   const today = new Date();
   // Trie les versions par date décroissante
-  const sorted = [...versions].sort((a, b) => parseReleaseDate(b.releaseDate) - parseReleaseDate(a.releaseDate));
-  return sorted.map((v, idx) => {
+  const sorted = versions.toSorted((a, b) => parseReleaseDate(b.releaseDate) - parseReleaseDate(a.releaseDate));
+  // La plus récente déjà sortie, qu'une version à venir la précède ou non
+  const current = sorted.find((v) => parseReleaseDate(v.releaseDate) < today);
+  return sorted.map((v) => {
     const releaseDate = parseReleaseDate(v.releaseDate);
     if (releaseDate >= today) {
       return { ...v, status: 'future' };
     }
-    if (idx === 0) {
-      // La plus récente déjà sortie
+    if (v.id === current?.id) {
       return { ...v, status: 'current' };
     }
     return { ...v, status: 'stable' };
@@ -381,7 +382,7 @@ const shareVersion = () => {
 // Lifecycle
 onMounted(() => {
   // Sélectionner automatiquement la version actuelle
-  const currentVersion = PATCH_NOTES.find((version) => version.status === 'current');
+  const currentVersion = computedVersions.value.find((version) => version.status === 'current');
   if (currentVersion) {
     selectedVersion.value = currentVersion;
   }
@@ -394,6 +395,7 @@ onMounted(() => {
 }
 
 .version-list {
+  overscroll-behavior: contain;
   max-height: 70dvh;
   overflow-y: auto;
 }
@@ -403,9 +405,11 @@ onMounted(() => {
   transition: all 0.2s ease-in-out;
 }
 
-.version-hover:hover {
-  background-color: rgba(var(--v-theme-primary), 0.05);
-  border-color: rgba(var(--v-theme-primary), 0.1);
+@media (hover: hover) {
+  .version-hover:hover {
+    background-color: rgba(var(--v-theme-primary), 0.05);
+    border-color: rgba(var(--v-theme-primary), 0.1);
+  }
 }
 
 .selected-version {
@@ -441,26 +445,13 @@ onMounted(() => {
 }
 
 .transition-all {
-  transition: all 0.2s ease-in-out;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
 }
 
 /* Scrollbar personnalisée */
-.version-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.version-list::-webkit-scrollbar-track {
-  background: rgba(var(--v-theme-onSurface), 0.05);
-  border-radius: 3px;
-}
-
-.version-list::-webkit-scrollbar-thumb {
-  background: rgba(var(--v-theme-primary), 0.3);
-  border-radius: 3px;
-}
-
-.version-list::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--v-theme-primary), 0.5);
+.version-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--v-theme-primary), 0.3) rgba(var(--v-theme-onSurface), 0.05);
 }
 
 /* Responsive */

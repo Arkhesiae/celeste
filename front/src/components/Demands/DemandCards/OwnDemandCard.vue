@@ -206,7 +206,6 @@ import { useDirectory } from '@/queries/users';
 import { useAuthStore } from '@/stores/authStore';
 import { useMailingRule } from '@/queries/demands';
 import { useDisplay } from 'vuetify';
-import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 
 const { getTeam: getTeamById } = useMyCenterTeams();
 const { getUser: getUserById } = useDirectory();
@@ -374,30 +373,6 @@ const secondShift = computed(() => {
     return ps?.shift?.name;
   }
   return '';
-});
-
-const firstShiftHours = computed(() => {
-  if (isOwner.value) {
-    const ps = props.demand?.posterShift;
-    return ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
-  }
-  if (isAccepter.value && props.demand?.accepterShift) {
-    const as = props.demand?.accepterShift;
-    return as?.shift ? getEffectiveShiftTimes(as.shift, as?.selectedVariation) : null;
-  }
-  return null;
-});
-
-const secondShiftHours = computed(() => {
-  if (isOwner.value && props.demand?.accepterShift) {
-    const as = props.demand?.accepterShift;
-    return as?.shift ? getEffectiveShiftTimes(as.shift, as?.selectedVariation) : null;
-  }
-  if (isAccepter.value) {
-    const ps = props.demand?.posterShift;
-    return ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
-  }
-  return null;
 });
 
 const isFirstShiftBold = computed(() => {

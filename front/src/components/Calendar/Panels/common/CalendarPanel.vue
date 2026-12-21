@@ -2,7 +2,7 @@
   <v-sheet
     :rounded="rounded"
     :elevation="elevation"
-    class="py-4 px-4 position-relative safe-area-bottom"
+    class="pt-4 px-4 position-relative safe-area-bottom"
     color="surfaceContainer"
   >
     <div class="d-flex align-center justify-space-between mb-4 mr-2 ga-2">
@@ -48,7 +48,7 @@
           </template>
 
           <v-card class="pa-4 rounded-lg">
-            <div v-for="(entry, index) in entries" :key="entry._id">
+            <div v-for="entry in entries" :key="entry._id">
               <span class="text-body-small">{{ entry.createdAt }} : {{ entry.type }} {{ entry.subType }}</span>
             </div>
           </v-card>
@@ -383,7 +383,7 @@ const acceptedAsAccepter = computed(() => {
 
 const lastAccepted = computed(() => {
   if (!props.selectedDate) return null;
-  return acceptedAsAccepter.value.sort((a, b) => b.createdAt - a.createdAt)[0];
+  return acceptedAsAccepter.value.toSorted((a, b) => b.createdAt - a.createdAt)[0];
 });
 
 const acceptedAsPoster = computed(() => {
@@ -439,12 +439,12 @@ watch(
   font-weight: bold;
   font-size: 0.75rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .fade-expand-enter-active,
 .fade-expand-leave-active {
-  transition: all 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .fade-expand-enter-from,

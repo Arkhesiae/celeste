@@ -2,8 +2,8 @@
 // n'existent plus.
 //  - la **période affichée** est un état partagé (`defineQuery`) : le calendrier la choisit avec `showPeriod`, les autres la lisent ;
 //  - la période précédente reste à l'écran pendant que la nouvelle est lue ;
-//  - après une écriture, le planning, le contrôle du temps de travail, les demandes et les points sont relus : plus aucun jour à
-//    retoucher à la main.
+//  - après une écriture, le planning et le contrôle du temps de travail sont relus avant que l'appelant reprenne ; les demandes et le
+//    parcours XP le sont en arrière-plan (`CALENDAR_CHANGE`) : plus aucun jour à retoucher à la main.
 import { computed, ref, shallowRef } from 'vue';
 import { defineQuery, defineQueryOptions, useQuery } from '@pinia/colada';
 import { Temporal } from 'temporal-polyfill';
@@ -11,7 +11,7 @@ import { vacationService } from '@/services/vacationService';
 import { userService } from '@/services/userService';
 import { planningModificationService } from '@/services/planningModificationService';
 import { useAuthStore } from '@/stores/authStore';
-import { KEYS, PLANNING_CHANGE, useWrite } from '@/queries/shared';
+import { CALENDAR_CHANGE, KEYS, useWrite } from '@/queries/shared';
 import { dayKeyOfEntry, toDayEntry } from '@/utils/toDayEntry';
 
 /**
@@ -80,7 +80,7 @@ export const useWorkCheck = defineQuery(() => {
 /** Les écritures du planning ; chacune renvoie la réponse du serveur. `needsApproval` : rien n'est écrit, à confirmer */
 export function usePlanningActions() {
   const authStore = useAuthStore();
-  const write = (action) => useWrite(action, PLANNING_CHANGE);
+  const write = (action) => useWrite(action, CALENDAR_CHANGE);
   return {
     registerEntry: write((payload) => planningModificationService.registerEntry(payload)),
     deleteAssignment: write((dateKey) =>

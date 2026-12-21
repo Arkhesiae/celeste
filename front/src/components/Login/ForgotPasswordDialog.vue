@@ -57,7 +57,7 @@ const resetPassword = async (email) => {
     await authService.requestPasswordReset(email);
     return true;
   } catch (error) {
-    throw new Error(error.message || 'Une erreur est survenue lors de la demande de réinitialisation');
+    throw new Error(error.message || 'Une erreur est survenue lors de la demande de réinitialisation', { cause: error });
   }
 };
 

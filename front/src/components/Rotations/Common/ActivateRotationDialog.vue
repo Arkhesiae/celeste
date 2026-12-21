@@ -87,8 +87,4 @@ function submit(): void {
   emit('onSubmit', selectedDate.value);
   modelValue.value = false;
 }
-
-function close(): void {
-  modelValue.value = false;
-}
 </script>

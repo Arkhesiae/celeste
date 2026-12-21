@@ -1,5 +1,7 @@
 <template>
-  <v-container class="mb-16">
+  <v-container class="mb-16 position-relative">
+    <!-- Tour de contrôle dans le coin du titre : le dessin des « tours » de service -->
+    <ArtTower v-if="!embedded" class="art art--corner" style="top: 24px; right: 16px; width: 112px; opacity: 0.25" />
     <MainTitle v-if="!embedded" title="Tours de service" subtitle="Créer, modifier et activer un tour de service" />
 
     <!-- Dans une fenêtre sur mobile, il n'y a pas de bouton flottant : les mêmes actions sont ici -->
@@ -230,7 +232,6 @@ const activateTimeZone = computed(() =>
   activateParams.value.centerId ? timeZoneOf(activateParams.value.centerId) : undefined,
 );
 const isAdmin = computed(() => authStore.userData.isAdmin);
-const isMaster = computed(() => authStore.userData.adminType === 'master');
 
 const selectedCenterId = ref(props.centerId ?? authStore.userData.centerId);
 
@@ -413,13 +414,9 @@ const onActivationSuccess = (result) => {
 };
 
 const buildChangeMessage = (change) => {
-  let dateInterval = '';
-  // const ruleChange = '';
-  if (change.to) {
-    dateInterval = 'du ' + formatDay(change.from) + ' au ' + formatDay(change.to);
-  } else {
-    dateInterval = 'à partir du ' + formatDay(change.from);
-  }
+  const dateInterval = change.to
+    ? 'du ' + formatDay(change.from) + ' au ' + formatDay(change.to)
+    : 'à partir du ' + formatDay(change.from);
 
   return (
     'Changement ' +

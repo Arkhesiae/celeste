@@ -62,7 +62,6 @@
         v-if="mdAndDown"
         :model-value="showBottomSheet"
         inset
-        class="safe-area-bottom"
         @update:model-value="onBottomSheetClose"
       >
         <div class="d-flex flex-column ga-4">
@@ -131,14 +130,12 @@
 </template>
 
 <script setup>
-import { useAuthStore } from '@/stores/authStore.js';
 import { useDisplay } from 'vuetify';
 import { useShifts } from '@/queries/planning';
 import { useCalendar } from '@/composables/useCalendar';
 import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
 import { usePlanningIssues } from '@/composables/usePlanningIssues';
-import { toDateKey } from '@/utils/dateKey';
 import { Temporal } from 'temporal-polyfill';
 import { useWorkCheck } from '@/queries/planning';
 
@@ -148,7 +145,6 @@ const DIALOG_MODES = {
 };
 
 /**  Initialisation des stores */
-const authStore = useAuthStore();
 const { shiftsByDay } = useShifts();
 const demandDeps = ref(null);
 
@@ -202,17 +198,12 @@ const selectedVacation = computed(() => {
     : null;
 });
 
-const selectDay = (date) => {
-  if (!date) return;
-  selectedDate.value = toDateKey(date);
-};
-
 const openDemandForm = (mode) => {
   dialogMode.value = mode;
   showDemandForm.value = true;
 };
 
-const handleOpenDrawer = (type) => {
+const handleOpenDrawer = () => {
   showDrawer.value = true;
 };
 

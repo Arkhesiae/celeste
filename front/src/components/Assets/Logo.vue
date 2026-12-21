@@ -17,7 +17,7 @@ const props = defineProps({
 const theme = useTheme();
 const id = useId();
 
-const resolve = color => (color in theme.current.value.colors ? `rgb(var(--v-theme-${color}))` : color);
+const resolve = (color) => (color in theme.current.value.colors ? `rgb(var(--v-theme-${color}))` : color);
 const accent = (color, gradient) => ({ fill: color ? resolve(color) : `var(--logo-accent, url(#${id}-${gradient}))` });
 
 const hornStyle = computed(() => accent(props.horn, 'horn'));
@@ -30,7 +30,14 @@ const arrowsStyle = computed(() => (props.arrows ? { fill: resolve(props.arrows)
 <template>
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="170 0 530 818" width="30" height="30" aria-hidden="true">
     <defs>
-      <linearGradient :id="`${id}-horn`" x1="553.96" y1="-482.43" x2="256.04" y2="662.51" gradientUnits="userSpaceOnUse">
+      <linearGradient
+        :id="`${id}-horn`"
+        x1="553.96"
+        y1="-482.43"
+        x2="256.04"
+        y2="662.51"
+        gradientUnits="userSpaceOnUse"
+      >
         <stop offset=".21" stop-color="#aec0eb" />
         <stop offset=".8" stop-color="#4f3ef6" />
       </linearGradient>
@@ -38,7 +45,14 @@ const arrowsStyle = computed(() => (props.arrows ? { fill: resolve(props.arrows)
         <stop offset=".16" stop-color="#aec0eb" />
         <stop offset=".97" stop-color="#4f3ef6" />
       </linearGradient>
-      <linearGradient :id="`${id}-sheen`" x1="550.49" y1="628.64" x2="281.99" y2="766.55" gradientUnits="userSpaceOnUse">
+      <linearGradient
+        :id="`${id}-sheen`"
+        x1="550.49"
+        y1="628.64"
+        x2="281.99"
+        y2="766.55"
+        gradientUnits="userSpaceOnUse"
+      >
         <stop offset=".2" stop-color="#4667fa" stop-opacity="0" />
         <stop offset="1" stop-color="#64e2ff" />
       </linearGradient>
@@ -71,6 +85,7 @@ const arrowsStyle = computed(() => (props.arrows ? { fill: resolve(props.arrows)
 
 <style scoped>
 .logo__ink {
-  fill: var(--logo-ink, rgb(var(--v-theme-onBackground)));
+  /* Pas le noir (ou blanc) pur du texte : un peu de primary dedans l'accorde au thème, surtout en clair où le noir est trop dur */
+  fill: var(--logo-ink, color-mix(in srgb, rgb(var(--v-theme-onBackground)) 62%, rgb(var(--v-theme-primary))));
 }
 </style>

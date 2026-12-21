@@ -32,7 +32,13 @@
 
     <v-menu v-if="showTemporaryTeamChip" location="bottom end" offset="10" @click.stop>
       <template #activator="{ props }">
-        <v-chip v-bind="props" color="onBackground" rounded="lg" class="align-self-start" prepend-icon="mdi-handshake-outline">
+        <v-chip
+          v-bind="props"
+          color="onBackground"
+          rounded="lg"
+          class="align-self-start"
+          prepend-icon="mdi-handshake-outline"
+        >
           Renforce l'équipe {{ temporaryTeam?.teamName }} jusqu'au {{ formattedTemporaryTeamDate }} inclus
         </v-chip>
       </template>
@@ -44,8 +50,9 @@
     </v-menu>
 
     <!-- Sur mobile, ces deux actions sont des boutons flottants (page du profil) -->
-    <div v-if="hasCenter" class="d-none d-md-flex ga-2">
+    <div v-if="hasCenter" class="d-flex flex-wrap ga-2">
       <v-btn
+        class="d-none d-md-inline-flex"
         prepend-icon="mdi-account-switch-outline"
         size="small"
         variant="flat"
@@ -54,8 +61,24 @@
       >
         Changement d'équipe
       </v-btn>
-      <v-btn prepend-icon="mdi-handshake-outline" size="small" variant="tonal" @click="promptDialog('Renfort')">
+      <v-btn
+        class="d-none d-md-inline-flex"
+        prepend-icon="mdi-handshake-outline"
+        size="small"
+        variant="tonal"
+        @click="promptDialog('Renfort')"
+      >
         Renfort
+      </v-btn>
+      <v-btn
+        v-if="permanentTeam"
+        prepend-icon="mdi-account-arrow-right-outline"
+        size="small"
+        variant="text"
+        color="error"
+        @click="handleLeaveTeam"
+      >
+        Quitter l'équipe
       </v-btn>
     </div>
     <div v-else class="bg-error text-onError pa-3 rounded-lg ga-2 d-flex align-center">
@@ -134,19 +157,19 @@
 
   <ConfirmationDialog
     v-model="showConfirmationDialog"
-    title="Suppression du changement"
-    text="Êtes-vous sûr de vouloir supprimer ce changement ? Cette action est irréversible."
-    icon="mdi-delete-outline"
+    :title="pendingChange?.title ?? ''"
+    :text="pendingChange?.text ?? ''"
+    :icon="pendingChange?.icon"
     icon-color="error"
-    confirm-text="Supprimer"
-    @confirm="confirmDelete"
+    :confirm-text="pendingChange?.confirmText"
+    @confirm="confirmChange"
   />
 
   <TeamChangeImpactDialog
     v-model="showImpactDialog"
     :approval="impactApproval"
     :loading="impactLoading"
-    @confirm="confirmDeleteWithImpact"
+    @confirm="confirmChangeWithImpact"
     @cancel="cancelImpact"
   />
 </template>
@@ -155,6 +178,7 @@
 import { occurrenceDays, formatDay } from '@/utils/dayFields.js';
 import { useMyTeamOccurrences, useTeamActions, useUserTeamTimeline } from '@/queries/teams';
 import { useAuthStore } from '@/stores/authStore.js';
+import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useDisplay } from 'vuetify';
 
 const emit = defineEmits(['show-team-change-dialog']);
@@ -162,7 +186,8 @@ const emit = defineEmits(['show-team-change-dialog']);
 const { smAndDown } = useDisplay();
 const showInfo = ref(false);
 const showConfirmationDialog = ref(false);
-const occurrenceToDelete = ref(null);
+// La suppression ou le départ à confirmer : textes du dialogue et écriture `run(confirmed)`
+const pendingChange = ref(null);
 const showImpactDialog = ref(false);
 const impactApproval = ref(null);
 const impactLoading = ref(false);
@@ -175,7 +200,8 @@ const authStore = useAuthStore();
 const userId = computed(() => authStore.userData.userId);
 const { teamOccurrences } = useMyTeamOccurrences();
 const { userTeamTimeline } = useUserTeamTimeline(userId);
-const { deleteTeamOccurrence } = useTeamActions();
+const { deleteTeamOccurrence, leaveTeam } = useTeamActions();
+const snackbarStore = useSnackbarStore();
 
 // Frise des équipes de l'utilisateur (une ligne par équipe)
 const timelineWindow = computed(() => userTeamTimeline.value?.window ?? null);
@@ -203,35 +229,47 @@ const formattedTemporaryTeamDate = computed(() => {
 const showTemporaryTeamChip = computed(() => temporaryTeam.value);
 
 const handleDeleteOccurrence = (occurrenceId) => {
-  occurrenceToDelete.value = occurrenceId;
+  pendingChange.value = {
+    title: 'Suppression du changement',
+    text: 'Êtes-vous sûr de vouloir supprimer ce changement ? Cette action est irréversible.',
+    icon: 'mdi-delete-outline',
+    confirmText: 'Supprimer',
+    run: (confirmed) => deleteTeamOccurrence(userId.value, occurrenceId, confirmed),
+  };
   showConfirmationDialog.value = true;
 };
 
-const confirmDelete = async () => {
+const handleLeaveTeam = () => {
+  pendingChange.value = {
+    title: "Quitter l'équipe",
+    text: `Vous n'aurez plus d'équipe à partir d'aujourd'hui. Vos changements d'équipe et renforts à venir seront aussi supprimés.`,
+    icon: 'mdi-account-arrow-right-outline',
+    confirmText: 'Quitter',
+    run: (confirmed) => leaveTeam(userId.value, confirmed),
+  };
+  showConfirmationDialog.value = true;
+};
+
+const confirmChange = async () => {
   try {
-    const result = await deleteTeamOccurrence(userId.value, occurrenceToDelete.value);
+    const result = await pendingChange.value.run(false);
 
     // 409 : des demandes / entrées de calendrier seraient annulées → confirmation détaillée
     if (result?.needsApproval) {
       impactApproval.value = result;
       showImpactDialog.value = true;
-      return;
     }
-    occurrenceToDelete.value = null;
   } catch (error) {
-    console.error("Erreur lors de la suppression de l'occurrence :", error);
-    occurrenceToDelete.value = null;
-  } finally {
-    showConfirmationDialog.value = false;
+    snackbarStore.showError(error.message);
   }
 };
 
-const confirmDeleteWithImpact = async () => {
+const confirmChangeWithImpact = async () => {
   try {
     impactLoading.value = true;
-    await deleteTeamOccurrence(userId.value, occurrenceToDelete.value, true);
+    await pendingChange.value.run(true);
   } catch (error) {
-    console.error("Erreur lors de la suppression de l'occurrence :", error);
+    snackbarStore.showError(error.message);
   } finally {
     impactLoading.value = false;
     cancelImpact();
@@ -241,7 +279,6 @@ const confirmDeleteWithImpact = async () => {
 const cancelImpact = () => {
   showImpactDialog.value = false;
   impactApproval.value = null;
-  occurrenceToDelete.value = null;
 };
 </script>
 

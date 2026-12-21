@@ -1,7 +1,14 @@
-{{> adminHello }}
+{{#if organizationLogo}}
+<mj-section padding="22px 0 0"><mj-column>
+  <mj-image src="{{assetsUrl}}/{{organizationLogo}}" alt="DGAC - DSNA" width="80px" align="left" padding="0" />
+</mj-column></mj-section>
+{{/if}}
+<mj-section><mj-column>
+  <mj-text mj-class="hello">Bonjour,</mj-text>
+</mj-column></mj-section>
 {{> title text="Demande à prendre en compte" }}
 <mj-section><mj-column>
-  <mj-text>Un agent du centre {{centerName}} a publié sur Céleste la demande ci-dessous, concernant son planning :</mj-text>
+  <mj-text>Un agent du centre {{centerName}}{{#if centerOACI}} ({{centerOACI}}){{/if}} souhaite faire prendre en compte la demande de {{typeLower}} ci-dessous, concernant son planning :</mj-text>
 </mj-column></mj-section>
 <mj-section padding="6px 0 0"><mj-column>
   <mj-text mj-class="label" padding="8px 0 0">Agent</mj-text>
@@ -11,13 +18,12 @@
   <mj-text padding="0"><strong>{{accepterName}}</strong>{{#if accepterShift}} <span style="color:#40484C;">(vacation : {{accepterShift}})</span>{{/if}}</mj-text>
   {{/if}}
 </mj-column></mj-section>
-{{> demand }}
+{{> demand hidePoints=true }}
 {{#> callout}}
   <mj-text>Nous vous prions de bien vouloir prendre cette demande en compte <strong>formellement</strong>, sous réserve qu'elle soit conforme aux règles de travail (repos minimal, durée du travail, jours consécutifs, vacations de nuit).</mj-text>
 {{/callout}}
 <mj-section><mj-column>
   <mj-text mj-class="small" padding="14px 0 0">Si la demande ne respecte pas ces règles, merci de ne pas la valider et d'en informer l'agent.</mj-text>
 </mj-column></mj-section>
-{{> contact person=posterContact label="Contact de l'agent" }}
-{{> contact person=accepterContact label="Contact de la personne qui a accepté" }}
-{{> button }}
+{{> contact person=posterContact noEmail=true label="Contact de l'agent" }}
+{{> contact person=accepterContact noEmail=true label="Contact de la personne qui a accepté" }}

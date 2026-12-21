@@ -77,8 +77,9 @@ export const QUESTS = {
   assistance: {
     title: 'Consultez le sage',
     description:
-      'Écrivez à l’assistance (une question, un avis, un bug) avec l’adresse de votre compte. Les administrateurs reçoivent votre message.',
+      'Écrivez à l’assistance (une question, un avis, un bug) avec l’adresse de votre compte. Les administrateurs reçoivent votre message. Une quête annexe : elle ne rapporte pas d’XP et n’est pas nécessaire au badge.',
     icon: 'mdi-lifebuoy',
+    tag: 'Bonus',
     action: 'Contacter l’assistance',
     event: 'assistance',
   },
@@ -253,7 +254,7 @@ export const CHAPTERS = [
     id: 'start',
     title: 'Prise en main',
     icon: 'mdi-gamepad-variant',
-    quests: ['avatar', 'phone', 'team', 'note', 'entry', 'variation', 'assistance'],
+    quests: ['avatar', 'phone', 'team', 'note', 'entry', 'variation'],
   },
   {
     id: 'missions',
@@ -273,6 +274,7 @@ export const CHAPTERS = [
     icon: 'mdi-treasure-chest',
     quests: ['pointsFloor', 'points20', 'points40', 'points80', 'points100'],
   },
+  { id: 'side', title: 'Annexes', icon: 'mdi-sign-direction', quests: ['assistance'] },
   { id: 'setbacks', title: 'Imprévus', icon: 'mdi-weather-lightning', quests: ['cancel', 'withdraw'] },
   {
     id: 'season',
@@ -285,11 +287,11 @@ export const CHAPTERS = [
 /** Du plus bas au plus haut ; `from` : XP à partir desquels le niveau est atteint ; `metal` : sa matière (metals.js) */
 export const LEVELS = [
   { from: 0, metal: 'iron', name: 'Recrue', icon: 'mdi-seed' },
-  { from: 300, metal: 'bronze', name: 'Remplaçant éclaireur', icon: 'mdi-compass' },
-  { from: 700, metal: 'silver', name: 'Equipier remplaçant', icon: 'mdi-shield-star' },
-  { from: 1400, metal: 'gold', name: 'Remplaçant héros', icon: 'mdi-sword' },
-  { from: 2600, metal: 'platinum', name: 'Champion du rempla', icon: 'mdi-shield-crown' },
-  { from: 4300, metal: 'diamond', prismatic: true, name: 'Remplaçant légendaire', icon: 'mdi-crown' },
+  { from: 250, metal: 'bronze', name: 'Remplaçant éclaireur', icon: 'mdi-compass' },
+  { from: 650, metal: 'silver', name: 'Equipier remplaçant', icon: 'mdi-shield-star' },
+  { from: 1350, metal: 'gold', name: 'Remplaçant héros', icon: 'mdi-sword' },
+  { from: 2550, metal: 'platinum', name: 'Champion du rempla', icon: 'mdi-shield-crown' },
+  { from: 4250, metal: 'diamond', prismatic: true, name: 'Remplaçant légendaire', icon: 'mdi-crown' },
 ];
 
 /** `{ number, name, icon, next }` ; `next` : le niveau suivant, ou `null` au dernier */

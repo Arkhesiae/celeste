@@ -34,6 +34,9 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 | 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
 | 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision | new |
 | 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h | new |
+| 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h | new |
+| 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h | new |
+| 166 | On touch devices tooltips now need a long press | P3 | 1-2 h, after a decision | new |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
@@ -45,6 +48,18 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 ---
 
 ## Under an hour
+
+### 163. Light theme: the switches of the parameters page barely show their state — P2
+`front/src/pages/profile/[userId]/parameters.vue` (scoped `:deep(.v-switch__track)`: a 5 % white track): in the light theme an enabled and a disabled switch look nearly the same and the thumb is hard to see. Seen on 2026-12-05 in headless Edge (e-mail switches, on by default, and the level frame one, whose subtitle also says the state).
+**Fix:** drop those overrides, or colour them from the theme.
+
+### 162. Mobile calendar: the Sunday tile wraps onto its own line at 390 px — P2
+`front/src/components/Calendar/CalendarMonth.vue` (formerly `CalendarMobile.vue`; week rows, `v-row` with `px-4 ga-1`): in some weeks the seventh day goes to the next line and takes the full width. Seen on 2026-12-05 in headless Edge at 390 px, on the committed code before the planning issues as well; not checked on a device.
+**Fix:** lay the week out as a 7-column grid.
+
+### 166. On touch devices tooltips now need a long press — P3
+Since Vuetify 4.4 a hover `v-tooltip` no longer opens on tap. Touched: the concurrent-shifts icon of `CalendarDayBlock.vue:57`, the bars of `MonthlyActivityCard.vue:32`, the variation hours of `VariationSelector.vue:37`, the refused swap of `DemandCard.vue:109`, the day type icons of `DayList.vue:4` and the icon buttons' labels (`ShiftCard.vue`, `CalendarPanel.vue`, `VariationSelector.vue`). `TeamGrid.vue` opens on click on touch devices and is not touched. Read in the installed code on 2026-12-11, not tried on a device.
+**Fix:** decide which of these must answer a tap; give those `:open-on-hover="false"` and `open-on-click` on touch devices, or write the information on screen.
 
 ### 159. Android app refused by CORS — P1
 `backend/server.js:47` (origin allowlist) no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.
@@ -242,6 +257,14 @@ Existing production accounts `admin-<oaci>@celeste-app.fr` still have the old gu
 The field is in `models/Demand.js` and nothing reads or writes it, so no demand can be reserved today. Whoever starts writing it must also enforce it in `assertCanAccept`, and clean it in `user.delete.js`.
 *(Unused for now and might be used later: not an issue, owner's decision of 2026-11-28.)*
 *Was part of S9.*
+
+---
+
+### 167. The donation card of the dashboard shows what looks like a sample IBAN — P1
+`front/src/components/Financement/Donations.vue` (`paymentItems`): `FR76 3000 6000 0112 3456 7890 189` has the digits of the usual documentation example. Users are invited to copy it: a donation would not arrive. Put the real account (or remove the line) before release. Not checked: the phone number.
+
+### 168. The figures of the financing page are typed by hand and stop in January 2026 — P3
+`front/src/data/funding.js`: no expense after 2026-01-11, and the recurring costs counted the AI agent at 15 € a month (fixed 2026-12-15). Impact: the page can show a budget that is better than the real one. Update 2026-12-15: the six missing Hetzner invoices (Feb to Dec 2026) were added from the Hetzner invoice list; AWS mails run through December 2026 and Anthropic from November 2026. The recurring costs now hold the averages actually paid (server 4.99 €/month, agent IA 9.34 €/month averaged over the 19 months since June 2025, unpaid months included, mails 3.36 €/month, domain 18.70 €/year, database and backups 0). Still missing: Cursor / Anthropic between February and October 2026 and a domain renewal in 2026.
 
 ---
 

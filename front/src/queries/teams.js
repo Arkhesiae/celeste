@@ -20,6 +20,26 @@ export const currentTeamQuery = defineQueryOptions((userId) => ({
   enabled: !!userId,
 }));
 
+/**
+ * Le tableau de service d'un jour. Rangé avec le planning : une modification, un remplacement ou un changement de tour le fait relire.
+ * @param centerId - Valeur, ref ou fonction
+ * @param date - Jour `YYYY-MM-DD` : valeur, ref ou fonction
+ */
+export function useServiceBoard(centerId, date) {
+  const query = useQuery(() => {
+    const center = toValue(centerId);
+    const day = toValue(date);
+    return {
+      key: [...KEYS.planning, 'service-board', center ?? '', day ?? ''],
+      query: () => teamService.getServiceBoard(center, day),
+      enabled: !!center && !!day,
+      // Le jour précédent reste à l'écran pendant la lecture du suivant
+      placeholderData: (previous) => previous,
+    };
+  });
+  return { ...query, board: computed(() => query.data.value ?? null), loading: firstLoad(query) };
+}
+
 /** @param centerId - Valeur, ref ou fonction */
 export function useCenterTeams(centerId) {
   const query = useQuery(() => centerTeamsQuery(toValue(centerId)));
@@ -105,6 +125,7 @@ export function useTeamActions() {
     updateTeamsOrder: write((teamIds) => teamService.updateTeamsOrder(teamIds)),
     // `teamData` peut contenir `confirmed` et `replaceOccurrenceId` ; 409 → { needsApproval: true, ... }
     assignUserToTeam: write((userId, teamData) => teamService.assignToTeam(userId, teamData)),
+    leaveTeam: write((userId, confirmed = false) => teamService.leaveTeam(userId, confirmed)),
     deleteTeamOccurrence: write((userId, occurrenceId, confirmed = false) =>
       teamService.deleteTeamOccurrence(userId, occurrenceId, confirmed),
     ),

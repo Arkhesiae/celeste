@@ -16,7 +16,8 @@
   display: none; /* Safari avant 18.2 */
 }
 
-/* Marge du bas qui laisse la place de la barre d'accueil des iPhone (zone de sécurité) */
+/* Marge du bas d'une surface collée au bas de l'écran : 16 px (comme `pa-4`) plus la place de la barre d'accueil des iPhone.
+   À mettre sur la surface colorée elle-même, jamais sur le conteneur d'un `v-bottom-sheet` (son padding laisserait un vide sous la feuille). */
 .safe-area-bottom {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 24px) !important;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
 }

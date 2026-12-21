@@ -29,10 +29,24 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-18) Move the remaining raw `v-dialog` components onto `BaseDialog` / `GenericDialog`: ConfirmChangeDialog, TeamChangeImpactDialog, ForgotPasswordDialog, UserTeamCard, RotationItem, WorkshiftSummary, AddOrEditDay, TicketList, TicketDetails, UserCardDetails, AdminDemandCard, VersionSelector, the admin pages (announcements, emails, rules, tickets) and demands/index.vue.
 
 ## In progress
+- (2026-12-11) Donation tracking through Enable Banking (read-only access to the owner's BoursoBank account): stage 1, check what the bank returns with the throwaway `backend/scripts/enableBankingProbe.js`; then the donation records and the dashboard figures.
 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-17) Dashboard dot map card (`DotMapCard.vue`): canvas dot grid, France outline sampled by the dots, shape morphing, city chips; France outline extracted to `assets/map/franceOutline.js` (shared with the landing section).
+- (2026-12-11) Dashboard center statistics: the points card shows the share of members per balance (columns and smoothed curve).
+- (2026-12-11) Profile team card: « Quitter l'équipe » leaves the user without a team from today (past kept, planned changes and reinforcements removed, impact confirmation when demands or entries are affected). Service tested on a scratch database; not checked on a screen.
+- (2026-12-11) Users page on mobile: the « Utilisateurs / Candidatures / Mutations » buttons show their icons only (name and pending count kept as the button's label). Not checked on a screen.
+- (2026-12-11) Dashboard: the « Recommandations locales » card (CRNA Nord only, fixed table) is removed; its control tower drawing moved to the corner of the rotations page title.
+- (2026-12-11) XP onboarding: « Consultez le sage » (writing to the assistance) is an optional side quest without XP, no longer part of « Prise en main »; 4250 XP in total, level thresholds lowered by 50 (250, 650, 1350, 2550, 4250). An account that had earned it keeps it and loses its 50 XP, not its level.
+- (2026-12-11) Financing page in the dashboard style: budget, cost per user and balance-over-time cards, expenses filtered by year or month with a monthly chart, a category breakdown and the table, restyled cost cards. Patch note `v1.0` completed; the released version is again selected by default when a future one is listed. Checked in headless Edge with a mock API (1440, 1100 dark, 390 px); not on a device or against the real backend.
+- (2026-12-11) Dashboard donation card: real starting figures (0 €, no donor) instead of the animated placeholders, title « Céleste 1.0 : un an déjà », deadline computed from the end of campaign (1 February 2027, UTC).
+- (2026-12-11) Desktop rail: the main navigation buttons sit slightly above the middle of the screen's height, 16 px apart.
+- (2026-12-11) Landing page: the hero block is centred on the screen at any height (`dvh`) instead of a fixed 800 px row.
+- (2026-12-11) Parallax art (admin panel, dashboard, landing): constant speed (0.1 px per scrolled px) whatever the page length; on a barely scrolling page (admin panel on desktop) it moved several times faster than the page. Measured on a test page in headless Edge, not on the app screens.
+- (2026-12-11) Dashboard: the « Aucune équipe assignée » alert uses the secondary container instead of the error colour (no team is not a fault); the alerts' chevron follows the alert's colour.
+- (2026-12-11) Vuetify 4.3.4 to 4.4.0: `VHeatmap` and `VNavigationBtn` moved from labs to core (explicit imports removed); build checked, no screen exercised in a browser. Tooltips now open on long press on touch devices (known issue #166).
 - (2026-12-09) Known issue #125 closed by decision: a switch's points start at 0 on purpose (only a replacement starts from the points of the day given away).
 - (2026-12-09) Demands page on mobile: a floating button (`mdi-book-open-variant`) opens the work rules, which had no entry point below `md` (the title with its button is desktop only).
 - (2026-12-09) Work rules dialog of the demands page (`RulesDialog.vue`): dashboard card styling: the source as a `.tile` link, one list of rule tiles on `raised` (icon in a `primaryContainer` badge, no « Calculé » chip: the section title says it), the provisions Celeste does not check grouped in one card (primary label, bold title), the closing note as an info alert; the text « is de 11 heures » corrected to « est de 11 heures ».
@@ -324,3 +338,4 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Missing `next` fixed in controllers; local admin password now comes from `LOCAL_ADMIN_PASSWORD`.
 - (2026-11-02) Duplicate `toDateKey` removed from `CalendarPanel.vue`.
 - (2026-11-02) Period helpers added: `services/user/user.sanitizePeriod.js` (cancel/withdraw substitutions, deactivate shift calendar entries, combined sanitize).
+- (2026-12-17) New-demand mail sent in waves by recipient balance band (rule « Envoi différé des demandes », `demand.mailWaves.js`, `DemandMail`, 5-min job, settings dialog on the rules page). Not run against MongoDB.

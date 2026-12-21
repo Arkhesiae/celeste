@@ -141,7 +141,7 @@ const compareBy = (tag, a, b) => {
 const sortDemands = (demands) => {
   if (!sortBy.value) return demands;
   const direction = sortOrder.value === 'desc' ? -1 : 1;
-  return [...demands].sort((a, b) => direction * compareBy(sortBy.value.tag, a, b));
+  return demands.toSorted((a, b) => direction * compareBy(sortBy.value.tag, a, b));
 };
 
 const filterByDate = (demands) => {

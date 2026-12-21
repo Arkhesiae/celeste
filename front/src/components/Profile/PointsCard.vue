@@ -96,13 +96,11 @@
 <script setup>
 import { useBalance, useTransactions } from '@/queries/points';
 import { useDisplay } from 'vuetify';
-import { useAuthStore } from '@/stores/authStore';
 import { UNLIMITED_POINTS_THRESHOLD } from '@/config/limits';
 
 const { points } = useBalance();
 const { transactions, pendingTransactions, processedTransactions, loading: isLoading, isPending } = useTransactions();
 const { smAndDown } = useDisplay();
-const authStore = useAuthStore();
 
 // La courbe attend le solde et l’historique (« pas encore lu » n’est pas « aucune transaction ») ; un compte de service n’en a pas
 const hasTrack = computed(

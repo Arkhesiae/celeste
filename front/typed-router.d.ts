@@ -103,6 +103,7 @@ declare module 'vue-router/auto-routes' {
       | '/(tabs)/demand-page/demands/'
       | '/(tabs)/planning'
       | '/(tabs)/planning/'
+      | '/(tabs)/planning/board'
       | '/(tabs)/planning/calendar'
       | '/(tabs)/planning/grid'
     >,
@@ -197,12 +198,20 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       Record<never, never>,
       | '/(tabs)/planning/'
+      | '/(tabs)/planning/board'
       | '/(tabs)/planning/calendar'
       | '/(tabs)/planning/grid'
     >,
     '/(tabs)/planning/': RouteRecordInfo<
       '/(tabs)/planning/',
       '/planning',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/(tabs)/planning/board': RouteRecordInfo<
+      '/(tabs)/planning/board',
+      '/planning/board',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -514,6 +523,7 @@ declare module 'vue-router/auto-routes' {
         | '/(tabs)/demand-page/demands/'
         | '/(tabs)/planning'
         | '/(tabs)/planning/'
+        | '/(tabs)/planning/board'
         | '/(tabs)/planning/calendar'
         | '/(tabs)/planning/grid'
       views:
@@ -624,6 +634,7 @@ declare module 'vue-router/auto-routes' {
       routes:
         | '/(tabs)/planning'
         | '/(tabs)/planning/'
+        | '/(tabs)/planning/board'
         | '/(tabs)/planning/calendar'
         | '/(tabs)/planning/grid'
       views:
@@ -634,6 +645,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/(tabs)/planning/index.vue': {
       routes:
         | '/(tabs)/planning/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/(tabs)/planning/board.vue': {
+      routes:
+        | '/(tabs)/planning/board'
       views:
         | never
       pathParamNames:

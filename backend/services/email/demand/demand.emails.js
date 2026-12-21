@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import * as emailService from '../email.transport.js';
+import { MAIL_ASSETS_DIRECTORY } from '../../../config/paths.js';
 import { posterDayOf } from '../../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../../utils/dates/format.js';
 import { fullName, shortName } from '../../../utils/names.js';
@@ -280,6 +283,10 @@ export function buildReplacementReminderMail (demand) {
 
 export const sendReplacementReminderEmail = async (demand) => emailService.sendEmail(buildReplacementReminderMail(demand));
 
+/** Logo DGAC / DSNA du mail à l'administration : à déposer dans `assets/mail/` (fichier fourni par le propriétaire, non tracé ici) ; sans lui, pas d'image */
+const ORGANIZATION_LOGO = 'dgac-dsna.png';
+const hasOrganizationLogo = () => fs.existsSync(path.join(MAIL_ASSETS_DIRECTORY, ORGANIZATION_LOGO));
+
 /**
  * La demande d'un agent à l'administration du centre (adresses de la règle « Mailing administration »), pour qu'elle soit prise
  * en compte formellement si elle respecte les règles de travail.
@@ -300,6 +307,10 @@ export function buildAdministrationRequestMail (emails, demand) {
     data: {
       ...card,
       centerName: demand.centerId?.name,
+      centerOACI: demand.centerId?.OACI,
+      typeLower,
+      organizationLogo: hasOrganizationLogo() ? ORGANIZATION_LOGO : null,
+      external: true, // l'administration (ressources humaines) n'utilise pas Céleste : ni lien, ni mention des réglages du compte
       posterName,
       posterContact: contactOf(demand.posterId),
       accepterName,
@@ -309,7 +320,7 @@ export function buildAdministrationRequestMail (emails, demand) {
     },
     text: plainText(
       null,
-      `${posterName} a publié sur Céleste une demande (${typeLower}) pour le ${card.demandDate} (${card.shift}${card.startTime ? `, ${card.startTime} - ${card.endTime}` : ''})${accepterName ? `, avec ${accepterName}` : ''}.`,
+      `${posterName} souhaite faire prendre en compte une demande (${typeLower}) pour le ${card.demandDate} (${card.shift}${card.startTime ? `, ${card.startTime} - ${card.endTime}` : ''})${accepterName ? `, avec ${accepterName}` : ''}.`,
       "Nous vous prions de bien vouloir prendre cette demande en compte formellement, sous réserve qu'elle soit conforme aux règles de travail.",
     ),
   });

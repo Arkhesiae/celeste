@@ -98,7 +98,7 @@ const makeTicket = (senderId) =>
 
 const questOf = (body, questId) => body.quests.find((quest) => quest.id === questId);
 
-const STARTERS = ['avatar', 'phone', 'team', 'note', 'entry', 'variation', 'assistance'];
+const STARTERS = ['avatar', 'phone', 'team', 'note', 'entry', 'variation'];
 // La prise en main déjà acquise : les autres quêtes sont déverrouillées
 const makeStarted = (extra = {}) => makeUser({ onboarding: { quests: STARTERS }, ...extra });
 const laterDone = (body) => doneIds(body).filter((questId) => !STARTERS.includes(questId));
@@ -108,11 +108,11 @@ test('sans jeton : refusé', async (t) => {
   assert.equal((await progressOf(null)).status, 401);
 });
 
-test('un compte neuf : 0 XP sur 4300, aucune quête, aucun badge', async (t) => {
+test('un compte neuf : 0 XP sur 4250, aucune quête, aucun badge', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const { status, body } = await progressOf(await makeUser());
   assert.equal(status, 200);
-  assert.deepEqual([body.xp, body.maxXp, body.completedAt, body.unlocked], [0, 4300, null, []]);
+  assert.deepEqual([body.xp, body.maxXp, body.completedAt, body.unlocked], [0, 4250, null, []]);
   assert.equal(body.quests.length, 35);
   assert.deepEqual(body.quests.filter((quest) => !quest.locked).map((quest) => quest.id), STARTERS);
   assert.deepEqual(questOf(body, 'accept5'), { id: 'accept5', xp: 150, done: false, locked: true, target: 5 });
@@ -169,14 +169,22 @@ test('une quête acquise le reste, et n’est annoncée qu’une fois', async (t
   assert.deepEqual([second.xp, second.unlocked], [150, []]);
 });
 
-test('affectation, variante et assistance : chacune valide sa quête, même annulée ensuite', async (t) => {
+test('affectation et variante : chacune valide sa quête, même annulée ensuite', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const user = await makeUser();
   await makeAssignment(user._id);
   await makeModification(user._id, 'variation');
-  await makeTicket(user._id);
   await CalendarEntry.updateMany({ userId: user._id }, { active: false });
-  assert.deepEqual(doneIds((await progressOf(user)).body), ['entry', 'variation', 'assistance']);
+  assert.deepEqual(doneIds((await progressOf(user)).body), ['entry', 'variation']);
+});
+
+test('assistance : une quête annexe, après la prise en main, sans XP', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const user = await makeStarted();
+  await makeTicket(user._id);
+  const body = (await progressOf(user)).body;
+  assert.deepEqual(laterDone(body), ['assistance']);
+  assert.deepEqual([questOf(body, 'assistance').xp, body.xp], [0, 400]);
 });
 
 test('tant que la prise en main n’est pas finie, rien d’autre n’est validé ; ensuite le passé compte d’un coup', async (t) => {
@@ -189,7 +197,7 @@ test('tant que la prise en main n’est pas finie, rien d’autre n’est valid�
 
   const locked = (await progressOf(user)).body;
   assert.deepEqual([doneIds(locked), locked.xp], [['avatar', 'team'], 150]);
-  assert.equal(locked.quests.filter((quest) => quest.locked).length, 28);
+  assert.equal(locked.quests.filter((quest) => quest.locked).length, 29);
   assert.deepEqual([...(await User.findById(user._id).lean()).onboarding.quests], ['avatar', 'team']);
 
   await User.updateOne({ _id: user._id }, { 'personalData.phoneNumber': '0600000000' });
@@ -200,8 +208,8 @@ test('tant que la prise en main n’est pas finie, rien d’autre n’est valid�
 
   const open = (await progressOf(user)).body;
   assert.ok(open.quests.every((quest) => !quest.locked));
-  assert.deepEqual(laterDone(open), ['demand', 'accept', 'transfer', 'points20']);
-  assert.deepEqual(open.unlocked, ['phone', 'note', 'entry', 'variation', 'assistance', 'demand', 'accept', 'transfer', 'points20']);
+  assert.deepEqual(laterDone(open), ['demand', 'accept', 'transfer', 'points20', 'assistance']);
+  assert.deepEqual(open.unlocked, ['phone', 'note', 'entry', 'variation', 'demand', 'accept', 'transfer', 'points20', 'assistance']);
 });
 
 test('variante : acquise quand le tour en vigueur n’en propose aucune (rien à choisir), à faire sinon ou sans tour', async (t) => {
@@ -313,7 +321,7 @@ test('quêtes de saison : un remplacement accepté qui empiète sur la nuit de N
   await User.updateOne({ _id: late._id }, { 'onboarding.quests': STARTERS });
   const body = (await progressOf(late)).body;
   assert.deepEqual([questOf(body, 'christmas').done, questOf(body, 'christmas').xp, questOf(body, 'newYearsEve').done], [true, 0, false]);
-  assert.equal(body.xp, 450 + 200, 'la prise en main (450) et « accepter » (200) : la saison n’ajoute rien');
+  assert.equal(body.xp, 400 + 200, 'la prise en main (400) et « accepter » (200) : la saison n’ajoute rien');
 });
 
 test('nouvelles quêtes : chacune à sa limite', async (t) => {
@@ -387,13 +395,13 @@ test('quêtes de saison : le badge ne les exige pas, et elles restent à valider
   const required = ONBOARDING_QUESTS.filter((quest) => !quest.special).map((quest) => quest.id);
   const user = await makeUser({ onboarding: { quests: required, completedAt: new Date() } });
   const before = (await progressOf(user)).body;
-  assert.deepEqual([before.xp, before.maxXp], [4300, 4300]);
+  assert.deepEqual([before.xp, before.maxXp], [4250, 4250]);
   assert.deepEqual(doneIds(before).filter((questId) => ['christmas', 'newYearsEve'].includes(questId)), []);
 
   await makeTakenReplacement(user, { day: '2026-12-31', start: '19:00', end: '07:00', endsNextDay: true });
   const after = (await progressOf(user)).body;
   assert.deepEqual([questOf(after, 'newYearsEve').done, questOf(after, 'christmas').done, after.unlocked], [true, false, ['newYearsEve']]);
-  assert.equal(after.xp, 4300);
+  assert.equal(after.xp, 4250);
 });
 
 test('toutes les quêtes : le badge est daté une fois et reste ; les collègues le voient sur le compte', async (t) => {
@@ -426,14 +434,14 @@ test('toutes les quêtes : le badge est daté une fois et reste ; les collègues
   const before = await User.findById(user._id).lean();
 
   const almost = (await progressOf(user)).body;
-  assert.deepEqual([almost.xp, almost.completedAt], [3900, null]);
+  assert.deepEqual([almost.xp, almost.completedAt], [3850, null]);
   assert.deepEqual(almost.quests.filter((quest) => !quest.done).map((quest) => quest.id),
     ['complete', 'swap', 'withdraw', 'christmas', 'newYearsEve', 'bastilleDay', 'mayDay']);
 
   // Ce que fait la tâche d'expiration, sur une permutation
   await Demand.updateOne({ _id: taken[0]._id }, { status: 'completed', deleted: true, accepterShift: { shift: id() } });
   const full = (await progressOf(user)).body;
-  assert.deepEqual([full.xp, full.unlocked], [4300, ['complete', 'swap']]);
+  assert.deepEqual([full.xp, full.unlocked], [4250, ['complete', 'swap']]);
   assert.ok(full.completedAt);
 
   await Promise.all([
@@ -441,7 +449,7 @@ test('toutes les quêtes : le badge est daté une fois et reste ; les collègues
     DayComment.deleteMany({ userId: user._id }),
   ]);
   const later = (await progressOf(user)).body;
-  assert.deepEqual([later.xp, later.completedAt, later.unlocked], [4300, full.completedAt, []]);
+  assert.deepEqual([later.xp, later.completedAt, later.unlocked], [4250, full.completedAt, []]);
 
   const stored = await User.findById(user._id);
   assert.equal(stored.toJSON().onboarding.completedAt.toISOString(), full.completedAt);
@@ -476,7 +484,7 @@ test('statistiques : réservées aux administrateurs, limitées à leur centre, 
   assert.equal(count(body, 'accept50'), 1);
   assert.equal(count(body, 'christmas'), 1);
   assert.equal(count(body, 'newYearsEve'), 0);
-  assert.deepEqual(body.xp, [{ xp: 0, count: 1 }, { xp: 150, count: 1 }, { xp: 4300, count: 1 }]);
+  assert.deepEqual(body.xp, [{ xp: 0, count: 1 }, { xp: 150, count: 1 }, { xp: 4250, count: 1 }]);
 
   const all = (await read(master)).body;
   assert.ok(all.users > body.users);

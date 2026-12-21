@@ -18,7 +18,7 @@ const handleExistingAccount = () => {
 </script>
 
 <template>
-  <v-container class="fill-height">
+  <v-container class="fill-height d-flex align-center">
     <v-row justify="center">
       <v-col cols="12" md="6">
         <Transition name="fade">
@@ -89,8 +89,10 @@ h1 {
     box-shadow 0.4s;
 }
 
-.option-card:hover {
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+@media (hover: hover) {
+  .option-card:hover {
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+  }
 }
 
 .option-card h2 {

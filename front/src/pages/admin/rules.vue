@@ -1,411 +1,216 @@
 <template>
   <v-container>
     <main-title title="Règles de l'application" subtitle="Régler le fonctionnement de l'application" />
-    <v-row>
-      <v-col cols="12">
-        <v-card
-          :rounded="smAndDown ? '0' : 'xl'"
-          flat
-          :color="smAndDown ? 'transparent' : 'surfaceContainer px-6 py-4'"
-        >
-          <div class="d-flex flex-column align-start ga-0">
-            <div v-for="(rule, index) in rules" :key="index" class="w-100" @click.stop="startEditing(rule)">
-              <div class="d-flex align-center justify-space-between py-3">
-                <div class="d-flex align-start ga-3">
-                  <div class="d-flex flex-column align-start">
-                    <div class="d-flex align-center ga-1">
-                      <span class="font-weight-bold" style="font-size: 12px" :class="rule.locked ? 'opacity-50' : ''">{{
-                        rule.name
-                      }}</span>
-                      <v-icon v-if="rule.locked" icon="mdi-lock-outline" size="x-small" color="error" />
-                      <v-chip
-                        v-if="rule.isOverridden"
-                        color="primary"
-                        size="small"
-                        density="compact"
-                        rounded="xl"
-                        variant="tonal"
-                        inset
-                      >
-                        Modifiée
-                      </v-chip>
-                    </div>
-
-                    <span class="opacity-50" style="font-size: 11px">{{ rule.description }}</span>
-                  </div>
-                  <div class="d-flex ga-2 mt-1">
-                  </div>
-                </div>
-
-                <div class="d-flex align-center ga-3">
-                  <div>
-                    <!-- Lecture seule : c'est le clic sur la ligne qui enregistre (sinon l'interrupteur et la ligne basculeraient chacun la valeur) -->
-                    <v-switch
-                      v-if="typeof rule.value === 'boolean'"
-                      :model-value="rule.value"
-                      readonly
-                      :class="smAndDown ? '' : 'custom-switch'"
-                      :disabled="rule.locked && !isMasterAdmin"
-                      :color="rule.locked ? 'primary' : 'primary'"
-                      density="compact"
-                    />
-                    <span
-                      class="font-weight-bold"
-                      v-else-if="rule.name === 'Mailing administration'"
-                      style="font-size: 14px"
-                    >
-                      {{
-                        rule.value?.enabled ? 'Activé (' + (rule.value?.emails?.length || 0) + ' dest.)' : 'Désactivé'
-                      }}
-                    </span>
-                    <span class="font-weight-bold" v-else style="font-size: 14px">{{ rule.value }}</span>
-                  </div>
-                  <v-btn
-                    v-if="rule.isOverridden && !isMasterAdmin"
-                    icon="mdi-refresh"
-                    size="small"
-                    variant="text"
-                    inset
-                    @click.stop="resetRule(rule)"
-                  />
-                  <v-btn
-                    v-if="isMasterAdmin"
-                    :color="rule.locked ? 'primary' : 'primary'"
-                    :icon="rule.locked ? 'mdi-lock-outline' : 'mdi-lock-open-variant-outline'"
-                    size="small"
-                    variant="text"
-                    inset
-                    @click.stop="lockRule(rule)"
-                  />
-                </div>
-              </div>
-              <v-divider v-if="index < rules.length - 1" />
+    <v-card
+      :rounded="smAndDown ? '0' : 'xl'"
+      flat
+      :color="smAndDown ? 'transparent' : 'surfaceContainer px-6 py-4'"
+    >
+      <template v-for="(rule, index) in rules" :key="rule.name">
+        <div class="d-flex align-center justify-space-between ga-3 py-3 cursor-pointer" @click="startEditing(rule)">
+          <div class="min-width-0">
+            <div class="d-flex align-center ga-1" :class="{ 'opacity-50': rule.locked }">
+              <span class="text-label-large font-weight-bold">{{ rule.name }}</span>
+              <v-icon v-if="rule.locked" icon="mdi-lock-outline" size="x-small" color="error" />
+              <v-chip v-if="rule.isOverridden" color="primary" size="small" density="compact" variant="tonal">
+                Modifiée
+              </v-chip>
             </div>
+            <span class="text-body-small opacity-50">{{ rule.description }}</span>
           </div>
-        </v-card>
-      </v-col>
-    </v-row>
 
-    <BaseDialog v-model="isEditing" :title="ruleToEdit?.name ?? ''" max-width="500">
-      <p class="text-medium-emphasis">Définir une nouvelle valeur pour cette règle ?</p>
-      <v-number-input
-        v-if="ruleToEdit"
-        v-model="ruleToEdit.value"
-        class="mt-4"
-        type="number"
-        control-variant="split"
-        rounded="xl"
-        flat
-        hide-details
-        color="primary"
-        size="small"
-        variant="underlined"
-        inset
-      />
+          <div class="d-flex align-center ga-3 flex-shrink-0">
+            <!-- Lecture seule : c'est le clic sur la ligne qui enregistre (sinon l'interrupteur et la ligne basculeraient chacun la valeur) -->
+            <v-switch
+              v-if="typeof rule.value === 'boolean'"
+              :model-value="rule.value"
+              readonly
+              :disabled="rule.locked && !isMasterAdmin"
+            />
+            <span v-else class="text-label-large font-weight-bold">{{ summaryOf(rule) }}</span>
+            <v-btn
+              v-if="rule.isOverridden && !isMasterAdmin"
+              icon="mdi-refresh"
+              size="small"
+              variant="text"
+              @click.stop="resetRule(rule)"
+            />
+            <v-btn
+              v-if="isMasterAdmin"
+              color="primary"
+              :icon="rule.locked ? 'mdi-lock-outline' : 'mdi-lock-open-variant-outline'"
+              size="small"
+              variant="text"
+              @click.stop="askLock(rule)"
+            />
+          </div>
+        </div>
+        <v-divider v-if="index < rules.length - 1" />
+      </template>
+    </v-card>
+
+    <BaseDialog v-model="isEditing" :title="editing?.name ?? ''" max-width="550">
+      <template v-if="editing">
+        <p class="text-medium-emphasis mb-4">{{ editor.intro ?? editing.description }}</p>
+        <v-switch v-model="editing.value.enabled" :label="editor.label" color="primary" class="mb-2" />
+
+        <div v-if="editing.value.enabled" class="d-flex flex-column ga-4">
+          <v-text-field
+            v-if="editor.emails"
+            v-model="emailsInput"
+            label="Adresses e-mail des destinataires (séparées par des virgules)"
+            placeholder="admin1@example.com, admin2@example.com"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+          />
+          <div v-for="field in editor.sliders" :key="field.name">
+            <div class="d-flex align-center justify-space-between ga-2 mb-1">
+              <span class="text-body-medium font-weight-bold">{{ field.label }}</span>
+              <span class="text-title-medium font-weight-bold">{{ editing.value[field.name] }} {{ field.suffix }}</span>
+            </div>
+            <v-slider
+              v-model="editing.value[field.name]"
+              v-bind="field.range"
+              :aria-label="field.label"
+              variant="pill"
+              size="medium"
+              color="primary"
+              hide-details
+            />
+          </div>
+        </div>
+      </template>
 
       <template #actions>
         <v-spacer />
         <v-btn color="primary" variant="text" @click="isEditing = false">Annuler</v-btn>
-        <v-btn color="primary" variant="text" @click="updateRuleDialog">Confirmer</v-btn>
-      </template>
-    </BaseDialog>
-
-    <BaseDialog v-model="isEditingMailing" :title="mailingRuleToEdit?.name ?? ''" max-width="550">
-      <template v-if="mailingRuleToEdit">
-        <p class="text-medium-emphasis mb-4">{{ mailingRuleToEdit.description }}</p>
-
-        <v-switch
-          v-model="mailingRuleToEdit.value.enabled"
-          label="Activer l'envoi de mails à l'administration"
-          color="primary"
-          class="mb-4"
-        />
-
-        <v-expand-transition>
-          <div v-if="mailingRuleToEdit.value.enabled">
-            <v-text-field
-              v-model="mailingEmailsInput"
-              label="Adresses e-mail des destinataires (séparées par des virgules)"
-              placeholder="admin1@example.com, admin2@example.com"
-              variant="outlined"
-              density="comfortable"
-              rounded="lg"
-              class="mb-4"
-              hide-details
-            />
-
-            <div class="d-flex justify-start mb-4">
-              <v-btn
-                variant="outlined"
-                color="primary"
-                prepend-icon="mdi-eye-outline"
-                rounded="xl"
-                @click="showTemplatePreview = true"
-              >
-                Prévisualiser le modèle
-              </v-btn>
-            </div>
-          </div>
-        </v-expand-transition>
-      </template>
-
-      <template #actions>
-        <v-spacer />
-        <v-btn color="primary" variant="text" @click="isEditingMailing = false">Annuler</v-btn>
-        <v-btn color="primary" variant="text" :loading="isSaving" @click="updateMailingRule">Confirmer</v-btn>
-      </template>
-    </BaseDialog>
-
-    <BaseDialog v-model="showTemplatePreview" title="Aperçu du modèle d'email" max-width="600">
-      <template #actions>
-        <v-spacer />
-        <v-btn variant="text" @click="showTemplatePreview = false">Fermer</v-btn>
+        <v-btn color="primary" variant="text" :loading="isSaving" @click="confirmEditing">Confirmer</v-btn>
       </template>
     </BaseDialog>
 
     <ConfirmationDialog
-      v-model="confirmLock"
+      v-model="isConfirmingLock"
       title="Confirmation"
-      :text="ruleToEdit?.locked ? 'Voulez-vous déverrouiller cette règle ?' : 'Voulez-vous verrouiller cette règle?'"
-      @close="confirmLock = false"
-      :onConfirm="handleLockAction"
-    >
-    </ConfirmationDialog>
+      :text="`Voulez-vous ${lockTarget?.locked ? 'déverrouiller' : 'verrouiller'} cette règle ?`"
+      @confirm="toggleLock"
+    />
   </v-container>
 </template>
 
 <script setup>
 import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-// import { useRouter } from 'vue-router';
 import { ruleService } from '@/services/ruleService';
 import { useDisplay } from 'vuetify';
+import { MIN_POINTS_BALANCE } from '@/config/limits';
 
 defineOptions({
   name: 'AdminRules',
-  meta: {
-    requiresAuth: true,
-    requiresAdmin: true, // Changed from requiresMasterAdmin because local admins also access
-  },
+  meta: { requiresAuth: true, requiresAdmin: true }, // les administrateurs de centre y accèdent aussi
 });
 
-// const router = useRouter();
+/**
+ * Règles dont la valeur est un objet `{ enabled, ... }` : un seul dialogue les édite, décrit ici (interrupteur, champs, résumé de la ligne).
+ * Une règle booléenne se bascule d'un clic sur sa ligne. Une nouvelle règle objet = une entrée ici.
+ */
+const EDITORS = {
+  'Mailing administration': {
+    label: "Activer l'envoi de mails à l'administration",
+    emails: true,
+    summary: (value) => `Activé (${value.emails?.length || 0} dest.)`,
+  },
+  'Envoi différé des demandes': {
+    label: "Activer l'envoi différé",
+    intro: `Quand une demande est publiée, les agents compatibles sont prévenus par vagues selon leur solde : d'abord les soldes les plus bas (à partir de ${MIN_POINTS_BALANCE} points, tout de suite), puis chaque tranche de points suivante après le délai choisi, et enfin les soldes de 0 et plus.`,
+    sliders: [
+      { name: 'bandSize', label: "Taille d'une tranche", suffix: 'points', range: { min: 1, max: -MIN_POINTS_BALANCE, step: 1 } },
+      { name: 'delayMinutes', label: 'Délai entre deux vagues', suffix: 'minutes', range: { min: 5, max: 120, step: 5 } },
+    ],
+    summary: (value) => `Activé (${value.delayMinutes} min entre vagues)`,
+  },
+};
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
-
 const { smAndDown } = useDisplay();
+
+const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
+// L'administrateur principal lit et écrit les valeurs par défaut (sans centre), un administrateur local celles de son centre
+const centerId = computed(() => (isMasterAdmin.value ? null : authStore.userData.centerId));
+
 const rules = ref([]);
-const ruleToEdit = ref(null);
-const error = ref('');
-const success = ref('');
-// const isInitializing = ref(false);
-const confirmLock = ref(false);
-const isEditing = ref(false);
-const isEditingMailing = ref(false);
-const showTemplatePreview = ref(false);
-const mailingRuleToEdit = ref(null);
-const mailingEmailsInput = ref('');
 const isSaving = ref(false);
-const isResetting = ref(false);
-// const showResetConfirmation = ref(false);
-const centerId = computed(() => (authStore.userData.adminType === 'master' ? null : authStore.userData.centerId));
+const isEditing = ref(false);
+const editing = ref(null); // copie de la règle en cours d'édition
+const emailsInput = ref('');
+const lockTarget = ref(null);
+const isConfirmingLock = ref(false);
 
+const editor = computed(() => EDITORS[editing.value?.name] ?? {});
+const summaryOf = (rule) => (rule.value?.enabled ? (EDITORS[rule.name]?.summary(rule.value) ?? 'Activé') : 'Désactivé');
 
-// const formatDate = (date) => {
-//   return new Date(date).toLocaleDateString('fr-FR', {
-//     day: '2-digit',
-//     month: '2-digit',
-//     year: 'numeric',
-//     hour: '2-digit',
-//     minute: '2-digit'
-//   });
-// };
-
+/** Exécute une action du serveur puis relit les règles ; une erreur s'affiche et les règles sont relues quand même */
+const run = async (action, { saving = false } = {}) => {
+  if (saving) isSaving.value = true;
+  try {
+    await action();
+  } catch (err) {
+    snackbarStore.showError(err.message || 'Erreur lors de la mise à jour de la règle');
+  } finally {
+    isSaving.value = false;
+    await fetchRules();
+  }
+};
 
 const fetchRules = async () => {
   try {
     rules.value = await ruleService.getAllRules(centerId.value);
-  } catch (err) {
-    error.value = 'Erreur lors du chargement des règles';
-    console.error(err);
+  } catch {
+    snackbarStore.showError('Erreur lors du chargement des règles');
   }
 };
 
-const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master'); // Assuming role check
-// Or checking specific permission flag if available. using isAdmin is likely local admin too.
+const saveRule = (rule) =>
+  run(() => ruleService.updateRule(rule.name, centerId.value, { value: rule.value, mode: 'static' }), { saving: true });
 
 const startEditing = (rule) => {
   if (rule.locked) {
-    if (!isMasterAdmin.value) {
-      snackbarStore.showNotification('Règle verrouillée', 'warning', 'mdi-lock');
-    }
+    if (!isMasterAdmin.value) snackbarStore.showNotification('Règle verrouillée', 'warning', 'mdi-lock');
     return;
   }
-
-  if (rule.name === 'Mailing administration') {
-    mailingRuleToEdit.value = JSON.parse(JSON.stringify(rule)); // deep copy
-    mailingEmailsInput.value = mailingRuleToEdit.value.value?.emails?.join(', ') || '';
-    isEditingMailing.value = true;
-    return;
-  }
-
-  if (typeof rule.value === 'boolean') {
-    // Dictate the value directly for boolean toggle
-    const newValue = !rule.value;
-    // We need to call save immediately for switch
-    saveRule({ ...rule, value: newValue });
-    return;
-  }
-
-  ruleToEdit.value = { ...rule }; // Copy to avoid direct mutation before save
+  if (typeof rule.value === 'boolean') return saveRule({ ...rule, value: !rule.value });
+  if (!EDITORS[rule.name]) return;
+  editing.value = JSON.parse(JSON.stringify(rule));
+  emailsInput.value = rule.value?.emails?.join(', ') ?? '';
   isEditing.value = true;
 };
 
-const lockRule = (rule) => {
-  if (!isMasterAdmin.value) return;
-
-  ruleToEdit.value = rule;
-
-  // If already locked, we are unlocking
-  if (rule.locked) {
-    // Direct unlock or confirm? Let's direct unlock or use confirm with different text
-    // Reuse dialog for lock/unlock
-    confirmLock.value = true;
-  } else {
-    confirmLock.value = true;
+const confirmEditing = async () => {
+  if (editor.value.emails) {
+    const emails = emailsInput.value.split(',').map((email) => email.trim()).filter(Boolean);
+    const invalid = emails.find((email) => !EMAIL_PATTERN.test(email));
+    if (invalid) return snackbarStore.showError(`Adresse e-mail invalide : ${invalid}`);
+    editing.value.value.emails = emails;
   }
-};
-
-const handleLockAction = async () => {
-  if (!ruleToEdit.value) return;
-  try {
-    const newLockState = !ruleToEdit.value.locked;
-    await ruleService.toggleLock(ruleToEdit.value.name, newLockState);
-
-    await fetchRules();
-    success.value = newLockState ? 'Règle verrouillée' : 'Règle déverrouillée';
-    snackbarStore.showNotification(success.value, 'onPrimary', 'mdi-check');
-  } catch (err) {
-    error.value = err.message || 'Erreur lors du verrouillage/déverrouillage';
-    console.error(err);
-  } finally {
-    confirmLock.value = false;
-    ruleToEdit.value = null;
-  }
-};
-
-const resetRule = async (rule) => {
-  const centerIdValue = authStore.userData.adminType === 'master' ? null : authStore.userData.centerId;
-  // If master admin sees reset button, it might be for a specific center context?
-  // But currently master admin doesn't seem to view specific center rules unless via some switcher not shown.
-  // The user request implies "reset to default", likely for the current context.
-
-  if (!centerIdValue) return; // Should not happen if button is visible only for overridden rules which implies center context
-
-  // Ideally show confirmation
-  // For now direct reset as per instructions "add logic".
-
-  try {
-    isResetting.value = true;
-    await ruleService.resetRule(rule.name, centerIdValue);
-    await fetchRules();
-    snackbarStore.showNotification('Règle réinitialisée', 'onPrimary', 'mdi-check');
-  } catch (err) {
-    console.error(err);
-    snackbarStore.showNotification('Erreur lors de la réinitialisation', 'error', 'mdi-alert');
-  } finally {
-    isResetting.value = false;
-  }
-};
-
-const updateRuleDialog = async () => {
-  if (!ruleToEdit.value) return;
-  await saveRule(ruleToEdit.value);
+  await saveRule(editing.value);
   isEditing.value = false;
 };
 
-const updateMailingRule = async () => {
-  if (!mailingRuleToEdit.value) return;
-
-  const emailsArray = mailingEmailsInput.value
-    ? mailingEmailsInput.value
-        .split(',')
-        .map((e) => e.trim())
-        .filter(Boolean)
-    : [];
-
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  for (const email of emailsArray) {
-    if (!emailRegex.test(email)) {
-      snackbarStore.showNotification('Adresse e-mail invalide : ' + email, 'error', 'mdi-alert');
-      return;
-    }
-  }
-
-  mailingRuleToEdit.value.value.emails = emailsArray;
-  await saveRule(mailingRuleToEdit.value);
-  isEditingMailing.value = false;
+const askLock = (rule) => {
+  lockTarget.value = rule;
+  isConfirmingLock.value = true;
 };
 
-const saveRule = async (ruleData) => {
-  // ruleData contains { name, value, ... }
-  try {
-    isSaving.value = true; // Global loading or per rule? Code used to have object. I'll stick to simple ref for dialog or blocking.
-
-    const centerId = isMasterAdmin.value ? null : authStore.userData.center?._id || authStore.userData.centerId;
-
-    await ruleService.updateRule(ruleData.name, centerId, {
-      value: ruleData.value,
-      mode: 'static', // Defaulting to static for now as UI doesn't support dynamic config yet
-    });
-
-    success.value = 'Règle mise à jour avec succès';
-    // snackbarStore.showNotification('Règle mise à jour avec succès', 'onPrimary', 'mdi-check');
-    await fetchRules();
-  } catch (err) {
-    error.value = err.message || 'Erreur lors de la mise à jour de la règle';
-    console.error(err);
-    await fetchRules();
-  } finally {
-    isSaving.value = false;
-  }
+const toggleLock = async () => {
+  await run(() => ruleService.toggleLock(lockTarget.value.name, !lockTarget.value.locked));
 };
 
-onMounted(() => {
-  fetchRules();
-});
+const resetRule = async (rule) => {
+  await run(() => ruleService.resetRule(rule.name, centerId.value));
+  snackbarStore.showNotification('Règle réinitialisée', 'onPrimary', 'mdi-check');
+};
+
+onMounted(fetchRules);
 </script>
-
-<style scoped>
-.custom-switch {
-  transform: scale(1);
-}
-
-:deep(.v-switch__track) {
-  background: rgba(var(--v-theme-primary), 1) !important;
-  /* background: rgba(255, 42, 42, 1) !important; */
-  opacity: 0.5 !important;
-}
-
-:deep(.v-switch__thumb) {
-  background: rgba(var(--v-theme-background), 1) !important;
-}
-
-:deep(.v-selection-control--dirty .v-switch__track) {
-  opacity: 1 !important;
-  background: rgba(var(--v-theme-primary), 1) !important;
-}
-
-.custom-switch:deep(.v-switch__track) {
-  height: 24px !important;
-  border: 1px solid rgba(173, 154, 154, 0.21);
-  min-width: 44px !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-}
-
-.custom-switch:deep(.v-switch__thumb) {
-  height: 20px !important;
-  background: rgba(var(--v-theme-primary), 1) !important;
-  width: 20px !important;
-}
-</style>

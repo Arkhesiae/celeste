@@ -148,11 +148,7 @@ onMounted(() => {
   sendOtp();
 });
 
-onUnmounted(() => {
-  if (timer.value) {
-    clearInterval(timer.value);
-  }
-});
+onUnmounted(stopTimer);
 </script>
 
 <style scoped>

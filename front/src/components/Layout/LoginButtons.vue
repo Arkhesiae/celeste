@@ -52,7 +52,7 @@
           <v-card-title class="d-flex align-center text-body-large">
             Agents test
             <v-spacer />
-            <v-btn icon="mdi-refresh" variant="text" size="small" :loading="loadingUsers" @click="fetchTeamUsers" />
+            <v-btn icon="mdi-refresh" aria-label="Actualiser la liste" variant="text" size="small" :loading="loadingUsers" @click="fetchTeamUsers" />
           </v-card-title>
           <v-divider />
           <v-card-text class="pa-0">
@@ -89,7 +89,7 @@
         </v-card>
       </v-menu>
 
-      <v-btn icon="mdi-logout" color="error" @click="handleLogout" />
+      <v-btn icon="mdi-logout" color="error" aria-label="Se déconnecter" @click="handleLogout" />
     </div>
   </div>
 </template>
@@ -149,7 +149,7 @@ const handleLogout = async () => {
 const selectedRole = computed(() => authStore.userData?.adminType);
 
 const sortedTeamUsers = computed(() =>
-  [...teamUsers.value].sort((a, b) => String(a.email).localeCompare(String(b.email), 'fr', { numeric: true })),
+  teamUsers.value.toSorted((a, b) => String(a.email).localeCompare(String(b.email), 'fr', { numeric: true })),
 );
 
 const userDisplayName = (user) => {

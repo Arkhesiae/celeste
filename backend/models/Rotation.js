@@ -11,10 +11,7 @@ const RotationSchema = new mongoose.Schema({
     },
     
     days: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Shift' }],
-    activationDates: {
-        type: [Date],
-    },
-    // Jumeau « jour » de activationDates (YYYY-MM-DD, même ordre), migration en cours : voir utils/dates/dayFields.js
+    // Jours d'activation (YYYY-MM-DD)
     activationDays: {
         type: [dayField],
     },

@@ -100,19 +100,19 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   const foreignAdmin = await mk({ isAdmin: true, adminType: 'local', centerId: elsewhere._id });
   const plain = await mk();
   const [permanent, reinforced, later] = await Team.create(['A', 'B', 'C'].map((name) => ({ name, center: center._id })));
-  const occurrence = (team, from, to = null) => ({ teamId: team._id, fromDay: day(from), fromDate: utc(day(from)), toDay: to === null ? null : day(to), toDate: to === null ? null : utc(day(to)) });
+  const occurrence = (team, from, to = null) => ({ teamId: team._id, fromDay: day(from), toDay: to === null ? null : day(to) });
   // Équipe permanente, renfort en cours et changement à venir
   const gone = await mk({ teams: [occurrence(permanent, -30), occurrence(reinforced, -2, 3), occurrence(later, 20)] });
   const colleague = await mk();
 
   const demand = (posterId, offset, extra = {}) => Demand.collection.insertOne({
     posterId, centerId: center._id, type: 'substitution', status: 'open', deleted: false, dependsOn: [], points: 10,
-    posterShift: { day: day(offset), date: utc(day(offset)) }, ...extra,
+    posterShift: { day: day(offset) }, ...extra,
   }).then((result) => result.insertedId);
   const upcomingOwn = await demand(gone._id, 5);
   const pastOwn = await demand(gone._id, -5);
   const acceptedByGone = await demand(colleague._id, 6, {
-    status: 'accepted', accepterId: gone._id, accepterShift: { day: day(6), date: utc(day(6)) },
+    status: 'accepted', accepterId: gone._id, accepterShift: { day: day(6) },
   });
 
   const earned = await PointTransfer.create({ sender: colleague._id, receiver: gone._id, amount: 7, type: 'transfer', status: 'pending', effectiveDate: utc(day(10)), request: pastOwn });

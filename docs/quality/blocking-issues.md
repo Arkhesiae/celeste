@@ -42,7 +42,7 @@ Whatever the ease, **#119 comes before any production deploy**. The upgrade from
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
 | 128 | Inactive accounts | P2 | 2 days | 52 |
 | 140 | The cycle migration can change past planning and leaves deleted teams out | P1 | 1-2 days, after a decision | new |
-| 129 | Day-field and cycle migrations are not finished | P1 | ops, several steps | 40 |
+| 129 | The cycle migration is not started | P1 | ops, after #140 | 40 |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
 
 ---
@@ -145,7 +145,7 @@ Center deletion stays without a transaction for this reason (it marks the center
 ## A day or two
 
 ### 120. Moving a team in the cycle also rewrites its past planning — P1
-A team has one start of cycle (`Center.cycleAnchorDate` + `Team.cycleOffset`, `services/team/team.cycleIndex.js`) with no effective date, and base shifts are computed, not stored. `PUT /team/:id/cycle-position` (`services/team/team.cyclePosition.js`) cleans demands and entries from today on, but the new offset also applies to every earlier day: past calendars and work checks change. Found by reading the code on 2026-11-26, not reproduced.
+A team has one start of cycle (`Center.cycleAnchorDay` + `Team.cycleOffset`, `services/team/team.cycleIndex.js`) with no effective date, and base shifts are computed, not stored. `PUT /team/:id/cycle-position` (`services/team/team.cyclePosition.js`) cleans demands and entries from today on, but the new offset also applies to every earlier day: past calendars and work checks change. Found by reading the code on 2026-11-26, not reproduced.
 **Fix:** needs a decision: keep dated cycle positions (one per change, resolved per day like rotation activations).
 
 ### 121. A day of an activated rotation can be edited after a simple confirmation — P1
@@ -203,8 +203,9 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 
 **Fix:** needs a decision. Check equivalence for every rotation length in the center's activation history (without reducing the offset modulo the current length, if the formula allows it), include deleted teams and centers, and add a `--check` that counts every team still read through `cycleStartDate`.
 
-### 129. Day-field (`Date` → `YYYY-MM-DD`) and cycle migrations are not finished — P1
-The twin fields, dual write and dual read are in place, but the data is only consistent once `node backend/scripts/migrateDayFields.js --apply --confirm=<db>` has run in each environment, then `--check` is clean and no `[jours]` line appears in the logs. Until then, rows without a twin work through the legacy fallback (logged), and any writer added without the twin silently creates drift. `Transaction.effectiveDate` has not been decided (day or instant). Everything to delete at cut-over is tagged `TEMPORARY(day-fields)` (`grep -rn "TEMPORARY(day-fields)" backend front/src`). The cycle migration (`migrateCycleOffsets.js`) has the same status per center: on the local database (dry-runs of 2026-11-29) one "Bordeaux" center is blocked (11 teams for a 12-day rotation) and another is ready; the day fields show 10 demands to fill and 1 rotation whose twin differs, all explained by data older than the dual write. See also #140.
+### 129. The cycle migration is not started — P1
+**Day fields: fixed on 2026-12-21.** Production and test hold every day as a string, the code no longer writes or reads the old `Date` fields. Left to run: `scripts/dropOldDayFields.js` after deployment (`../deployment/preproduction.md` § 5.8).
+**Remains, cycle:** on 2026-12-21 no team has a `cycleOffset` and no center an anchor, in production and test: 97 teams are read through `Team.cycleStartDate`, so that field and its fallback (tagged `TEMPORARY(day-fields)`) must stay until `migrateCycleOffsets.js` can be run (#140). On the local database (dry-runs of 2026-11-29) one "Bordeaux" center was blocked (11 teams for a 12-day rotation).
 
 ### 130. Concurrent shifts on one day: what remains — P3
 A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), but by decision it is not modelled with several shifts, so on such a day:

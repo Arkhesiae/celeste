@@ -1,5 +1,4 @@
-import { occurrenceDays } from '../../utils/dates/dayAccess.js';
-import { toMongoDate, toPlainDate } from '../../utils/dates/plainDate.js';
+import { toPlainDate } from '../../utils/dates/plainDate.js';
 import { getTeamAtDay, permanentAt, withDays } from './team.atDay.js';
 import { idOf } from '../../utils/ids.js';
 
@@ -12,13 +11,11 @@ import { idOf } from '../../utils/ids.js';
 /** Une occurrence arrêtée la veille de `today` : ce qui courait ne couvre plus ce jour */
 const endedBefore = (occurrence, today) => {
     const yesterday = toPlainDate(today).subtract({ days: 1 }).toString();
-    // TEMPORARY(day-fields): `toDate` disparaît avec l'ancien champ
-    return { ...(occurrence.toObject?.() ?? occurrence), toDate: toMongoDate(toPlainDate(yesterday)), toDay: yesterday };
+    return { ...(occurrence.toObject?.() ?? occurrence), toDay: yesterday };
 };
 
 /** La marque « sans équipe » à partir de `today` */
-// TEMPORARY(day-fields): `fromDate` / `toDate` disparaissent avec les anciens champs
-const noTeamFrom = (today) => ({ teamId: null, fromDate: toMongoDate(toPlainDate(today)), fromDay: today, toDate: null, toDay: null });
+const noTeamFrom = (today) => ({ teamId: null, fromDay: today, toDay: null });
 
 /**
  * @param {Array} occurrences - user.teams
@@ -29,10 +26,9 @@ const noTeamFrom = (today) => ({ teamId: null, fromDate: toMongoDate(toPlainDate
 export function endTeamMembership (occurrences, today) {
     const kept = [...(occurrences ?? [])]
         // Ce qui commence aujourd'hui ou plus tard n'a jamais eu lieu (une équipe permanente à venir passerait devant la marque)
-        .filter((occurrence) => occurrenceDays(occurrence).from < today)
+        .filter((occurrence) => occurrence.fromDay < today)
         .map((occurrence) => {
-            const { to } = occurrenceDays(occurrence);
-            if (!to || to < today) return occurrence;
+            if (!occurrence.toDay || occurrence.toDay < today) return occurrence;
             // Un renfort l'emporte sur l'affectation permanente : il s'arrête la veille, sinon il passerait devant la marque
             return endedBefore(occurrence, today);
         });
@@ -60,7 +56,7 @@ export function removeTeamFromOccurrences (occurrences, teamId, today) {
 
     const kept = [...(occurrences ?? [])].flatMap((occurrence) => {
         if (!isRemoved(occurrence)) return [occurrence];
-        const { from, to } = occurrenceDays(occurrence);
+        const { fromDay: from, toDay: to } = occurrence;
         if (from >= today) {
             changed = true;
             return [];

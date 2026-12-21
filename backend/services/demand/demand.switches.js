@@ -1,7 +1,5 @@
 import User from '../../models/User.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
-import { sameId } from '../../utils/ids.js';
 import Demand from '../../models/Demand.js';
 import { findLatestRotation } from '../rotation/rotation.timeline.js';
 import { generateShiftsMap } from '../planning/planning.shiftsMap.js';
@@ -10,25 +8,6 @@ import { legalLimitsFor } from './compatibility/compatibility.rules.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import Rotation from '../../models/Rotation.js';
 import { AppError } from '../../error/AppError.js';
-
-
-const verifyCompatibilities = async (demands, userId) => {
-    const list = [];
-    for (const demand of demands) {
-        const result = demand.toObject();
-        const data = await getCompatibleSwitches(posterDayOf(result), userId);
-        const incompatibleSwitches = data.filter(s => !s.compatible);
-        result.incompatibleSwitches = [];
-        for (const acceptedSwitch of result.acceptedSwitches) {
-            if (incompatibleSwitches.some(i => sameId(i._id, acceptedSwitch.shift._id))) {
-                result.incompatibleSwitches.push(acceptedSwitch);
-            }
-        }
-
-        list.push(result);
-    }
-    return list;
-};
 
 /**
  * Pour chaque vacation de travail du tour de service actif ce jour-là : peut-on la prendre à la place de ce que fait l'utilisateur

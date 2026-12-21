@@ -1,7 +1,5 @@
 import bcrypt from 'bcrypt';
-import { occurrenceDays, activationDaysOf } from '../utils/dates/dayAccess.js';
-import { toDay } from '../utils/dates/dayFields.js';
-import { utcMidnight, addUtcDays } from '../utils/dates/plainDate.js';
+import { todayIn, toMongoDate, toPlainDate } from '../utils/dates/plainDate.js';
 import Center from '../models/Center.js';
 import Team from '../models/Team.js';
 import User from '../models/User.js';
@@ -147,7 +145,7 @@ async function upsertCenter () {
   return { center, created, renamedFrom, restored };
 }
 
-async function ensureTeams (center, activationDate) {
+async function ensureTeams (center, activationDay) {
   const existing = await Team.find({ center: center._id, deleted: false });
   const byName = new Map(existing.map((t) => [t.name, t]));
   const teams = [];
@@ -156,7 +154,7 @@ async function ensureTeams (center, activationDate) {
   for (let i = 1; i <= TEAM_COUNT; i++) {
     const name = String(i);
     // Décalage d'1 jour entre équipes : équipe 1 = J0, équipe 2 = J1, etc.
-    const cycleStartDate = addUtcDays(activationDate, -(i - 1));
+    const cycleStartDate = toMongoDate(activationDay.subtract({ days: i - 1 }));
 
     let team = byName.get(name);
     if (!team) {
@@ -165,7 +163,7 @@ async function ensureTeams (center, activationDate) {
         center: center._id,
         order: i,
         cycleStartDate,
-        startDate: activationDate,
+        startDate: toMongoDate(activationDay),
       });
       created += 1;
     } else if (!team.cycleStartDate) {
@@ -184,11 +182,11 @@ async function ensureAgents (center, teams) {
   let repaired = 0;
 
   for (const team of teams) {
-    // fromDate = début de cycle (pas "aujourd'hui") : sinon J1/J2 avant une N
+    // fromDay = début de cycle (pas "aujourd'hui") : sinon J1/J2 avant une N
     // récente sont absents de la map et le contrôle 35h devient un faux compatible.
-    const desiredFrom = utcMidnight(
-      team.cycleStartDate || team.startDate || addUtcDays(utcMidnight(), -90)
-    );
+    const desiredFrom = toPlainDate(
+      team.cycleStartDate || team.startDate || todayIn().subtract({ days: 90 })
+    ).toString();
 
     for (let n = 1; n <= AGENTS_PER_TEAM; n++) {
       const email = `agent${team.name}-${n}@lfbb.com`;
@@ -198,16 +196,9 @@ async function ensureAgents (center, teams) {
         let changed = false;
         for (const occ of existing.teams || []) {
           if (occ.teamId?.toString() !== team._id.toString()) continue;
-          const currentFromDay = occurrenceDays(occ).from;
-          const normalized = currentFromDay ? utcMidnight(currentFromDay) : null;
-          // Reculer un fromDate trop récent qui tronque l'historique utile aux 35h
-          if (!normalized || normalized.getTime() > desiredFrom.getTime()) {
-            occ.fromDate = desiredFrom;
-            occ.fromDay = toDay(desiredFrom);
-            changed = true;
-          } else if (new Date(occ.fromDate).getTime() !== normalized.getTime() || occ.fromDay !== currentFromDay) {
-            occ.fromDate = normalized;
-            occ.fromDay = toDay(normalized);
+          // Reculer un fromDay trop récent qui tronque l'historique utile aux 35h
+          if (!occ.fromDay || occ.fromDay > desiredFrom) {
+            occ.fromDay = desiredFrom;
             changed = true;
           }
         }
@@ -215,7 +206,7 @@ async function ensureAgents (center, teams) {
         // ce centre (liste vide, ou équipes supprimées) retrouve la sienne, sinon il n'apparaît plus dans les connexions rapides
         const teamIds = new Set(teams.map((t) => String(t._id)));
         if (!(existing.teams || []).some((occ) => teamIds.has(String(occ.teamId)))) {
-          existing.teams = [{ teamId: team._id, fromDate: desiredFrom, fromDay: toDay(desiredFrom) }];
+          existing.teams = [{ teamId: team._id, fromDay: desiredFrom }];
           changed = true;
         }
         if (String(existing.centerId) !== String(center._id)) {
@@ -239,7 +230,7 @@ async function ensureAgents (center, teams) {
         name: `Agent${n}`,
         lastName: `Équipe ${team.name}`,
         centerId: center._id,
-        teams: [{ teamId: team._id, fromDate: desiredFrom, fromDay: toDay(desiredFrom) }],
+        teams: [{ teamId: team._id, fromDay: desiredFrom }],
         registrationStatus: 'verified',
         isActive: true,
         points: 10,
@@ -285,7 +276,7 @@ async function createShiftWithVariations (dayDef, order) {
   return shift;
 }
 
-async function ensureRotation (center, activationDate) {
+async function ensureRotation (center, activationDay) {
   let rotation = await Rotation.findOne({
     centerId: center._id,
     name: ROTATION_NAME,
@@ -293,18 +284,8 @@ async function ensureRotation (center, activationDate) {
   });
 
   if (rotation) {
-    const dates = [...(rotation.activationDates || [])];
-    const days = activationDaysOf(rotation);
-    const activationDay = toDay(activationDate);
-    let changed = rotation.activationDays?.length !== days.length;   // jumeau manquant ou incomplet : on le complète
-    if (!days.includes(activationDay)) {
-      dates.push(activationDate);
-      days.push(activationDay);
-      changed = true;
-    }
-    if (changed) {
-      rotation.activationDates = dates;
-      rotation.activationDays = days;
+    if (!rotation.activationDays.includes(activationDay)) {
+      rotation.activationDays.push(activationDay);
       await rotation.save();
     }
     return { rotation, created: false };
@@ -320,8 +301,7 @@ async function ensureRotation (center, activationDate) {
     name: ROTATION_NAME,
     centerId: center._id,
     days: shiftIds,
-    activationDates: [activationDate],
-    activationDays: [toDay(activationDate)],
+    activationDays: [activationDay],
   });
 
   return { rotation, created: true };
@@ -333,12 +313,12 @@ async function ensureRotation (center, activationDate) {
 export async function seedDefaultConfig () {
   // Activation antérieure à "aujourd'hui" : sinon findLatestRotation renvoie null
   // pour J1/J2 avant une N du jour, et le 35h devient un faux compatible.
-  const activationDate = addUtcDays(utcMidnight(), -60);
+  const activationDay = todayIn().subtract({ days: 60 });
 
   const { center, created: centerCreated, renamedFrom, restored: centerRestored } = await upsertCenter();
-  const { teams, created: teamsCreated } = await ensureTeams(center, activationDate);
+  const { teams, created: teamsCreated } = await ensureTeams(center, activationDay);
   const { created: agentsCreated, repaired: agentsRepaired } = await ensureAgents(center, teams);
-  const { rotation, created: rotationCreated } = await ensureRotation(center, activationDate);
+  const { rotation, created: rotationCreated } = await ensureRotation(center, activationDay.toString());
 
   await createLocalAdmin();
 
@@ -366,7 +346,7 @@ export async function seedDefaultConfig () {
       name: rotation.name,
       days: DENSIFIE_ETE_DAYS.length,
       created: rotationCreated,
-      activatedAt: activationDate,
+      activatedAt: activationDay.toString(),
     },
     // Compte créé par `createLocalAdmin` pour chaque centre : e-mail et mot de passe viennent de l'OACI et de
     // LOCAL_ADMIN_PASSWORD (le secret n'est pas renvoyé). Sans cette variable, aucun compte n'est créé.

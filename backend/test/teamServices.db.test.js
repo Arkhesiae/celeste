@@ -36,8 +36,7 @@ const URI = process.env.TEST_TEAM_SERVICES_MONGO_URI || 'mongodb://127.0.0.1:270
 let available = false;
 const today = todayIn('Europe/Paris');
 const day = (offset) => today.add({ days: offset }).toString();
-const utc = (key) => new Date(`${key}T00:00:00Z`);
-const occurrence = (teamId, from, to = null) => ({ teamId, fromDate: utc(day(from)), fromDay: day(from), toDate: to === null ? null : utc(day(to)), toDay: to === null ? null : day(to) });
+const occurrence = (teamId, from, to = null) => ({ teamId, fromDay: day(from), toDay: to === null ? null : day(to) });
 
 before(async () => {
   if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_TEAM_SERVICES_MONGO_URI doit viser une base de test : ${URI}`);
@@ -168,12 +167,12 @@ test('the rotation in force: the latest activation on or before the day, the las
 
 test('the team shift reader serves many days, together and one after the other, and agrees with the active rotation', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'R', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: '2026-01-01', cycleAnchorDate: new Date('2026-01-01') });
+  const center = await Center.create({ name: 'R', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: '2026-01-01' });
   const shifts = [];
   for (const name of ['J1', 'J2', 'N1', 'N2']) {
     shifts.push((await Shift.create({ name, order: shifts.length + 1, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 1 } }))._id);
   }
-  const rotation = (name, days, from) => Rotation.create({ name, centerId: center._id, days, activationDays: [from], activationDates: [new Date(from)] });
+  const rotation = (name, days, from) => Rotation.create({ name, centerId: center._id, days, activationDays: [from] });
   await rotation('first', shifts.slice(0, 2), '2026-01-01');
   await rotation('second', shifts.slice(2), '2026-01-04');
   await rotation('shared day', shifts.slice(0, 1), '2026-01-04'); // old data: two activations on one day
@@ -441,7 +440,7 @@ test('a team a rotation needs can only be deleted by the master admin, who ackno
   for (const name of ['1', '2', '3', '4']) teams.push(await Team.create({ name, center: center._id }));
   const rotation = (length, activation) => Rotation.create({
     name: `r${length}`, centerId: center._id, days: Array.from({ length }, () => new mongoose.Types.ObjectId()),
-    activationDays: [day(activation)], activationDates: [utc(day(activation))],
+    activationDays: [day(activation)],
   });
   const local = { userId: String(new mongoose.Types.ObjectId()), adminType: 'local' };
   const master = { userId: String(new mongoose.Types.ObjectId()), adminType: 'master' };

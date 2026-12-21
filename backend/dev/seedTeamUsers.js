@@ -33,10 +33,6 @@ async function generateTeamUsers() {
                 const hashedPassword = await bcrypt.hash('user', 10);
 
                 // Créer le nouvel utilisateur
-                const today = new Date();
-                today.setUTCHours(0, 0, 0, 0);
-
-
                 const newUser = new User({
                     email,
                     password: hashedPassword,
@@ -45,8 +41,7 @@ async function generateTeamUsers() {
                     centerId: center._id,
                     teams: [{
                         teamId: team._id,
-                        fromDate: today,
-                        fromDay: toDay(today),
+                        fromDay: toDay(new Date()),
                     }],
                     registrationStatus: 'verified',
                     isActive: true

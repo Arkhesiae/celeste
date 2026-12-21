@@ -55,7 +55,7 @@ test('isWorked : VIC passé ou à venir, jour facultatif, affectation, congé et
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
     name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
-    cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
+    cycleAnchorDay: today.toString(),
   });
   const team = await Team.create({ name: '1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
   const work = await Shift.create({ name: 'J', order: 0, type: 'work', default: { startTime: '08:00', endTime: '16:00', points: 10 } });
@@ -64,11 +64,11 @@ test('isWorked : VIC passé ou à venir, jour facultatif, affectation, congé et
   await Rotation.create({
     name: 'rot', centerId: center._id, days: [work._id, optional._id, rest._id],
     // Activée depuis 10 jours : le jour passé testé (-3) a une vacation de rotation sur laquelle poser le VIC
-    activationDates: [new Date(`${today.subtract({ days: 10 })}T00:00:00Z`)], activationDays: [today.subtract({ days: 10 }).toString()],
+    activationDays: [today.subtract({ days: 10 }).toString()],
   });
   const user = await User.create({
     name: 'Test', lastName: 'User', email: 'worked@example.com', password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2020-01-01', toDay: null }],
   });
 
   const base = { userId: user._id, centerId: center._id };
@@ -109,7 +109,7 @@ test('createDemand : refusé sur un repos, un jour facultatif ou une vacation d�
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
     name: 'C2', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
-    cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
+    cycleAnchorDay: today.toString(),
   });
   const team = await Team.create({ name: '2', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
   const work = await Shift.create({ name: 'J2', order: 0, type: 'work', default: { startTime: '08:00', endTime: '16:00', points: 10 } });
@@ -117,11 +117,11 @@ test('createDemand : refusé sur un repos, un jour facultatif ou une vacation d�
   const rest = await Shift.create({ name: 'R2', order: 2, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
   await Rotation.create({
     name: 'rot2', centerId: center._id, days: [work._id, optional._id, rest._id],
-    activationDates: [new Date(`${today}T00:00:00Z`)], activationDays: [today.toString()],
+    activationDays: [today.toString()],
   });
   const makeUser = (email) => User.create({
     name: 'Test', lastName: email, email, password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2020-01-01', toDay: null }],
   });
   const poster = await makeUser('poster@example.com');
   const accepter = await makeUser('accepter@example.com');
@@ -204,7 +204,7 @@ test('permutation : chacun prend la vacation de l’autre, et peut la modifier (
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
     name: 'C3', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
-    cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
+    cycleAnchorDay: today.toString(),
   });
   const team1 = await Team.create({ name: 'T1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
   const team2 = await Team.create({ name: 'T2', center: center._id, cycleOffset: 2, cycleStartDate: new Date(`${today.add({ days: 2 })}T00:00:00Z`) });
@@ -213,11 +213,11 @@ test('permutation : chacun prend la vacation de l’autre, et peut la modifier (
   const shiftR = await Shift.create({ name: 'R3', order: 2, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
   await Rotation.create({
     name: 'rot3', centerId: center._id, days: [shiftJ._id, shiftK._id, shiftR._id],
-    activationDates: [new Date(`${today}T00:00:00Z`)], activationDays: [today.toString()],
+    activationDays: [today.toString()],
   });
   const makeUser = (email, team) => User.create({
     name: 'Test', lastName: email, email, password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2020-01-01', toDay: null }],
   });
   const poster = await makeUser('poster3@example.com', team1);
   const accepter = await makeUser('accepter3@example.com', team2);
@@ -265,7 +265,7 @@ test('rotation : un changement de rotation dans la période s’applique le jour
   const at = (offset) => today.add({ days: offset }).toString();
   const center = await Center.create({
     name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
-    cycleAnchorDate: new Date(`${today}T00:00:00Z`), cycleAnchorDay: today.toString(),
+    cycleAnchorDay: today.toString(),
   });
   const team = await Team.create({ name: 'R', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${today}T00:00:00Z`) });
   const shiftOld = await Shift.create({ name: 'OLD', order: 0, type: 'work', default: { startTime: '08:00', endTime: '16:00', points: 10 } });
@@ -273,15 +273,15 @@ test('rotation : un changement de rotation dans la période s’applique le jour
   // Une rotation d'un jour activée depuis 10 jours, remplacée par une autre dans 2 jours (déclarées dans le désordre : la chronologie est triée)
   await Rotation.create({
     name: 'nouvelle', centerId: center._id, days: [shiftNew._id],
-    activationDates: [new Date(`${today.add({ days: 2 })}T00:00:00Z`)], activationDays: [at(2)],
+    activationDays: [at(2)],
   });
   await Rotation.create({
     name: 'ancienne', centerId: center._id, days: [shiftOld._id],
-    activationDates: [new Date(`${today.subtract({ days: 10 })}T00:00:00Z`)], activationDays: [today.subtract({ days: 10 }).toString()],
+    activationDays: [today.subtract({ days: 10 }).toString()],
   });
   const user = await User.create({
     name: 'Chg', lastName: 'Rot', email: 'rotation-change@example.com', password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2020-01-01', toDay: null }],
   });
 
   const results = await computeUserShifts([at(0), at(1), at(2), at(3)], user._id);

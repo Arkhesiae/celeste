@@ -1,5 +1,4 @@
 import User from '../../models/User.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { inTransaction } from '../../utils/mongo.js';
 import { computeUserShifts } from '../planning/planning.userShifts.js';
 import { sendWithdrawalEmail } from '../email/demand/demand.emails.js';
@@ -37,7 +36,7 @@ export async function withdrawFromDemand (demandId, userId) {
     notifyDemandChanges({ cancelledIds: cancelledDemands.map((cancelled) => cancelled._id), actorId: userId });
 
     const [shiftsResult, categorizedResult, accepterResult] = await Promise.allSettled([
-        computeUserShifts([posterDayOf(updatedDemand)], userId),
+        computeUserShifts([updatedDemand.posterShift.day], userId),
         categorizeDemands([updatedDemand], userId),
         User.findById(userId).select('name lastName email personalData.phoneNumber'),
     ]);

@@ -1,6 +1,5 @@
 import Demand from '../../models/Demand.js';
 import { toDay } from '../../utils/dates/dayFields.js';
-import { dayFilter } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
 import User from '../../models/User.js';
@@ -45,7 +44,7 @@ export async function getDemands (userId, startDateStr, endDateStr) {
         centerId: user.centerId,
         deleted: false,
         status: { $in: ['open', 'accepted'] },
-        ...dayFilter('posterShift.day', 'posterShift.date', { gte: toDay(startDateStr), lte: toDay(endDateStr) })
+        'posterShift.day': { $gte: toDay(startDateStr), $lte: toDay(endDateStr) }
     };
 
     const options = DEMAND_POPULATE;

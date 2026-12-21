@@ -41,7 +41,7 @@ after(async () => {
 const makeCenter = (timeZone) => Center.create({ name: timeZone, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone });
 const makeRotation = (centerId, name, days) => Rotation.create({
   name, centerId, days: [],
-  activationDays: days, activationDates: days.map((day) => new Date(`${day}T00:00:00Z`)),
+  activationDays: days,
 });
 
 test("statut des tours de service : le jour courant du centre, pas le jour UTC", async (t) => {

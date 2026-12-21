@@ -5,16 +5,14 @@ import { DEFAULT_TIME_ZONE } from './constants.js';
 /**
  * Jours calendaires : `Temporal.PlainDate` partout dans le code, `Date` uniquement à la frontière Mongo.
  *
- * Un jour (la vacation du 8 novembre) n'a ni heure ni fuseau. Les champs Mongoose qui en portent un sont encore des
- * `Date` à minuit UTC ; ces fonctions les lisent comme leur jour UTC et rendent des `PlainDate`, de sorte que le
- * jour où ces champs deviendront des chaînes `YYYY-MM-DD` (stockage normalisé), seuls `toMongoDate` et le schéma changent.
+ * Un jour (la vacation du 8 novembre) n'a ni heure ni fuseau : il est stocké en chaîne `YYYY-MM-DD` (`dayField`, dates/dayFields.js).
+ * Reste une `Date` à minuit UTC : `Team.cycleStartDate`, lue comme son jour UTC.
  *
  * Pour un INSTANT (« maintenant », un horodatage) à placer sur un jour, voir `toCalendarDay` (dates/calendarDay.js),
  * qui prend le fuseau du centre.
  */
 
 /** Date | chaîne ISO | YYYY-MM-DD | PlainDate -> PlainDate (jour calendaire UTC) ; null si la valeur n'est pas une date */
-// TEMPORARY(day-fields): la branche qui lit une `Date` (minuit UTC) disparait a la bascule ; ne resteront que les chaines YYYY-MM-DD et les PlainDate.
 export const toPlainDate = (value) => {
     if (value instanceof Temporal.PlainDate) return value;
     const key = toDateKey(value);
@@ -26,8 +24,8 @@ export const toPlainDate = (value) => {
     }
 };
 
-/** PlainDate -> Date à minuit UTC : pour écrire dans Mongo ou interroger par date, nulle part ailleurs */
-// TEMPORARY(day-fields): plus utilise une fois les anciens champs Date supprimes (ecriture de l'ancien champ) ; a supprimer a la bascule.
+/** PlainDate -> Date à minuit UTC : pour écrire `Team.cycleStartDate`, nulle part ailleurs */
+// TEMPORARY(day-fields): a supprimer avec Team.cycleStartDate (quand tous les centres ont une ancre et leurs equipes un decalage).
 export const toMongoDate = (plainDate) => new Date(`${plainDate.toString()}T00:00:00Z`);
 
 /** Nombre de jours calendaires entre deux dates (a -> b) ; négatif si b précède a */
@@ -42,16 +40,5 @@ export const eachDay = (from, to) => {
     return days;
 };
 
-/** Compare deux jours (Date, ISO, YYYY-MM-DD, PlainDate) : négatif si a précède b, 0 si égaux, positif sinon */
-export const compareDays = (a, b) => Temporal.PlainDate.compare(toPlainDate(a), toPlainDate(b));
-
 /** Le jour courant dans le fuseau d'un centre */
 export const todayIn = (timeZone = DEFAULT_TIME_ZONE) => Temporal.Now.plainDateISO(timeZone);
-
-/** Minuit UTC du jour d'une date (Date) : pour les scripts de données de test qui fabriquent des `Date` */
-// TEMPORARY(day-fields): idem toMongoDate : n'existe que pour ecrire/comparer l'ancien champ Date.
-export const utcMidnight = (date = new Date()) => toMongoDate(toPlainDate(date));
-
-/** Date (minuit UTC) décalée de `days` jours : pour les scripts de données de test */
-// TEMPORARY(day-fields): idem toMongoDate : n'existe que pour ecrire/comparer l'ancien champ Date.
-export const addUtcDays = (date, days) => toMongoDate(toPlainDate(date).add({ days }));

@@ -1,6 +1,3 @@
-import { birthDayOf } from '../../utils/dates/dayAccess.js';
-
-
 /**
  * Formats a user document into a clean, serializable payload
  * @param {Object} user - Mongoose user document
@@ -8,14 +5,13 @@ import { birthDayOf } from '../../utils/dates/dayAccess.js';
  * @returns {Object} User payload
  */
 export function userPayload (user, accessToken) {
-    const { phoneNumber, birthDate } = user.personalData ?? {};
+    const { phoneNumber, birthDay } = user.personalData ?? {};
     return {
         userId: user._id,
         name: user.name,
         email: user.email,
         phone: phoneNumber ?? '',
-        birthDate: birthDate ?? '',
-        birthDay: birthDayOf(user) ?? '',   // jumeau « jour » (YYYY-MM-DD), repli signalé sur birthDate
+        birthDay: birthDay ?? '',
         isAdmin: user.isAdmin,
         adminType: user.adminType,
         centerId: user.centerId,

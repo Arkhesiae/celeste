@@ -15,7 +15,7 @@ import { activationAt, activationTimelineOf } from '../rotation/rotation.timelin
  * @param {{ session?: ClientSession }} [opts]
  */
 export async function requiredTeamCount (centerId, today, { session = null } = {}) {
-    const rotations = await Rotation.find({ centerId }).select('activationDates activationDays days').session(session).lean();
+    const rotations = await Rotation.find({ centerId }).select('activationDays days').session(session).lean();
     const timeline = activationTimelineOf(rotations);
     const applicable = [activationAt(timeline, today), ...timeline.filter((activation) => activation.day > today)];
     return Math.max(0, ...applicable.filter(Boolean).map((activation) => activation.rotation.days?.length ?? 0));

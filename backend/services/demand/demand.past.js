@@ -5,17 +5,15 @@
  * et en requête Mongo (`pastDemandFilter`, et son contraire `upcomingDemandFilter`). `today` est le jour courant du centre
  * (`todayIn`), chaîne YYYY-MM-DD ou PlainDate.
  */
-import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { AppError } from '../../error/AppError.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 
 export const isPastDay = (day, today) => String(day) < String(today);
-export const isPastDemand = (demand, today) => isPastDay(posterDayOf(demand), today);
+export const isPastDemand = (demand, today) => isPastDay(demand.posterShift.day, today);
 
-const posterDayFilter = (condition) => dayFilter('posterShift.day', 'posterShift.date', condition);
-export const pastDemandFilter = (today) => posterDayFilter({ lt: String(today) });
-export const upcomingDemandFilter = (today) => posterDayFilter({ gte: String(today) });
+export const pastDemandFilter = (today) => ({ 'posterShift.day': { $lt: String(today) } });
+export const upcomingDemandFilter = (today) => ({ 'posterShift.day': { $gte: String(today) } });
 
 /**
  * Refuse (400 DEMAND_PAST) un jour passé pour le centre : le passé ne change plus. La même règle pour publier, accepter,
@@ -28,4 +26,4 @@ export const assertDayNotPast = async (day, centerId) => {
     }
 };
 
-export const assertDemandNotPast = (demand) => assertDayNotPast(posterDayOf(demand), demand.centerId);
+export const assertDemandNotPast = (demand) => assertDayNotPast(demand.posterShift.day, demand.centerId);

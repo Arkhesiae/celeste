@@ -35,10 +35,7 @@ export const createUserService = async (userData) => {
     if (!sameId(firstTeam.center, centerId)) {
         throw new AppError('Équipe non trouvée', 404);
     }
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    
-    user.teams.push({ teamId: firstTeam._id, fromDate: today, toDate: null, fromDay: toDay(today), toDay: null });
+    user.teams.push({ teamId: firstTeam._id, fromDay: toDay(new Date()), toDay: null });
 
     await user.save();
 

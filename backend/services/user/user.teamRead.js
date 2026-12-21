@@ -1,7 +1,6 @@
 import User from '../../models/User.js';
 import Center from '../../models/Center.js';
 import Team from '../../models/Team.js';
-import { occurrenceDays } from '../../utils/dates/dayAccess.js';
 import { toCalendarDay } from '../../utils/dates/calendarDay.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { findOrThrow } from '../../utils/mongo.js';
@@ -15,10 +14,6 @@ import { findLiveTeam } from '../team/team.find.js';
  * Lecture des équipes d'un utilisateur et des membres d'un centre par équipe (les changements d'équipe sont dans
  * user.team.js, la frise dans user.teamTimeline.js).
  */
-
-// { fromDay, toDay } d'une occurrence (jumeaux « jour », repli sur les anciens champs) pour les réponses d'API
-// TEMPORARY(day-fields): ajoute fromDay/toDay aux sorties d'API pour le front ; inutile quand l'API ne renverra plus que les jumeaux (le front lit deja les deux).
-const dayBounds = (occurrence) => { const { from, to } = occurrenceDays(occurrence); return { fromDay: from, toDay: to }; };
 
 const getUserWithTeams = (userId) => findOrThrow(User, userId, { message: 'User not found' });
 
@@ -34,7 +29,7 @@ const getTeamAtDate = async (teams, day) => {
         ...teamOccurrence.toObject(),
         name: team.name,
         cycleStartDate: team.cycleStartDate,
-        type: occurrenceDays(teamOccurrence).to ? "Renfort" : "Changement"
+        type: teamOccurrence.toDay ? "Renfort" : "Changement"
     };
 };
 
@@ -67,10 +62,8 @@ export async function getUserTeamOccurrences (userId) {
     const listed = withDays(user.teams).filter(({ teamId }) => teamId === null || teamNames.has(String(teamId)));
     const assignments = listed.filter(({ teamId }) => teamId !== null);
 
-    const describe = ({ occurrence, teamId, from, to }) => ({
+    const describe = ({ occurrence, teamId, to }) => ({
         ...occurrence.toObject(),
-        fromDay: from,
-        toDay: to,
         teamName: teamNames.get(String(teamId)),
         type: to ? "Renfort" : "Changement"
     });
@@ -133,9 +126,8 @@ export async function getUsersGroupedByTeam (centerId, requestedDate) {
         userId: user._id,
         name: user.name,
         lastName: user.lastName,
-        fromDate: occurrence.fromDate,
-        toDate: occurrence.toDate,
-        ...dayBounds(occurrence)
+        fromDay: occurrence.fromDay,
+        toDay: occurrence.toDay
     });
 
     for (const user of users) {

@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as emailService from '../email.transport.js';
 import { MAIL_ASSETS_DIRECTORY } from '../../../config/paths.js';
-import { posterDayOf } from '../../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../../utils/dates/format.js';
 import { fullName, shortName } from '../../../utils/names.js';
 import { sameId } from '../../../utils/ids.js';
@@ -40,7 +39,7 @@ const demandCard = (demand, type) => {
   const { posterShift } = demand;
   const times = getEffectiveShiftTimes(posterShift?.shift, posterShift?.selectedVariation) || posterShift?.shift?.default;
   return {
-    demandDate: formatDateFr(posterDayOf(demand)),
+    demandDate: formatDateFr(demand.posterShift.day),
     demandType: type,
     typeText: demandTypeText(type),
     shift: (posterShift?.shift?.name ?? 'Vacation') + variationNameOf(posterShift),
@@ -119,7 +118,7 @@ export function buildAcceptedDemandMail (demand) {
   const accepterName = shortName(demand.accepterId) || 'Un collègue';
   const type = effectiveDemandType(demand);
   const isSwitch = type === 'switch';
-  const date = formatDateFr(posterDayOf(demand));
+  const date = formatDateFr(demand.posterShift.day);
   const accepterShift = isSwitch ? demand.accepterShift.shift.name : null;
   const accepterTeam = isSwitch ? demand.accepterShift.teamId?.name : null;
   const declaration = `N'oubliez pas de déclarer ${isSwitch ? 'cette permutation' : 'ce remplacement'} sur OLAFATCO.`;
@@ -157,7 +156,7 @@ export const sendAcceptedDemandEmail = async (demand) => emailService.sendEmail(
  */
 export function buildWithdrawalMail (demand, accepter) {
   const accepterName = shortName(accepter) || 'Un collègue';
-  const date = formatDateFr(posterDayOf(demand));
+  const date = formatDateFr(demand.posterShift.day);
   return buildMail({
     to: demand.posterId.email,
     subject: `${accepterName} s'est désisté(e) de votre demande`,
@@ -181,7 +180,7 @@ export function buildCancelledDemandMail (demand) {
   const accepter = demand.accepterId;
   const posterName = shortName(demand.posterId) || 'Un collègue';
   const typeText = demandTypeText(effectiveDemandType(demand));
-  const date = formatDateFr(posterDayOf(demand));
+  const date = formatDateFr(demand.posterShift.day);
   return buildMail({
     to: accepter.email,
     subject: `${posterName} a annulé sa demande`,
@@ -202,8 +201,6 @@ export function buildCancelledDemandMail (demand) {
   });
 }
 
-export const sendCancelledDemandEmail = async (demand) => emailService.sendEmail(buildCancelledDemandMail(demand));
-
 /**
  * Annulation générique (changement de planning, annulation par un administrateur, cascade), pour l'auteur ou l'accepteur,
  * chacun avec l'autre comme interlocuteur. Elle ne dit pas la cause.
@@ -216,7 +213,7 @@ export function buildSystemCancelMail (demand, role) {
   const counterpart = isPoster ? demand.accepterId : demand.posterId;
   const counterpartName = shortName(counterpart);
   const type = effectiveDemandType(demand);
-  const date = formatDateFr(posterDayOf(demand));
+  const date = formatDateFr(demand.posterShift.day);
   const typeLower = demandTypeText(type).toLowerCase();
 
   const paragraphs = isPoster

@@ -13,7 +13,6 @@ import { MIN_POINTS_BALANCE } from '../../config/points.js';
 import { AppError } from '../../error/AppError.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { toPlainDate, todayIn } from '../../utils/dates/plainDate.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { upcomingDemandFilter } from './demand.past.js';
@@ -109,7 +108,7 @@ export async function getPointsForecast(userId, { day, cost }) {
         if (!(highest > 0)) continue;
         openDemands.count += 1;
         openDemands.points += highest;
-        movements.push({ day: posterDayOf(demand), delta: -highest });
+        movements.push({ day: demand.posterShift.day, delta: -highest });
     }
 
     return {

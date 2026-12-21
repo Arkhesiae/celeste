@@ -19,7 +19,7 @@ const variation = (id, name, startTime, endTime) => ({ _id: id, name, startTime,
 
 const demandOf = (posterShift, date) => ({
   _id: 'd1',
-  posterShift: { ...posterShift, day: date, date: new Date(`${date}T00:00:00Z`) },
+  posterShift: { ...posterShift, day: date },
   acceptedSwitches: [],
   toObject() { return JSON.parse(JSON.stringify(this)); },
 });

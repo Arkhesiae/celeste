@@ -18,7 +18,6 @@ import { activationAt, activationTimelineOf } from '../services/rotation/rotatio
 import { CANCELLABLE_STATUSES } from '../services/demand/demand.cascade.js';
 import { upcomingDemandFilter } from '../services/demand/demand.past.js';
 import { getCenterTimeZones } from '../services/center/center.timezone.js';
-import { posterDayOf } from '../utils/dates/dayAccess.js';
 import { todayIn } from '../utils/dates/plainDate.js';
 import { sameId } from '../utils/ids.js';
 
@@ -40,7 +39,7 @@ export async function findStaleAcceptedSwitches () {
         }).lean();
 
         for (const demand of demands) {
-            const day = posterDayOf(demand);
+            const day = demand.posterShift.day;
             const active = activationAt(timeline, day)?.rotation ?? null;
             const isActiveShift = (id) => Boolean(active?.days.some((shift) => sameId(shift._id, id)));
             const stale = demand.acceptedSwitches

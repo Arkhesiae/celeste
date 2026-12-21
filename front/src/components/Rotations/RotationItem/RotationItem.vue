@@ -176,10 +176,7 @@ const teamCountMismatch = computed(
 );
 
 // Jamais activé : aucune date d'activation, passée ou à venir
-// TEMPORARY(day-fields): le repli sur `activationDates` disparaît avec l'ancien champ
-const neverActivated = computed(
-  () => !(props.rotation.activationDays?.length || props.rotation.activationDates?.length),
-);
+const neverActivated = computed(() => !props.rotation.activationDays?.length);
 
 defineEmits(['set-activation-date', 'delete', 'toggle-expand']);
 

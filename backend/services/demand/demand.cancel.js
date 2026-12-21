@@ -1,5 +1,4 @@
 import { computeUserShifts } from '../planning/planning.userShifts.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import Demand from '../../models/Demand.js';
 import { findOrThrow, inTransaction } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
@@ -37,7 +36,7 @@ export async function cancelDemand (demandId, { actorId } = {}) {
             actorId,
         });
 
-        const shifts = await computeUserShifts([posterDayOf(initialCancel)], initialCancel.posterId);
+        const shifts = await computeUserShifts([initialCancel.posterShift.day], initialCancel.posterId);
 
         console.log("Demande annulée", "total cancelled : ", cancelledDemands.length)
 

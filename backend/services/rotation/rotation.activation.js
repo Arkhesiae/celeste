@@ -1,8 +1,7 @@
 import Rotation from '../../models/Rotation.js';
 import Demand from '../../models/Demand.js';
 import { activationAt, activationTimelineOf } from './rotation.timeline.js';
-import { activationDaysOf, dayFilter, dayInArrayFilter } from '../../utils/dates/dayAccess.js';
-import { toPlainDate, toMongoDate, todayIn } from '../../utils/dates/plainDate.js';
+import { toPlainDate, todayIn } from '../../utils/dates/plainDate.js';
 import { inTransaction } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
 import { AppError } from '../../error/AppError.js';
@@ -22,15 +21,11 @@ const NO_CHANGE = 'Cette action n\'entraîne aucun changement';
 const SHIFT_PATHS = ['acceptedSwitches.shift', 'posterShift.shift', 'accepterShift.shift'].map((path) => ({ path }));
 const byDay = (first, second) => first.day.localeCompare(second.day);
 
-/** Les deux champs qui enregistrent une activation d'un jour */
-// TEMPORARY(day-fields): `activationDates` (ancien champ Date) s'écrit avec son jumeau jusqu'à la bascule ; seul `activationDays` restera.
-const activationFields = (day) => ({ activationDates: toMongoDate(toPlainDate(day)), activationDays: day });
-
 // ── Chronologie des activations ─────────────────────────────────────────────
 
 /** Les activations du centre, de la plus ancienne à la plus récente. Tours supprimés compris : ils font partie du passé */
 const getOrderedActivationDates = async (centerId, session = null) => {
-    const rotations = await Rotation.find({ centerId }).select('activationDates activationDays').session(session).lean();
+    const rotations = await Rotation.find({ centerId }).select('activationDays').session(session).lean();
     return activationTimelineOf(rotations).map(({ rotation, day }) => ({ rotationId: rotation._id, day }));
 };
 
@@ -75,7 +70,7 @@ const getDemandsInPeriod = ({ from, to }, centerId, session = null) => Demand.fi
     centerId,
     status: { $in: CANCELLABLE_STATUSES },
     deleted: false,
-    ...dayFilter('posterShift.day', 'posterShift.date', { gte: from, lt: to }),
+    'posterShift.day': { $gte: from, ...(to && { $lt: to }) },
 }).session(session);
 
 /** `[ancien, nouveau]` quand les demandes peuvent être converties (deux tours de même longueur) ; sinon null : toutes s'annulent */
@@ -299,13 +294,13 @@ const applyActivationChange = async (action, centerId, rotationId, day) => {
 
         const operator = action === 'add' ? '$push' : '$pull';
         const rotation = await Rotation.findByIdAndUpdate(
-            rotationId, { [operator]: activationFields(day) }, { new: true, session }
+            rotationId, { [operator]: { activationDays: day } }, { new: true, session }
         );
 
         const { cleanedList, repetitionToRemove } = removeSuccessiveRepetitions(await getOrderedActivationDates(centerId, session));
         const changes = findChangedPeriods(before, cleanedList);
         for (const repetition of repetitionToRemove) {
-            await Rotation.findByIdAndUpdate(repetition.rotationId, { $pull: activationFields(repetition.day) }, { session });
+            await Rotation.findByIdAndUpdate(repetition.rotationId, { $pull: { activationDays: repetition.day } }, { session });
         }
 
         let message = !changes.length ? NO_CHANGE : `Date d'activation ${action === 'add' ? 'ajoutée' : 'supprimée'}`;
@@ -346,13 +341,13 @@ const assertActivationChangeAllowed = async (action, rotation, day) => {
 
     if (action === 'add') {
         // Une seule rotation peut être activée à une date donnée dans un centre : sinon la rotation active ce jour-là est ambiguë
-        if (await Rotation.exists({ centerId, deleted: false, ...dayInArrayFilter('activationDays', 'activationDates', day) })) {
+        if (await Rotation.exists({ centerId, deleted: false, activationDays: day })) {
             throw new AppError('Une rotation est déjà activée à cette date dans ce centre.', 400, 'ROTATION_ACTIVATION_DATE_TAKEN');
         }
         return;
     }
 
-    if (!activationDaysOf(rotation).includes(day)) {
+    if (!rotation.activationDays.includes(day)) {
         throw new AppError(`Aucune activation trouvée à la date ${day}`, 404);
     }
     // Retirer une activation remet en vigueur la précédente : ce ne peut pas être un tour supprimé

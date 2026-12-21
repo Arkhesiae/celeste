@@ -18,7 +18,6 @@
  * compatiblePairsByFetcherDate, potentiallyCompatible, et `variationsExplored` (false = ces champs sont vides parce que
  * l'exploration n'a pas eu lieu, pas parce qu'aucune variante ne convient).
  */
-import { posterDayOf } from '../../../utils/dates/dayAccess.js';
 import { daysBetween } from '../../../utils/dates/plainDate.js';
 import { getEffectiveShiftTimes } from '../../../utils/shifts/getEffectiveShiftTimes.js';
 import { DEFAULT_TIME_ZONE } from '../../../utils/dates/constants.js';
@@ -245,7 +244,7 @@ async function exploreVariations (demand, shiftsMap, timeZone = DEFAULT_TIME_ZON
         compatiblePairsByFetcherDate: [],
         potentiallyCompatible: false,
     };
-    const demandDateStr = posterDayOf(demand);
+    const demandDateStr = demand.posterShift.day;
     const shift = demand.posterShift?.shift;
     const hasVariations = shift?.variations?.length >= 2;
     const noSelectedVariation = !demand.posterShift?.selectedVariation;

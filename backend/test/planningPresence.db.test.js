@@ -48,14 +48,13 @@ after(async () => {
 async function setup () {
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const day = today.toString();
-  const anchor = new Date(`${today}T00:00:00Z`);
-  const center = await Center.create({ name: 'PR', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: anchor, cycleAnchorDay: day });
+  const center = await Center.create({ name: 'PR', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day });
   const work = (name, order, start) => Shift.create({ name, order, type: 'work', default: { startTime: start, endTime: '18:00', points: 10 } });
   const [J, K, L, M] = [await work('J', 0, '06:00'), await work('K', 1, '07:00'), await work('L', 2, '08:00'), await work('M', 3, '09:00')];
   const R = await Shift.create({ name: 'R', order: 4, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
   await Rotation.create({
     name: 'rot', centerId: center._id, days: [J._id, K._id, L._id, M._id, R._id],
-    activationDates: [anchor], activationDays: [day],
+    activationDays: [day],
   });
 
   // Une équipe par position du cycle : l'équipe d'indice i est sur la vacation i aujourd'hui (décalage = (5 - i) % 5)
@@ -67,7 +66,7 @@ async function setup () {
   const makeUser = (name, team) => User.create({
     // Unique par centre : chaque test recrée ses agents sans vider la base, et l'adresse est unique
     name, lastName: name, email: `${name}-${center._id}@example.com`, password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2020-01-01', toDay: null }],
   });
   const users = {
     A: await makeUser('A', teams[0]), B: await makeUser('B', teams[1]), C: await makeUser('C', teams[2]), D: await makeUser('D', teams[3]),

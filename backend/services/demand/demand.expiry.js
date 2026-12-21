@@ -16,7 +16,7 @@ const findPastDemands = async (status) => {
         status,
         ...pastDemandFilter(todayIn(LATEST_TIME_ZONE)),
         deleted: false
-    }).select('centerId posterShift.day posterShift.date').lean();
+    }).select('centerId posterShift.day').lean();
 
     const timeZones = await getCenterTimeZones(candidates.map((demand) => demand.centerId));
     const todayByZone = new Map();

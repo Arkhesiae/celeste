@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import User from '../../models/User.js';
-import { toDay } from '../../utils/dates/dayFields.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { fullName } from '../../utils/names.js';
 import { AppError } from '../../error/AppError.js';
@@ -46,9 +45,9 @@ export const updatePhone = (userId, phone) => updateUser(userId, { 'personalData
 
 export const deletePhone = (userId) => updateUser(userId, { 'personalData.phoneNumber': null });
 
-/** Date de naissance : l'ancien champ et son jumeau « jour » (YYYY-MM-DD) sont écrits ensemble */
-export const updateBirthDate = (userId, birthDate) =>
-    updateUser(userId, { 'personalData.birthDate': birthDate, 'personalData.birthDay': toDay(birthDate) });
+/** Date de naissance (YYYY-MM-DD) */
+export const updateBirthDate = (userId, birthDay) =>
+    updateUser(userId, { 'personalData.birthDay': birthDay });
 
 /**
  * Enregistre l'avatar téléversé (fichier déjà reçu par multer, déjà dans le dossier des avatars) : contrôle le type et la

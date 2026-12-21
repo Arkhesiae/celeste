@@ -122,17 +122,17 @@ const planningOf = async (user, keys) => (await computeUserShifts(keys, user._id
 async function setup () {
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
-  const center = await Center.create({ name: 'DEL', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day(-30), cycleAnchorDate: utc(day(-30)) });
+  const center = await Center.create({ name: 'DEL', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day(-30) });
   const work = (name, order) => Shift.create({ name, order, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 10 } });
   const shifts = [await work('J', 0), await work('K', 1), await work('L', 2), await work('M', 3),
     await Shift.create({ name: 'R', order: 4, type: 'rest', default: { startTime: null, endTime: null, points: 0 } })];
-  await Rotation.create({ name: 'rot', centerId: center._id, days: shifts.map((s) => s._id), activationDays: [day(-30)], activationDates: [utc(day(-30))] });
+  await Rotation.create({ name: 'rot', centerId: center._id, days: shifts.map((s) => s._id), activationDays: [day(-30)] });
   const teams = [];
   for (let i = 0; i < 5; i++) teams.push(await Team.create({ name: `T${i}`, center: center._id, cycleOffset: i, cycleStartDate: utc(day(-30 + i)) }));
 
   const make = (name, team, extra = {}) => User.create({
     name, lastName: `Nom${name}`, email: `${name.toLowerCase()}@del.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId: center._id,
-    teams: team ? [{ teamId: team._id, fromDay: '2020-01-01', fromDate: utc('2020-01-01') }] : [], points: 100, ...extra,
+    teams: team ? [{ teamId: team._id, fromDay: '2020-01-01' }] : [], points: 100, ...extra,
   });
   const master = await make('Master', null, { isAdmin: true, adminType: 'master' });
   const admin = await make('Admin', teams[4], { isAdmin: true, adminType: 'local' });
@@ -166,7 +166,7 @@ async function setup () {
   const post = async (user, n, extra) => {
     if (n >= 0) return publish(user, n, extra);
     const demand = await publish(user, n + 100, extra);
-    return Demand.findByIdAndUpdate(demand._id, { 'posterShift.day': day(n), 'posterShift.date': utc(day(n)) }, { returnDocument: 'after' });
+    return Demand.findByIdAndUpdate(demand._id, { 'posterShift.day': day(n) }, { returnDocument: 'after' });
   };
   const replaced = async (poster, accepter, candidates, extra) => {
     const n = await pick(poster, accepter, candidates);

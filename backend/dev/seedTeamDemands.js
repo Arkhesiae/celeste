@@ -1,6 +1,5 @@
 import dotenv from 'dotenv';
-import { toDateKey } from '../utils/dates/dateKey.js';
-import { utcMidnight, addUtcDays } from '../utils/dates/plainDate.js';
+import { todayIn } from '../utils/dates/plainDate.js';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Team from '../models/Team.js';
@@ -53,12 +52,11 @@ export default async function seedTeamDemands ({
 
   const created = [];
   const skipped = [];
-  const today = utcMidnight();
+  const today = todayIn();
 
   // Round-robin par offset de jour pour diversifier dates / types de vac
   outer: for (let offset = 0; offset < LOOKAHEAD_DAYS; offset++) {
-    const date = addUtcDays(today, offset);
-    const dateStr = toDateKey(date);
+    const dateStr = today.add({ days: offset }).toString();
 
     for (const team of teams) {
       if (team.name === EXCLUDED_TEAM) continue;
@@ -87,7 +85,7 @@ export default async function seedTeamDemands ({
           const demand = await createDemand({
             posterId: agent._id,
             posterShift: {
-              date,
+              date: dateStr,
               selectedVariation: null,
             },
             comment: SEED_COMMENT_PREFIX, // marqueur technique — pas un commentaire agent
@@ -177,24 +175,23 @@ export async function seedSwitchDemands ({
     name: { $in: Array.from({ length: 12 }, (_, i) => String(i + 1)) },
   }).sort({ order: 1 });
 
-  const today = utcMidnight();
+  const today = todayIn();
   const created = [];
   const skipped = [];
 
   // Jours de travail de l'observateur
   const observerWorkDays = [];
   for (let offset = 0; offset < LOOKAHEAD_DAYS; offset++) {
-    const date = addUtcDays(today, offset);
-    const dateStr = toDateKey(date);
+    const dateStr = today.add({ days: offset }).toString();
     const results = await computeUserShifts(dateStr, observer._id);
     const entry = results[0];
     const shift = entry?.shiftData?.shift;
     if (!shift || shift.type !== 'work' || entry.presence !== 'present') continue;
     if (shift.optional) continue;
-    observerWorkDays.push({ date, dateStr, shift });
+    observerWorkDays.push({ dateStr, shift });
   }
 
-  outer: for (const { date, dateStr, shift: observerShift } of observerWorkDays) {
+  outer: for (const { dateStr, shift: observerShift } of observerWorkDays) {
     for (const team of teams) {
       if (team.name === EXCLUDED_TEAM) continue;
       if (created.length >= target) break outer;
@@ -221,7 +218,7 @@ export async function seedSwitchDemands ({
           const demand = await createDemand({
             posterId: agent._id,
             posterShift: {
-              date,
+              date: dateStr,
               selectedVariation: null,
             },
             comment: asHybrid ? `${SWITCH_COMMENT_MARKER} hybrid` : SWITCH_COMMENT_MARKER,

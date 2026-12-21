@@ -142,7 +142,7 @@ test('removing an announced activation tells the center, as adding it did', asyn
   if (!available) return t.skip('MongoDB indisponible');
   const c = await center('D');
   await user(c._id, 'crew@x.fr');
-  const rotation = await Rotation.create({ name: 'Hiver', centerId: c._id, activationDates: [], activationDays: [] });
+  const rotation = await Rotation.create({ name: 'Hiver', centerId: c._id, activationDays: [] });
   const day = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
 
   logs.length = 0;

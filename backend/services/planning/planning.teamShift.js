@@ -20,10 +20,10 @@ const cachedByKey = (load) => {
 
 // Ce qui est mis en cache doit être une vraie promesse, que plusieurs jours peuvent attendre : une Query Mongoose ne s'attend qu'une
 // fois, d'où `exec()` (les fonctions `async` en rendent déjà une)
-const loadCenter = (centerId) => Center.findById(centerId).select('cycleAnchorDate cycleAnchorDay').lean().exec();
+const loadCenter = (centerId) => Center.findById(centerId).select('cycleAnchorDay').lean().exec();
 
 const loadTimeline = async (centerId) =>
-    activationTimelineOf(await Rotation.find({ centerId }).select('activationDates activationDays').lean());
+    activationTimelineOf(await Rotation.find({ centerId }).select('activationDays').lean());
 
 const loadRotation = (rotationId) =>
     Rotation.findById(rotationId).populate({ path: 'days', populate: { path: 'variations' } }).exec();

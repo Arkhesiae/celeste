@@ -85,7 +85,7 @@ test("a user's own figures: what they took, what they asked, their rank and thei
   const demand = (poster, offset, status, accepter = null, extra = {}) =>
     Demand.create({
       posterId: poster._id, centerId: center._id, points: 0, status, accepterId: accepter?._id ?? null,
-      posterShift: { shift: J._id, day: day(offset), date: new Date(`${day(offset)}T00:00:00Z`) }, ...extra,
+      posterShift: { shift: J._id, day: day(offset) }, ...extra,
     });
 
   // Ce que j'ai pris : deux remplacements et une permutation ; l'autre en a pris un seul

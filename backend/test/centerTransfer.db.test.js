@@ -90,7 +90,7 @@ test('mutation de centre : demande, annulation, visibilité, acceptation et remi
   });
   const demand = await Demand.create({
     posterId: user._id, centerId: centerA._id, type: 'substitution', points: 5,
-    posterShift: { shift: new mongoose.Types.ObjectId(), teamId: new mongoose.Types.ObjectId(), day, date: new Date(`${day}T00:00:00.000Z`) },
+    posterShift: { shift: new mongoose.Types.ObjectId(), teamId: new mongoose.Types.ObjectId(), day },
   });
 
   // aperçu avant la demande : ce qui sera effacé, et l'alerte de solde négatif

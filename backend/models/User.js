@@ -6,15 +6,8 @@ const TeamOccurrenceSchema = new mongoose.Schema({
     // `null` explicite = fin d'appartenance : plus d'équipe à partir de ce jour (voir services/team/team.membership.js).
     // Un `teamId` absent reste refusé
     teamId : { type: mongoose.Schema.Types.ObjectId, ref: 'Team', required: function () { return this.teamId !== null; } },
-    // TEMPORARY(day-fields): ancien champ Date (idem toDate ci-dessous) : a supprimer avec la bascule (restent fromDay / toDay).
-    fromDate : { type: Date, default: () => {
-        const currentDate = new Date();
-        currentDate.setUTCHours(0, 0, 0, 0); // Set the time to midnight UTC
-        return currentDate;
-    }},
-    toDate : { type: Date, default: null},
-    // Jumeaux « jour » (YYYY-MM-DD) de fromDate / toDate : migration en cours, voir utils/dates/dayFields.js
-    fromDay : dayField,
+    // Premier et dernier jour, inclus (YYYY-MM-DD) ; `toDay` nul = équipe permanente
+    fromDay : { ...dayField, required: true },
     toDay : { ...dayField, default: null }
 
 });
@@ -92,9 +85,7 @@ const userSchema = new mongoose.Schema({
     },        
     personalData : {
         phoneNumber : { type: String, default: '' },
-        // TEMPORARY(day-fields): ancien champ Date, a supprimer avec la bascule (reste birthDay).
-        birthDate : { type: Date, default: null },
-        birthDay : dayField,   // jumeau « jour » de birthDate (migration en cours)
+        birthDay : dayField,
     },
     lastLogin: Date,
     // Parcours de découverte (« XP », expérimental) : écrit seulement par services/onboarding/

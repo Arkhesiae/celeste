@@ -1,6 +1,6 @@
 // TEMPORARY(day-fields): script jetable : a supprimer une fois tous les centres migres et Team.cycleStartDate retire.
 /**
- * Migration : Team.cycleStartDate  ->  Center.cycleAnchorDate + Team.cycleOffset
+ * Migration : Team.cycleStartDate  ->  Center.cycleAnchorDay + Team.cycleOffset
  *
  * Sûre par construction :
  *   - par défaut c'est un DRY-RUN : rien n'est écrit, le rapport dit ce qui serait fait ;
@@ -17,13 +17,12 @@
  *   node scripts/migrateCycleOffsets.js                      dry-run sur tous les centres
  *   node scripts/migrateCycleOffsets.js --center=<id>        un seul centre
  *   node scripts/migrateCycleOffsets.js --apply              écrit (centres sans anomalie uniquement)
- *   node scripts/migrateCycleOffsets.js --rollback [--apply] retire cycleAnchorDate, cycleAnchorDay et cycleOffset
+ *   node scripts/migrateCycleOffsets.js --rollback [--apply] retire cycleAnchorDay et cycleOffset
  * Variable : MONGO_URI (comme le serveur ; .env chargé automatiquement).
  */
 import 'dotenv/config';
-import { anchorDayOf } from '../utils/dates/dayAccess.js';
 import { mod } from '../utils/math.js';
-import { daysBetween, toMongoDate, toPlainDate } from '../utils/dates/plainDate.js';
+import { daysBetween, toPlainDate } from '../utils/dates/plainDate.js';
 import fs from 'fs';
 import path from 'path';
 import mongoose from 'mongoose';
@@ -70,7 +69,7 @@ const analyse = async (center) => {
     if (teams.length === 0) return { status: 'skipped', reason: 'aucune équipe', teams, anomalies };
 
     // Déjà migré et cohérent ?
-    const migrated = anchorDayOf(center) && teams.every((t) => Number.isInteger(t.cycleOffset));
+    const migrated = center.cycleAnchorDay && teams.every((t) => Number.isInteger(t.cycleOffset));
     if (migrated) {
         const bad = teams.filter((t) => t.cycleStartDate
             && cycleDayIndex({ cycleStartDate: t.cycleStartDate }, null, Temporal.Now.plainDateISO('UTC'), total) !== cycleDayIndex(t, center, Temporal.Now.plainDateISO('UTC'), total));
@@ -127,10 +126,10 @@ const run = async () => {
     if (ROLLBACK) {
         for (const center of centers) {
             const teams = await Team.countDocuments({ center: center._id, cycleOffset: { $exists: true } });
-            console.log(`- ${center.name} : retirer l'ancre (cycleAnchorDate, cycleAnchorDay) et cycleOffset de ${teams} équipe(s)`);
+            console.log(`- ${center.name} : retirer l'ancre (cycleAnchorDay) et cycleOffset de ${teams} équipe(s)`);
             if (APPLY) {
                 await Team.updateMany({ center: center._id }, { $unset: { cycleOffset: '' } });
-                await Center.updateOne({ _id: center._id }, { $unset: { cycleAnchorDate: '', cycleAnchorDay: '' } });
+                await Center.updateOne({ _id: center._id }, { $unset: { cycleAnchorDay: '' } });
             }
         }
         return;
@@ -171,7 +170,6 @@ const run = async () => {
     const backupFile = path.join(backupDir, `cycle-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
     fs.writeFileSync(backupFile, JSON.stringify(ready.map((r) => ({
         centerId: r.center._id,
-        cycleAnchorDate: r.center.cycleAnchorDate ?? null,
         cycleAnchorDay: r.center.cycleAnchorDay ?? null,
         teams: r.teams.map((t) => ({ teamId: t._id, cycleStartDate: t.cycleStartDate ?? null, cycleOffset: t.cycleOffset ?? null })),
     })), null, 2));
@@ -182,7 +180,7 @@ const run = async () => {
         await Team.bulkWrite(r.plan.map(({ team, offset }) => ({
             updateOne: { filter: { _id: team._id }, update: { $set: { cycleOffset: offset } } },
         })));
-        await Center.updateOne({ _id: r.center._id }, { $set: { cycleAnchorDate: toMongoDate(r.anchor), cycleAnchorDay: r.anchor.toString() } });
+        await Center.updateOne({ _id: r.center._id }, { $set: { cycleAnchorDay: r.anchor.toString() } });
         console.log(`  migré : ${r.center.name}`);
     }
 };

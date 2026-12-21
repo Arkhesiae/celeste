@@ -77,15 +77,15 @@ async function setupWorld (rests) {
   await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
   const center = await Center.create({
     name: 'RC', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
-    cycleAnchorDay: day(-10), cycleAnchorDate: utc(day(-10)),
+    cycleAnchorDay: day(-10),
   });
   const worked = (name, order) => Shift.create({ name, order, type: 'work', default: { startTime: '08:00', endTime: '16:00', points: 0 } });
   const rest = (name, order) => Shift.create({ name, order, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
   const [J, S, N] = [await worked('J', 0), await worked('S', 1), await worked('N', 2)];
-  await Rotation.create({ name: 'old', centerId: center._id, days: [J._id, S._id, N._id], activationDays: [day(-10)], activationDates: [utc(day(-10))] });
+  await Rotation.create({ name: 'old', centerId: center._id, days: [J._id, S._id, N._id], activationDays: [day(-10)] });
   const next = [];
   for (const [order, name] of ['J', 'S', 'N'].entries()) next.push(await (rests.includes(name) ? rest : worked)(`${name}2`, order));
-  const newRotation = await Rotation.create({ name: 'new', centerId: center._id, days: next.map((shift) => shift._id), activationDays: [], activationDates: [] });
+  const newRotation = await Rotation.create({ name: 'new', centerId: center._id, days: next.map((shift) => shift._id), activationDays: [] });
 
   const teams = [];
   for (let offset = 0; offset < 3; offset++) {
@@ -93,7 +93,7 @@ async function setupWorld (rests) {
   }
   const make = (name, team) => User.create({
     name, lastName: 'T', email: `${name}@chain.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId: center._id, points: 100,
-    teams: [{ teamId: team._id, fromDay: day(-100), fromDate: utc(day(-100)), toDay: null, toDate: null }],
+    teams: [{ teamId: team._id, fromDay: day(-100), toDay: null }],
   });
   const teamOn = {};
   for (const team of teams) {
@@ -214,7 +214,7 @@ test('a second rotation change still follows the accepted shifts: the swap is ke
   const third = [];
   for (const [order, name] of ['J3', 'S3', 'N3'].entries()) third.push(await world.worked(name, order));
   const thirdRotation = await Rotation.create({
-    name: 'third', centerId: world.center._id, days: third.map((shift) => shift._id), activationDays: [], activationDates: [],
+    name: 'third', centerId: world.center._id, days: third.map((shift) => shift._id), activationDays: [],
   });
 
   await activate(world.newRotation, 1);

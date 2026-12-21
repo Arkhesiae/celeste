@@ -1,5 +1,4 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { dayFilter } from '../../utils/dates/dayAccess.js';
 import Center from '../../models/Center.js';
 import Demand from '../../models/Demand.js';
 import { sendReplacementReminderEmail } from '../email/demand/demand.emails.js';
@@ -38,7 +37,7 @@ export async function sendUpcomingReplacementReminders ({ now = new Date(), hour
             status: 'accepted',
             deleted: { $ne: true },
             reminderSentAt: null,
-            ...dayFilter('posterShift.day', 'posterShift.date', { eq: tomorrow }),
+            'posterShift.day': tomorrow,
         }).populate([
             { path: 'posterId', select: 'name lastName email personalData.phoneNumber' },
             { path: 'accepterId', select: 'name email isActive preferences' },

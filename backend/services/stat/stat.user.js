@@ -7,7 +7,6 @@ import PointTransfer from '../../models/PointTransfer.js';
 import User from '../../models/User.js';
 import { AppError } from '../../error/AppError.js';
 import { activeAccount, personAccount } from '../../utils/accounts.js';
-import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { toPlainDate, todayIn } from '../../utils/dates/plainDate.js';
 import { sameId } from '../../utils/ids.js';
 import { findOrThrow } from '../../utils/mongo.js';
@@ -33,9 +32,9 @@ export async function getMyStats(userId) {
         Demand.find({
             centerId: user.centerId,
             status: { $in: [...FILLED, ...UNFILLED] },
-            ...dayFilter('posterShift.day', 'posterShift.date', { gte: from }),
+            'posterShift.day': { $gte: from },
         })
-            .select('status deleted posterId accepterId posterShift.day posterShift.date posterShift.shift accepterShift.shift')
+            .select('status deleted posterId accepterId posterShift.day posterShift.shift accepterShift.shift')
             .lean(),
         // Le rang se mesure entre personnes : ni comptes de service, ni comptes désactivés
         User.find({ centerId: user.centerId, registrationStatus: 'verified', ...activeAccount(), ...personAccount() }).select('_id').lean(),
@@ -56,7 +55,7 @@ export async function getMyStats(userId) {
     const replacementsBy = new Map();
 
     for (const demand of demands) {
-        const day = posterDayOf(demand);
+        const day = demand.posterShift.day;
         const mine = sameId(demand.posterId, userId);
         if (!isPastDemand(demand, todayKey)) {
             if (mine && demand.status === 'open' && !demand.deleted) asked.upcomingOpen++;

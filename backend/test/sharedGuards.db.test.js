@@ -57,10 +57,10 @@ const makeUser = (centerId, extra = {}) => {
   counter += 1;
   return User.create({ name: `u${counter}`, lastName: 'T', email: `g${counter}@x.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId, points: 50, ...extra });
 };
-const permanent = (teamId, from) => ({ teamId, fromDay: day(from), fromDate: utc(day(from)), toDay: null, toDate: null });
+const permanent = (teamId, from) => ({ teamId, fromDay: day(from), toDay: null });
 const openDemand = (posterId, centerId, offset) => Demand.collection.insertOne({
   posterId, centerId, type: 'substitution', status: 'open', deleted: false, dependsOn: [], points: 1,
-  posterShift: { day: day(offset), date: utc(day(offset)) },
+  posterShift: { day: day(offset) },
 }).then((result) => result.insertedId);
 
 test('an account without the isActive field is active, for the check and for queries', async (t) => {

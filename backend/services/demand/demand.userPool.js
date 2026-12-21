@@ -3,7 +3,6 @@ import User from '../../models/User.js';
 import { categorize } from './compatibility/compatibility.categorize.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 import { generateMapFromDemands } from '../planning/planning.shiftsMap.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { activeAccount } from '../../utils/accounts.js';
 
 const limit = pLimit(10);
@@ -99,7 +98,7 @@ const computeUserPool = async (demand, { userIds } = {}) => {
                     canSwitch,
                     canReplace,
                     // La vacation donnée en échange : le mail n'annonce que cette permutation-là
-                    heldShift: canSwitch ? shiftsMap.get(posterDayOf(demand)) : null,
+                    heldShift: canSwitch ? shiftsMap.get(demand.posterShift.day) : null,
                     limit: categorizedDemand.limit,
                     rest: categorizedDemand.rest,
                     shiftsMap

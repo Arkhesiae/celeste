@@ -34,7 +34,7 @@ after(async () => {
 
 const insert = async (centerId, status, day) => {
   const { insertedId } = await Demand.collection.insertOne({
-    centerId, status, deleted: false, posterShift: { day, date: new Date(`${day}T00:00:00Z`) },
+    centerId, status, deleted: false, posterShift: { day },
   });
   return insertedId;
 };

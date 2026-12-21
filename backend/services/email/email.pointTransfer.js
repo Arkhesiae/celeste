@@ -1,7 +1,6 @@
 import PointTransfer from '../../models/PointTransfer.js';
 import Demand from '../../models/Demand.js';
 import * as emailService from './email.transport.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { formatDateFr } from '../../utils/dates/format.js';
 import { shortName } from '../../utils/names.js';
 import { MIN_POINTS_BALANCE } from '../../config/points.js';
@@ -74,7 +73,7 @@ export function buildPointTransferMails(transaction, { event, reason, demand } =
       data = {
         ...common,
         balance: user.points,
-        demandDate: demand ? formatDateFr(posterDayOf(demand)) : '',
+        demandDate: demand ? formatDateFr(demand.posterShift.day) : '',
         shift: demand?.posterShift?.shift?.name,
         typeText: demand ? demandTypeText(effectiveDemandType(demand)) : undefined,
       };

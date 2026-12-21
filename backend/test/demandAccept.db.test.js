@@ -64,18 +64,18 @@ let counter = 0;
 async function setup () {
   const center = await Center.create({
     name: 'ACC', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
-    cycleAnchorDay: day(-10), cycleAnchorDate: utc(day(-10)),
+    cycleAnchorDay: day(-10),
   });
   const J = await Shift.create({ name: 'J', order: 0, type: 'work', default: { startTime: '07:00', endTime: '19:00', points: 10 } });
   const R = await Shift.create({ name: 'R', order: 1, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
-  await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, R._id], activationDays: [day(-10)], activationDates: [utc(day(-10))] });
+  await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, R._id], activationDays: [day(-10)] });
   const even = await Team.create({ name: 'even', center: center._id, cycleOffset: 0, cycleStartDate: utc(day(-10)) });
   const odd = await Team.create({ name: 'odd', center: center._id, cycleOffset: 1, cycleStartDate: utc(day(-9)) });
   const user = (team, extra = {}) => {
     counter += 1;
     return User.create({
       name: `u${counter}`, lastName: 'T', email: `acc${counter}@x.fr`, password: 'x'.repeat(20), registrationStatus: 'verified',
-      centerId: center._id, points: 100, teams: [{ teamId: team._id, fromDay: day(-100), fromDate: utc(day(-100)), toDay: null, toDate: null }], ...extra,
+      centerId: center._id, points: 100, teams: [{ teamId: team._id, fromDay: day(-100), toDay: null }], ...extra,
     });
   };
   const post = (poster, offset) => createDemand({ posterId: poster._id, posterShift: { date: day(offset) }, points: 0, acceptedSwitches: [] });
@@ -83,7 +83,7 @@ async function setup () {
 }
 
 /** Déplace le jour d'une demande déjà publiée : la publication refuse un jour passé */
-const moveDemand = (demand, offset) => Demand.updateOne({ _id: demand._id }, { 'posterShift.day': day(offset), 'posterShift.date': utc(day(offset)) });
+const moveDemand = (demand, offset) => Demand.updateOne({ _id: demand._id }, { 'posterShift.day': day(offset) });
 
 const refused = (demand, user, code) =>
   assert.rejects(acceptDemand(String(demand._id), String(user._id), { confirmed: true }), (error) => error.code === code, code);
@@ -128,7 +128,7 @@ test('without a team that day: a replacement is accepted and can be withdrawn, a
   if (!available) return t.skip('MongoDB indisponible');
   const { J, even, user, post } = await setup();
   const poster = await user(even);
-  const noTeamMarker = [{ teamId: null, fromDay: day(-100), fromDate: utc(day(-100)), toDay: null, toDate: null }];
+  const noTeamMarker = [{ teamId: null, fromDay: day(-100), toDay: null }];
 
   for (const [offset, teams] of [[2, []], [4, noTeamMarker]]) {
     const accepter = await user(even, { teams });

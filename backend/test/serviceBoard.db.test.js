@@ -45,12 +45,11 @@ after(async () => {
 async function setup () {
   const today = Temporal.Now.plainDateISO('Europe/Paris');
   const day = today.toString();
-  const anchor = new Date(`${day}T00:00:00Z`);
-  const center = await Center.create({ name: 'SB', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: anchor, cycleAnchorDay: day });
+  const center = await Center.create({ name: 'SB', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day });
   const work = (name, order, start) => Shift.create({ name, order, type: 'work', default: { startTime: start, endTime: '18:00', points: 10 } });
   const [J, K] = [await work('J', 0, '06:00'), await work('K', 1, '07:00')];
   const R = await Shift.create({ name: 'R', order: 2, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
-  await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, K._id, R._id], activationDates: [anchor], activationDays: [day] });
+  await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, K._id, R._id], activationDays: [day] });
 
   const teams = [];
   for (let index = 0; index < 3; index++) {
@@ -59,7 +58,7 @@ async function setup () {
   }
   const makeUser = (name, team) => User.create({
     name, lastName: name, email: `${name}-${center._id}@example.com`, password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2020-01-01T00:00:00Z'), fromDay: '2020-01-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2020-01-01', toDay: null }],
   });
   const users = { A: await makeUser('A', teams[0]), B: await makeUser('B', teams[1]), E: await makeUser('E', teams[2]) };
   return { day, center, teams, users, shifts: { J, K } };

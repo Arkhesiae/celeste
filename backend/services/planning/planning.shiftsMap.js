@@ -1,5 +1,4 @@
 import { computeUserShifts } from './planning.userShifts.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { toPlainDate } from '../../utils/dates/plainDate.js';
 import { getEffectiveShiftTimes } from '../../utils/shifts/getEffectiveShiftTimes.js';
 
@@ -104,23 +103,23 @@ export function toShiftsMap (results) {
 
 /**
  * Génère une map des shifts à partir d'un tableau de demandes
- * @param {Array<{ posterShift: { date: string } }>} demands - Tableau de demandes
+ * @param {Array<{ posterShift: { day: string } }>} demands - Tableau de demandes
  * @param {string} userId - ID de l'utilisateur à analyser
  * @returns {Promise<Map<string, { shift: Object, team: Object, date: string, start: Date, end: Date }>>}
  */
 export function generateMapFromDemands (demands, userId) {
-  const demandDates = demands.map(d => posterDayOf(d));
+  const demandDates = demands.map(d => d.posterShift.day);
   return generateShiftsMap(demandDates, userId);
 }
 
 /**
  * Génère une map des shifts à partir d'une seule demande
- * @param {{ posterShift: { date: string } }} demand - Demande
+ * @param {{ posterShift: { day: string } }} demand - Demande
  * @param {string} userId - ID de l'utilisateur à analyser
  * @returns {Promise<Map<string, { shift: Object, team: Object, date: string, start: Date, end: Date }>>}
  */
 export async function shiftMapFromSingleDemand (demand, userId) {
-  const demandDates = [posterDayOf(demand)];
+  const demandDates = [demand.posterShift.day];
   return await generateShiftsMap(demandDates, userId);
 }
 

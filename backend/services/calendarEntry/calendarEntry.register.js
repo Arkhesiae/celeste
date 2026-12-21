@@ -4,7 +4,6 @@
  */
 import { CalendarEntry, Assignment, Modification, HourPatch } from '../../models/CalendarEntry.js';
 import { toDay } from '../../utils/dates/dayFields.js';
-import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
 import { normalizeComment } from '../../utils/validation.js';
@@ -36,7 +35,7 @@ export async function registerEntry (userId, date, data) {
         Demand.findOne({
             $and: [
                 { $or: [{ posterId: userId }, { accepterId: userId }] },
-                dayFilter('posterShift.day', 'posterShift.date', { eq: toDay(date) }),
+                { 'posterShift.day': toDay(date) },
             ],
             status: { $in: ['open', 'accepted'] },
         }).sort({ createdAt: -1 }),
@@ -242,7 +241,7 @@ export async function addSubstitutionEntries (demand, { session } = {}) {
     }
 
     try {
-        const dateStr = posterDayOf(demand);
+        const dateStr = demand.posterShift.day;
 
         // Opérations l'une après l'autre : dans une transaction, des opérations concurrentes sur la même session font
         // échouer la transaction (NoSuchTransaction) quand elles en sont les premières
@@ -303,8 +302,8 @@ export async function addSubstitutionEntries (demand, { session } = {}) {
         }
 
         const [posterShifts, accepterShifts] = await Promise.all([
-            computeUserShifts([posterDayOf(demand)], demand.posterId),
-            computeUserShifts([posterDayOf(demand)], demand.accepterId),
+            computeUserShifts([demand.posterShift.day], demand.posterId),
+            computeUserShifts([demand.posterShift.day], demand.accepterId),
         ]);
 
         return {

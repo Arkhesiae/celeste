@@ -1,5 +1,4 @@
 import { inTransaction } from '../../utils/mongo.js';
-import { dayFilter, posterDayOf, accepterDayOf } from '../../utils/dates/dayAccess.js';
 import { fullName } from '../../utils/names.js';
 import { sameId } from '../../utils/ids.js';
 import Demand from '../../models/Demand.js';
@@ -30,8 +29,7 @@ const requireDateKey = (value, label) => {
 };
 
 /**
- * @returns {{ fromKey: string, toKey: string|null, fromDate: Date, toDate: Date|null }}
- *   clés YYYY-MM-DD (entrées de calendrier) et bornes Date UTC (demandes)
+ * @returns {{ fromKey: string, toKey: string|null }} clés YYYY-MM-DD
  */
 export function normalizePeriod ({ from, to } = {}) {
     const fromKey = requireDateKey(from, 'from');
@@ -41,25 +39,17 @@ export function normalizePeriod ({ from, to } = {}) {
         throw new AppError('Période invalide : "to" est antérieur à "from".', 400);
     }
 
-    return {
-        fromKey,
-        toKey: endKey,
-        fromDate: new Date(`${fromKey}T00:00:00.000Z`),
-        toDate: endKey ? new Date(`${endKey}T23:59:59.999Z`) : null,
-    };
+    return { fromKey, toKey: endKey };
 }
 
 /** Demandes ouvertes/acceptées de l'utilisateur (auteur ou accepteur) dont une des dates est dans la période. */
 const periodDemandsQuery = (userId, { fromKey, toKey: endKey }) => {
-    const bounds = endKey ? { gte: fromKey, lte: endKey } : { gte: fromKey };
+    const bounds = endKey ? { $gte: fromKey, $lte: endKey } : { $gte: fromKey };
     return {
         deleted: { $ne: true },
         status: { $in: ['open', 'accepted'] },
         $or: [{ posterId: userId }, { accepterId: userId }],
-        $and: [{ $or: [
-            dayFilter('posterShift.day', 'posterShift.date', bounds),
-            dayFilter('accepterShift.day', 'accepterShift.date', bounds),
-        ] }],
+        $and: [{ $or: [{ 'posterShift.day': bounds }, { 'accepterShift.day': bounds }] }],
     };
 };
 
@@ -167,8 +157,8 @@ export const describeImpactedDemand = (demand, action, cascade = false) => ({
     cascade,
     type: demand.type,
     status: demand.status,
-    date: posterDayOf(demand),
-    accepterDate: accepterDayOf(demand),
+    date: demand.posterShift.day,
+    accepterDate: demand.accepterShift?.day ?? null,
     poster: fullName(demand.posterId) || null,
     accepter: fullName(demand.accepterId) || null,
     transfers: [],

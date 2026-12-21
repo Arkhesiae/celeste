@@ -438,7 +438,7 @@ test('R7 48h après deux nuits : deux nuits non consécutives ne forment pas une
 // ─── Appel complet : categorize() ────────────────────────────────────────────
 const demandOf = (posterShift, date) => ({
   _id: 'd1',
-  posterShift: { ...posterShift, day: date, date: new Date(`${date}T00:00:00Z`) },
+  posterShift: { ...posterShift, day: date },
   acceptedSwitches: [],
   toObject() { return JSON.parse(JSON.stringify(this)); },
 });

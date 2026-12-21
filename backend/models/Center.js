@@ -10,10 +10,8 @@ const centerSchema = new mongoose.Schema({
     createdAt: { type: Date, default: Date.now },
     type: { type: String, required: true, enum: ['app', 'crna', 'other'] },
     timeZone: { type: String, required: true, default: "Europe/Paris" },
-    // Date de référence du cycle (minuit UTC) : l'équipe d'offset 0 est au jour 1 de la rotation ce jour-là
-    // TEMPORARY(day-fields): ancien champ Date, a supprimer avec la bascule (reste cycleAnchorDay).
-    cycleAnchorDate: { type: Date },
-    cycleAnchorDay: dayField,   // jumeau « jour » de cycleAnchorDate (migration en cours)
+    // Jour de référence du cycle (YYYY-MM-DD) : l'équipe d'offset 0 est au jour 1 de la rotation ce jour-là
+    cycleAnchorDay: dayField,
     // Position géographique, trouvée à partir du nom du centre (services/center/center.geocode.js) ; absente tant que la
     // recherche n'a pas abouti. `lookupFailedAt` évite de relancer à chaque requête une recherche qui n'a rien trouvé.
     location: {

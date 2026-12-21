@@ -51,7 +51,7 @@ const id = () => new mongoose.Types.ObjectId();
 async function chain () {
   const insert = async (extra) => (await Demand.collection.insertOne({
     posterId: id(), centerId: id(), type: 'substitution', status: 'open', deleted: false, dependsOn: [], acceptanceDependsOn: [], points: 0,
-    posterShift: { shift: id(), teamId: id(), day, date: new Date(`${day}T00:00:00Z`) }, ...extra,
+    posterShift: { shift: id(), teamId: id(), day }, ...extra,
   })).insertedId;
   const root = await insert({ status: 'accepted', accepterId: id() });
   const child = await insert({ status: 'accepted', accepterId: id(), dependsOn: [root] });

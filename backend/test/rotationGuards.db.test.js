@@ -40,7 +40,7 @@ after(async () => {
 const today = todayIn('Europe/Paris');
 const day = (offset) => today.add({ days: offset }).toString();
 const make = (centerId, name, days) =>
-  Rotation.create({ name, centerId, days: [], activationDays: days, activationDates: days.map((d) => new Date(`${d}T00:00:00Z`)) });
+  Rotation.create({ name, centerId, days: [], activationDays: days });
 const codeOf = (promise) => promise.then(() => 'accepted', (error) => error.code || error.status);
 
 test('only an active or upcoming rotation cannot be deleted', async (t) => {

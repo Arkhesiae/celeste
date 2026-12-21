@@ -27,7 +27,7 @@ const demand = (extra = {}) => ({
   posterId: alex,
   accepterId: camille,
   accepterShift: null,
-  posterShift: { day: '2026-11-26', date: new Date('2026-11-26T00:00:00Z'), shift: matin, teamId: { name: 'B' }, selectedVariation: null },
+  posterShift: { day: '2026-11-26', shift: matin, teamId: { name: 'B' }, selectedVariation: null },
   acceptedSwitches: [],
   ...extra,
 });

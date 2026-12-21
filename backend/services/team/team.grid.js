@@ -1,4 +1,3 @@
-import { occurrenceDays } from '../../utils/dates/dayAccess.js';
 import { daysBetween, eachDay } from '../../utils/dates/plainDate.js';
 import { fullName } from '../../utils/names.js';
 import { sameId } from '../../utils/ids.js';
@@ -49,7 +48,7 @@ export const findGridMembers = async (team, dates) => {
             const occurrence = getTeamAtDay(user.teams, date);
             if (!occurrence || !sameId(occurrence.teamId, team._id)) continue;
             inTeamDates.add(date);
-            if (!occurrenceDays(occurrence).to) hasPermanentDay = true;
+            if (!occurrence.toDay) hasPermanentDay = true;
         }
         return inTeamDates.size ? [{ user, inTeamDates, isRenfort: !hasPermanentDay }] : [];
     });

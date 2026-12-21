@@ -1,12 +1,11 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { occurrenceDays } from '../../utils/dates/dayAccess.js';
 import { ownerAt } from './team.atDay.js';
 import { AppError } from '../../error/AppError.js';
 import { idOf } from '../../utils/ids.js';
 import { toDateKey } from '../../utils/dates/dateKey.js';
 
 /**
- * Les équipes d'un utilisateur sont stockées en "occurrences" ({ teamId, fromDate, toDate|null }) qui
+ * Les équipes d'un utilisateur sont stockées en "occurrences" ({ teamId, fromDay, toDay|null }) qui
  * peuvent se chevaucher. Ces helpers les convertissent en segments contigus et comparent deux listes.
  *
  * Segment : { teamId: string, from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' | null }
@@ -24,10 +23,9 @@ const shiftKey = (key, days) => Temporal.PlainDate.from(key).add({ days }).toStr
 
 function normalizeOccurrences (occurrences) {
     return occurrences.map((occurrence) => {
-        const { from, to } = occurrenceDays(occurrence);   // jumeau « jour », repli signalé sur l'ancien champ
-        const hasEnd = occurrence.toDay != null || occurrence.toDate != null;
-        if (!from || (hasEnd && !to)) {
-            throw new AppError("Occurrence d'équipe invalide : date de début ou de fin illisible.", 400);
+        const { fromDay: from, toDay: to = null } = occurrence;
+        if (!from) {
+            throw new AppError("Occurrence d'équipe invalide : date de début absente.", 400);
         }
         // Sans équipe (fin d'appartenance) : reste `null` (`idOf` en ferait le texte « null »)
         return { teamId: occurrence.teamId == null ? null : idOf(occurrence.teamId), from, to };
@@ -60,7 +58,7 @@ function sweep (boundaries, resultAt, sameResult, build) {
 
 /**
  * Identifie les segments contigus de propriété d'équipe.
- * @param {Array<{ teamId, fromDate, toDate? }>} occurrences - ex. user.teams
+ * @param {Array<{ teamId, fromDay, toDay? }>} occurrences - ex. user.teams
  * @returns {Array<{ teamId: string, from: string, to: string|null }>}
  */
 export function buildTeamSegments (occurrences) {
@@ -93,7 +91,7 @@ export function holdsAnyTeamFrom (occurrences, teamIds, dayKey) {
  * Comme buildTeamSegments, mais chaque segment indique aussi s'il vient d'une affectation permanente ou d'un
  * renfort (occurrence bornée) : `kind: 'permanent' | 'reinforcement'`. Deux segments contigus fusionnent
  * seulement s'ils ont la même équipe ET le même type. Sert à l'affichage (frises).
- * @param {Array<{ teamId, fromDate, toDate? }>} occurrences - ex. user.teams
+ * @param {Array<{ teamId, fromDay, toDay? }>} occurrences - ex. user.teams
  * @returns {Array<{ teamId: string, kind: 'permanent'|'reinforcement', from: string, to: string|null }>}
  */
 export function buildTeamTimeline (occurrences) {

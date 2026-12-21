@@ -1,5 +1,4 @@
 import { Temporal } from '@js-temporal/polyfill';
-import { dayFilter, reportMissingDay } from '../../utils/dates/dayAccess.js';
 import { eachDay } from '../../utils/dates/plainDate.js';
 import mongoose from 'mongoose';
 import Demand from '../../models/Demand.js';
@@ -15,7 +14,7 @@ import { DEMAND_HEATMAP_MAX_DAYS as MAX_DAYS } from '../../config/limits.js';
  *
  * Comptes uniquement : pas de contenu de demande (donc ouvert à tout membre du centre), pas de catégorisation et
  * aucun effet de bord (contrairement à getDemands, qui marque les demandes comme vues).
- * Le jour d'une demande est celui de sa vacation d'origine (`posterShift.date`, jour calendaire stocké à minuit UTC).
+ * Le jour d'une demande est celui de sa vacation d'origine (`posterShift.day`).
  *
  * @param {string} centerId
  * @param {string} startDate - YYYY-MM-DD
@@ -40,7 +39,7 @@ export async function getDemandHeatmap (centerId, startDate, endDate) {
         centerId: new mongoose.Types.ObjectId(centerId),
         deleted: false,
         status: { $in: ['open', 'accepted'] },
-        ...dayFilter('posterShift.day', 'posterShift.date', { gte: first.toString(), lte: last.toString() }),
+        'posterShift.day': { $gte: first.toString(), $lte: last.toString() },
     };
 
     const counts = await Demand.aggregate([
@@ -48,19 +47,13 @@ export async function getDemandHeatmap (centerId, startDate, endDate) {
         {
             $group: {
                 _id: {
-                    // Jumeau « jour » ; repli sur l'ancien champ pour les demandes qui n'en ont pas encore
-                    // TEMPORARY(day-fields): le repli sur posterShift.date ($ifNull) disparait a la bascule.
-                    date: { $ifNull: ['$posterShift.day', { $dateToString: { format: '%Y-%m-%d', date: '$posterShift.date', timezone: 'UTC' } }] },
+                    date: '$posterShift.day',
                     status: '$status',
                 },
                 count: { $sum: 1 },
             },
         },
     ]);
-
-    // TEMPORARY(day-fields): controle de migration (compte + [jours]), a supprimer a la bascule.
-    const withoutTwin = await Demand.countDocuments({ ...match, 'posterShift.day': { $exists: false } });
-    if (withoutTwin) reportMissingDay('Demand.posterShift.day (carte de chaleur)', `${withoutTwin} demande(s)`);
 
     const byDay = new Map(days.map((date) => [date, { date, open: 0, accepted: 0 }]));
     for (const { _id, count } of counts) {

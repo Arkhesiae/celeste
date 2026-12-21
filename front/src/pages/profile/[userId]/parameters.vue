@@ -152,7 +152,7 @@
 // Sous-page du profil : layout `alternative`, dont la barre porte la flèche de retour vers l'onglet
 definePage({ meta: { layout: 'alternative' } });
 
-import { birthDayOf, formatDay } from '@/utils/dayFields.js';
+import { formatDay } from '@/utils/dayFields.js';
 import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useMyTransfer, useTransferActions } from '@/queries/centerTransfers';
@@ -165,7 +165,7 @@ const { mine } = useMyTransfer();
 const { cancel: cancelTransferRequest } = useTransferActions();
 const { isDark } = useDarkMode();
 
-const birthDay = computed(() => birthDayOf(authStore.userData));
+const birthDay = computed(() => authStore.userData.birthDay);
 
 // Le niveau du parcours de découverte en cadre autour de l'avatar (components/common/UserAvatar.vue)
 const showFrame = computed(() => !!authStore.userData.preferences.avatarFrame);

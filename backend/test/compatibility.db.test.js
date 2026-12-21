@@ -50,7 +50,7 @@ after(async () => {
 const setup = async (pattern, { tag, anchor = '2026-01-05', timeZone = 'Europe/Paris' }) => {
   const center = await Center.create({
     name: `C-${tag}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone,
-    cycleAnchorDate: new Date(`${anchor}T00:00:00Z`), cycleAnchorDay: anchor,
+    cycleAnchorDay: anchor,
   });
   const team = await Team.create({ name: '1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${anchor}T00:00:00Z`) });
   const shifts = [];
@@ -62,11 +62,11 @@ const setup = async (pattern, { tag, anchor = '2026-01-05', timeZone = 'Europe/P
   }
   const rotation = await Rotation.create({
     name: 'rot', centerId: center._id, days: shifts.map((s) => s._id),
-    activationDates: [new Date(`${anchor}T00:00:00Z`)], activationDays: [anchor],
+    activationDays: [anchor],
   });
   const user = await User.create({
     name: 'Test', lastName: 'User', email: `u${tag}@example.com`, password: 'x', centerId: center._id,
-    teams: [{ teamId: team._id, fromDate: new Date('2025-12-01T00:00:00Z'), fromDay: '2025-12-01', toDate: null, toDay: null }],
+    teams: [{ teamId: team._id, fromDay: '2025-12-01', toDay: null }],
   });
   return { center, team, shifts, rotation, user, anchor };
 };

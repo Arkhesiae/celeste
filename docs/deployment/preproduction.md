@@ -17,7 +17,7 @@ Written 2026-12-03. Covers a test (pre-production) server on `test.celeste-app.f
 | Deleted rotations are read again | Same script |
 | `JWT_SECRET` and `JWT_REFRESH_SECRET` have no fallback any more | Define both in `.env.prod`. New values sign everybody out once |
 | Old absences and chosen variations (`planningmodifications`) are not carried over | Nothing (decision of 2026-11-29) |
-| Day fields get `YYYY-MM-DD` twins | Run `scripts/migrateDayFields.js` (optional, silences `[jours]` logs) |
+| Days are stored as `YYYY-MM-DD` strings | Done on 2026-12-21 (`scripts/migrateDayFields.js`); the old `Date` fields: § 5.8 |
 | Team cycle offsets | **Do not run** `migrateCycleOffsets.js --apply` in this release (#140) |
 
 ### 1.2 Added by this preparation
@@ -26,7 +26,7 @@ Written 2026-12-03. Covers a test (pre-production) server on `test.celeste-app.f
 |---|---|
 | Test server | `deploy/preprod/`: Docker Compose (app, MongoDB replica set, Caddy with automatic HTTPS, Mailpit), `.env.example`, `restore-db.sh` |
 | Docker image | `VITE_API_URL` build argument (without it the front calls the **production** API); `.dockerignore` keeps `.env` files, local avatars and mobile projects out of the image |
-| Data upgrade | `backend/scripts/upgradeFromV1.js` (dry-run by default, refuses to run twice) |
+| Data upgrade | `backend/scripts/upgradeFromV1.js` (done on 2026-12-21, script removed since: commit `dcd0d38`) |
 | Production | Replica set in `docker-compose.yml` (a separate file until 2026-12-21) |
 
 **Commit all of this before deploying from git.**
@@ -127,15 +127,9 @@ Remove-Item $env:TEMP\celeste-prod.archive.gz, $env:TEMP\avatars.tgz
 ```bash
 bash restore-db.sh ../celeste-prod.archive.gz <db>      # must report a non-zero number of users
 
-# 1. Upgrade: read the dry-run, then apply. Replace <db> with MONGO_DB.
-docker compose run --rm server node scripts/upgradeFromV1.js
-docker compose run --rm server node scripts/upgradeFromV1.js --apply --confirm=<db>
+# A dump made before 2026-12-21 must first be upgraded with the scripts of commit dcd0d38 (upgradeFromV1.js, migrateDayFields.js), removed since
 
-# 2. Day fields
-docker compose run --rm server node scripts/migrateDayFields.js
-docker compose run --rm server node scripts/migrateDayFields.js --apply --confirm=<db>
-
-# 3. Read-only consistency check
+# Read-only consistency check
 docker compose run --rm server node scripts/checkAcceptedSwitches.js
 
 # 4. Start
@@ -299,6 +293,18 @@ docker compose up -d --wait database server && docker restart nginx
 ```
 
 From then on, plain `docker compose` commands in `/root/celeste`. After replacing `server`, always `docker restart nginx` (it keeps the old address and answers 502). To roll back to the previous version after this step, first copy `docker-compose.yml`, `.env` and `.env.prod` back from `/root/celeste-v1`, then follow § 5.6 with `$old` in place of `$dc`.
+
+### 5.8 Remove the old `Date` fields
+
+Order matters: the previous version still writes these fields and gives a missing `fromDate` a default value. Deploy the version that no longer reads them **first**, then, after a backup:
+
+```bash
+cd /root/celeste
+docker compose exec server node scripts/dropOldDayFields.js                          # dry-run: no line "SANS JOUR"
+docker compose exec server node scripts/dropOldDayFields.js --apply --confirm=myDb   # then 0 everywhere
+```
+
+There is no way back but the backup. Once run on every database, delete the script, `lib/dropOldDayFields.js` and its test.
 
 ## 6. Mobile app: later
 

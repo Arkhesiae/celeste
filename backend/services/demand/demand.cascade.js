@@ -3,7 +3,6 @@
  * transaction de l'appelant.
  */
 import Demand from '../../models/Demand.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
 import { cancelDemandTransactions } from './demand.pendingTransactions.js';
@@ -55,7 +54,7 @@ export async function withdrawFromDemandWithSession(demandId, userId, { visited 
     await cancelDemandTransactions(demandId, { session });
     const { accepterShift } = await cancelSubstitutionEntries(
         demandId,
-        { posterId: demand.posterId, accepterId: userId, date: posterDayOf(demand) },
+        { posterId: demand.posterId, accepterId: userId, date: demand.posterShift.day },
         { session }
     );
 
@@ -90,7 +89,7 @@ export async function cancelDemandWithSession(demandId, { visited = new Set(), s
         await cancelDemandTransactions(demandId, { session });
         await cancelSubstitutionEntries(
             demandId,
-            { posterId: demand.posterId, accepterId: demand.accepterId, date: posterDayOf(demand) },
+            { posterId: demand.posterId, accepterId: demand.accepterId, date: demand.posterShift.day },
             { session }
         );
     }

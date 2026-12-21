@@ -62,7 +62,7 @@ test('a day can become a rest day', async (t) => {
 test('an activated rotation is only modified once confirmed', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const { rotation, shift } = await setup();
-  await Rotation.updateOne({ _id: rotation._id }, { activationDays: ['2026-01-01'], activationDates: [new Date('2026-01-01T00:00:00Z')] });
+  await Rotation.updateOne({ _id: rotation._id }, { activationDays: ['2026-01-01'] });
   const change = day(shift, { name: 'J9' });
 
   const refused = await updateDayInRotation(rotation._id, change);

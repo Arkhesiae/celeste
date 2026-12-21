@@ -19,7 +19,6 @@
  *   - `legalLimitsFor` en fait des Temporal.ZonedDateTime UNE fois (`withZonedBounds`), et toutes les règles calculent
  *     sur ces instants : les durées sont réelles, y compris les jours de changement d'heure.
  */
-import { posterDayOf } from '../../../utils/dates/dayAccess.js';
 import Shift from '../../../models/Shift.js';
 import { shiftMapToArray } from '../../planning/planning.shiftsMap.js';
 import { getEffectiveShiftTimes } from '../../../utils/shifts/getEffectiveShiftTimes.js';
@@ -78,7 +77,7 @@ function checkCompatibilityForVariation (demand, shiftsMap, demandVariationOrNul
     if (!demand?.posterShift?.shift) {
         return { limit: ['invalidDemand'], canSwitch: false };
     }
-    const demandDate = posterDayOf(demand);
+    const demandDate = demand.posterShift.day;
     const limit = [];
     let canSwitch = false;
 

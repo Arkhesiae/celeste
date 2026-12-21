@@ -37,7 +37,7 @@
               variant="text"
               size="small"
               :aria-label="`Supprimer l'activation du ${period.from}`"
-              @click="emit('removeActivationDate', period.rotationId, period.activationDate, period.centerId)"
+              @click="emit('removeActivationDate', period.rotationId, period.activationDay, period.centerId)"
             >
               <v-icon icon="mdi-calendar-remove-outline" />
               <v-tooltip activator="parent" location="top" text="Supprimer la date d'activation" />
@@ -60,7 +60,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { formatDay, activationDay } from '@/utils/dayFields.js';
+import { formatDay } from '@/utils/dayFields.js';
 import { useCenters } from '@/queries/centers';
 
 const props = defineProps({
@@ -95,8 +95,8 @@ const dayCount = (count) => `${count} jour${count > 1 ? 's' : ''}`;
 const periods = computed(() => {
   const rotations = props.sortedRotations ?? [];
   return rotations.map((rotation, index) => {
-    const start = activationDay(rotation);
-    const next = rotations[index + 1] ? activationDay(rotations[index + 1]) : null;
+    const start = rotation.activationDay;
+    const next = rotations[index + 1]?.activationDay ?? null;
     const end = next ? Temporal.PlainDate.from(next).subtract({ days: 1 }).toString() : null;
     const today = todayOf(rotation.centerId);
     const status = STATES[rotation.status] ? rotation.status : 'past';
@@ -115,7 +115,7 @@ const periods = computed(() => {
       key: `${rotation._id}-${start}`,
       rotationId: rotation._id,
       centerId: rotation.centerId,
-      activationDate: rotation.activationDate,
+      activationDay: start,
       name: rotation.name,
       deleted: !!rotation.deleted,
       status,

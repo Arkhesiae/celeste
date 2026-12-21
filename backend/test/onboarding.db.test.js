@@ -121,7 +121,7 @@ test('un compte neuf : 0 XP sur 4250, aucune quête, aucun badge', async (t) => 
 
 test('ce qui est aux autres, ou ne compte pas, ne valide rien', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const user = await makeUser({ teams: [{ teamId: null }] });   // la marque « sans équipe » n'est pas une équipe
+  const user = await makeUser({ teams: [{ teamId: null, fromDay: '2020-01-01' }] });   // la marque « sans équipe » n'est pas une équipe
   const colleague = await makeUser();
 
   await makeDemand(colleague._id);
@@ -189,7 +189,7 @@ test('assistance : une quête annexe, après la prise en main, sans XP', async (
 
 test('tant que la prise en main n’est pas finie, rien d’autre n’est validé ; ensuite le passé compte d’un coup', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const user = await makeUser({ avatar: '/avatars/c.png', teams: [{ teamId: id() }], points: 25 });
+  const user = await makeUser({ avatar: '/avatars/c.png', teams: [{ teamId: id(), fromDay: '2020-01-01' }], points: 25 });
   const colleague = await makeUser();
   await makeDemand(user._id);
   await makeDemand(colleague._id, { accepterId: user._id, status: 'accepted' });
@@ -220,7 +220,7 @@ test('variante : acquise quand le tour en vigueur n’en propose aucune (rien à
       name: 'J', order: 0, type: 'work', default: { startTime: '07:00', endTime: '19:00', points: 10 }, variations,
     });
     await Rotation.create({
-      name: 'R', centerId: center._id, days: [work._id], activationDays: ['2020-01-01'], activationDates: [new Date('2020-01-01')],
+      name: 'R', centerId: center._id, days: [work._id], activationDays: ['2020-01-01'],
     });
     return makeUser({ centerId: center._id });
   };
@@ -376,7 +376,7 @@ test('nouvelles quêtes : chacune à sa limite', async (t) => {
   assert.equal(await done(planner, 'oracle'), true);
 
   // Un renfort a une fin ; l'équipe permanente n'en a pas
-  assert.equal(await done(await makeStarted({ teams: [{ teamId: id() }] }), 'mercenary'), false);
+  assert.equal(await done(await makeStarted({ teams: [{ teamId: id(), fromDay: '2020-01-01' }] }), 'mercenary'), false);
   assert.equal(await done(await makeStarted({ teams: [{ teamId: id(), fromDay: '2026-01-05', toDay: '2026-01-09' }] }), 'mercenary'), true);
 
   // Imprévus : annulée par une personne, pas par le système ; désistement noté sur la demande
@@ -408,7 +408,7 @@ test('toutes les quêtes : le badge est daté une fois et reste ; les collègues
   if (!available) return t.skip('MongoDB indisponible');
   const user = await makeUser({
     avatar: '/avatars/b.png', personalData: { phoneNumber: '0600000000' }, points: -40,
-    teams: [{ teamId: id() }, { teamId: id(), fromDay: '2026-01-05', toDay: '2026-01-09' }],   // dont un renfort
+    teams: [{ teamId: id(), fromDay: '2020-01-01' }, { teamId: id(), fromDay: '2026-01-05', toDay: '2026-01-09' }],   // dont un renfort
   });
   const colleague = await makeUser();
 

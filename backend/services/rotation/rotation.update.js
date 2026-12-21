@@ -4,7 +4,6 @@ import Demand from '../../models/Demand.js';
 import { CalendarEntry } from '../../models/CalendarEntry.js';
 import Shift from '../../models/Shift.js';
 import Variation from '../../models/Variation.js';
-import { activationDaysOf } from '../../utils/dates/dayAccess.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { AppError } from '../../error/AppError.js';
 import { isValidId } from '../../utils/ids.js';
@@ -64,7 +63,7 @@ export async function updateDayInRotation (id, updatedDay, { confirmed = false }
     // Tout se vérifie avant la première écriture : une variante invalide ne laisse pas les précédentes déjà modifiées
     assertRotationDay(updatedDay);
 
-    if (!confirmed && activationDaysOf(rotation).length > 0) {
+    if (!confirmed && rotation.activationDays.length > 0) {
         return {
             needsApproval: true,
             message: "Ce tour de service a déjà une date d'activation. Modifier ce jour changera aussi les plannings passés et les horaires des demandes existantes, sans vérifier leur compatibilité ni prévenir les agents.",

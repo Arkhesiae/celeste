@@ -1,5 +1,4 @@
 import { findOrThrow, inTransaction } from '../../utils/mongo.js';
-import { anchorDayOf } from '../../utils/dates/dayAccess.js';
 import { mod } from '../../utils/math.js';
 import { daysBetween, toMongoDate, toPlainDate } from '../../utils/dates/plainDate.js';
 import { fullName } from '../../utils/names.js';
@@ -92,11 +91,10 @@ const previewImpact = async (members, period) => {
 /** Écrit les positions et, au premier placement, l'ancre du centre */
 const savePositions = async (center, { writes, anchor }, session) => {
     await Team.bulkWrite(writes, { session });
-    // Ancre : les deux champs ; réécrite aussi quand seul l'ancien existe (le jumeau manquant est alors complété)
     if (!center.cycleAnchorDay) {
         await Center.updateOne(
             { _id: center._id },
-            { $set: { cycleAnchorDate: toMongoDate(anchor), cycleAnchorDay: anchor.toString() } },
+            { $set: { cycleAnchorDay: anchor.toString() } },
             { session },
         );
     }
@@ -145,13 +143,13 @@ export async function setTeamCyclePosition (teamId, { day, date, swap = false, c
 
     // Longueur du cycle : jours de la rotation active ; sans rotation, autant de jours que d'équipes (c'est la règle :
     // une équipe par jour), ce qui permet de définir les positions avant même de créer le tour de service
-    const rotation = await findLatestRotation(center._id, toMongoDate(when));
+    const rotation = await findLatestRotation(center._id, when);
     const total = rotation?.days?.length || siblings.length + 1;
     if (!Number.isInteger(day) || day < 1 || day > total) {
         throw new AppError(`Le jour doit être compris entre 1 et ${total}`, 400);
     }
 
-    const plan = planCycleMove({ team, siblings, anchorDay: anchorDayOf(center), total, day, when, swap });
+    const plan = planCycleMove({ team, siblings, anchorDay: center.cycleAnchorDay, total, day, when, swap });
     if (plan.unchanged) return { team, swappedWith: null, unchanged: true };
 
     const members = plan.affectsExistingShifts ? await membersOfTeams(plan.teamsChanged, when) : [];

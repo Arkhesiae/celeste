@@ -78,7 +78,7 @@ test('GET /demand/:id : la demande liée, avec ses vacations, dans le centre seu
   const makeDemand = (extra = {}) =>
     Demand.create({
       posterId: poster._id, centerId: centerA._id, type: 'substitution', points: 5,
-      posterShift: { shift: new mongoose.Types.ObjectId(), teamId: new mongoose.Types.ObjectId(), day, date: new Date(`${day}T00:00:00.000Z`) },
+      posterShift: { shift: new mongoose.Types.ObjectId(), teamId: new mongoose.Types.ObjectId(), day },
       ...extra,
     });
   const parent = await makeDemand({ status: 'accepted', accepterId: colleague._id });

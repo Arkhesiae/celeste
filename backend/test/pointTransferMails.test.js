@@ -5,7 +5,7 @@ import { buildPointTransferMails } from '../services/email/email.pointTransfer.j
 
 const user = (name, extra = {}) => ({ name, lastName: 'Test', email: `${name.toLowerCase()}@example.com`, isActive: true, points: 10, ...extra });
 const base = () => ({ sender: user('Alex'), receiver: user('Camille'), amount: 12, effectiveDate: new Date('2026-11-26T00:00:00Z'), description: '' });
-const demand = { type: 'substitution', posterShift: { day: '2026-11-26', date: new Date('2026-11-26T00:00:00Z'), shift: { name: 'Matin' } } };
+const demand = { type: 'substitution', posterShift: { day: '2026-11-26', shift: { name: 'Matin' } } };
 
 test('a transfer settled for a demand mails both people, credit and debit', () => {
   const mails = buildPointTransferMails({ ...base(), request: 'demandId' }, { event: 'completed', demand });

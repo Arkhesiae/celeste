@@ -1,5 +1,4 @@
 import Demand from "../../models/Demand.js";
-import { dayFilter } from '../../utils/dates/dayAccess.js';
 import { toCalendarDay } from '../../utils/dates/calendarDay.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import User from "../../models/User.js";
@@ -54,7 +53,7 @@ export async function createDemand(data) {
     // Check for existing open demands on this date
     const existingDemands = await Demand.find({
         posterId,
-        ...dayFilter('posterShift.day', 'posterShift.date', { eq: givenDay.toString() }),
+        'posterShift.day': givenDay.toString(),
         deleted: false,
         status: { $in: ['open'] }
     });
@@ -85,10 +84,8 @@ export async function createDemand(data) {
     const sameDayAcceptedDemands = await Demand.find({
         deleted: false,
         status: 'accepted',
-        $and: [
-            dayFilter('posterShift.day', 'posterShift.date', { eq: givenDay.toString() }),
-            { $or: [{ posterId }, { accepterId: posterId }] },
-        ],
+        'posterShift.day': givenDay.toString(),
+        $or: [{ posterId }, { accepterId: posterId }],
     }).select('_id');
 
     const dependsOn = sameDayAcceptedDemands.map((s) => s._id);
@@ -107,8 +104,7 @@ export async function createDemand(data) {
                 ? (selectedVariationId._id ?? selectedVariationId)
                 : null,
             teamId,
-            date: posterShift.date,
-            day: givenDay.toString()   // jumeau « jour » de date (YYYY-MM-DD)
+            day: givenDay.toString()
         },
         comment: comment || '',
         points,

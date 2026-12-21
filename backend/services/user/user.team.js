@@ -1,6 +1,5 @@
 import { findOrThrow, inTransaction } from '../../utils/mongo.js';
 import { toDay } from '../../utils/dates/dayFields.js';
-import { occurrenceDays } from '../../utils/dates/dayAccess.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { sameId, isValidId } from '../../utils/ids.js';
 import User from '../../models/User.js';
@@ -132,7 +131,7 @@ function withoutOccurrence (occurrences, occurrenceId, notFoundMessage) {
  */
 function withoutSameStart (occurrences, { fromDay, isReinforcement }) {
     return occurrences.filter((occurrence) => {
-        const { from, to } = occurrenceDays(occurrence);
+        const { fromDay: from, toDay: to } = occurrence;
         return occurrence.teamId === null || from !== fromDay || Boolean(to) !== isReinforcement;
     });
 }
@@ -213,17 +212,15 @@ export async function assignTeamToUser (userId, newTeam, { confirmed = false, re
 
         // Une équipe permanente peut commencer avant la marque « sans équipe » (centre d'arrivée à un autre fuseau) : la marque,
         // plus récente, la masquerait. Elle recule à ce jour (à égalité l'équipe passe devant), et reste là si l'équipe est retirée
-        // TEMPORARY(day-fields): `fromDate` disparaît avec l'ancien champ
         if (!newTeam.toDate) {
             const from = toDay(newTeam.fromDate);
-            kept = kept.map((t) => (t.teamId === null && occurrenceDays(t).from > from
-                ? { ...(t.toObject?.() ?? t), fromDate: newTeam.fromDate, fromDay: from }
+            kept = kept.map((t) => (t.teamId === null && t.fromDay > from
+                ? { ...(t.toObject?.() ?? t), fromDay: from }
                 : t));
         }
 
         return [...kept, {
-            teamId: newTeam.teamId, fromDate: newTeam.fromDate, toDate: newTeam.toDate,
-            fromDay: toDay(newTeam.fromDate), toDay: toDay(newTeam.toDate),
+            teamId: newTeam.teamId, fromDay: toDay(newTeam.fromDate), toDay: toDay(newTeam.toDate),
         }];
     }, confirmed, actorId);
 }

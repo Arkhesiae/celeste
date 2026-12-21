@@ -40,7 +40,7 @@ let available = false;
 const today = todayIn('Europe/Paris');
 const day = (offset) => today.add({ days: offset }).toString();
 const utc = (key) => new Date(`${key}T00:00:00Z`);
-const occurrence = (teamId, from, to = null) => ({ teamId, fromDate: utc(from), fromDay: from, toDate: to ? utc(to) : null, toDay: to });
+const occurrence = (teamId, from, to = null) => ({ teamId, fromDay: from, toDay: to });
 
 before(async () => {
   if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_MEMBERSHIP_MONGO_URI doit viser une base de test : ${URI}`);
@@ -62,12 +62,12 @@ let counter = 0;
 /** Un centre avec son tour de service (4 jours de travail) et deux équipes */
 const makeCenter = async () => {
   counter += 1;
-  const center = await Center.create({ name: `C${counter}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDate: utc(day(-100)), cycleAnchorDay: day(-100) });
+  const center = await Center.create({ name: `C${counter}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day(-100) });
   const shifts = [];
   for (const n of [1, 2, 3, 4]) {
     shifts.push(await Shift.create({ name: `C${counter}-J${n}`, order: n, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 1 } }));
   }
-  await Rotation.create({ name: `R${counter}`, centerId: center._id, days: shifts.map((s) => s._id), activationDays: [day(-100)], activationDates: [utc(day(-100))] });
+  await Rotation.create({ name: `R${counter}`, centerId: center._id, days: shifts.map((s) => s._id), activationDays: [day(-100)] });
   const teams = [
     await Team.create({ name: '1', center: center._id, cycleOffset: 0, cycleStartDate: utc(day(-100)) }),
     await Team.create({ name: '2', center: center._id, cycleOffset: 1, cycleStartDate: utc(day(-99)) }),
@@ -136,7 +136,7 @@ test('the schema accepts an explicit null team, not a missing one', async (t) =>
   if (!available) return t.skip('MongoDB indisponible');
   const user = await makeUser(new mongoose.Types.ObjectId(), [occurrence(null, day(0))]);
   assert.equal(user.teams[0].teamId, null);
-  await assert.rejects(makeUser(new mongoose.Types.ObjectId(), [{ fromDay: day(0), fromDate: utc(day(0)) }]), { name: 'ValidationError' });
+  await assert.rejects(makeUser(new mongoose.Types.ObjectId(), [{ fromDay: day(0) }]), { name: 'ValidationError' });
 });
 
 test('center transfer: the past is kept and every reader of teams copes with the marker', async (t) => {

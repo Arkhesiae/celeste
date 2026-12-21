@@ -22,7 +22,6 @@ import Shift from '../../models/Shift.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import { toCalendarDay } from '../../utils/dates/calendarDay.js';
 import { daysBetween, todayIn } from '../../utils/dates/plainDate.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { getEffectiveShiftTimes } from '../../utils/shifts/getEffectiveShiftTimes.js';
 import { isNightControl } from '../../utils/shifts/nightControl.js';
 import { withZonedBounds } from '../../utils/shifts/shiftTime.js';
@@ -65,7 +64,7 @@ const takenDemands = (user) => Demand.find({ accepterId: user._id, status: TAKEN
 /** La vacation cédée par une demande, `{ day, startTime, endTime, endsNextDay }` ; `null` si ses heures sont inconnues */
 const offeredShiftOf = (demand) => {
     const times = getEffectiveShiftTimes(demand.posterShift.shift, demand.posterShift.selectedVariation);
-    const day = posterDayOf(demand);
+    const day = demand.posterShift.day;
     return times && day ? { day, ...times } : null;
 };
 
@@ -102,7 +101,7 @@ const acceptedLastMinute = async (user) => {
 /** Une de ses demandes publiée au moins `EARLY_DEMAND_DAYS` jours avant son jour (jours du centre) */
 const publishedEarly = async (user) => {
     for (const demand of await Demand.find({ posterId: user._id }).select('posterShift centerId createdAt')) {
-        const day = posterDayOf(demand);
+        const day = demand.posterShift.day;
         if (!day || !demand.createdAt) continue;
         const published = toCalendarDay(demand.createdAt, await getCenterTimeZone(demand.centerId));
         if (daysBetween(published, day) >= EARLY_DEMAND_DAYS) return true;
@@ -139,7 +138,7 @@ const CHECKS = {
         $or: [{ posterId: user._id, accepterId: { $ne: null } }, { accepterId: user._id }],
     }),
     // Un renfort est une affectation d'équipe qui a une fin
-    mercenary: (user) => user.teams.some((occurrence) => occurrence.teamId && (occurrence.toDay || occurrence.toDate)),
+    mercenary: (user) => user.teams.some((occurrence) => occurrence.teamId && occurrence.toDay),
     oracle: publishedEarly,
     giveAndTake: async (user) => Boolean(
         await Demand.exists({ accepterId: user._id, status: TAKEN }) && await Demand.exists(helpedByColleague(user)),
@@ -162,7 +161,7 @@ const MEASURES = {
     helped: async (user) => (await Demand.distinct('posterId', { accepterId: user._id, status: TAKEN })).length,
     helpers: async (user) => (await Demand.distinct('accepterId', helpedByColleague(user))).length,
     weekend: async (user) => (await takenDemands(user)).filter((demand) => {
-        const day = isReplacement(demand) && posterDayOf(demand);
+        const day = isReplacement(demand) && demand.posterShift.day;
         return Boolean(day) && Temporal.PlainDate.from(day).dayOfWeek >= 6;
     }).length,
     // Le solde illimité d'un compte de service n'atteint aucun palier

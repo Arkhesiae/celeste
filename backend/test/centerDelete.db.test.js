@@ -84,7 +84,7 @@ test('a deletion that fails on the way leaves the center in place, and running i
     for (const who of ['a', 'b']) {
       members.push(await User.create({
         name: who, lastName: 'T', email: `${who}${index}@fail.fr`, password: await bcrypt.hash('x', 4), registrationStatus: 'verified',
-        centerId: center._id, teams: [{ teamId: team._id, fromDay: '2020-01-01', fromDate: new Date('2020-01-01') }],
+        centerId: center._id, teams: [{ teamId: team._id, fromDay: '2020-01-01' }],
       }));
     }
 

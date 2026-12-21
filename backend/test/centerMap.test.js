@@ -92,7 +92,7 @@ test('Carte : comptes de demandes à venir par centre (ouvertes / acceptées), c
   const today = todayIn('Europe/Paris');
   const demand = (centerId, status, dayOffset) => ({
     centerId, status, deleted: false,
-    posterShift: { day: today.add({ days: dayOffset }).toString(), date: new Date(`${today.add({ days: dayOffset }).toString()}T00:00:00Z`) },
+    posterShift: { day: today.add({ days: dayOffset }).toString() },
   });
   // insertion directe : seuls les champs lus par la carte comptent
   await Demand.collection.insertMany([

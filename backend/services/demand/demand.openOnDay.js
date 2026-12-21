@@ -1,5 +1,4 @@
 import Demand from '../../models/Demand.js';
-import { dayFilter } from '../../utils/dates/dayAccess.js';
 import { AppError } from '../../error/AppError.js';
 
 /**
@@ -11,7 +10,7 @@ export const hasOpenDemandOn = async (userId, day, { session = null } = {}) =>
         posterId: userId,
         status: 'open',
         deleted: { $ne: true },
-        ...dayFilter('posterShift.day', 'posterShift.date', { eq: day }),
+        'posterShift.day': day,
     }).session(session));
 
 /** À appeler avant toute écriture d'un utilisateur sur son planning d'un jour (la note du jour n'est pas concernée) */

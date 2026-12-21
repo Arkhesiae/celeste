@@ -5,7 +5,7 @@
         <div>
           <span>Date de naissance actuelle</span>
           <v-list-item-subtitle>
-            {{ formatBirthDate(birthDayOf(authStore.userData)) || 'Non renseignée' }}
+            {{ formatBirthDate(authStore.userData.birthDay) || 'Non renseignée' }}
           </v-list-item-subtitle>
         </div>
       </div>
@@ -40,7 +40,7 @@
 
 <script setup>
 import { pickerDayKey } from '@/utils/dateKey';
-import { birthDayOf, formatDay } from '@/utils/dayFields.js';
+import { formatDay } from '@/utils/dayFields.js';
 import { useAuthStore } from '@/stores/authStore';
 import { profileService } from '@/services/profileService';
 
@@ -87,7 +87,6 @@ const handleSubmit = async () => {
   try {
     const birthDay = pickerDayKey(birthDate.value);
     await profileService.updateBirthDate(birthDay);
-    authStore.userData.birthDate = birthDay;
     authStore.userData.birthDay = birthDay;
     close();
   } catch {

@@ -4,7 +4,6 @@ import { formatDateFr } from '../../utils/dates/format.js';
 import { SHIFT_MAP_DAY_RADIUS } from '../../config/compatibility.js';
 import Demand from '../../models/Demand.js';
 import { Assignment } from '../../models/CalendarEntry.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { sameId, idOf } from '../../utils/ids.js';
 import { isActiveAccount } from '../../utils/accounts.js';
 import { AppError } from '../../error/AppError.js';
@@ -67,7 +66,7 @@ export async function assertCanAccept (demand, userId, { isSwitch = false, sessi
     }
 
     await assertDemandNotPast(demand);
-    const day = posterDayOf(demand);
+    const day = demand.posterShift.day;
     // TEMPORARY(teamless-accept): sans équipe ce jour-là, on peut quand même accepter un remplacement (en attendant une
     // fonctionnalité à venir ; avant : refus `ACCEPTER_WITHOUT_TEAM`). Une permutation exige toujours une vacation à céder.
     // Une équipe assignée ensuite sur ce jour retire l'accepteur, comme tout changement de planning

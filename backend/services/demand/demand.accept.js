@@ -1,6 +1,5 @@
 import Demand from '../../models/Demand.js';
 import { formatDateFr } from '../../utils/dates/format.js';
-import { posterDayOf } from '../../utils/dates/dayAccess.js';
 import { inTransaction } from '../../utils/mongo.js';
 import { sameId } from '../../utils/ids.js';
 import { AppError } from '../../error/AppError.js';
@@ -45,7 +44,7 @@ export async function acceptOrSwapDemand (demandId, userId, { isSwitch = false, 
 
     // Post-transaction : vacation de l'accepteur ce jour-là, avec les entrées de calendrier qui viennent d'être validées
     // (la vacation du demandeur pour un remplacement, la sienne échangée pour une permutation)
-    const accepterShift = (await computeUserShifts([posterDayOf(demand)], userId))[0];
+    const accepterShift = (await computeUserShifts([demand.posterShift.day], userId))[0];
 
     // Post-transaction: populate for return value
     await demand.populate([
@@ -104,8 +103,7 @@ export async function acceptDemandWithSession (demandId, userId, { session, isSw
             shift: swap.shift._id,
             teamId: swap.team?._id ?? swap.team,
             selectedVariation: null,
-            date: demand.posterShift.date,
-            day: posterDayOf(demand),   // même jour que celui du demandeur
+            day: demand.posterShift.day,   // même jour que celui du demandeur
         };
     }
 
@@ -131,8 +129,8 @@ export async function acceptDemandWithSession (demandId, userId, { session, isSw
             amount: pointsEarned,
             type: 'replacement',
             request: demandId,
-            description: `${isSwitch ? 'Permutation' : 'Remplacement'} du ${formatDateFr(posterDayOf(demand), { short: true })}`,
-            scheduledDate: new Date(posterDayOf(demand))   // YYYY-MM-DD = minuit UTC
+            description: `${isSwitch ? 'Permutation' : 'Remplacement'} du ${formatDateFr(demand.posterShift.day, { short: true })}`,
+            scheduledDate: new Date(demand.posterShift.day)   // YYYY-MM-DD = minuit UTC
         }, { session });
     }
 

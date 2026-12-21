@@ -6,7 +6,6 @@ import Shift from '../../models/Shift.js';
 import Team from '../../models/Team.js';
 import User from '../../models/User.js';
 import { activeAccount, personAccount } from '../../utils/accounts.js';
-import { dayFilter, posterDayOf } from '../../utils/dates/dayAccess.js';
 import { toPlainDate, todayIn } from '../../utils/dates/plainDate.js';
 import { avatarFrameOf } from '../../utils/onboardingXp.js';
 import { findLiveCenter } from '../center/center.find.js';
@@ -52,8 +51,8 @@ export async function getCenterStats (centerId, viewerId) {
         Demand.find({
             centerId,
             status: { $in: [...FILLED, ...UNFILLED] },
-            ...dayFilter('posterShift.day', 'posterShift.date', { gte: from }),
-        }).select('status deleted accepterId posterShift.day posterShift.date posterShift.shift accepterShift.shift').lean(),
+            'posterShift.day': { $gte: from },
+        }).select('status deleted accepterId posterShift.day posterShift.shift accepterShift.shift').lean(),
         User.find({ centerId, registrationStatus: 'verified', ...activeAccount(), ...personAccount() }).select('name lastName avatar points preferences.avatarFrame onboarding').lean(),
         Team.countDocuments({ center: centerId, deleted: { $ne: true } }),
     ]);
@@ -71,7 +70,7 @@ export async function getCenterStats (centerId, viewerId) {
     const replacementsBy = new Map();
 
     for (const demand of demands) {
-        const day = posterDayOf(demand);
+        const day = demand.posterShift.day;
         if (!isPastDemand(demand, todayKey)) {
             if (demand.status === 'open' && !demand.deleted) totals.upcomingOpen++;
             continue;

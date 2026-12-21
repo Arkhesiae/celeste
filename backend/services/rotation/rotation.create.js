@@ -142,8 +142,7 @@ export async function duplicateRotation (id) {
         name: `${rotation.name} (copie)`,
         days: [], // On va remplir avec les nouveaux IDs
         centerId: rotation.centerId,
-        activationDates: [], // La copie commence sans dates d'activation
-        activationDays: [],
+        activationDays: [], // La copie commence sans dates d'activation
     });
 
     await duplicatedRotation.save();

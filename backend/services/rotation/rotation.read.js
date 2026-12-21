@@ -1,5 +1,4 @@
 import Rotation from '../../models/Rotation.js';
-import { activationDaysOf } from '../../utils/dates/dayAccess.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { getCenterTimeZone } from '../center/center.timezone.js';
 
@@ -37,17 +36,16 @@ export async function listRotationsWithStatus (centerId) {
     const rotations = everyRotation.filter((rotation) => !rotation.deleted);
 
     const expanded = everyRotation.flatMap((rotation) =>
-        activationDaysOf(rotation).map((day) => ({
+        (rotation.activationDays ?? []).map((day) => ({
             _id: rotation._id,
             centerId: rotation.centerId,
             name: rotation.name,
             deleted: !!rotation.deleted,
             day,
-            activationDate: new Date(day),   // YYYY-MM-DD = minuit UTC
         }))
     );
 
-    const sortedRotationsActivation = expanded.sort((a, b) => new Date(a.activationDate) - new Date(b.activationDate));
+    const sortedRotationsActivation = expanded.sort((a, b) => a.day.localeCompare(b.day));
     const sortedRotations = sortedRotationsActivation.map((rotation, index) => {
         const { status, startDate, endDate } = determineRotationStatus(today, sortedRotationsActivation, index);
         return {
@@ -55,7 +53,7 @@ export async function listRotationsWithStatus (centerId) {
             centerId: rotation.centerId,
             name: rotation.name,
             deleted: rotation.deleted,
-            activationDate: rotation.activationDate,
+            activationDay: rotation.day,
             startDate: new Date(startDate),
             endDate: new Date(endDate),
             status,

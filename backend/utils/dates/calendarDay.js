@@ -14,23 +14,22 @@ const fromInstant = (epochMs, timeZone) => {
  * Jour calendaire (Temporal.PlainDate) d'une valeur reçue, dans le fuseau d'un centre.
  *
  * Les dates stockées par l'application sont de deux sortes :
- *   - un JOUR (« la vacation du 8 novembre ») : chaîne YYYY-MM-DD, ou ancien stockage Mongo en `Date` à minuit UTC ;
+ *   - un JOUR (« la vacation du 8 novembre ») : chaîne YYYY-MM-DD, ou `Date` à minuit UTC (`PointTransfer.effectiveDate`) ;
  *   - un INSTANT (« maintenant », un horodatage) : n'a de jour qu'une fois placé dans un fuseau horaire.
  *
  * Règles de lecture :
  *   - PlainDate, ou chaîne YYYY-MM-DD ................................. ce jour, tel quel ;
- *   - Date ou chaîne ISO à minuit UTC pile (ancien stockage d'un jour) .. le jour UTC, tel quel ;
+ *   - Date ou chaîne ISO à minuit UTC pile (un jour stocké en `Date`) .... le jour UTC, tel quel ;
  *   - tout autre instant (Date, ISO avec Z ou décalage) ............... son jour dans le fuseau du centre ;
  *   - ISO sans décalage (2026-11-08T10:00:00) ......................... le jour écrit dans la chaîne (heure locale).
  *
- * Un instant exactement à minuit UTC est donc toujours lu comme un jour : c'est la signature de l'ancien stockage
+ * Un instant exactement à minuit UTC est donc toujours lu comme un jour : c'est la signature d'un jour stocké en `Date`
  * (`Date.UTC(y, m, d)`), et un horodatage réel y tombe à la milliseconde près avec une probabilité négligeable.
  *
  * @param {Date|string|Temporal.PlainDate} value
  * @param {string} [timeZone] - fuseau IANA du centre
  * @returns {Temporal.PlainDate|null} null si la valeur n'est pas une date valide
  */
-// TEMPORARY(day-fields): la regle « minuit UTC = jour stocke tel quel » n'a de sens que tant que des `Date` sont stockees ; ensuite, un jour est une chaine YYYY-MM-DD et seuls les instants passent par le fuseau du centre.
 export const toCalendarDay = (value, timeZone = DEFAULT_TIME_ZONE) => {
     try {
         if (value instanceof Temporal.PlainDate) return value;

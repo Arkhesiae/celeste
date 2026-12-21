@@ -388,8 +388,7 @@ const getActiveEntriesByDay = async (user, dayKeys) => {
 
 /**
  * Les jours demandés, un tableau de clés `YYYY-MM-DD` (une seule clé est acceptée aussi). Rien d'autre qu'une clé de jour n'est accepté
- * (400) : un instant (`Date`, ISO avec heure) dépend d'un fuseau, c'est à l'appelant de le placer sur un jour (`toCalendarDay`,
- * `posterDayOf`...).
+ * (400) : un instant (`Date`, ISO avec heure) dépend d'un fuseau, c'est à l'appelant de le placer sur un jour (`toCalendarDay`).
  */
 const toDayKeys = (dayKeys) => {
     const keys = Array.isArray(dayKeys) ? dayKeys : [dayKeys];

@@ -88,12 +88,12 @@ test('only past demands of the last twelve months are counted, and only active m
   const demand = (offset, status, accepter = null, extra = {}) =>
     Demand.create({
       posterId: poster._id, centerId: center._id, points: 0, status, accepterId: accepter?._id ?? null,
-      posterShift: { shift: J._id, day: day(offset), date: new Date(`${day(offset)}T00:00:00Z`) }, ...extra,
+      posterShift: { shift: J._id, day: day(offset) }, ...extra,
     });
 
   // La tâche d'expiration pose `deleted` sur les demandes terminées ou expirées : elles comptent
   await demand(-3, 'completed', best, { deleted: true });
-  await demand(-4, 'completed', best, { deleted: true, posterShift: { shift: sameName._id, day: day(-4), date: new Date(`${day(-4)}T00:00:00Z`) } });
+  await demand(-4, 'completed', best, { deleted: true, posterShift: { shift: sameName._id, day: day(-4) } });
   await demand(-5, 'accepted', second);
   await demand(-6, 'completed', best, { deleted: true, accepterShift: { shift: J._id } });   // permutation
   await demand(-7, 'completed', gone, { deleted: true });                                    // compte désactivé : compté, pas nommé

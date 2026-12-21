@@ -82,11 +82,11 @@ async function seed () {
   })));
   await db.collection('teams').insertOne({ _id: ids.team, name: 'T', center: ids.centerA, order: 1, deleted: false });
   await db.collection('shifts').insertOne({ _id: ids.shift, name: 'J', order: 1, type: 'work', variations: [], default: { startTime: '07:00', endTime: '15:00', points: 10 } });
-  await db.collection('rotations').insertOne({ _id: ids.rotation, name: 'R', centerId: ids.centerA, days: [ids.shift], activationDays: [], activationDates: [] });
+  await db.collection('rotations').insertOne({ _id: ids.rotation, name: 'R', centerId: ids.centerA, days: [ids.shift], activationDays: [] });
   await db.collection('substitutions').insertOne({
     _id: ids.demand, posterId: people.poster._id, accepterId: people.accepter._id, centerId: ids.centerA, type: 'substitution', status: 'accepted',
     deleted: false, dependsOn: [], acceptanceDependsOn: [], acceptedSwitches: [], points: 0, mailStatus: 'pending',
-    posterShift: { shift: ids.shift, teamId: ids.team, day, date: new Date(day) },
+    posterShift: { shift: ids.shift, teamId: ids.team, day },
   });
   await db.collection('tickets').insertOne({ _id: ids.ticket, title: 't', content: 'c', type: 'assistance', adminType: 'local', centerId: ids.centerA, senderEmail: 'x@y.fr', status: 'open', replies: [] });
   await db.collection('publicannouncements').insertOne({ _id: ids.banner, title: 't', message: 'm', centerId: ids.centerA, isGlobal: false, isActive: true, isPermanent: false, acknowledgedBy: [] });

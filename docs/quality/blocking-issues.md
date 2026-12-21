@@ -131,9 +131,13 @@ No past balance is stored: `front/src/utils/pointsTrack.js` rebuilds it from tod
 ### 118. SNS inbound-mail webhook is unauthenticated — P1
 `POST /api/ticket/inbound` (`services/email/email.inbound.js`) accepts any body: it does not verify the SNS signature or `TopicArn`, and it calls `confirmSubscription(message.SubscribeURL)` with a URL taken from the request (server-side request forgery). Anyone can inject ticket replies on behalf of any user, or make the server fetch arbitrary URLs.
 
+### 169. The production backup cron turns the database back into a standalone server — P1
+The cron line of the production server (`docker compose run --rm backup`, every 6 hours) reads `docker-compose.yml` alone, and `backup` depends on `database`: once production runs with `docker-compose.replicaset.yml`, Compose sees a different configuration and recreates the database container without its replica set, so the application (`replicaSet=rs0`) loses its database. Reproduced on 2026-12-21 in a copy on the test server. Production is not affected before the cut-over.
+**Fix:** `docker compose run --rm --no-deps backup` in the crontab (checked: the container is kept and the backup works), step 5.2 of `docs/deployment/preproduction.md`. Since the same day the replica set is in `docker-compose.yml` itself and the second file is gone, so once production has the merged file no command can forget it.
+
 ### 119. Production MongoDB is a standalone server but several flows need transactions — P1
 `inTransaction` (`utils/mongo.js`, used by team changes, cycle position changes, rotation activation, demand accept, cancel and withdraw, center transfer, and since 2026-11-28 every point transfer, a user's own and the job's) uses `session.withTransaction`, which fails on a standalone `mongod` ("Transaction numbers are only allowed on a replica set member or mongos"). The root `docker-compose.yml` starts `mongo:8.0` with `--bind_ip_all --port 27017` and no `--replSet`; only `backend/docker-compose.yml` (dev) sets `--replSet rs0`. If production runs this way, all of those flows return 500 (the transfer job moves nothing and leaves its transfers `pending`).
-Since 2026-12-03 `docker-compose.replicaset.yml` turns the existing database into a one-member replica set (tried locally on data first written by a standalone server). **Remains:** apply it in production at the upgrade, with `&replicaSet=rs0` in `MONGO_URI` (`../deployment/preproduction.md`, section 5).
+Production runs as a one-member replica set since 2026-12-21; the setting is in the root `docker-compose.yml` (first in a separate `docker-compose.replicaset.yml`, merged the same day), with `&replicaSet=rs0` in `MONGO_URI`.
 Center deletion stays without a transaction for this reason (it marks the center last, so it can be run again after a failure). Once production is a replica set, it can be wrapped in `inTransaction`.
 
 ---

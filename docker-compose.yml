@@ -1,7 +1,9 @@
+# Production. Réglages : le fichier `.env` à côté de celui-ci, lu par Compose et par le serveur (modèle : backend/.env.example).
 services:
   server:
+    restart: unless-stopped
     env_file:
-      - .env.prod
+      - .env
     build:
       context: ./
       dockerfile: Dockerfile
@@ -11,14 +13,35 @@ services:
     volumes:
       - avatars_data:/app/backend/public/avatars
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     environment:
+      # Doit finir par &replicaSet=rs0 (transactions)
       MONGO_URI: ${MONGO_URI}
     networks:
       - celeste
   database:
     image: mongo:8.0
-    command: [ "--bind_ip_all", "--port", "27017"]
+    restart: unless-stopped
+    # Replica set d'un seul membre, exigé par les transactions (known issue #119), avec la clé qu'il demande quand l'authentification est
+    # active (créée au premier démarrage)
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        set -e; K=/data/configdb/keyfile; [ -s $$K ] || openssl rand -base64 756 > $$K; chmod 400 $$K; chown mongodb:mongodb $$K;
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile $$K --bind_ip_all
+    healthcheck:
+      # Initialise le replica set la première fois, puis n'est sain que quand ce membre accepte les écritures
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin
+          --eval 'try { rs.status() } catch (e) { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "database:27017" }] }) } quit(db.hello().isWritablePrimary ? 0 : 1)'
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
     volumes:
       - "../celeste-server/mongo_data:/data/db"
       - "../celeste-server/mongo_config:/data/configdb"
@@ -67,7 +90,7 @@ services:
       - ./certbot/conf:/etc/letsencrypt
       - ./certbot/www:/var/www/certbot
     command: certonly --webroot -w /var/www/certbot --force-renewal --email nicolas.m.gardet@gmail.com -d celeste-app.fr --agree-tos
-      
+
 networks:
   celeste:
     external: true
@@ -75,5 +98,3 @@ networks:
 volumes:
   avatars_data:
     driver: local
-
-

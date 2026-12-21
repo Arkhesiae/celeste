@@ -12,7 +12,7 @@ Written 2026-12-03. Covers a test (pre-production) server on `test.celeste-app.f
 
 | Change | What you must do |
 |---|---|
-| MongoDB must be a replica set (transactions) | Test: built in. Production: `docker-compose.replicaset.yml` (§ 5) |
+| MongoDB must be a replica set (transactions) | Built in both compose files; `&replicaSet=rs0` in `MONGO_URI` |
 | Planning is computed from calendar entries, no longer from accepted demands | Run `scripts/upgradeFromV1.js` once |
 | Deleted rotations are read again | Same script |
 | `JWT_SECRET` and `JWT_REFRESH_SECRET` have no fallback any more | Define both in `.env.prod`. New values sign everybody out once |
@@ -27,7 +27,7 @@ Written 2026-12-03. Covers a test (pre-production) server on `test.celeste-app.f
 | Test server | `deploy/preprod/`: Docker Compose (app, MongoDB replica set, Caddy with automatic HTTPS, Mailpit), `.env.example`, `restore-db.sh` |
 | Docker image | `VITE_API_URL` build argument (without it the front calls the **production** API); `.dockerignore` keeps `.env` files, local avatars and mobile projects out of the image |
 | Data upgrade | `backend/scripts/upgradeFromV1.js` (dry-run by default, refuses to run twice) |
-| Production | `docker-compose.replicaset.yml` |
+| Production | Replica set in `docker-compose.yml` (a separate file until 2026-12-21) |
 
 **Commit all of this before deploying from git.**
 
@@ -181,28 +181,124 @@ Afterwards delete the Hetzner server and the OVH `test` entry.
 
 ## 5. Production cut-over (after the checklist passes)
 
-Run from the folder that holds the production `docker-compose.yml`. **Every compose command needs `--env-file .env.prod` and both files.**
+Rehearsed on 2026-12-21 on the test server, in a throwaway copy using the production compose files and the export of 2026-12-10: conversion to a replica set, upgrade (251 demands, 0 anomalies), start of the new version, rollback. The commands from the stop to the start took about 1 min 30; plan 30 minutes. Building the image on the production server and nginx were not part of the rehearsal.
 
-```bash
-dc="docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.replicaset.yml"
+**§ 5.1 to 5.6 describe the one-time cut-over of 2026-12-21**, made with commit `66607e4` and its two compose files. Since then there is one `docker-compose.yml` and one `.env`: see § 5.7.
+
+Do not use `git pull` on the production server: its history no longer matches GitHub's, and its `.env` is tracked there. The code is sent as an archive. Database: `myDb`.
+
+### 5.1 Send the code (PC, PowerShell, repository root, everything committed)
+
+```powershell
+git -c core.autocrlf=false archive --format=tar.gz -o $env:TEMP\celeste-prod.tar.gz HEAD
+scp -F ssh_config $env:TEMP\celeste-prod.tar.gz celeste-server:/root/
+ssh -F ssh_config celeste-server
 ```
 
-1. **Back up**: the dump and avatars of § 4.1, kept off the server. Note the current git commit, and keep the current image: `docker tag <server-image> celeste:previous`.
-2. Put the new code on the server.
-3. **`.env.prod`**: check `NODE_ENV=production`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONT_URL=https://celeste-app.fr`, `FRONTEND_URL=https://celeste-app.fr`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `LOCAL_ADMIN_PASSWORD`, `MASTER_ADMIN_EMAIL`, `SES_HOST`, `SES_USERNAME`, `SES_PASSWORD`, `EMAIL_FROM` (list and defaults: `backend/.env.example`). Add `&replicaSet=rs0` at the end of `MONGO_URI`.
-4. Build while the old version still runs: `$dc build server`
-5. **Stop the old version**: `$dc stop server nginx`
-6. Database as a replica set: `$dc up -d --wait database`
-7. Upgrade:
-   ```bash
-   $dc run --rm --no-deps -v "$PWD/upgrade-backups:/app/backend/scripts/backups" server node scripts/upgradeFromV1.js
-   $dc run --rm --no-deps -v "$PWD/upgrade-backups:/app/backend/scripts/backups" server node scripts/upgradeFromV1.js --apply --confirm=<db>
-   $dc run --rm --no-deps -v "$PWD/upgrade-backups:/app/backend/scripts/backups" server node scripts/migrateDayFields.js --apply --confirm=<db>
-   ```
-8. Start: `$dc up -d database server nginx` (name the services: `certbot` forces a certificate renewal each time it starts).
-9. Check the points of § 4.4 that do not create fake data, and that a real mail arrives.
+### 5.2 Prepare (production server, the site stays up)
 
-**Rollback**: `$dc stop server`, restore the dump with `mongorestore --drop`, start the previous code or `celeste:previous` with the old `MONGO_URI`.
+Keep the same terminal until the end: `$dc` and `$old` are defined here.
+
+```bash
+cd /root/celeste && umask 077
+old="docker compose --env-file .env.prod -f docker-compose.yml"
+dc="$old -f docker-compose.replicaset.yml"
+
+# Way back: previous image, code, settings and cron table
+docker tag celeste-server:latest celeste:previous
+mkdir /root/celeste-v1 && cp -a backend front scripts nginx Dockerfile .dockerignore docker-compose.yml .env .env.prod /root/celeste-v1/
+crontab -l > /root/celeste-v1/crontab.txt
+
+# The 6-hourly backup must not touch the database container (#169)
+crontab -l | sed 's/run --rm backup/run --rm --no-deps backup/' | crontab -
+crontab -l | grep backup            # must show --no-deps
+
+# New code (settings, certificates and backups are not in the archive; nginx is unchanged)
+rm -rf backend front
+tar xzf /root/celeste-prod.tar.gz --exclude=nginx
+
+# Settings: Linux line endings first, then the new variables
+sed -i 's/\r$//' .env.prod
+sed -i '/^MONGO_URI=/s/$/\&replicaSet=rs0/' .env.prod
+echo "JWT_SECRET=$(openssl rand -hex 48)" >> .env.prod
+echo "JWT_REFRESH_SECRET=$(openssl rand -hex 48)" >> .env.prod
+echo "FRONT_URL=https://celeste-app.fr" >> .env.prod
+grep -c 'authSource=admin&replicaSet=rs0$' .env.prod     # must answer 1
+
+$dc build server                    # a few minutes
+```
+
+### 5.3 Stop and back up (the site is down from here)
+
+```bash
+$old stop server nginx
+docker exec celeste-database-1 sh -c 'mongodump -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --db myDb --archive --gzip' > /root/celeste-v1/db.archive.gz
+docker run --rm -v celeste_avatars_data:/a:ro -v /root/celeste-v1:/out alpine tar czf /out/avatars.tgz -C /a .
+gzip -t /root/celeste-v1/db.archive.gz && gzip -t /root/celeste-v1/avatars.tgz && echo OK
+ls -lh /root/celeste-v1/*gz         # database about 4.5 MB, avatars about 38 MB
+```
+
+Copy off the server, from a **second** PowerShell window. Do not go on without `OK` above and this copy:
+
+```powershell
+mkdir $HOME\celeste-backup
+scp -F ssh_config celeste-server:/root/celeste-v1/db.archive.gz celeste-server:/root/celeste-v1/avatars.tgz $HOME\celeste-backup\
+```
+
+### 5.4 Convert and upgrade the database
+
+```bash
+$dc up -d --wait database           # must end with Healthy
+run="$dc run --rm --no-deps -v $PWD/upgrade-backups:/app/backend/scripts/backups server node"
+
+$run scripts/upgradeFromV1.js       # dry-run: read it, no line "IMPOSSIBLES à reprendre" expected
+$run scripts/upgradeFromV1.js --apply --confirm=myDb
+$run scripts/migrateDayFields.js    # dry-run: "0 anomalie(s)" expected
+$run scripts/migrateDayFields.js --apply --confirm=myDb
+$run scripts/checkAcceptedSwitches.js
+```
+
+### 5.5 Start and check
+
+```bash
+$dc up -d database server nginx     # name the services: certbot forces a certificate renewal each time it starts
+$dc logs -f server                  # wait for "Serveur lancé", then Ctrl+C
+$dc ps
+curl -s -o /dev/null -w '%{http_code}\n' https://celeste-app.fr/api/center     # 200
+```
+
+Then the points of § 4.4 that create no fake data, and one real mail (password reset of your own account). Everybody has to sign in again. From now on mails go to real people.
+
+**From now on every compose command that touches `database` or `server` needs both files** (`$dc`). With `docker-compose.yml` alone, the database goes back to standalone and the application stops working (#169).
+
+### 5.6 Rollback
+
+Everything entered since § 5.3 is lost. Same terminal, or define `old` and `dc` again:
+
+```bash
+cd /root/celeste
+$dc stop server nginx database
+cp /root/celeste-v1/.env.prod .env.prod
+docker tag celeste:previous celeste-server:latest
+$old up -d database && sleep 15
+docker exec celeste-database-1 sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.getSiblingDB(\"myDb\").dropDatabase()"'
+docker exec -i celeste-database-1 sh -c 'mongorestore -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --archive --gzip' < /root/celeste-v1/db.archive.gz
+$old up -d server nginx
+```
+
+### 5.7 After the cut-over: one compose file, one `.env`
+
+Once, on the production server, after the merged `docker-compose.yml` is copied to `/root/celeste` (where `.env` already holds the current settings since 2026-12-21, and `.env.prod` is a link to it: check with `ls -la`). The database restarts (under a minute of downtime):
+
+```bash
+cd /root/celeste
+sed -i '/^COMPOSE_FILE=/d' .env               # it named the second compose file
+rm .env.prod docker-compose.replicaset.yml   # .env.prod is only a link to .env
+docker compose config --quiet && echo OK
+docker compose up -d --wait database server && docker restart nginx
+```
+
+From then on, plain `docker compose` commands in `/root/celeste`. After replacing `server`, always `docker restart nginx` (it keeps the old address and answers 502). To roll back to the previous version after this step, first copy `docker-compose.yml`, `.env` and `.env.prod` back from `/root/celeste-v1`, then follow § 5.6 with `$old` in place of `$dc`.
 
 ## 6. Mobile app: later
 

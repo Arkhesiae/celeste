@@ -6,7 +6,7 @@ Review of 2026-12-03, branch `cherry-picking` (`0bc4e1c`), compared with `main` 
 
 | # | Status |
 |---|---|
-| 1 | `docker-compose.replicaset.yml`, to apply in production (tried locally) |
+| 1 | Replica set in `docker-compose.yml` (merged from `docker-compose.replicaset.yml` on 2026-12-21) |
 | 2 | `backend/scripts/upgradeFromV1.js`, to run once (tested) |
 | 3 | Same script |
 | 4 | **Open** (the fix was reverted on 2026-12-04 with the other mobile changes) |

@@ -1,10 +1,42 @@
 // Les notes de version, de la plus récente à la plus ancienne. Un contenu fixe : un simple module, plus un store Pinia.
 export const PATCH_NOTES = [
   {
+    id: '1.1.0',
+    version: 'v1.1',
+    releaseDate: '21/12/2026',
+    status: 'current',
+    description:
+      "Une version d'entretien, juste après la 1.0 : une correction dans l'historique des points et la fin de la migration des dates.",
+    bugFixes: [
+      {
+        title: 'Historique des points',
+        description:
+          "Un transfert reçu d'une personne dont le compte a été supprimé n'empêche plus l'historique de s'afficher : il apparaît au nom de « Compte supprimé ».",
+      },
+    ],
+    technicalNotes: [
+      {
+        title: 'Fin de la migration des dates',
+        description:
+          "Les jours des demandes, des équipes, des tours de service et les dates de naissance ne sont plus enregistrés qu'au format AAAA-MM-JJ. Les anciens champs ne sont plus lus ni écrits, et un script les retire de la base.",
+      },
+      {
+        title: 'Nettoyage du code',
+        description: 'Fonctions de dates devenues inutiles et scripts de mise à niveau vers la 1.0 supprimés.',
+      },
+      {
+        title: 'Déploiement simplifié',
+        description:
+          'Un seul fichier Docker Compose et un seul fichier de réglages en production ; la base de données redémarre toute seule.',
+      },
+    ],
+    links: [],
+  },
+  {
     id: '1.0.0',
     version: 'v1.0',
-    releaseDate: '15/12/2026',
-    status: 'future',
+    releaseDate: '21/12/2026',
+    status: 'stable',
     description:
       'Première version 1.0, une refonte complète : planning recalculé à partir des tours de service, demandes plus sûres et plus claires, contrôle des règles de repos, parcours XP, statistiques, nouvelle navigation et nouvelle identité visuelle.',
     improvements: [
@@ -173,7 +205,7 @@ export const PATCH_NOTES = [
     id: '0.202601.1',
     version: 'alpha-202601.1',
     releaseDate: '25/01/2026',
-    status: 'current',
+    status: 'stable',
     description:
       "Version majeure marquante avec l'introduction du panel de règles, des améliorations de l'interface mobile et une refactorisation globale du code.",
     improvements: [

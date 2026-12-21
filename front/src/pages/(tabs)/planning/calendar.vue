@@ -62,7 +62,6 @@
         v-if="mdAndDown"
         :model-value="showBottomSheet"
         inset
-        class="safe-area-bottom"
         @update:model-value="onBottomSheetClose"
       >
         <div class="d-flex flex-column ga-4">

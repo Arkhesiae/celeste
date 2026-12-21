@@ -209,7 +209,7 @@ export const MAIL_SAMPLES = {
   administrationRequest: {
     label: "Demande à l'administration",
     group: 'Demandes',
-    data: { ...demand, centerName: 'Paris CRNA', posterName: 'Alex MARTIN', posterContact: alex, accepterName: 'Camille DUPONT', accepterContact: camille },
+    data: { ...demand, centerName: 'Paris CRNA', centerOACI: 'LFFF', typeLower: 'remplacement', external: true, posterName: 'Alex MARTIN', posterContact: alex, accepterName: 'Camille DUPONT', accepterContact: camille },
   },
   announcement: {
     label: 'Annonce du centre',

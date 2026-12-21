@@ -2,7 +2,7 @@
   <v-sheet
     :rounded="rounded"
     :elevation="elevation"
-    class="py-4 px-4 position-relative safe-area-bottom"
+    class="pt-4 px-4 position-relative safe-area-bottom"
     color="surfaceContainer"
   >
     <div class="d-flex align-center justify-space-between mb-4 mr-2 ga-2">

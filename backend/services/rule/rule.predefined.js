@@ -13,6 +13,6 @@ export const predefinedRules = [
     {
         name: 'Envoi différé des demandes',
         description: 'Prévenir par mail les agents compatibles par vagues selon leur solde de points (les soldes les plus bas d\'abord)',
-        defaultValue: { enabled: false, bandSize: 10, delayMinutes: 30 },
+        defaultValue: { enabled: true, bandSize: 5, delayMinutes: 15 },
     },
 ];

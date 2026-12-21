@@ -82,6 +82,10 @@ const footer = (() => {
   return { name: 'footer', w, h, body: `<path d="${lines}" fill="none" stroke="${TONES.primary}" stroke-opacity="0.3" stroke-width="1.2"/>${shapes}` };
 })();
 
+// Le logo du site (front/src/assets/LOGO2.svg, corps blanc) sur fond transparent, pour l'en-tête des mails
+await sharp(path.resolve(import.meta.dirname, '../../front/src/assets/LOGO2.svg'), { density: 192 }).resize({ height: 208 }).png({ compressionLevel: 9 }).toFile(path.join(outDir, 'logo.png'));
+console.log('logo.png');
+
 for (const { name, w, h, body } of [header, footer]) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${BACKGROUND}"/>${body}</svg>\n`;
   fs.writeFileSync(path.join(outDir, `${name}.svg`), svg);

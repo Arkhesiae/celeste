@@ -370,7 +370,7 @@ const sendAdminEmail = async (req, res, next) => {
         const populatedDemand = await Demand.findById(demandId).populate([
             { path: 'posterId', select: 'name lastName email personalData.phoneNumber' },
             { path: 'accepterId', select: 'name lastName email personalData.phoneNumber' },
-            { path: 'centerId', select: 'name' },
+            { path: 'centerId', select: 'name OACI' },
             { path: 'posterShift.shift', populate: { path: 'variations' } },
             { path: 'posterShift.selectedVariation' },
             { path: 'posterShift.teamId', select: 'name' },

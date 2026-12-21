@@ -3,17 +3,17 @@
 </mj-column></mj-section>
 <mj-section background-color="#f0f4f6" border-radius="20px" padding="14px 20px">
   <mj-group>
-    <mj-column width="72%" vertical-align="middle">
+    <mj-column width="{{#if hidePoints}}100%{{else}}72%{{/if}}" vertical-align="middle">
       <mj-text padding="0" font-size="22px" font-weight="700">{{shift}}</mj-text>
       <mj-text padding="2px 0 0" font-size="12px" font-weight="700" color="#40484C">{{startTime}} - {{endTime}}</mj-text>
       <mj-text padding="0" font-size="12px" color="#40484C">Dans l'équipe {{teamName}}</mj-text>
     </mj-column>
-    {{#ifNotEquals demandType 'switch'}}
+    {{#ifNotEquals demandType 'switch'}}{{#unless hidePoints}}
     <mj-column width="28%" vertical-align="middle">
       <mj-text align="right" padding="0" font-size="24px" font-weight="900" color="#675496">{{points}}</mj-text>
       <mj-text align="right" padding="0" font-size="11px" color="#40484C">points</mj-text>
     </mj-column>
-    {{/ifNotEquals}}
+    {{/unless}}{{/ifNotEquals}}
   </mj-group>
 </mj-section>
 {{#if exchange}}

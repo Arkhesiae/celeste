@@ -31,7 +31,6 @@
     :model-value="showBottomSheet"
     inset
     scrim="true"
-    class="safe-area-bottom"
     @update:model-value="onBottomSheetClose"
   >
     <CalendarPanel

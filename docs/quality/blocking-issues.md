@@ -245,6 +245,7 @@ Existing production accounts `admin-<oaci>@celeste-app.fr` still have the old gu
 
 ### 134. Startup admin accounts count as ordinary members — P2
 `backend/bootstrap/seedAdmin.js:17` and `:62` give the master and each center's `admin-<oaci>` account `Number.MAX_SAFE_INTEGER` points, reset at every startup; the local ones are verified, active members of their center. Statistics leave them out (`personAccount()`, `utils/accounts.js`). Member and user lists still include them (so the admin panel's « Utilisateurs » tile does not equal the length of the list it opens), and they can send any number of points to a colleague. Read from the code, not reproduced.
+Seen on the test server (2026-12-21): three transfers sent from `admin-lff1` on 2026-12-13 (10 million to 100 trillion points) gave three ordinary members huge balances. `personAccount()` leaves out the sending account, not the people who received its points, so the center's average balance (`services/stat/stat.center.js`) read about 588 billion instead of about 7.
 *(Considered okay, owner's decision of 2026-11-28.)*
 *Was #91.*
 

@@ -11,7 +11,7 @@
     </template>
 
     <!-- Identité, points et équipe -->
-    <v-card min-width="300" class="pa-4 mb-1">
+    <v-card min-width="300" color="surfaceContainer" elevation="4" class="user-menu-card pa-4 mb-1">
       <v-list>
         <v-list-item>
           <template #prepend>
@@ -58,7 +58,7 @@
     </v-card>
 
     <!-- Actions -->
-    <v-card>
+    <v-card color="surfaceContainer" elevation="5" class="user-menu-card">
       <!-- Trois liens reliés en un seul groupe -->
       <v-btn-group connected variant="flat" color="primaryContainer" size="small" class="w-100 pa-0">
         <v-btn class="flex-grow-1" prepend-icon="mdi-account-cog" @click="$emit('navigate-profile')"> Profil </v-btn>
@@ -127,6 +127,12 @@ const hasPhone = computed(() => authStore.userData.phone);
 </script>
 
 <style scoped>
+/* Ombre plus claire que celle de Vuetify (0.3 et 0.15) */
+.user-menu-card {
+  --v-shadow-key-opacity: 0.15;
+  --v-shadow-ambient-opacity: 0.08;
+}
+
 :deep(.v-list-item) .v-list-item__overlay {
   background-color: transparent !important;
 }

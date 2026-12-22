@@ -34,7 +34,7 @@ One line per item, with the date. Move items between sections as they progress.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
-- (2026-12-21) **Release 1.1** (tag `v1.1`): front and backend at 1.1.0, patch note `v1.1`; the `v1.0` note now carries its real release date (21/12/2026). Content: the day-field cut-over, the points history fix and the single production compose file (three lines below).
+- (2026-12-22) **Release 1.1** (tag `v1.1`): front and backend at 1.1.0, patch note `v1.1`; the `v1.0` note now carries its real release date (21/12/2026). Content: the day-field cut-over, the points history fix and the single production compose file (three lines below).
 - (2026-12-21) Day fields: the old `Date` fields are no longer written or read (schemas, services, front, seeds, tests); `dayAccess.js`, the unused date helpers, `migrateDayFields.js` and `upgradeFromV1.js` are deleted; the API returns only days (`activationDay` instead of `activationDate` in `GET /rotation/status/:centerId`).
 - (2026-12-21) Points history: a transfer whose sender's account was deleted shows « Compte supprimé » instead of breaking the list (`queries/points.js`; deployed).
 - (2026-12-21) Production compose: `docker-compose.replicaset.yml` merged into `docker-compose.yml`, settings read from `.env`, database restarts by itself. In use on the server.

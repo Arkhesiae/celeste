@@ -3,7 +3,7 @@ export const PATCH_NOTES = [
   {
     id: '1.1.0',
     version: 'v1.1',
-    releaseDate: '21/12/2026',
+    releaseDate: '22/12/2026',
     status: 'current',
     description:
       "Une version d'entretien, juste après la 1.0 : une correction dans l'historique des points et la fin de la migration des dates.",

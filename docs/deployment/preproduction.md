@@ -17,7 +17,7 @@ Written 2026-12-03. Covers a test (pre-production) server on `test.celeste-app.f
 | Deleted rotations are read again | Same script |
 | `JWT_SECRET` and `JWT_REFRESH_SECRET` have no fallback any more | Define both in `.env.prod`. New values sign everybody out once |
 | Old absences and chosen variations (`planningmodifications`) are not carried over | Nothing (decision of 2026-11-29) |
-| Days are stored as `YYYY-MM-DD` strings | Done on 2026-12-21 (`scripts/migrateDayFields.js`); the old `Date` fields: § 5.8 |
+| Days are stored as `YYYY-MM-DD` strings | Done on 2026-12-21 (`scripts/migrateDayFields.js`); the old `Date` fields were removed on 2026-12-22: § 5.8 |
 | Team cycle offsets | **Do not run** `migrateCycleOffsets.js --apply` in this release (#140) |
 
 ### 1.2 Added by this preparation
@@ -127,7 +127,8 @@ Remove-Item $env:TEMP\celeste-prod.archive.gz, $env:TEMP\avatars.tgz
 ```bash
 bash restore-db.sh ../celeste-prod.archive.gz <db>      # must report a non-zero number of users
 
-# A dump made before 2026-12-21 must first be upgraded with the scripts of commit dcd0d38 (upgradeFromV1.js, migrateDayFields.js), removed since
+# A dump made before 2026-12-21 must first be upgraded with the scripts of commit dcd0d38 (upgradeFromV1.js, migrateDayFields.js), removed since;
+# a dump older than 2026-12-22 also needs dropOldDayFields.js of commit 0520e9d
 
 # Read-only consistency check
 docker compose run --rm server node scripts/checkAcceptedSwitches.js
@@ -294,17 +295,9 @@ docker compose up -d --wait database server && docker restart nginx
 
 From then on, plain `docker compose` commands in `/root/celeste`. After replacing `server`, always `docker restart nginx` (it keeps the old address and answers 502). To roll back to the previous version after this step, first copy `docker-compose.yml`, `.env` and `.env.prod` back from `/root/celeste-v1`, then follow § 5.6 with `$old` in place of `$dc`.
 
-### 5.8 Remove the old `Date` fields
+### 5.8 Remove the old `Date` fields (done on 2026-12-22)
 
-Order matters: the previous version still writes these fields and gives a missing `fromDate` a default value. Deploy the version that no longer reads them **first**, then, after a backup:
-
-```bash
-cd /root/celeste
-docker compose exec server node scripts/dropOldDayFields.js                          # dry-run: no line "SANS JOUR"
-docker compose exec server node scripts/dropOldDayFields.js --apply --confirm=myDb   # then 0 everywhere
-```
-
-There is no way back but the backup. Once run on every database, delete the script, `lib/dropOldDayFields.js` and its test.
+Done in production on 2026-12-22, after deploying v1.1 (backup in `/root/celeste-before-v1.1`, previous image `celeste:before-v1.1`), with `scripts/dropOldDayFields.js`. The test server and local databases are cloned from production, so the script was deleted afterwards (last present in commit `0520e9d`).
 
 ## 6. Mobile app: later
 

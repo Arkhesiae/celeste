@@ -1,10 +1,12 @@
-# Release blockers (upgrade from the last public version)
+# Release blockers (upgrade from the last public version) (archive)
+
+> Archived on 2026-12-22, when v1.1 went to production. Frozen, with no successor: blockers 1 to 3 are done, 4 is #159 in `docs/quality/blocking-issues.md`.
 
 Review of 2026-12-03, branch `cherry-picking` (`0bc4e1c`), compared with `main` (`8e71db9`, 2026-01-26), **taken to be the last public version**. Front and back deployed together, same database. Only blocking issues are listed; everything else stays in `blocking-issues.md`.
 
-**Update (2026-12-21):** 1, 2 and 3 are done in production.
+**Update (2026-12-22):** 1, 2 and 3 are done in production (2026-12-21), and v1.1 is deployed there.
 
-**Update (2026-12-03, later the same day):** 2 and 3 are fixed in the code and 1 has its configuration file; what remains is to run them. 4 is still open, left for the mobile work: [`../deployment/preproduction.md`](../deployment/preproduction.md).
+**Update (2026-12-03, later the same day):** 2 and 3 are fixed in the code and 1 has its configuration file; what remains is to run them. 4 is still open, left for the mobile work: [`../deployment/preproduction.md`](../../deployment/preproduction.md).
 
 | # | Status |
 |---|---|

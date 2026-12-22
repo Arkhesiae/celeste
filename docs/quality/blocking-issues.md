@@ -1,49 +1,49 @@
 # Known issues
 
-Last reviewed: 2026-12-09 (each open issue checked again against the code; fixed ones removed). Scope: `backend/` in full (static checks, route/auth review); `front/` only where noted.
+Started on 2026-12-22 from the open issues of [`../archive/2026-12-22-v1.1/blocking-issues.md`](../archive/2026-12-22-v1.1/blocking-issues.md) (last full review 2026-12-09, fixed ones were already removed). Production runs v1.1 since that day, as a MongoDB replica set.
 
-This file lists **open issues only** (a fixed one is removed: its fix is described in `CLAUDE.md`, the roadmap and git history), **ranked by how easy they are to fix** (cheapest first, severity breaking ties). **Numbers were reassigned on 2026-11-28 and follow the ranking of that day**; they then stay the same until the next reordering, and a new issue takes the next free number. They start at 101 so that the former numbers (1 to 99, still used by the roadmap, git history and comments about closed issues) keep one meaning: the "Was" column maps them. **P0** = the app cannot run or is trivially compromised; **P1** = serious security/correctness defect; **P2** = latent bug or hardening; **P3** = cosmetic or housekeeping.
-
-Whatever the ease, **#119 comes before any production deploy**. The upgrade from `main` is described in [`../deployment/preproduction.md`](../deployment/preproduction.md); what it was blocked by is in [`release-blockers.md`](release-blockers.md) (2026-12-03).
+This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **ranked by how easy they are to fix** (cheapest first, severity breaking ties). Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **170**.
 
 ## Ranking
 
-| # | Issue | Sev. | Effort | Was |
-|---|---|---|---|---|
-| 159 | Android app refused by CORS (`https://localhost` removed) | P1 | under 1 h | new |
-| 160 | A refused avatar upload is not reported | P2 | 1 h | new |
-| 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h | new |
-| 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h | new |
-| 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h | 94 |
-| 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h | 47 |
-| 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h | 23 |
-| 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h | 73 |
-| 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h | 57 |
-| 150 | A front build run from a lowercase drive path (`c:...`) produces an app that does not start | P2 | 1 h | new |
-| 112 | A network error at session resume ends the session | P2 | 2 h | 69 |
-| 113 | Intermittent router error when a page is opened directly | P2 | to investigate | 78 |
-| 114 | A full backend test run can hang | P2 | to investigate | 79 |
-| 116 | Request bodies and avatar upload | P1 | 2 h | 11 |
-| 117 | No brute-force protection or throttling | P1 | half a day | 8, 6, 25 |
-| 118 | SNS inbound-mail webhook is unauthenticated | P1 | half a day | 7 |
-| 119 | Production MongoDB standalone, flows need transactions | P1 | half a day (ops) | 21 |
-| 120 | Moving a team in the cycle also rewrites its past planning | P1 | 1-2 days | 67 |
-| 121 | A day of an activated rotation can be edited after a simple confirmation | P1 | 1 h to remove, days to version | 68 |
-| 122 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day | 22 |
-| 123 | Navigation restructuring only partly verified | P2 | 1 day of testing | 56 |
-| 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision | 84 |
-| 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision | new |
-| 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h | new |
-| 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h | new |
-| 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h | new |
-| 166 | On touch devices tooltips now need a long press | P3 | 1-2 h, after a decision | new |
-| 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients | 61 |
-| 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision | new |
-| 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days | 35 |
-| 128 | Inactive accounts | P2 | 2 days | 52 |
-| 140 | The cycle migration can change past planning and leaves deleted teams out | P1 | 1-2 days, after a decision | new |
-| 129 | The cycle migration is not started | P1 | ops, after #140 | 40 |
-| 130 | Concurrent shifts on one day: what remains | P3 | several days | 82 |
+| # | Issue | Sev. | Effort |
+|---|---|---|---|
+| 159 | Android app refused by CORS (`https://localhost` removed) | P1 | under 1 h |
+| 160 | A refused avatar upload is not reported | P2 | 1 h |
+| 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
+| 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
+| 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
+| 108 | Overlapping shifts counted twice in the 48 h total | P2 | 1-2 h |
+| 109 | Cascaded cancellation mails give no reason | P2 | 1-2 h |
+| 110 | A cycle move cleans a member's whole future, not only their days in the team | P2 | 1-2 h |
+| 111 | An administrator is not told when an approval or rejection mail fails | P3 | 1 h |
+| 150 | A front build run from a lowercase drive path (`c:...`) produces an app that does not start | P2 | 1 h |
+| 112 | A network error at session resume ends the session | P2 | 2 h |
+| 113 | Intermittent router error when a page is opened directly | P2 | to investigate |
+| 114 | A full backend test run can hang | P2 | to investigate |
+| 116 | Request bodies and avatar upload | P1 | 2 h |
+| 117 | No brute-force protection or throttling | P1 | half a day |
+| 118 | SNS inbound-mail webhook is unauthenticated | P1 | half a day |
+| 119 | Center deletion still runs without a transaction | P3 | 1-2 h |
+| 120 | Moving a team in the cycle also rewrites its past planning | P1 | 1-2 days |
+| 121 | A day of an activated rotation can be edited after a simple confirmation | P1 | 1 h to remove, days to version |
+| 122 | The `confirmed` flag is not bound to what was previewed | P2 | 1 day |
+| 123 | Navigation restructuring only partly verified | P2 | 1 day of testing |
+| 124 | Duplicate day and variation names are never detected | P3 | under 1 h, after a decision |
+| 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision |
+| 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h |
+| 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h |
+| 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h |
+| 166 | On touch devices tooltips now need a long press | P3 | 1-2 h, after a decision |
+| 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients |
+| 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision |
+| 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days |
+| 128 | Inactive accounts | P2 | 2 days |
+| 140 | The cycle migration can change past planning and leaves deleted teams out | P1 | 1-2 days, after a decision |
+| 129 | The cycle migration is not started | P1 | ops, after #140 |
+| 130 | Concurrent shifts on one day: what remains | P3 | several days |
+|
+|
 
 ---
 
@@ -131,14 +131,9 @@ No past balance is stored: `front/src/utils/pointsTrack.js` rebuilds it from tod
 ### 118. SNS inbound-mail webhook is unauthenticated — P1
 `POST /api/ticket/inbound` (`services/email/email.inbound.js`) accepts any body: it does not verify the SNS signature or `TopicArn`, and it calls `confirmSubscription(message.SubscribeURL)` with a URL taken from the request (server-side request forgery). Anyone can inject ticket replies on behalf of any user, or make the server fetch arbitrary URLs.
 
-### 169. The production backup cron turns the database back into a standalone server — P1
-The cron line of the production server (`docker compose run --rm backup`, every 6 hours) reads `docker-compose.yml` alone, and `backup` depends on `database`: once production runs with `docker-compose.replicaset.yml`, Compose sees a different configuration and recreates the database container without its replica set, so the application (`replicaSet=rs0`) loses its database. Reproduced on 2026-12-21 in a copy on the test server. Production is not affected before the cut-over.
-**Fix:** `docker compose run --rm --no-deps backup` in the crontab (checked: the container is kept and the backup works), step 5.2 of `docs/deployment/preproduction.md`. Since the same day the replica set is in `docker-compose.yml` itself and the second file is gone, so once production has the merged file no command can forget it.
-
-### 119. Production MongoDB is a standalone server but several flows need transactions — P1
-`inTransaction` (`utils/mongo.js`, used by team changes, cycle position changes, rotation activation, demand accept, cancel and withdraw, center transfer, and since 2026-11-28 every point transfer, a user's own and the job's) uses `session.withTransaction`, which fails on a standalone `mongod` ("Transaction numbers are only allowed on a replica set member or mongos"). The root `docker-compose.yml` starts `mongo:8.0` with `--bind_ip_all --port 27017` and no `--replSet`; only `backend/docker-compose.yml` (dev) sets `--replSet rs0`. If production runs this way, all of those flows return 500 (the transfer job moves nothing and leaves its transfers `pending`).
-Production runs as a one-member replica set since 2026-12-21; the setting is in the root `docker-compose.yml` (first in a separate `docker-compose.replicaset.yml`, merged the same day), with `&replicaSet=rs0` in `MONGO_URI`.
-Center deletion stays without a transaction for this reason (it marks the center last, so it can be run again after a failure). Once production is a replica set, it can be wrapped in `inTransaction`.
+### 119. Center deletion still runs without a transaction — P3
+`services/center/center.delete.js` (`deleteCenter`) does not use `inTransaction`: it was written for a standalone production `mongod`, which refuses transactions. Production runs as a one-member replica set since 2026-12-21 (setting in the root `docker-compose.yml`, `&replicaSet=rs0` in `MONGO_URI`), so every other flow that needs a transaction works there. A failed deletion still leaves the center visible and can be run again (it marks the center last), and demands and entries from today on are not cleaned (#127).
+**Fix:** wrap `deleteCenter` in `inTransaction` and clean the upcoming period of its users with `sanitizeUserPeriods`.
 
 ---
 
@@ -188,7 +183,7 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 - Converted demands also keep `posterShift.selectedVariation` of the old shift.
 - **Rotation day edit with `confirmed`** (#121): same `Shift` id, so entries stay attached with new hours, past included; a removed variation stays on the entries that use it; a day turned to rest drops its hour patches from the planning.
 - **Cycle position** (`team.cyclePosition.js`): entries are cleaned only from the `date` sent by the client, which is not checked to be today, while the new offset applies to every day (#120).
-- **`deleteCenter`**: demands and entries from today on are not cleaned; sanitizing them needs a transaction (#119).
+- **`deleteCenter`**: demands and entries from today on are not cleaned; sanitizing them needs a transaction, possible since production is a replica set (#119).
 - **Outdated demands**: a demand whose author no longer holds the shift cannot be accepted, but it stays listed until cancelled or expired.
 
 ### 128. Inactive accounts — P2
@@ -204,7 +199,7 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 **Fix:** needs a decision. Check equivalence for every rotation length in the center's activation history (without reducing the offset modulo the current length, if the formula allows it), include deleted teams and centers, and add a `--check` that counts every team still read through `cycleStartDate`.
 
 ### 129. The cycle migration is not started — P1
-**Day fields: fixed on 2026-12-21.** Production and test hold every day as a string, the code no longer writes or reads the old `Date` fields. Left to run: `scripts/dropOldDayFields.js` after deployment (`../deployment/preproduction.md` § 5.8).
+**Day fields: fixed on 2026-12-21.** Production and test hold every day as a string, the code no longer writes or reads the old `Date` fields. `scripts/dropOldDayFields.js` was run in production on 2026-12-22 after deploying v1.1 (0 old field left); the test server and local databases are cloned from production, so the script was deleted (last present in commit `0520e9d`).
 **Remains, cycle:** on 2026-12-21 no team has a `cycleOffset` and no center an anchor, in production and test: 97 teams are read through `Team.cycleStartDate`, so that field and its fallback (tagged `TEMPORARY(day-fields)`) must stay until `migrateCycleOffsets.js` can be run (#140). On the local database (dry-runs of 2026-11-29) one "Bordeaux" center was blocked (11 teams for a 12-day rotation).
 
 ### 130. Concurrent shifts on one day: what remains — P3

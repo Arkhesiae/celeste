@@ -14,7 +14,7 @@ style `<domain>.<action>.js` (`user.team.js`, `demand.accept.js`).
 | Where | Anomaly | Proposed |
 |---|---|---|
 | `backend/error/` | singular folder with a single file (`AppError.js`); the other error code is `middleware/errorHandler.js` | `backend/errors/AppError.js`, or `utils/AppError.js` |
-| `backend/scripts/` | two temporary scripts (`migrateCycleOffsets.js`, `dropOldDayFields.js`); another `scripts/` folder exists at the repository root (`backup_mongo.sh`, ssh helpers) | `backend/scripts/migrations/` and a note that they are deleted after the cut-over; keep one rule for what goes in the root `scripts/` |
+| `backend/scripts/` | one temporary script (`migrateCycleOffsets.js`; `dropOldDayFields.js` was run and deleted on 2026-12-22); another `scripts/` folder exists at the repository root (`backup_mongo.sh`, ssh helpers) | `backend/scripts/migrations/` and a note that they are deleted after the cut-over; keep one rule for what goes in the root `scripts/` |
 | repository root | tracked files that are not part of the app: `replacement.txt`, `ssh_config`, `Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt`, an empty `.env` (known issue #5) | remove from git, add to `.gitignore` |
 
 ## 2. Layering (`routes → controllers → services → models`)

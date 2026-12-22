@@ -25,6 +25,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Authentication and authorization fixes from `docs/quality/blocking-issues.md` (#117, #116, #118).
 
 ## In progress
+- (2026-12-22) Release v1.1.1 (patch): changes since `v1.1` go into the `1.1.1` entry of `front/src/data/patchNotes.js` (planned date 31/12/2026, to correct on release day). At release: set the date, bump `front/package.json` and `backend/package.json` (and their lock files) to 1.1.1, tag `v1.1.1`.
 - (2026-12-11) Donation tracking through Enable Banking (read-only access to the owner's BoursoBank account): stage 1, check what the bank returns with the throwaway `backend/scripts/enableBankingProbe.js`; then the donation records and the dashboard figures.
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 

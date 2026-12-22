@@ -14,7 +14,7 @@
           />
         </template>
         <template v-else>
-          <v-card-title class="flex-shrink-1" :class="smAndDown ? 'text-title-large' : 'text-headline-large'">
+          <v-card-title class="flex-shrink-1" :class="smAndDown ? 'text-title-medium' : 'text-title-large'">
             {{ rotation.name }}
           </v-card-title>
         </template>

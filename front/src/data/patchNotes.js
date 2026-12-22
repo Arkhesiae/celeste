@@ -1,6 +1,32 @@
 // Les notes de version, de la plus récente à la plus ancienne. Un contenu fixe : un simple module, plus un store Pinia.
 export const PATCH_NOTES = [
   {
+    id: '1.1.1',
+    version: 'v1.1.1',
+    // Date prévue, à corriger le jour de la sortie (le statut « à venir » en dépend)
+    releaseDate: '31/12/2026',
+    description: 'Une version corrective : la carte de dons et la préparation de la migration des cycles.',
+    bugFixes: [
+      {
+        title: 'Carte de dons',
+        description:
+          "Le bon IBAN remplace celui d'exemple. La carte précise qu'un don n'est pas obligatoire et qu'aucun montant n'est attendu, avec un lien vers la page du financement.",
+      },
+    ],
+    technicalNotes: [
+      {
+        title: 'Migration des cycles des équipes',
+        description:
+          "Le script de migration vérifie maintenant chaque longueur de tour de service utilisée par le centre et garde l'ancre déjà posée : il ne peut plus modifier un planning passé.",
+      },
+      {
+        title: 'Nettoyage',
+        description: 'Le script qui a retiré les anciens champs de dates de la base est supprimé, son travail étant fait.',
+      },
+    ],
+    links: [],
+  },
+  {
     id: '1.1.0',
     version: 'v1.1',
     releaseDate: '22/12/2026',

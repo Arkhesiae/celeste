@@ -29,7 +29,7 @@ import mongoose from 'mongoose';
 import { Temporal } from '@js-temporal/polyfill';
 import Center from '../models/Center.js';
 import Team from '../models/Team.js';
-import '../models/Rotation.js';
+import Rotation from '../models/Rotation.js';
 import { findLatestRotation } from '../services/rotation/index.js';
 import { cycleDayIndex } from '../services/team/index.js';
 
@@ -92,9 +92,24 @@ const analyse = async (center) => {
 
     if (anomalies.length) return { status: 'blocked', anomalies, teams, total };
 
-    // Ancre = plus ancien début de cycle ; offset = écart en jours modulo la longueur du cycle
-    const anchor = dated.map((t) => toPlainDate(t.cycleStartDate)).reduce((min, d) => (Temporal.PlainDate.compare(d, min) < 0 ? d : min));
+    // Ancre = celle que le centre a déjà (posée par PUT /team/:id/cycle-position : les offsets existants, équipes supprimées
+    // comprises, restent valables), sinon le plus ancien début de cycle ; offset = écart en jours modulo la longueur du cycle
+    const anchor = center.cycleAnchorDay
+        ? toPlainDate(center.cycleAnchorDay)
+        : dated.map((t) => toPlainDate(t.cycleStartDate)).reduce((min, d) => (Temporal.PlainDate.compare(d, min) < 0 ? d : min));
     const plan = dated.map((t) => ({ team: t, offset: mod(daysBetween(anchor, t.cycleStartDate), total) }));
+
+    // Le début de cycle d'une équipe bouge d'un multiple de la longueur actuelle ; un jour sous une rotation d'une autre
+    // longueur (passée, rotations supprimées comprises, ou à venir) ne change que si ce décalage n'en est pas un multiple
+    const lengths = new Set((await Rotation.find({ centerId: center._id, 'activationDays.0': { $exists: true } }).select('days').lean())
+        .map((r) => r.days?.length).filter(Boolean));
+    for (const { team, offset } of plan) {
+        const shift = daysBetween(anchor.add({ days: offset }), team.cycleStartDate);
+        const broken = [...lengths].filter((length) => mod(shift, length) !== 0);
+        if (broken.length) {
+            anomalies.push(`équipe ${team.name} : début de cycle décalé de ${shift} jour(s), ce qui change les jours sous les rotations de ${broken.join(', ')} jour(s)`);
+        }
+    }
 
     const seen = new Map();
     for (const { team, offset } of plan) {

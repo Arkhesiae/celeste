@@ -24,13 +24,26 @@
           <v-icon icon="mdi-fire" size="36" color="primary" />
         </v-sheet>
 
-        <h2 class="campaign-title text-center mb-3">En route vers Céleste 1.0</h2>
+        <h2 class="campaign-title text-center mb-3">Bienvenue sur Céleste 1.0</h2>
 
         <p class="campaign-desc text-center text-medium-emphasis text-body-large">
           Céleste simplifie les remplacements et les permutations de vacations entre contrôleurs. Vos dons financent ce
           qui le fait tourner : le serveur et la base de données, le nom de domaine, l’envoi des e-mails et les outils
           de développement. Chaque contribution, quel que soit son montant, aide à garder le service en ligne.
         </p>
+
+        
+
+        <div class="d-flex justify-center mt-2">
+          <v-btn
+            to="/information/financement"
+            variant="text"
+            color="primary"
+            append-icon="mdi-arrow-right"
+          >
+            Voir le financement de Céleste
+          </v-btn>
+        </div>
       </div>
 
       <v-card class="mb-4 main-card" variant="outlined">
@@ -108,6 +121,13 @@
             </ul>
             <UndrawDrinkCoffee class="art-illustration art-illustration--static allocation__art" />
           </div>
+          <div class="d-flex justify-center mt-2">
+        
+          <p class="campaign-desc text-center text-disabled text-body-small">
+            <strong>Un don n'est absolument pas obligatoire</strong> et aucun montant n'est attendu : Céleste reste
+            accessible à tous, que vous donniez ou non.
+          </p>
+            </div>
         </v-card-text>
       </v-card>
 
@@ -265,7 +285,7 @@ const paymentItems: PaymentItem[] = [
   {
     id: 'iban',
     label: 'Virement · IBAN',
-    value: 'FR76 3000 6000 0112 3456 7890 189',
+    value: 'FR76 1820 6004 7065 1279 8359 886',
     icon: 'mdi-credit-card-outline',
     iconBg: 'blue-lighten-5',
     iconColor: 'blue-darken-2',

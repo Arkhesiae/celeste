@@ -39,8 +39,8 @@ This file lists **open issues only**: a fixed one is removed, and its fix is des
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days |
 | 128 | Inactive accounts | P2 | 2 days |
-| 140 | The cycle migration can change past planning and leaves deleted teams out | P1 | 1-2 days, after a decision |
-| 129 | The cycle migration is not started | P1 | ops, after #140 |
+| 140 | ~~The cycle migration can change past planning~~ fixed 2026-12-22 | - | - |
+| 129 | The cycle migration is not started | P1 | ops: dry-run, then `--apply` |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days |
 |
 |
@@ -189,18 +189,18 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 ### 128. Inactive accounts — P2
 - Undecided: the scheduled transfer of a demand (work already done) still runs for an inactive account or a user with a pending center transfer.
 
-### 140. The cycle migration can change past planning and leaves deleted teams out — P1
-`backend/scripts/migrateCycleOffsets.js`. Do not drop `Team.cycleStartDate` before these are solved: past planning is computed from it.
-- Deleted teams (`:62`) and deleted centers (`:123`) are never migrated and are not reported, although `computeUserShifts` reads deleted teams for past days. The local database holds 13 deleted teams with a `cycleStartDate` and no `cycleOffset`.
-- `offset` is reduced modulo the **current** rotation length, and equivalence (`verifyEquivalence`, `:50`) is only checked with that length. A day under a rotation of another length changes when a team's start is a full current cycle or more after the anchor. Reproduced (past rotation 3 days, current 4, starts 7 days apart): the center is reported ready, is written, and that team's past day moves from cycle index 2 to 0. Future activations of another length are affected the same way.
-- Read in the code, not reproduced: a center only partly migrated gets a new anchor (`:97`), while a deleted team that already has a `cycleOffset` keeps one relative to the old anchor.
-- There is no `--check`: skipped and blocked centers exit 0, so nothing says when no team depends on the old field any more.
+### 140. The cycle migration can change past planning — fixed on 2026-12-22
+`backend/scripts/migrateCycleOffsets.js`. Re-assessed on 2026-12-22 against the real risks (the formula is `cycleDayIndex`, `services/team/team.cycleIndex.js`: index = (day − start of cycle) mod L, L = length of the rotation in force that day).
+- **Rotation lengths (the only real risk, now checked exactly).** The script moves a team's start of cycle by a whole number of current cycles (offset reduced modulo the current length L). A day changes only under a rotation of another length L' that this move is not a multiple of, and only for a team whose start is L days or more after the anchor (otherwise the start does not move at all). Fix: before writing, the script compares each team's move with the length of every rotation ever activated in the center (deleted ones included, since the past is read from them, and future activations) and blocks the center on a mismatch, naming the team and the lengths. With every rotation of the same length, as almost always (owner, 2026-12-22), nothing can change, and the old date-range check (`verifyEquivalence`) already covered that case.
+- **Existing anchor.** `PUT /team/:id/cycle-position` already sets an anchor and offsets on a center that has none. The script used to compute a new anchor for such a center, which would have moved the planning of a deleted team holding an offset. It now keeps the center's anchor (offsets written by that endpoint stay identical, since it also rewrites `cycleStartDate` to match).
+- **Deleted teams and centers: no risk, on purpose not migrated** (owner, 2026-12-22). A team without `cycleOffset` keeps being read through `cycleStartDate` (`cycleStartOf`), whatever its center's anchor, so their past planning does not move. Consequence for later: dropping `Team.cycleStartDate` from the schema would remove the past planning of deleted teams; give them an offset first or accept that.
+- Not a risk: blocked or skipped centers are only printed (exit 0, no `--check`): read the summary line of the dry-run.
 
-**Fix:** needs a decision. Check equivalence for every rotation length in the center's activation history (without reducing the offset modulo the current length, if the formula allows it), include deleted teams and centers, and add a `--check` that counts every team still read through `cycleStartDate`.
+**Is it safe in production?** Yes for every center the dry-run reports `PRÊT`: `cycleStartDate` is never modified, the backup is only needed for the offsets, and `--rollback --apply` returns to the old reading. Not run against a database after this change (no MongoDB reachable locally); the length check was verified by hand on the case reproduced before (past 3 days, current 4, starts 7 days apart: now blocked).
 
 ### 129. The cycle migration is not started — P1
 **Day fields: fixed on 2026-12-21.** Production and test hold every day as a string, the code no longer writes or reads the old `Date` fields. `scripts/dropOldDayFields.js` was run in production on 2026-12-22 after deploying v1.1 (0 old field left); the test server and local databases are cloned from production, so the script was deleted (last present in commit `0520e9d`).
-**Remains, cycle:** on 2026-12-21 no team has a `cycleOffset` and no center an anchor, in production and test: 97 teams are read through `Team.cycleStartDate`, so that field and its fallback (tagged `TEMPORARY(day-fields)`) must stay until `migrateCycleOffsets.js` can be run (#140). On the local database (dry-runs of 2026-11-29) one "Bordeaux" center was blocked (11 teams for a 12-day rotation).
+**Remains, cycle:** on 2026-12-21 no team has a `cycleOffset` and no center an anchor, in production and test: 97 teams are read through `Team.cycleStartDate`, so that field and its fallback (tagged `TEMPORARY(day-fields)`) must stay until `migrateCycleOffsets.js` is run (it can be since #140 was fixed on 2026-12-22; deleted teams stay on `cycleStartDate` after it). On the local database (dry-runs of 2026-11-29) one "Bordeaux" center was blocked (11 teams for a 12-day rotation).
 
 ### 130. Concurrent shifts on one day: what remains — P3
 A day that holds two shifts is flagged (`concurrentShifts`, see `CLAUDE.md`), but by decision it is not modelled with several shifts, so on such a day:
@@ -261,7 +261,8 @@ The field is in `models/Demand.js` and nothing reads or writes it, so no demand 
 
 ---
 
-### 167. The donation card of the dashboard shows what looks like a sample IBAN — P1
+### 167. The donation card of the dashboard shows what looks like a sample IBAN — fixed on 2026-12-22
+**Fixed:** the owner's real IBAN replaced the sample one (checksum valid). The phone number is still not checked.
 `front/src/components/Financement/Donations.vue` (`paymentItems`): `FR76 3000 6000 0112 3456 7890 189` has the digits of the usual documentation example. Users are invited to copy it: a donation would not arrive. Put the real account (or remove the line) before release. Not checked: the phone number.
 
 ### 168. The figures of the financing page are typed by hand and stop in January 2026 — P3

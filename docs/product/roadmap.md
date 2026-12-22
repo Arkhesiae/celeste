@@ -29,5 +29,8 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-22) Donation card: says that a donation is not mandatory and that no amount is expected, with a link to the financing page.
+- (2026-12-22) Donation card: the sample IBAN replaced by the owner's real one (known issue #167).
+- (2026-12-22) Known issue #140 re-assessed and fixed: `migrateCycleOffsets.js` blocks a center when a team's move would change a day under a rotation of another length (deleted rotations and future activations included) and keeps an anchor the center already has; deleted teams and centers stay out of the migration on purpose (read through `cycleStartDate`).
 - (2026-12-22) One-time script `backend/scripts/dropOldDayFields.js` deleted with its `lib/` file and its test (last present in commit `0520e9d`): run in production, and the test server and local databases are cloned from production. `Team.cycleStartDate` still goes with the cycle migration (#140).
 - (2026-12-22) v1.1 in production (tag `v1.1`): old `Date` fields dropped from the production database (`dropOldDayFields.js`). Roadmap, known issues and release blockers up to that day archived in `docs/archive/2026-12-22-v1.1/`.

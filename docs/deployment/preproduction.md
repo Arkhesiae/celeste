@@ -18,7 +18,7 @@ Written 2026-12-03. Covers a test (pre-production) server on `test.celeste-app.f
 | `JWT_SECRET` and `JWT_REFRESH_SECRET` have no fallback any more | Define both in `.env.prod`. New values sign everybody out once |
 | Old absences and chosen variations (`planningmodifications`) are not carried over | Nothing (decision of 2026-11-29) |
 | Days are stored as `YYYY-MM-DD` strings | Done on 2026-12-21 (`scripts/migrateDayFields.js`); the old `Date` fields were removed on 2026-12-22: § 5.8 |
-| Team cycle offsets | **Do not run** `migrateCycleOffsets.js --apply` in this release (#140) |
+| Team cycle offsets | Optional (#129): `node scripts/migrateCycleOffsets.js` (dry-run), then `--apply`, which writes only the centers reported `PRÊT` (#140 fixed on 2026-12-22) |
 
 ### 1.2 Added by this preparation
 

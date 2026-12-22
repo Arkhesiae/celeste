@@ -21,10 +21,10 @@
           <div v-if="activeRotation">
             <div class="d-flex align-center justify-space-between mb-2">
               <div>
-                <div class="text-headline-small font-weight-medium">
+                <div class="text-title-medium font-weight-medium">
                   {{ activeRotation.name }}
                 </div>
-                <div class="text-onPrimaryFixedVariant">
+                <div class="text-onPrimaryFixedVariant text-body-small">
                   Actif depuis le {{ formatDay(activeRotation.activationDay, undefined, undefined) }}
                 </div>
               </div>

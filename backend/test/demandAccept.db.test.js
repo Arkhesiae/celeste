@@ -120,6 +120,9 @@ test('impossible acceptances are refused, confirmed or not', async (t) => {
   const past = await post(await user(even), 2);
   await moveDemand(past, -2);
   await refused(past, await user(odd), 'DEMAND_PAST');
+  const swapOnly = await post(await user(even), 2);
+  await Demand.updateOne({ _id: swapOnly._id }, { type: 'switch' });
+  await refused(swapOnly, await user(odd), 'DEMAND_SWAP_ONLY'); // #157: a swap-only demand cannot be taken as a replacement
   await stillOpen(demand);
 });
 

@@ -56,6 +56,7 @@ export async function assertCanAccept (demand, userId, { isSwitch = false, sessi
     if (!demand || demand.deleted) refuse('Demande non trouvée', undefined, 404);
     if (demand.status !== 'open') refuse("Cette demande n'est plus disponible");
     if (sameId(demand.posterId, userId)) refuse('Vous ne pouvez pas accepter votre propre demande');
+    if (!isSwitch && demand.type === 'switch') refuse('Cette demande n\'accepte que les permutations', 'DEMAND_SWAP_ONLY');
 
     const user = await User.findById(userId).session(session);
     if (!user) refuse('Utilisateur non trouvé', undefined, 404);

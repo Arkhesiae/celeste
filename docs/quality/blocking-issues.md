@@ -33,13 +33,12 @@ This file lists **open issues only**: a fixed one is removed, and its fix is des
 | 155 | The points chart is wrong before a balance reset or a deleted transfer | P3 | half a day, after a decision |
 | 157 | The server lets a swap-only demand be accepted as a replacement | P2 | under 1 h |
 | 162 | Mobile calendar: the Sunday tile wraps onto its own line at 390 px | P2 | under 1 h |
-| 163 | Light theme: the switches of the parameters page barely show their state | P2 | under 1 h |
+| 163 | Light theme switch tracks (parameters, rules pages): intentional, do not fix | — | — |
 | 166 | On touch devices tooltips now need a long press | P3 | 1-2 h, after a decision |
 | 126 | Mails never checked in real mail clients | P3 | half a day, needs the clients |
 | 142 | Demand mails ignore the opt-out their footer promises | P2 | 2 h, after a decision |
 | 127 | Stale calendar entries after a rotation, cycle or team change | P2 | 1-2 days |
 | 128 | Inactive accounts | P2 | 2 days |
-| 140 | ~~The cycle migration can change past planning~~ fixed 2026-12-22 | - | - |
 | 129 | The cycle migration is not started | P1 | ops: dry-run, then `--apply` |
 | 130 | Concurrent shifts on one day: what remains | P3 | several days |
 |
@@ -49,9 +48,8 @@ This file lists **open issues only**: a fixed one is removed, and its fix is des
 
 ## Under an hour
 
-### 163. Light theme: the switches of the parameters page barely show their state — P2
-`front/src/pages/profile/[userId]/parameters.vue` (scoped `:deep(.v-switch__track)`: a 5 % white track): in the light theme an enabled and a disabled switch look nearly the same and the thumb is hard to see. Seen on 2026-12-05 in headless Edge (e-mail switches, on by default, and the level frame one, whose subtitle also says the state).
-**Fix:** drop those overrides, or colour them from the theme.
+### 163. Light theme: the switches of the parameters page barely show their state — INTENTIONAL, do not fix
+`front/src/pages/profile/[userId]/parameters.vue` (scoped `:deep(.v-switch__track)`: a 5 % white track) and the same styling on `front/src/pages/admin/rules.vue` (`custom-switch`): the faint track is the owner's design, the state is given by the icon and the thumb. Do not drop or recolour these overrides, and do not report them again (decision of 2026-12-23).
 
 ### 162. Mobile calendar: the Sunday tile wraps onto its own line at 390 px — P2
 `front/src/components/Calendar/CalendarMonth.vue` (formerly `CalendarMobile.vue`; week rows, `v-row` with `px-4 ga-1`): in some weeks the seventh day goes to the next line and takes the full width. Seen on 2026-12-05 in headless Edge at 390 px, on the committed code before the planning issues as well; not checked on a device.
@@ -189,15 +187,6 @@ How a stale entry behaves (`applyEntries`, `planning.userShifts.js`; checked on 
 ### 128. Inactive accounts — P2
 - Undecided: the scheduled transfer of a demand (work already done) still runs for an inactive account or a user with a pending center transfer.
 
-### 140. The cycle migration can change past planning — fixed on 2026-12-22
-`backend/scripts/migrateCycleOffsets.js`. Re-assessed on 2026-12-22 against the real risks (the formula is `cycleDayIndex`, `services/team/team.cycleIndex.js`: index = (day − start of cycle) mod L, L = length of the rotation in force that day).
-- **Rotation lengths (the only real risk, now checked exactly).** The script moves a team's start of cycle by a whole number of current cycles (offset reduced modulo the current length L). A day changes only under a rotation of another length L' that this move is not a multiple of, and only for a team whose start is L days or more after the anchor (otherwise the start does not move at all). Fix: before writing, the script compares each team's move with the length of every rotation ever activated in the center (deleted ones included, since the past is read from them, and future activations) and blocks the center on a mismatch, naming the team and the lengths. With every rotation of the same length, as almost always (owner, 2026-12-22), nothing can change, and the old date-range check (`verifyEquivalence`) already covered that case.
-- **Existing anchor.** `PUT /team/:id/cycle-position` already sets an anchor and offsets on a center that has none. The script used to compute a new anchor for such a center, which would have moved the planning of a deleted team holding an offset. It now keeps the center's anchor (offsets written by that endpoint stay identical, since it also rewrites `cycleStartDate` to match).
-- **Deleted teams and centers: no risk, on purpose not migrated** (owner, 2026-12-22). A team without `cycleOffset` keeps being read through `cycleStartDate` (`cycleStartOf`), whatever its center's anchor, so their past planning does not move. Consequence for later: dropping `Team.cycleStartDate` from the schema would remove the past planning of deleted teams; give them an offset first or accept that.
-- Not a risk: blocked or skipped centers are only printed (exit 0, no `--check`): read the summary line of the dry-run.
-
-**Is it safe in production?** Yes for every center the dry-run reports `PRÊT`: `cycleStartDate` is never modified, the backup is only needed for the offsets, and `--rollback --apply` returns to the old reading. Not run against a database after this change (no MongoDB reachable locally); the length check was verified by hand on the case reproduced before (past 3 days, current 4, starts 7 days apart: now blocked).
-
 ### 129. The cycle migration is not started — P1
 **Day fields: fixed on 2026-12-21.** Production and test hold every day as a string, the code no longer writes or reads the old `Date` fields. `scripts/dropOldDayFields.js` was run in production on 2026-12-22 after deploying v1.1 (0 old field left); the test server and local databases are cloned from production, so the script was deleted (last present in commit `0520e9d`).
 **Remains, cycle:** on 2026-12-21 no team has a `cycleOffset` and no center an anchor, in production and test: 97 teams are read through `Team.cycleStartDate`, so that field and its fallback (tagged `TEMPORARY(day-fields)`) must stay until `migrateCycleOffsets.js` is run (it can be since #140 was fixed on 2026-12-22; deleted teams stay on `cycleStartDate` after it). On the local database (dry-runs of 2026-11-29) one "Bordeaux" center was blocked (11 teams for a 12-day rotation).
@@ -258,15 +247,6 @@ Seen on the test server (2026-12-21): three transfers sent from `admin-lff1` on 
 The field is in `models/Demand.js` and nothing reads or writes it, so no demand can be reserved today. Whoever starts writing it must also enforce it in `assertCanAccept`, and clean it in `user.delete.js`.
 *(Unused for now and might be used later: not an issue, owner's decision of 2026-11-28.)*
 *Was part of S9.*
-
----
-
-### 167. The donation card of the dashboard shows what looks like a sample IBAN — fixed on 2026-12-22
-**Fixed:** the owner's real IBAN replaced the sample one (checksum valid). The phone number is still not checked.
-`front/src/components/Financement/Donations.vue` (`paymentItems`): `FR76 3000 6000 0112 3456 7890 189` has the digits of the usual documentation example. Users are invited to copy it: a donation would not arrive. Put the real account (or remove the line) before release. Not checked: the phone number.
-
-### 168. The figures of the financing page are typed by hand and stop in January 2026 — P3
-`front/src/data/funding.js`: no expense after 2026-01-11, and the recurring costs counted the AI agent at 15 € a month (fixed 2026-12-15). Impact: the page can show a budget that is better than the real one. Update 2026-12-15: the six missing Hetzner invoices (Feb to Dec 2026) were added from the Hetzner invoice list; AWS mails run through December 2026 and Anthropic from November 2026. The recurring costs now hold the averages actually paid (server 4.99 €/month, agent IA 9.34 €/month averaged over the 19 months since June 2025, unpaid months included, mails 3.36 €/month, domain 18.70 €/year, database and backups 0). Still missing: Cursor / Anthropic between February and October 2026 and a domain renewal in 2026.
 
 ---
 

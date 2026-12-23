@@ -25,7 +25,9 @@
               v-if="typeof rule.value === 'boolean'"
               :model-value="rule.value"
               readonly
+              :class="{ 'custom-switch': !smAndDown }"
               :disabled="rule.locked && !isMasterAdmin"
+              density="compact"
             />
             <span v-else class="text-label-large font-weight-bold">{{ summaryOf(rule) }}</span>
             <v-btn
@@ -214,3 +216,37 @@ const resetRule = async (rule) => {
 
 onMounted(fetchRules);
 </script>
+
+<style scoped>
+.custom-switch {
+  transform: scale(1);
+}
+
+:deep(.v-switch__track) {
+  background: rgba(var(--v-theme-primary), 1) !important;
+  /* background: rgba(255, 42, 42, 1) !important; */
+  opacity: 0.5 !important;
+}
+
+:deep(.v-switch__thumb) {
+  background: rgba(var(--v-theme-background), 1) !important;
+}
+
+:deep(.v-selection-control--dirty .v-switch__track) {
+  opacity: 1 !important;
+  background: rgba(var(--v-theme-primary), 1) !important;
+}
+
+.custom-switch:deep(.v-switch__track) {
+  height: 24px !important;
+  border: 1px solid rgba(173, 154, 154, 0.21);
+  min-width: 44px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.custom-switch:deep(.v-switch__thumb) {
+  height: 20px !important;
+  background: rgba(var(--v-theme-primary), 1) !important;
+  width: 20px !important;
+}
+</style>

@@ -55,6 +55,16 @@
               <v-switch :model-value="showFrame" readonly tabindex="-1" class="pointer-events-none" />
             </template>
           </SettingsRow>
+          <SettingsRow
+            icon="mdi-flag-checkered"
+            title="Parcours de découverte"
+            :subtitle="showOnboarding ? 'La carte est affichée sur le tableau de bord et le profil' : 'Carte masquée, votre progression est conservée'"
+            @click="toggleOnboarding"
+          >
+            <template #append>
+              <v-switch :model-value="showOnboarding" readonly tabindex="-1" class="pointer-events-none" />
+            </template>
+          </SettingsRow>
         </SettingsSection>
 
         <SettingsSection title="Mutation">
@@ -172,6 +182,16 @@ const showFrame = computed(() => !!authStore.userData.preferences.avatarFrame);
 const toggleFrame = async () => {
   try {
     await authStore.updateUserPreferences({ avatarFrame: !showFrame.value });
+  } catch {
+    notifyError("Impossible d'enregistrer ce réglage");
+  }
+};
+
+// La carte du parcours de découverte (onboarding/XpCard.vue) : masquée, le parcours continue de compter
+const showOnboarding = computed(() => authStore.userData.preferences.onboardingCard !== false);
+const toggleOnboarding = async () => {
+  try {
+    await authStore.updateUserPreferences({ onboardingCard: !showOnboarding.value });
   } catch {
     notifyError("Impossible d'enregistrer ce réglage");
   }

@@ -54,7 +54,10 @@
     </v-row>
 
     <!-- Parcours de découverte (expérimental), le même que sur le tableau de bord -->
-    <v-row v-if="authStore.userData.centerId" :class="smAndDown ? 'px-4' : ''">
+    <v-row
+      v-if="authStore.userData.centerId && authStore.userData.preferences?.onboardingCard !== false"
+      :class="smAndDown ? 'px-4' : ''"
+    >
       <v-col cols="12">
         <XpCard @transfer="transferDialog = true" @team="openAddDialog('Changement')" />
       </v-col>

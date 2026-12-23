@@ -14,7 +14,7 @@
       </Transition>
 
       <!-- Parcours de découverte (expérimental) -->
-      <XpCard v-if="authStore.userData.centerId" class="mb-4" @transfer="transferDialog = true" />
+      <XpCard v-if="authStore.userData.centerId && authStore.userData.preferences?.onboardingCard !== false" class="mb-4" @transfer="transferDialog = true" />
 
       <SetupAlerts />
 

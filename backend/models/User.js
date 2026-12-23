@@ -71,6 +71,8 @@ const userSchema = new mongoose.Schema({
         },
         // Montrer son niveau du parcours de découverte en cadre autour de son avatar, partout
         avatarFrame: { type: Boolean, default: false },
+        // Afficher la carte du parcours de découverte (tableau de bord, profil) ; masquée, le parcours compte quand même
+        onboardingCard: { type: Boolean, default: true },
         emails: {
             all: { type: Boolean, default: true }, // false = fully unsubscribed
             categories: {

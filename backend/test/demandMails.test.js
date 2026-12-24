@@ -47,21 +47,21 @@ test('the type of a mail is what was accepted, the published one while nobody ho
   assert.equal(effectiveDemandType(demand({ accepterId: undefined })), 'hybrid');
 });
 
-test('an accepted demand says what to declare', () => {
-  const replacement = buildAcceptedDemandMail(demand());
+test('an accepted demand says what to declare', async () => {
+  const replacement = await buildAcceptedDemandMail(demand());
   assert.equal(replacement.to, 'alex@example.com');
   assert.match(replacement.text, /déclarer ce remplacement/);
   assert.doesNotMatch(replacement.text, /Vous travaillerez/);
-  const swap = buildAcceptedDemandMail(swapped());
+  const swap = await buildAcceptedDemandMail(swapped());
   assert.match(swap.text, /déclarer cette permutation/);
   assert.match(swap.text, /Vous travaillerez donc en Soir ce jour-là dans l'équipe C/);
   assert.match(swap.html, /cette permutation/);
   [replacement, swap].forEach(assertClean);
 });
 
-test('a demand cancelled by its author names the kind and abbreviates the colleague', () => {
+test('a demand cancelled by its author names the kind and abbreviates the colleague', async () => {
   for (const [source, kind] of [[demand(), /remplacement/i], [swapped(), /permutation/i]]) {
-    const mail = buildCancelledDemandMail(source);
+    const mail = await buildCancelledDemandMail(source);
     assert.equal(mail.to, 'camille@example.com');
     assert.match(mail.subject, /^Alex M\. a annulé sa demande$/);
     assert.match(mail.text, kind);
@@ -70,47 +70,47 @@ test('a demand cancelled by its author names the kind and abbreviates the collea
     assert.doesNotMatch(mail.html, /<strong>Alex Martin/);
     assertClean(mail);
   }
-  assert.doesNotMatch(body(buildCancelledDemandMail(swapped())), /remplacement/i);
+  assert.doesNotMatch(body(await buildCancelledDemandMail(swapped())), /remplacement/i);
 });
 
-test('a generic cancellation speaks to each person, and a swap is never called a replacement', () => {
-  const poster = buildSystemCancelMail(swapped(), 'poster');
-  const accepter = buildSystemCancelMail(swapped(), 'accepter');
+test('a generic cancellation speaks to each person, and a swap is never called a replacement', async () => {
+  const poster = await buildSystemCancelMail(swapped(), 'poster');
+  const accepter = await buildSystemCancelMail(swapped(), 'accepter');
   assert.deepEqual([poster.to, accepter.to], ['alex@example.com', 'camille@example.com']);
   assert.match(poster.text, /Camille D\. n'est plus engagé/);
   assert.match(accepter.text, /La demande de Alex M\./);
   for (const mail of [poster, accepter]) assert.doesNotMatch(body(mail), /rempla/i);
   [poster, accepter].forEach(assertClean);
 
-  const open = buildSystemCancelMail(demand({ accepterId: null, type: 'substitution' }), 'poster');
+  const open = await buildSystemCancelMail(demand({ accepterId: null, type: 'substitution' }), 'poster');
   assert.doesNotMatch(open.text, /plus engagé/);
   assertClean(open);
 });
 
-test('withdrawal, reminder, available demand and administration request', () => {
-  const withdrawal = buildWithdrawalMail(demand({ accepterId: undefined, type: 'substitution' }), camille);
+test('withdrawal, reminder, available demand and administration request', async () => {
+  const withdrawal = await buildWithdrawalMail(demand({ accepterId: undefined, type: 'substitution' }), camille);
   assert.equal(withdrawal.to, 'alex@example.com');
   assert.match(withdrawal.subject, /^Camille D\./);
   assertClean(withdrawal);
 
   const varied = demand({ posterShift: { ...demand().posterShift, selectedVariation: 'v1' } });
-  const reminder = buildReplacementReminderMail(varied);
+  const reminder = await buildReplacementReminderMail(varied);
   assert.equal(reminder.subject, 'Rappel : remplacement demain');
   assert.match(reminder.text, /pour un remplacement avec Alex M\. : Matin A \(06:30 - 14:30\)/);
-  assert.equal(buildReplacementReminderMail(swapped()).subject, 'Rappel : permutation demain');
+  assert.equal((await buildReplacementReminderMail(swapped())).subject, 'Rappel : permutation demain');
   assertClean(reminder);
 
-  const open = buildAvailableDemandMail({ email: 'x@example.com', name: 'X', canReplace: true }, demand({ type: 'substitution', accepterId: null }));
+  const open = await buildAvailableDemandMail({ email: 'x@example.com', name: 'X', canReplace: true }, demand({ type: 'substitution', accepterId: null }));
   assert.match(open.text, /\(remplacement\)/);
   assertClean(open);
 
-  const admin = buildAdministrationRequestMail(['admin@example.com'], swapped());
+  const admin = await buildAdministrationRequestMail(['admin@example.com'], swapped());
   assert.deepEqual(admin.to, ['admin@example.com']);
   assert.equal(admin.subject, 'Demande à prendre en compte (permutation) - Alex Martin');
   assertClean(admin);
 });
 
-test('a new hybrid demand tells each person only what they can do', () => {
+test('a new hybrid demand tells each person only what they can do', async () => {
   const open = demand({
     accepterId: null,
     acceptedSwitches: [
@@ -120,14 +120,14 @@ test('a new hybrid demand tells each person only what they can do', () => {
   });
   const user = { email: 'x@example.com', name: 'X' };
 
-  const replace = buildAvailableDemandMail({ ...user, canSwitch: false, canReplace: true }, open);
+  const replace = await buildAvailableDemandMail({ ...user, canSwitch: false, canReplace: true }, open);
   assert.equal(replace.subject, 'Nouvelle demande - Remplacement');
   assert.match(replace.text, /en remplaçant l’auteur, pour 12 points/);
   assert.match(replace.html, /en remplaçant l'utilisateur/);
   assert.doesNotMatch(body(replace), /Soir|Nuit|permut/i);
 
   const heldShift = { shift: { _id: 's1', name: 'Soir', variations: [{ _id: 'v2', name: ' B' }] }, selectedVariation: 'v2', startTime: '15:00', endTime: '23:00' };
-  const swap = buildAvailableDemandMail({ ...user, canSwitch: true, canReplace: false, heldShift }, open);
+  const swap = await buildAvailableDemandMail({ ...user, canSwitch: true, canReplace: false, heldShift }, open);
   assert.equal(swap.subject, 'Nouvelle demande - Permutation');
   assert.match(swap.text, /votre vacation Soir B \(15:00 - 23:00\) contre Matin, pour 4 points/);
   assert.match(swap.html, /points pour vous/);
@@ -138,8 +138,8 @@ test('a new hybrid demand tells each person only what they can do', () => {
   [replace, swap].forEach(assertClean);
 });
 
-test('an announcement greets each person and says when and by whom', () => {
-  const mails = buildAnnouncementMails(
+test('an announcement greets each person and says when and by whom', async () => {
+  const mails = await buildAnnouncementMails(
     [{ email: 'a@example.com', name: 'Alex' }, { email: 'b@example.com' }],
     { title: 'Info', message: 'Texte', isGlobal: false, centerName: 'Paris CRNA', announcementDate: 'mardi 24 novembre 2026', announcementAuthor: 'Jean Responsable' },
   );

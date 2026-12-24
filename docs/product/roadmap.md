@@ -33,6 +33,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-24) `nodemailer` 7 to 10 and `mjml` 4 to 5 (rendering is now asynchronous). Checked on Node 20 and 26: the messages received by a local test mail server are the same as before, and the 30 sample mails are pixel-identical in Edge at 700 and 375 px; no real mail sent, no real mail client tried (#126).
 - (2026-12-24) Every compatible package update applied in the backend and the front (`vue-router` held at 5.6.1): critical security alerts from 5 to 0 in the backend and from 1 to 0 in the front. Checked with the backend tests, lint, the build, and a signed-in tour of the main screens in a headless browser; not on a phone.
 - (2026-12-24) Unused packages removed (#180): `@vueuse/core`, `sass`, `uuid` and the second `nodemon` (backend), `npm-check-updates` and `sass` (front, Vite uses `sass-embedded`), `git-filter-repo` and `mongosh` (root); no installed version changed.
 - (2026-12-24) Debug logs (user id, first name, timings, whole answers), commented code and comments citing closed issues removed (#181); the reason is now written in words. More of the same found on the way: #199.

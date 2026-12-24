@@ -26,7 +26,7 @@ async function sendNewTicketEmail(adminEmails, ticket, author) {
     creationDate: formatDateFr(ticket.createdAt, { short: true }),
   };
 
-  return emailService.sendBulkEmail(adminEmails, buildMail({
+  return emailService.sendBulkEmail(adminEmails, await buildMail({
     subject: center?.name ? `Nouveau ticket - ${center.name}` : 'Nouveau ticket',
     template: 'newTicket',
     data,

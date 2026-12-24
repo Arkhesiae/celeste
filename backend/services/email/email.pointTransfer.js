@@ -39,9 +39,9 @@ const REASON_TEXT = {
  * @param {'completed'|'cancelled'} options.event
  * @param {string} [options.reason] - raison de l'annulation
  * @param {Object} [options.demand] - demande liée au transfert (`type`, `posterShift.shift.name`, jour), pour le mail « demande »
- * @returns {Array<{ to: string, from: string, subject: string, html: string, text: string }>}
+ * @returns {Promise<Array<{ to: string, from: string, subject: string, html: string, text: string }>>}
  */
-export function buildPointTransferMails(transaction, { event, reason, demand } = {}) {
+export async function buildPointTransferMails(transaction, { event, reason, demand } = {}) {
   const { sender, receiver, amount } = transaction;
   const linkedToDemand = Boolean(transaction.request);
   const roles = event === 'cancelled' || linkedToDemand ? ['receiver', 'sender'] : ['receiver'];
@@ -93,7 +93,7 @@ export function buildPointTransferMails(transaction, { event, reason, demand } =
       ];
     }
 
-    mails.push(buildMail({ to: user.email, subject, template, data, text: plainText(user.name, ...paragraphs) }));
+    mails.push(await buildMail({ to: user.email, subject, template, data, text: plainText(user.name, ...paragraphs) }));
   }
   return mails;
 }
@@ -109,7 +109,7 @@ const notifyPointTransfer = (transactionId, { event, reason }) => neverThrow('tr
       ? await Demand.findById(transaction.request).populate({ path: 'posterShift.shift', select: 'name' })
       : null;
 
-  const mails = buildPointTransferMails(transaction, { event, reason, demand });
+  const mails = await buildPointTransferMails(transaction, { event, reason, demand });
   if (!mails.length) return { sent: 0 };
   const { sent } = await emailService.sendMassEmail(mails);
   return { sent };

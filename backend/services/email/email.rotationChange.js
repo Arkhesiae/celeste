@@ -25,13 +25,14 @@ const rotationById = (id) => (id ? Rotation.findById(id).select('name days').lea
 
 /** Le même mail à chaque destinataire, salué par son prénom ; `{ sent }` compte ceux qui sont partis */
 const mailCenter = async (recipients, { subject, template, data, paragraphs }) => {
-    const { sent } = await emailService.sendMassEmail(recipients.map((user) => buildMail({
+    const mails = await Promise.all(recipients.map((user) => buildMail({
         to: user.email,
         subject,
         template,
         data: { ...data, userName: user.name },
         text: plainText(user.name, ...paragraphs),
     })));
+    const { sent } = await emailService.sendMassEmail(mails);
     return { sent };
 };
 

@@ -2,8 +2,8 @@ import * as emailService from './email.transport.js';
 import { SENDERS, buildMail, plainText } from './email.compose.js';
 
 /** Inscription approuvée ou rejetée : le compte est déjà modifié, un échec d'envoi se lit dans `sent` (le transport le journalise) */
-const sendRegistrationEmail = (user, { subject, template, text }) =>
-  emailService.sendEmail(buildMail({
+const sendRegistrationEmail = async (user, { subject, template, text }) =>
+  emailService.sendEmail(await buildMail({
     from: SENDERS.account(),
     to: user.email.toLowerCase(),
     subject,

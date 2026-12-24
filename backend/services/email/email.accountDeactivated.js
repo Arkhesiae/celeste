@@ -12,7 +12,7 @@ export const notifyAccountDeactivated = (userId) => neverThrow('compte désactiv
 
     const centerName = (await Center.findById(user.centerId).select('name').lean())?.name;
 
-    return deliver(buildMail({
+    return deliver(await buildMail({
         to: user.email,
         subject: 'Votre compte est désactivé',
         template: 'accountDeactivated',

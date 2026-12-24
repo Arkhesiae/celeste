@@ -52,15 +52,15 @@ export const notifyDemandChanges = ({ cancelledIds = [], withdrawn = [], actorId
         for (const { demandId, accepterId } of withdrawn) {
             const demand = demandById.get(String(demandId));
             const accepter = accepterById.get(String(accepterId));
-            if (demand && accepter && isRecipient(demand.posterId)) mails.push(buildWithdrawalMail(demand, accepter));
+            if (demand && accepter && isRecipient(demand.posterId)) mails.push(await buildWithdrawalMail(demand, accepter));
         }
 
         // Demande annulée → l'auteur et l'accepteur (s'il y en avait un)
         for (const id of new Set(cancelledIds.map(String))) {
             const demand = demandById.get(id);
             if (!demand) continue;
-            if (isRecipient(demand.posterId)) mails.push(buildSystemCancelMail(demand, 'poster'));
-            if (isRecipient(demand.accepterId)) mails.push(buildSystemCancelMail(demand, 'accepter'));
+            if (isRecipient(demand.posterId)) mails.push(await buildSystemCancelMail(demand, 'poster'));
+            if (isRecipient(demand.accepterId)) mails.push(await buildSystemCancelMail(demand, 'accepter'));
         }
 
         const sent = mails.length ? (await emailService.sendMassEmail(mails)).sent : 0;
@@ -98,7 +98,7 @@ export const notifyDemandCancelledByUser = ({ demandId, cascadedIds = [], actorI
         if (!posterIsActor) return notifyDemandChanges({ cancelledIds: [demandId, ...cascadedIds], actorId });
 
         // Seule une demande acceptée a un accepteur (le retrait ou l'annulation de l'acceptation le remet à zéro)
-        const own = demand.accepterId?.email?.trim() ? await deliver(buildCancelledDemandMail(demand)) : { sent: 0 };
+        const own = demand.accepterId?.email?.trim() ? await deliver(await buildCancelledDemandMail(demand)) : { sent: 0 };
         const cascade = await notifyDemandChanges({ cancelledIds: cascadedIds, actorId });
         return { sent: own.sent + cascade.sent };
     });

@@ -100,9 +100,9 @@ export function checkMailAssetsUrl() {
  * Fabrique le HTML d'un mail.
  * @param {string} templateName - Nom du modèle (fichier de `templates/content`, sans extension)
  * @param {object} data - Données du modèle ; `assetsUrl` remplace l'adresse du décor (l'aperçu y met son propre serveur)
- * @returns {string} HTML prêt à envoyer
+ * @returns {Promise<string>} HTML prêt à envoyer (MJML 5 le produit de façon asynchrone)
  */
-export function renderMail(templateName, data = {}) {
+export async function renderMail(templateName, data = {}) {
   let compiled = useCache ? compiledCache.get(templateName) : null;
   if (!compiled) {
     compiled = compileTemplate(templateName);
@@ -116,7 +116,7 @@ export function renderMail(templateName, data = {}) {
     year: new Date().getFullYear(),
   });
 
-  const { html, errors } = mjml2html(mjmlSource, { validationLevel: "soft" });
+  const { html, errors } = await mjml2html(mjmlSource, { validationLevel: "soft" });
   if (errors?.length) {
     console.error(`[mail] ${templateName} : ${errors.map((e) => `${e.message} (ligne ${e.line})`).join("; ")}`);
   }

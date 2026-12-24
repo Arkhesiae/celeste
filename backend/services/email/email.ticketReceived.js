@@ -10,7 +10,7 @@ import { SENDERS, buildMail, deliver, neverThrow, plainText, ticketTypeLabel } f
 export const notifyTicketReceived = (ticket, user) => neverThrow('accusé de réception de ticket', async () => {
     if (!user?.email?.trim() || !isActiveAccount(user)) return { sent: 0 };
 
-    return deliver(buildMail({
+    return deliver(await buildMail({
         from: SENDERS.ticket,
         to: user.email,
         subject: `Ticket reçu [CELESTE-${ticket.shortId}]`,

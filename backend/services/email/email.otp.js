@@ -9,7 +9,7 @@ import { SENDERS, buildMail, plainText } from './email.compose.js';
  * @param {string} otp
  */
 async function sendOtpEmail(toEmail, otp) {
-  const result = await emailService.sendEmail(buildMail({
+  const result = await emailService.sendEmail(await buildMail({
     from: SENDERS.otp,
     to: toEmail,
     subject: 'Votre code de vérification',

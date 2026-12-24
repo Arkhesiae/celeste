@@ -11,7 +11,7 @@ import { buildMail, plainText } from './email.compose.js';
  * @returns {Promise<Object>} résultat de l'envoi ({ total, sent, failed, errors })
  */
 async function sendAdminNotificationEmail(adminEmails, newUser, center) {
-  return emailService.sendBulkEmail(adminEmails, buildMail({
+  return emailService.sendBulkEmail(adminEmails, await buildMail({
     subject: `Nouvelle inscription en attente d'approbation - ${center.name}`,
     template: 'adminNotification',
     data: {

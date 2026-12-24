@@ -6,7 +6,7 @@ import { SENDERS, buildMail, plainText } from './email.compose.js';
  * envoyée quand `sent` est faux. Le destinataire n'a pas forcément de compte : le mail ne le nomme pas.
  */
 export const sendTicketReplyEmail = async ({ senderEmail, title, shortId }, replyContent) =>
-  emailService.sendEmail(buildMail({
+  emailService.sendEmail(await buildMail({
     from: SENDERS.ticket,
     to: senderEmail,
     subject: `Re: Ticket [CELESTE-${shortId}]`,

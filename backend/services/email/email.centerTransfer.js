@@ -16,7 +16,7 @@ export const notifyCenterTransferAccepted = (userId, previousCenterId) => neverT
     );
     const data = { userName: user.name, centerName: center?.name, previousCenterName: previousCenter?.name };
 
-    return deliver(buildMail({
+    return deliver(await buildMail({
         to: user.email,
         subject: 'Votre mutation est acceptée',
         template: 'centerTransferAccepted',

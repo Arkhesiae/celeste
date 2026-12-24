@@ -13,7 +13,7 @@ const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&am
 // Le décor est chargé depuis ce même serveur, pas depuis l'adresse publique du site
 const assetsUrlOf = (req) => `${req.protocol}://${req.get('host')}/api/mail-assets`;
 
-function renderSample(req, key) {
+async function renderSample(req, key) {
   const sample = Object.hasOwn(MAIL_SAMPLES, key) ? MAIL_SAMPLES[key] : null;
   if (!sample) throw new AppError('Aperçu inconnu', 404);
   return renderMail(sampleTemplate(key), { ...sample.data, assetsUrl: assetsUrlOf(req) });
@@ -97,9 +97,9 @@ router.get('/', (req, res) => {
 <script>${pageScript(`${req.baseUrl}/`)}</script></body></html>`);
 });
 
-router.get('/:sample', (req, res, next) => {
+router.get('/:sample', async (req, res, next) => {
   try {
-    res.type('html').send(renderSample(req, req.params.sample));
+    res.type('html').send(await renderSample(req, req.params.sample));
   } catch (error) {
     next(error);
   }

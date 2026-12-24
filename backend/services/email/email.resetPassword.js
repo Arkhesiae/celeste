@@ -10,7 +10,7 @@ import { SENDERS, buildMail, plainText } from './email.compose.js';
  * @param {string} [userName] - prénom
  */
 async function sendPasswordResetEmail(toEmail, resetLink, userName = '') {
-  const result = await emailService.sendEmail(buildMail({
+  const result = await emailService.sendEmail(await buildMail({
     from: SENDERS.reset,
     to: toEmail,
     subject: 'Réinitialisation de votre mot de passe',

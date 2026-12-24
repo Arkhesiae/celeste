@@ -3,7 +3,7 @@
  * Un service de mail s'en sert, il n'en écrit pas une copie.
  *
  * Noms des fonctions d'un service :
- *  - `build…Mail(s)` : fabrique le ou les mails à partir de données déjà lues (pure : ni base ni envoi) ;
+ *  - `build…Mail(s)` : fabrique le ou les mails à partir de données déjà lues (pure : ni base ni envoi), à attendre (`await`) ;
  *  - `send…Email` : fabrique et envoie, renvoie le résultat du transport (`sent` faux en cas d'échec). Il lève seulement quand
  *    l'appelant ne peut pas continuer sans le mail (code OTP, réinitialisation du mot de passe) ;
  *  - `notify…` : à appeler après l'écriture en base ; lit ses données, ne lève jamais, renvoie `{ sent }` (le nombre de mails
@@ -56,12 +56,12 @@ export function plainText (userName, ...paragraphs) {
  * @param {{ to: string|string[], subject: string, template: string, data?: object, text: string, from?: string, headers?: object }} mail
  *   `template` : fichier de `templates/content` ; `to` peut être absent pour un envoi groupé (`sendBulkEmail`)
  */
-export function buildMail ({ to, subject, template, data = {}, text, from = SENDERS.notification, headers }) {
+export async function buildMail ({ to, subject, template, data = {}, text, from = SENDERS.notification, headers }) {
     return {
         from,
         ...(to && { to }),
         subject,
-        html: renderMail(template, data),
+        html: await renderMail(template, data),
         text,
         ...(headers && { headers }),
     };

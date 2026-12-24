@@ -36,32 +36,3 @@ export const sendTicketReply = async (ticketId, content, adminUser) => {
   await ticket.save();
   return populateTicket(ticket._id);
 };
-
-/**
- * Ajoute une réponse reçue par email
- * @param {string} ticketId - ID du ticket
- * @param {string} emailContent - Contenu de l'email
- * @param {string} senderEmail - Email de l'expéditeur
- * @param {string} senderName - Nom de l'expéditeur
- * @returns {Promise<boolean>} Succès de l'opération
- */
-export const addEmailReplyToTicket = async (ticketId, emailContent, senderEmail, senderName = '') => {
-  try {
-    const ticket = await findTicketOrThrow(ticketId);
-
-    ticket.replies.push({
-      content: emailContent.trim(),
-      senderEmail,
-      senderName,
-      isFromAdmin: false,
-      createdAt: new Date(),
-    });
-
-    await ticket.save();
-    console.log(`Réponse email ajoutée au ticket ${ticketId} de ${senderEmail}`);
-    return true;
-  } catch (error) {
-    console.error('Erreur ajout réponse email:', error);
-    return false;
-  }
-};

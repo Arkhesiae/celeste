@@ -84,9 +84,6 @@ async function goNext() {
         points: user.compte || '',
         center: newCenter || '',
         equipe: Math.abs(user.equipe) || '',
-        tel: user.tel || '',
-        mailing: user.mailing || '',
-        rappel: user.rappel || '',
       };
       step.value = 2;
     } catch (e) {

@@ -18,5 +18,5 @@ export const OTP_VALIDITY_MINUTES = OTP_VALIDITY_MS / 60000;
 /** Durée de validité du lien de réinitialisation de mot de passe, en heures (le mail l'annonce) */
 export const PASSWORD_RESET_VALIDITY_HOURS = 1;
 
-/** Longueur minimale d'un mot de passe à la création d'un compte (le formulaire du front applique la même) */
+/** Longueur minimale d'un nouveau mot de passe, contrôlée par `assertPassword` (les formulaires du front appliquent la même) */
 export const MIN_PASSWORD_LENGTH = 8;

@@ -46,7 +46,6 @@ export function useAnnouncements() {
         lastFailedCount.value = data.results.failed;
       }
       emailHistory.value.unshift({
-        templateType: announcementData.templateType,
         title: announcementData.title,
         message: announcementData.message,
         sentAt: new Date(),

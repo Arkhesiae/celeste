@@ -33,10 +33,9 @@ export const fetchLegacyUser = async (req, res, next) => {
         }
 
    
-        res.json({
-            user: user,
-            newCenter: newCenter
-        });
+        // Route publique : seulement ce que la page montre, jamais le document (il contient l'ancien mot de passe et le téléphone)
+        const { prenom, nom, email, compte, equipe } = user;
+        res.json({ user: { prenom, nom, email, compte, equipe }, newCenter });
     } catch (error) {
         next(error);
     }

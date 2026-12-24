@@ -7,58 +7,6 @@ import { fullName } from '../utils/names.js';
 import { AppError } from '../error/AppError.js';
 import * as emailService from '../services/email/index.js';
 
-// /**
-//  * Récupère la liste des templates disponibles
-//  */
-
-// const getTemplates = async (req, res) => {
-//   try {
-//     const templates = getAvailableTemplates();
-//     res.json({ success: true, templates });
-//   } catch (error) {
-//     console.error('Erreur lors de la récupération des templates:', error);
-//     res.status(500).json({
-//       success: false,
-//       message: 'Erreur lors de la récupération des templates'
-//     });
-//   }
-// };
-
-// /**
-//  * Génère un aperçu HTML d'un template avec les données fournies
-//  */
-// const getTemplatePreview = async (req, res) => {
-//   try {
-//     const { templateType } = req.params;
-//     const data = req.body;
-
-
-//     // Vérifier que le template existe
-//     if (!EMAIL_TEMPLATES[templateType]) {
-//       return res.status(400).json({
-//         success: false,
-//         message: `Template '${templateType}' non trouvé`
-//       });
-//     }
-
-//     // Générer l'aperçu HTML
-//     const template = EMAIL_TEMPLATES[templateType];
-//     const html = template.html(data);
-
-//     res.json({ 
-//       success: true, 
-//       html,
-//       templateType 
-//     });
-//   } catch (error) {
-//     console.error('Erreur lors de la génération de l\'aperçu:', error);
-//     res.status(500).json({ 
-//       success: false, 
-//       message: 'Erreur lors de la génération de l\'aperçu' 
-//     });
-//   }
-// };
-
 /**
  * Récupère le nombre total d'utilisateurs pour l'envoi en masse
  */
@@ -220,67 +168,8 @@ const getHistory = async (req, res, next) => {
   }
 };
 
-/**
- * Récupère les statistiques des annonces
- */
-const getStats = async (req, res, next) => {
-  try {
-    const visible = announcementsVisibleTo(req.user);
-    const stats = await Announcement.aggregate([
-      { $match: visible },
-      {
-        $group: {
-          _id: null,
-          totalAnnouncements: { $sum: 1 },
-          totalEmailsSent: { $sum: '$results.sent' },
-          totalEmailsFailed: { $sum: '$results.failed' },
-          avgEmailsSent: { $avg: '$results.sent' }
-        }
-      }
-    ]);
-
-    const templateStats = await Announcement.aggregate([
-      { $match: visible },
-      {
-        $group: {
-          _id: '$templateType',
-          count: { $sum: 1 },
-          totalSent: { $sum: '$results.sent' },
-          totalFailed: { $sum: '$results.failed' }
-        }
-      },
-      {
-        $sort: { count: -1 }
-      }
-    ]);
-
-    const recentActivity = await Announcement.find(visible)
-      .sort({ sentAt: -1 })
-      .limit(5)
-      .select('templateType message sentAt results testMode isGlobal')
-      .lean();
-
-    res.json({
-      success: true,
-      stats: stats[0] || {
-        totalAnnouncements: 0,
-        totalEmailsSent: 0,
-        totalEmailsFailed: 0,
-        avgEmailsSent: 0
-      },
-      templateStats,
-      recentActivity: hideOtherCentersAddresses(recentActivity, req.user)
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
 export {
-  // getTemplates,
-  // getTemplatePreview,
   getUserCount,
   sendAnnouncement,
-  getHistory,
-  getStats
+  getHistory
 }; 

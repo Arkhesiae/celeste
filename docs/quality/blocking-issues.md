@@ -10,14 +10,9 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 
 | # | Issue | Sev. | Effort |
 |---|---|---|---|
-| | **First: small and serious** | | |
-| 173 | The public legacy-account lookup returns the old password field | P1 | under 1 h |
-| 175 | Password changes skip the rules of the sign-up | P2 | 1-2 h |
 | | **Quick cleanups: less code** | | |
-| 174 | `POST /demand/recategorize` returns demands of other centers, and nothing calls it | P2 | under 1 h |
 | 176 | Front components used nowhere | P3 | under 1 h |
-| 178 | Backend code that nothing calls | P3 | 1 h |
-| 179 | `ticket.controller.js` repeats checks the route already makes | P3 | 1-2 h |
+| 178 | `GET /demand/user/:userId` has no caller | P3 | under 1 h, after a decision |
 | 180 | Dependencies that are not used or are listed twice | P3 | under 1 h |
 | 181 | Debug logs, commented code and references to closed issues | P3 | 1 h |
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
@@ -75,49 +70,24 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 
 ---
 
-## First: small and serious
-
-Security holes that take an hour or two each, reproduced on 2026-12-23.
-
-### 173. The public legacy-account lookup returns the old password field — P1
-`fetchLegacyUser` (`backend/controllers/accountRecovery.controller.js:34`, `GET /account-recovery/legacy-user`, no login) answers the whole `LegacyUser` document, `pass` included, to anyone who knows a login. Reproduced on 2026-12-23. #133 (accepted) is about proving ownership, not about this.
-**Fix:** return only what the page shows: `prenom`, `nom`, `email`, `compte`, `equipe`, `tel`, `mailing`, `rappel`.
-
-### 175. Password changes skip the rules of the sign-up — P2
-`updatePassword` and `resetPassword` (`auth.passwordReset.js`) do not apply `MIN_PASSWORD_LENGTH` (one character accepted by `update-password`, reproduced on 2026-12-23). `update-password` does not ask for the current password: the check is a separate call (`/auth/verify-password`) that a client can skip. Neither change ends the other sessions (`refreshTokens`, valid 180 days; the comment of `auth.refreshToken.js:30` says 365).
-**Fix:** one `assertPassword` for the three flows, the current password sent with the new one, `refreshTokens` emptied on both.
-
----
-
 ## Quick cleanups: less code
 
 Mostly deletions, no behaviour to design. Each one is a commit of its own.
-
-### 174. `POST /demand/recategorize` returns demands of other centers, and nothing calls it — P2
-`recategorizeDemands` (`backend/services/demand/demand.list.js:123`) reads the ids of the body without looking at their center. Reproduced on 2026-12-23. Nothing calls the front method (`demandService.recategorizeDemands`) since the move to Pinia Colada.
-**Fix:** delete the route, the handler, the service function and the front method, and the mention in `CLAUDE.md` ("Route file layout").
 
 ### 176. Front components used nowhere — P3
 `common/ListHeader.vue` (226 lines, only named in a commented import, `UserList.vue:123`), `Financement/DevelopmentCostsCard.vue` (99), `Financement/Forecast12Months.vue` (51), `Dashboard/DashboardTeamCard.vue` (45). Also unused: `FRANCE_VIEWBOX` (`assets/map/franceOutline.js`).
 **Fix:** delete them (about 420 lines). `FranceSection.vue` is #131, `CentersMapCard.vue` is #177.
 
-### 178. Backend code that nothing calls — P3
-- `announcement.controller.js:10-60` (commented code), `GET /announcement/stats` with `getStats`; in `models/Announcement.js`, the statics `getStats`, `getTemplateStats`, `getRecentActivity` and the fields `templateType` and `duration`, never written.
-- `demand.controller.js`: `getAvailableUsers`. `GET /demand/user/:userId` and `GET /center/:centerId/active-rotation` have no caller in the front.
-- `models/Banner.js`: `isCurrentlyVisible`, `isAcknowledgedBy`. `models/CalendarEntry.js`: two commented blocks (lines 70-81 and 163-165).
-- `models/Demand.js`: `rotation` and `isTrueSwitch` are never stored; `demand.userPool.js:92` returns `user.currentTeam`, which is not a field.
-**Fix:** delete; adjust `test/routeAccess.db.test.js` and `test/removedRoutes.db.test.js` for the removed routes.
-
-### 179. `ticket.controller.js` repeats checks the route already makes — P3
-272 lines: the id format is checked again by hand in eight places although `router.param('id', authorizeTicketAccess)` has loaded the ticket, the dead `addEmailReply` has its own email pattern, and nearly every `next(error)` follows a `console.error`. Dead: `addEmailReply` with `addEmailReplyToTicket` (`ticket.reply.js:48`), and `markReplySent` with its route and front method.
-**Fix:** the form of `rotation.controller.js` (read, call the service, answer), about 100 lines.
+### 178. `GET /demand/user/:userId` has no caller — P3
+The route (`getUserDemands`, `demand.controller.js`) works, is guarded (the user or its center's admin) and tested (`test/demandUser.db.test.js`), but no screen calls it. The rest of this issue was deleted on 2026-12-24. `POST /demand/recategorize` is also uncalled but **kept on purpose** (owner's decision of 2026-12-24).
+**Decide:** keep it for a screen showing a user's demands to an administrator, or delete it with its test.
 
 ### 180. Dependencies that are not used or are listed twice — P3
 Backend: `@vueuse/core` and `sass` are never imported, `nodemon` is in both lists, `uuid` only fills a `User` field that the schema does not have (`user.create.js:27`). Root `package.json`: `git-filter-repo`, `mongosh`. Front: `npm-check-updates`, and both `sass` and `sass-embedded` (check which one Vite takes before removing the other).
 
 ### 181. Debug logs, commented code and references to closed issues — P3
-- Logs: `team.controller.js:53`, `calendarEntry.controller.js:99-123` (user id and result), `demand.userPool.js:32,110,116` (timings), `demand.withdraw.js:59` (a person's first name), `email.inbound.js` (the whole response object).
-- Commented code: `TicketList.vue:147`, `UserList.vue:123`, `teams.vue:342`, `CalendarEntry.js`.
+- Logs: `team.controller.js:53`, `calendarEntry.controller.js:99-123` (user id and result), `demand.userPool.js:32,109,115` (timings), `demand.withdraw.js:59` (a person's first name), `email.inbound.js` (the whole response object).
+- Commented code: `TicketList.vue:147`, `UserList.vue:123`, `teams.vue:342`.
 - Comments naming issues closed long ago, unreadable without the archive: #13, #45, #48, #72, #74, #75, #76 (`demand.switches.js`, `calendarEntry.cancel.js`, `demand.accept.js`, `demand.pendingTransactions.js`, two pages, tests); #119 in `team.delete.js`, `user.deactivate.js`, `user.delete.js` and `mongo.js` no longer concerns them.
 **Fix:** delete; replace a reference by the reason in words.
 
@@ -153,7 +123,7 @@ Read in the code on 2026-12-23, not seen in a browser.
 **Fix:** apply the plugin's insets only on a native platform (`Capacitor.isNativePlatform()`).
 
 ### 188. Unexpected errors are replaced before being logged — P2
-`demand.cancel.js:47`, `demand.withdraw.js:31,45,49` and `calendarEntry.cancel.js:107` turn any error into `new AppError('...', 500)` without logging it: the cause is lost. `demand.accept.js:42` and `calendarEntry.register.js:320` log it first, then do the same. `demand.controller.js:387` sends the mail server's error text to the client.
+`demand.cancel.js:47`, `demand.withdraw.js:31,45,49` and `calendarEntry.cancel.js:107` turn any error into `new AppError('...', 500)` without logging it: the cause is lost. `demand.accept.js:42` and `calendarEntry.register.js:320` log it first, then do the same. `demand.controller.js:367` sends the mail server's error text to the client.
 **Fix:** remove these `catch` blocks (`errorHandler` logs and answers a generic 500); 502 with a fixed message for the mail.
 
 ### 160. A refused avatar upload is not reported — P2
@@ -161,7 +131,7 @@ Read in the code on 2026-12-23, not seen in a browser.
 **Fix:** go through `apiFetch`, without the JSON content type for a `FormData` body.
 
 ### 184. The announcement page shows more recipients than will be mailed — P3
-`getUserCount` (`announcement.controller.js:65`) counts every account; `getRecipients` leaves out deactivated accounts and those who turned these mails off.
+`getUserCount` (`announcement.controller.js:13`) counts every account; `getRecipients` leaves out deactivated accounts and those who turned these mails off.
 **Fix:** one filter for both.
 
 ### 164. Without a built front, any non-API address answers 500 instead of 404 — P3

@@ -34,10 +34,6 @@ const DemandSchema = new mongoose.Schema({
         ref: 'Center',
         required: true,
     },
-    rotation: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Rotation'
-    },
     acceptedSwitches: [
         {
             shift: { type: mongoose.Schema.Types.ObjectId, ref: 'Shift' },
@@ -47,7 +43,6 @@ const DemandSchema = new mongoose.Schema({
                 min: [0, 'Les points doivent être positifs']
             }
         }],
-    isTrueSwitch: { type: Boolean, default: false },
     type: { type: String, enum: ['switch', 'hybrid', 'substitution'] },
     comment: {
         type: String,

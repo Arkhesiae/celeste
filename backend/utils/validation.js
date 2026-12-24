@@ -3,6 +3,7 @@ import { toPlainDate } from './dates/plainDate.js';
 import { isValidId } from './ids.js';
 import { AppError } from '../error/AppError.js';
 import { CALENDAR_COMMENT_MAX_LENGTH, EMAIL_MAX_LENGTH } from '../config/limits.js';
+import { MIN_PASSWORD_LENGTH } from '../config/auth.js';
 
 /** La seule règle d'une adresse e-mail (contrôleurs et modèle `User`) ; sans répétitions imbriquées, qui bloqueraient le serveur */
 export const isValidEmail = (email) =>
@@ -46,6 +47,14 @@ export const requiredText = (value, label) => {
 export const assertEmail = (value) => {
     if (!isValidEmail(value)) {
         throw new AppError('Adresse email invalide', 400);
+    }
+    return value;
+};
+
+/** Nouveau mot de passe (inscription, réinitialisation, changement) : gardé tel quel, espaces compris */
+export const assertPassword = (value) => {
+    if (typeof value !== 'string' || value.length < MIN_PASSWORD_LENGTH) {
+        throw new AppError(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères`, 400);
     }
     return value;
 };

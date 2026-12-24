@@ -18,9 +18,6 @@ router.param('centerId', authorizeCenter);
 // Carte du tableau de bord : tout utilisateur connecté ; comptes de demandes et position seulement, voir center.map.js
 router.get('/map', centerController.getCentersMapData);
 
-// Tour de service actif : membres du centre (ou administrateur principal)
-router.get('/:centerId/active-rotation', centerController.getActiveRotationOfCenter);
-
 // À partir d'ici : administrateur principal uniquement
 router.use(isMasterAdmin);
 

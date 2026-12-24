@@ -53,15 +53,3 @@ export const restoreTicket = async (ticketId) => {
   await ticket.save();
   return populateTicket(ticket._id);
 };
-
-/**
- * Marque qu'une réponse a été envoyée
- * @param {string} ticketId - ID du ticket
- * @returns {Promise<Object>} Ticket mis à jour avec population
- */
-export const markReplyAsSent = async (ticketId) => {
-  const ticket = await findTicketOrThrow(ticketId);
-  ticket.replySent = true;
-  await ticket.save();
-  return populateTicket(ticket._id);
-};

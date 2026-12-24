@@ -66,6 +66,8 @@ test('les routes sans appelant n\'existent plus, leurs voisines répondent', asy
   for (const [method, path] of [
     ['GET', `/user/${id}/team-at?date=2026-01-01`],
     ['DELETE', `/announcement/${id}`],
+    ['GET', '/announcement/stats'],
+    ['GET', `/center/${center._id}/active-rotation`],
     ['GET', '/stat/users'],
     ['GET', '/stat/centers'],
     ['GET', '/stat/substitutions'],

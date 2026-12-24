@@ -123,7 +123,7 @@ const verifyCurrentPassword = async () => {
 const updatePassword = async () => {
   loading.value = true;
   try {
-    await authService.updatePassword(newPassword.value);
+    await authService.updatePassword(currentPassword.value, newPassword.value);
     emit('success', 'Le mot de passe a été mis à jour avec succès');
     close();
   } catch (error) {

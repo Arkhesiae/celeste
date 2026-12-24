@@ -27,7 +27,7 @@ export function generateAccessToken (payload) {
 }
 
 /**
- * Génère un refresh token valable 365 jours
+ * Génère un refresh token valable `REFRESH_TOKEN_DAYS` jours (config/auth.js)
  * @param {string} userId - ID de l'utilisateur
  * @returns {string} Refresh token
  */

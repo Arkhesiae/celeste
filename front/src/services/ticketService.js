@@ -27,12 +27,6 @@ export const ticketService = {
     });
   },
 
-  async markReplySent(ticketId) {
-    return apiFetch(`/ticket/${ticketId}/reply-sent`, {
-      method: 'PUT',
-    });
-  },
-
   async sendTicketReply(ticketId, content) {
     return apiFetch(`/ticket/${ticketId}/reply`, {
       method: 'POST',

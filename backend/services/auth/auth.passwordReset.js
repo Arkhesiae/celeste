@@ -72,6 +72,7 @@ export async function resetPassword (token, newPassword) {
     user.password = hashedPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+    user.refreshTokens = [];   // les sessions ouvertes avec l'ancien mot de passe se ferment
     await user.save();
 
     return {
@@ -98,18 +99,21 @@ export async function verifyPassword (userId, currentPassword) {
 }
 
 /**
- * Met à jour le mot de passe de l'utilisateur
+ * Met à jour le mot de passe de l'utilisateur, après contrôle de l'actuel, et ferme ses autres sessions
  * @param {string} userId - ID de l'utilisateur
- * @param {string} newPassword - Nouveau mot de passe
+ * @param {{ currentPassword: string, newPassword: string, currentSession?: string }} change - `currentSession` : le jeton de
+ *   rafraîchissement de l'appelant, seul gardé (sans lui, toutes les sessions se ferment)
  * @returns {Promise<Object>} Message de confirmation
  */
-export async function updatePassword (userId, newPassword) {
+export async function updatePassword (userId, { currentPassword, newPassword, currentSession }) {
+    await verifyPassword(userId, currentPassword);
     const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
     // Hasher le nouveau mot de passe
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     // Mettre à jour le mot de passe
     user.password = hashedPassword;
+    user.refreshTokens = user.refreshTokens.filter(({ token }) => token === currentSession);
     await user.save();
 
     return {

@@ -93,11 +93,11 @@ async function seed () {
   await db.collection('rules').insertOne({ name: 'Mailing administration', description: 'd', defaultValue: { enabled: true, emails: ['administration@access.fr'] }, overrides: [], isLocked: false });
 }
 
-const call = async (who, method, url) => {
+const call = async (who, method, url, body = {}) => {
   const caller = people[who];
   const token = generateAccessToken({ userId: caller._id, isAdmin: !!caller.isAdmin, adminType: caller.adminType, centerId: caller.centerId });
   const response = await fetch(base + url, {
-    method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : '{}',
+    method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body),
   });
   return { status: response.status, body: await response.json().catch(() => null) };
 };
@@ -187,6 +187,19 @@ test('only the author or the accepter of a demand, or an administrator, may mail
   }
 });
 
+test('a list of demands is recategorized for the people of their center only', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  await seed();
+  const recategorize = (who, demandIds) => call(who, 'POST', '/demand/recategorize', { demandIds });
+  assert.equal((await recategorize('outsiderAdmin', [ids.demand])).status, 403);
+  assert.equal((await recategorize('member', [{ $ne: null }])).status, 400);
+  assert.equal((await recategorize('member', [ids.demand, id()])).status, 404, 'one unknown demand');
+  for (const who of ['member', 'master']) {
+    const { status, body } = await recategorize(who, [ids.demand]);
+    assert.deepEqual([who, status, body.categorizedDemands.length], [who, 200, 1]);
+  }
+});
+
 // ── Adresses qui nomment un utilisateur ─────────────────────────────────────
 
 /** Un virement et une entrée de calendrier propres à `poster`, et d'autres propres à `admin` : on voit à qui sont les réponses */
@@ -260,20 +273,19 @@ test('an administrator reads the announcements of their center and the global on
     sent('ofA', String(ids.centerA), false), sent('ofB', String(ids.centerB), false), sent('global', null, true),
   ]);
   const read = async (who) => {
-    const [history, stats] = [await call(who, 'GET', '/announcement/history'), await call(who, 'GET', '/announcement/stats')];
-    assert.deepEqual([history.status, stats.status], [200, 200], who);
+    const history = await call(who, 'GET', '/announcement/history');
+    assert.equal(history.status, 200, who);
     const titles = history.body.history.map((announcement) => announcement.title).sort();
     const addresses = (list) => list.flatMap((announcement) => (announcement.results.errors ?? []).map((failure) => failure.email.split('@')[0])).sort();
     return {
-      titles, total: history.body.pagination.total, counted: stats.body.stats.totalAnnouncements, emailsSent: stats.body.stats.totalEmailsSent,
-      addresses: addresses(history.body.history), recentAddresses: addresses(stats.body.recentActivity),
+      titles, total: history.body.pagination.total, addresses: addresses(history.body.history),
     };
   };
 
-  assert.deepEqual(await read('admin'), { titles: ['global', 'ofA'], total: 2, counted: 2, emailsSent: 2, addresses: ['ofA'], recentAddresses: ['ofA'] });
-  assert.deepEqual(await read('outsiderAdmin'), { titles: ['global', 'ofB'], total: 2, counted: 2, emailsSent: 2, addresses: ['ofB'], recentAddresses: ['ofB'] });
+  assert.deepEqual(await read('admin'), { titles: ['global', 'ofA'], total: 2, addresses: ['ofA'] });
+  assert.deepEqual(await read('outsiderAdmin'), { titles: ['global', 'ofB'], total: 2, addresses: ['ofB'] });
   const everything = ['global', 'ofA', 'ofB'];
-  assert.deepEqual(await read('master'), { titles: everything, total: 3, counted: 3, emailsSent: 3, addresses: everything, recentAddresses: everything });
+  assert.deepEqual(await read('master'), { titles: everything, total: 3, addresses: everything });
   assert.equal((await call('member', 'GET', '/announcement/history')).status, 403);
 });
 

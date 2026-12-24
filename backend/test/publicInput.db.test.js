@@ -107,6 +107,15 @@ test('the other public account routes refuse an object in place of a text', asyn
   assert.equal((await post('/account-recovery/recover', recovery)).status, 200, 'the page sends the team as a number');
 });
 
+test('the lookup of a legacy account returns what the page shows, nothing else', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const center = await Center.create({ name: 'L', OACI: 'LEGA', type: 'app', timeZone: 'Europe/Paris' });
+  await LegacyUser.collection.insertOne({ login: 'lookup', pass: 'old-secret', email: 'l@x.fr', tel: '0600000000', nom: 'N', prenom: 'P', centre: 'lega', equipe: 3, compte: 12 });
+  const response = await fetch(`${base}/account-recovery/legacy-user?login=lookup&center=LEGA`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { user: { prenom: 'P', nom: 'N', email: 'l@x.fr', compte: 12, equipe: 3 }, newCenter: String(center._id) });
+});
+
 test('a sign-up accepts every address the form accepts, and a hostile one answers at once', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const { _id: centerId } = await makeCenter();

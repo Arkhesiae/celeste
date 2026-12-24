@@ -29,7 +29,6 @@ router.get('/', ticketController.getTickets);
 // Modifier un ticket : l'administrateur du centre destinataire (ou le master, voir router.param)
 router.post('/status/:id', ticketController.updateTicketStatus);
 router.put('/:id/read', ticketController.markAsRead);
-router.put('/:id/reply-sent', ticketController.markReplySent);
 router.post('/:id/reply', ticketController.sendReply);
 router.put('/:id/archive', ticketController.archiveTicket);
 router.put('/:id/restore', ticketController.restoreTicket);

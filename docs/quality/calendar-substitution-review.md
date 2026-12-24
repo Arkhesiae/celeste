@@ -152,7 +152,7 @@ Personne n'est prévenu quand la chaîne en dessous change (S2 de B accepté, re
 | `reason` | `cancelDemandWithSession` | c'est un **statut** final | `finalStatus` |
 | `initialCancel` | `demand.cancel.js` | c'est la demande racine qui a été annulée | `rootRequest` |
 | `date` | partout dans `calendarEntry.*`, `registerEntry(userId, date, data)` | c'est une **chaîne** `YYYY-MM-DD` (le type du schéma est String), alors que `Demand.posterShift.date` est un vrai `Date` ; `toDay`, `toDateKey`, `posterDayOf`, `new Date(...)` convertissent dans les deux sens | `day` pour la chaîne, `date` seulement pour un `Date` |
-| `isTrueSwitch` | corps de requête et champ de schéma | le corps décide du `type` à la création (`demand.creation.js`, envoyé par le front) ; le champ du schéma n'est lu nulle part | supprimer le champ du schéma seulement |
+| `isTrueSwitch` | corps de requête | le corps décide du `type` à la création (`demand.creation.js`, envoyé par le front) ; le champ du schéma, lu nulle part, a été supprimé le 2026-12-24 | rien à faire |
 
 **Conversions aller-retour à supprimer (chaîne de jour ↔ `Date` ↔ chaîne).**
 `posterDayOf(demand)` (chaîne) → `new Date(...)` pour la date de transaction → retour ; `cancelSubstitutionEntries({ date })` est documentée comme un `Date`, reçoit une chaîne, applique `toDateKey(date)` pour obtenir une chaîne et

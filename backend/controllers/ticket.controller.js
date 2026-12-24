@@ -1,44 +1,38 @@
-import { assertEmail, assertId } from '../utils/validation.js';
 import { AppError } from '../error/AppError.js';
+import { assertEmail, assertId, assertObject, requiredText } from '../utils/validation.js';
 import * as ticketService from '../services/ticket/index.js';
+
+/**
+ * Tickets : ce fichier ne fait que lire la requête, appeler le service (`services/ticket/`) et répondre.
+ * Le rôle de l'appelant, la forme de `:id` et le centre du ticket sont déjà vérifiés par ticket.routes.js.
+ */
+
+const TICKET_TYPES = ['assistance', 'review', 'other'];
+const TICKET_STATUSES = ['new', 'in_progress', 'done', 'closed'];
 
 // Récupérer tous les tickets
 const getTickets = async (req, res, next) => {
   try {
-    // Validation de l'utilisateur
-    if (!req.user) {
-      throw new AppError('Utilisateur non authentifié', 401);
-    }
-
-    const archived = req.query.archived === 'true';
-    const tickets = await ticketService.getAllTickets(req.user.userId, archived);
-    res.json(tickets);
+    res.json(await ticketService.getAllTickets(req.user.userId, req.query.archived === 'true'));
   } catch (error) {
-    console.error('Erreur lors de la récupération des tickets:', error);
     next(error);
   }
 };
 
-// Créer un nouveau ticket
+// Créer un nouveau ticket (route publique)
 const createTicket = async (req, res, next) => {
   try {
-    const { type, subject, email, message, centerId } = req.body;
-
-    // Validation des données requises
-    if (!type || !subject || !email || !message || !centerId) {
-      throw new AppError('Tous les champs sont requis: type, subject, email, message, centerId', 400);
-    }
-    assertId(centerId, 'Centre invalide');
-
-    assertEmail(email);
-
-    const ticketData = { type, subject, email, message, centerId };
-    const newTicket = await ticketService.createNewTicket(ticketData);
-    
-    res.status(201).json(newTicket);
+    const { type, subject, email, message, centerId } = assertObject(req.body);
+    if (!TICKET_TYPES.includes(type)) throw new AppError('Type invalide', 400);
+    const ticket = await ticketService.createNewTicket({
+      type,
+      subject: requiredText(subject, 'Sujet'),
+      email: assertEmail(email),
+      message: requiredText(message, 'Message'),
+      centerId: assertId(centerId, 'Centre'),
+    });
+    res.status(201).json(ticket);
   } catch (error) {
-    console.error('Erreur lors de la création du ticket:', error);
-    
     next(error);
   }
 };
@@ -46,22 +40,8 @@ const createTicket = async (req, res, next) => {
 // Marquer un ticket comme lu
 const markAsRead = async (req, res, next) => {
   try {
-    // Validation de l'ID du ticket
-    if (!req.params.id) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(req.params.id)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
-    const updatedTicket = await ticketService.markTicketAsRead(req.params.id);
-    res.json(updatedTicket);
+    res.json(await ticketService.markTicketAsRead(req.params.id));
   } catch (error) {
-    console.error('Erreur lors du marquage du ticket comme lu:', error);
-    
     next(error);
   }
 };
@@ -69,22 +49,9 @@ const markAsRead = async (req, res, next) => {
 // Supprimer un ticket
 const deleteTicket = async (req, res, next) => {
   try {
-    // Validation de l'ID du ticket
-    if (!req.params.id) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(req.params.id)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
     await ticketService.removeTicket(req.params.id);
     res.json({ message: 'Ticket supprimé avec succès' });
   } catch (error) {
-    console.error('Erreur lors de la suppression du ticket:', error);
-    
     next(error);
   }
 };
@@ -92,56 +59,10 @@ const deleteTicket = async (req, res, next) => {
 // Mettre à jour le statut d'un ticket
 const updateTicketStatus = async (req, res, next) => {
   try {
-    const { ticketStatus } = req.body;
-    
-    // Validation de l'ID du ticket
-    if (!req.params.id) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(req.params.id)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
-    // Validation du statut
-    if (!ticketStatus) {
-      throw new AppError('Statut du ticket requis', 400);
-    }
-
-    const validStatuses = ['new', 'in_progress', 'done', 'closed'];
-    if (!validStatuses.includes(ticketStatus)) {
-      throw new AppError('Statut invalide', 400);
-    }
-
-    const updatedTicket = await ticketService.updateTicketStatus(req.params.id, ticketStatus);
-    res.json(updatedTicket);
+    const { ticketStatus } = assertObject(req.body);
+    if (!TICKET_STATUSES.includes(ticketStatus)) throw new AppError('Statut invalide', 400);
+    res.json(await ticketService.updateTicketStatus(req.params.id, ticketStatus));
   } catch (error) {
-    console.error('Erreur lors de la mise à jour du statut du ticket:', error);
-    next(error);
-  }
-};
-
-// Marquer qu'une réponse a été envoyée
-const markReplySent = async (req, res, next) => {
-  try {
-    // Validation de l'ID du ticket
-    if (!req.params.id) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(req.params.id)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
-    const updatedTicket = await ticketService.markReplyAsSent(req.params.id);
-    res.json(updatedTicket);
-  } catch (error) {
-    console.error('Erreur lors du marquage de la réponse envoyée:', error);
-    
     next(error);
   }
 };
@@ -149,86 +70,18 @@ const markReplySent = async (req, res, next) => {
 // Envoyer une réponse à un ticket
 const sendReply = async (req, res, next) => {
   try {
-    const { content } = req.body;
-    const ticketId = req.params.id;
-    
-    // Validation de l'ID du ticket
-    if (!ticketId) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(ticketId)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
-    // Validation du contenu de la réponse
-    if (!content || content.trim().length === 0) {
-      throw new AppError('Le contenu de la réponse est requis', 400);
-    }
-
-    // Validation de l'utilisateur admin
-    if (!req.user || !req.user.isAdmin) {
-      throw new AppError('Accès refusé - Administrateur requis', 403);
-    }
-
-    const updatedTicket = await ticketService.sendTicketReply(ticketId, content, req.user);
-    res.json(updatedTicket);
+    const content = requiredText(assertObject(req.body).content, 'Contenu de la réponse');
+    res.json(await ticketService.sendTicketReply(req.params.id, content, req.user));
   } catch (error) {
     next(error);
-  }
-};
-
-// Ajouter une réponse reçue par email (pour le traitement des emails entrants)
-const addEmailReply = async (ticketId, emailContent, senderEmail, senderName = '') => {
-  try {
-    // Validation des paramètres
-    if (!ticketId || !emailContent || !senderEmail) {
-      console.error('Paramètres manquants pour addEmailReply');
-      return false;
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(ticketId)) {
-      console.error('Format d\'ID invalide pour addEmailReply');
-      return false;
-    }
-
-    // Validation du format email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(senderEmail)) {
-      console.error('Format d\'email invalide pour addEmailReply');
-      return false;
-    }
-
-    return await ticketService.addEmailReplyToTicket(ticketId, emailContent, senderEmail, senderName);
-  } catch (error) {
-    console.error('Erreur lors de l\'ajout de la réponse email:', error);
-    return false;
   }
 };
 
 // Archiver un ticket
 const archiveTicket = async (req, res, next) => {
   try {
-    // Validation de l'ID du ticket
-    if (!req.params.id) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(req.params.id)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
-    const updatedTicket = await ticketService.archiveTicket(req.params.id);
-    res.json(updatedTicket);
+    res.json(await ticketService.archiveTicket(req.params.id));
   } catch (error) {
-    console.error('Erreur lors de l\'archivage du ticket:', error);
-    
     next(error);
   }
 };
@@ -236,34 +89,10 @@ const archiveTicket = async (req, res, next) => {
 // Restaurer un ticket archivé
 const restoreTicket = async (req, res, next) => {
   try {
-    // Validation de l'ID du ticket
-    if (!req.params.id) {
-      throw new AppError('ID du ticket requis', 400);
-    }
-
-    // Validation du format de l'ID MongoDB
-    const mongoIdRegex = /^[0-9a-fA-F]{24}$/;
-    if (!mongoIdRegex.test(req.params.id)) {
-      throw new AppError('Format d\'ID invalide', 400);
-    }
-
-    const updatedTicket = await ticketService.restoreTicket(req.params.id);
-    res.json(updatedTicket);
+    res.json(await ticketService.restoreTicket(req.params.id));
   } catch (error) {
-    console.error('Erreur lors de la restauration du ticket:', error);
     next(error);
   }
 };
 
-export {
-  getTickets,
-  createTicket,
-  markAsRead,
-  deleteTicket,
-  updateTicketStatus,
-  markReplySent,
-  sendReply,
-  addEmailReply,
-  archiveTicket,
-  restoreTicket
-}; 
+export { getTickets, createTicket, markAsRead, deleteTicket, updateTicketStatus, sendReply, archiveTicket, restoreTicket };

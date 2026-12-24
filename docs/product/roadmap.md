@@ -5,8 +5,7 @@ Started on 2026-12-22, when v1.1 went to production. Everything done before that
 One line per item, with the date. Move items between sections as they progress. Known defects are in [`../quality/blocking-issues.md`](../quality/blocking-issues.md), worked through in the order of its ranking table.
 
 ## Planned
-- (2026-12-23) Close the security holes found by the review, what remains: legacy account (#173), password rules (#175).
-- (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#174, #176 to #181).
+- (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#176 to #178, #180, #181).
 - (2026-12-23) Harmonisation: one way to do each thing (#187, #189 to #193), following the "Coding guidelines" of `CLAUDE.md`.
 - (2026-12-04) Mobile app (Capacitor), later: Android origin in CORS (#159), sign-in without cookies, native features, Android upgrade to Capacitor 8, iOS project (`docs/deployment/preproduction.md`, section 6).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
@@ -33,6 +32,9 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-24) Backend code that nothing called (#178): dead methods, virtuals and commented code of the announcement, banner, demand and calendar entry files, fields never written (`Announcement.templateType` and `duration`, `Demand.rotation` and `isTrueSwitch`), and the routes `GET /announcement/stats` and `GET /center/:centerId/active-rotation`. `GET /demand/user/:userId` waits for a decision.
+- (2026-12-24) Security fixes of the review, end: the public legacy-account lookup returns five fields instead of the whole document, old password included (#173); `POST /demand/recategorize` refuses demands of another center, the route being kept (#174); a new password follows one rule everywhere, a change needs the current password on the server and closes the other sessions, a reset closes them all (#175).
+- (2026-12-24) Tickets (#179): `ticket.controller.js` only reads and validates the request, calls the service and answers (272 lines to about 100); an unknown ticket type or a value that is not a text answers 400 instead of 500; `PUT /ticket/:id/reply-sent` and the unused mail reply code removed. Test: `test/ticketRoutes.db.test.js`.
 - (2026-12-24) Security fixes of the review: the public account routes refuse an object in place of a text (#170: the password reset could be used to take over an account); one email rule for the controllers, the model and the sign-up form (#171: the former pattern could block the server and refused addresses such as `a+b@c.fr`); a center's rules are changed by its administrator or the master only, at `/rule/center/:centerId/:name` (#172).
 - (2026-12-23) Full review of the code: 28 new known issues (#170 to #197), the list grouped by ease of fix, "Coding guidelines" added to `CLAUDE.md`, outdated documentation corrected. Known issue #162 (Sunday tile on its own line) removed: the calendar weeks are now a 7-column grid.
 - (2026-12-22) Donation card: says that a donation is not mandatory and that no amount is expected, with a link to the financing page.

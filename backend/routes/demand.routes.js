@@ -1,7 +1,8 @@
 import express from 'express';
 import { verifyToken, isAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenter, authorizeSelfOrCenterAdmin, authorizeDemandAccess, authorizeDemandPoster, authorizeDemandPosterOrAccepter } from '../middleware/centerAuth.js';
+import { authorizeCenter, authorizeBodyResourcesCenter, authorizeSelfOrCenterAdmin, authorizeDemandAccess, authorizeDemandPoster, authorizeDemandPosterOrAccepter } from '../middleware/centerAuth.js';
 import { hasNoPendingCenterTransfer } from '../middleware/userStatus.js';
+import Demand from '../models/Demand.js';
 import * as demandController from '../controllers/demand.controller.js';
 
 const router = express.Router();
@@ -32,8 +33,8 @@ router.get('/check-shift/:date', demandController.checkUserShift);
 router.get('/points-forecast', demandController.getPointsForecast);
 router.get('/compatible-switches/:date', demandController.getCompatibleSwitches);
 
-// POST bien que ce soit une lecture : le corps porte une liste d'ids, trop longue pour une URL
-router.post('/recategorize', demandController.recategorizeDemands);
+// POST bien que ce soit une lecture : le corps porte une liste d'ids, trop longue pour une URL ; toutes du centre de l'appelant
+router.post('/recategorize', authorizeBodyResourcesCenter(Demand, { bodyField: 'demandIds' }), demandController.recategorizeDemands);
 
 // Une demande (:id, voir router.param)
 router.get('/compatibility/:id', demandController.getCompatibility);

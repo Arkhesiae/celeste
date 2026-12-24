@@ -83,14 +83,16 @@ export const authService = {
   },
 
   /**
-   * Met à jour le mot de passe de l'utilisateur.
+   * Met à jour le mot de passe de l'utilisateur et ferme ses autres sessions (le cookie dit laquelle est celle-ci).
+   * @param {string} currentPassword - Le mot de passe actuel.
    * @param {string} newPassword - Le nouveau mot de passe.
    * @returns {Promise<Object>} La réponse du serveur.
    */
-  async updatePassword(newPassword) {
+  async updatePassword(currentPassword, newPassword) {
     return apiFetch(`/auth/update-password`, {
       method: 'POST',
-      body: JSON.stringify({ newPassword }),
+      credentials: 'include',
+      body: JSON.stringify({ currentPassword, newPassword }),
     });
   },
 };

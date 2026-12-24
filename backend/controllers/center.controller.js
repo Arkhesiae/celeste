@@ -1,7 +1,6 @@
 import Center from '../models/Center.js';
 import User from '../models/User.js';
 import Team from '../models/Team.js';
-import { findOrThrow } from '../utils/mongo.js';
 import { personAccount } from '../utils/accounts.js';
 import { todayIn } from '../utils/dates/plainDate.js';
 import { AppError } from '../error/AppError.js';
@@ -194,19 +193,6 @@ const getAdminsByCenter = async (req, res, next) => {
     }
 };
 
-// GET ACTIVE ROTATION OF CENTER
-const getActiveRotationOfCenter = async (req, res, next) => {
-    const {centerId: id} = req.params;
-    try {
-        const center = await findOrThrow(Center, id, { message: 'Centre non trouvé' });
-        const today = todayIn(await centerService.getCenterTimeZone(center._id)).toString();   // jour courant du centre
-        const activeRotation = await rotationService.findLatestRotation(center._id, today);
-        res.json(activeRotation);
-    } catch (error) {
-        next(error);
-    }
-}
-
 // GET ACTIVE ROTATIONS BY CENTER
 const getActiveRotationsByCenter = async (req, res, next) => {
     try {
@@ -234,6 +220,5 @@ export {
     deleteCenter,
     getUsersCountByCenter,
     getAdminsByCenter,
-    getActiveRotationsByCenter,
-    getActiveRotationOfCenter
+    getActiveRotationsByCenter
 }; 

@@ -111,26 +111,6 @@ const getDemand = async (req, res, next) => {
   }
 };
 
-const getAvailableUsers = async (req, res, next) => {
-    const { id: demandId } = req.params;
-
-    try {
-        if (!demandId) {
-            throw new AppError('L\'identifiant de la demande est requis', 400);
-        }
-        const demand = await findOrThrow(Demand, demandId, { message: 'Demande non trouvée' });
-        if (demand.status !== 'open') {
-            throw new AppError('Cette demande n\'est plus disponible', 400);
-        }
-
-        const userPool = await demandService.computeUserPool(demand);
-        res.status(200).json({ userPool, totalUsers: userPool.length });
-    } catch (err) {
-        //console.error('Erreur lors du calcul du pool d\'utilisateurs:', err);
-        next(err);
-    }
-};
-
 const checkUserShift = async (req, res, next) => {
     const { date } = req.params;
     const { userId } = req.user;
@@ -400,7 +380,6 @@ export {
     getPointsForecast,
     consultDemand,
     getCompatibility,
-    getAvailableUsers,
     checkUserShift,
     createDemand,
     cancelDemand,

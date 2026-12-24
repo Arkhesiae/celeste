@@ -63,23 +63,6 @@ const CalendarEntrySchema = new mongoose.Schema({
     },
 }, baseOptions)
 
-// CalendarEntrySchema.virtual('effectiveHours').get(function () {
-//     const shift = this.shiftData?.shift;
-
-//     if (this.startTime && this.endTime) {
-//         return { startTime: this.startTime, endTime: this.endTime };
-//     }
-
-//     if (shift && typeof shift === 'object' && shift.default) {
-//         const variation = this.shiftData.selectedVariation;
-//         if (variation && typeof variation === 'object' && variation.startTime) {
-//             return { startTime: variation.startTime, endTime: variation.endTime };
-//         }
-//         return { startTime: shift.default.startTime, endTime: shift.default.endTime };
-//     }
-
-// });
-
 const CalendarEntry = mongoose.model('CalendarEntry', CalendarEntrySchema)
 
 // ── Assignment ────────────────────────────────────────────────────────
@@ -160,9 +143,6 @@ AssignmentSchema.pre('save', async function () {
     if (this.subType === 'substitution' && !this.substitution?.id) {
         throw new Error('substitution requis pour le subType substitution')
     }
-    // if (!this.startTime || !this.endTime) {
-    //     throw new Error('startTime et endTime requis pour une assignment')
-    // }
 })
 
 const Assignment = CalendarEntry.discriminator('assignment', AssignmentSchema)

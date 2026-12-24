@@ -1,7 +1,7 @@
 import { REFRESH_TOKEN_MAX_AGE_MS } from '../config/auth.js';
 import User from '../models/User.js';
 import { AppError } from '../error/AppError.js';
-import { requiredText } from '../utils/validation.js';
+import { assertPassword, requiredText } from '../utils/validation.js';
 import * as authService from '../services/auth/index.js';
 
 const COOKIE_OPTIONS = {
@@ -95,7 +95,7 @@ const resetPassword = async (req, res, next) => {
     try {
         const { token, newPassword } = req.body;
 
-        const result = await authService.resetPassword(requiredText(token, 'Token'), newPassword);
+        const result = await authService.resetPassword(requiredText(token, 'Token'), assertPassword(newPassword));
 
         res.json(result);
     } catch (error) {
@@ -103,15 +103,17 @@ const resetPassword = async (req, res, next) => {
     }
 }
 
+/** Le mot de passe actuel saisi, tel quel (un ancien peut être plus court que le minimum d'aujourd'hui) */
+const readCurrentPassword = ({ currentPassword }) => {
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+        throw new AppError('Mot de passe actuel manquant', 400);
+    }
+    return currentPassword;
+};
+
 const verifyPassword = async (req, res, next) => {
     try {
-        const { currentPassword } = req.body;
-
-        if (!currentPassword) {
-            throw new AppError('Mot de passe manquant', 400);
-        }
-
-        const result = await authService.verifyPassword(req.user.userId, currentPassword);
+        const result = await authService.verifyPassword(req.user.userId, readCurrentPassword(req.body));
 
         res.json(result);
     } catch (error) {
@@ -121,9 +123,11 @@ const verifyPassword = async (req, res, next) => {
 
 const updatePassword = async (req, res, next) => {
     try {
-        const { newPassword } = req.body;
-
-        const result = await authService.updatePassword(req.user.userId, newPassword);
+        const result = await authService.updatePassword(req.user.userId, {
+            currentPassword: readCurrentPassword(req.body),
+            newPassword: assertPassword(req.body.newPassword),
+            currentSession: req.cookies?.refreshToken,
+        });
 
         res.json(result);
     } catch (error) {

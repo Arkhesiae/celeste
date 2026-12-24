@@ -1,6 +1,5 @@
-import { MIN_PASSWORD_LENGTH } from '../config/auth.js';
 import { WORK_CHECK_MAX_DAYS } from '../config/limits.js';
-import { assertId, assertEmail, assertDay, assertPositiveInteger, assertObject, isValidDateRange, requiredText } from '../utils/validation.js';
+import { assertId, assertEmail, assertDay, assertPositiveInteger, assertObject, assertPassword, isValidDateRange, requiredText } from '../utils/validation.js';
 import { AppError } from '../error/AppError.js';
 import { Temporal } from '@js-temporal/polyfill';
 import * as userService from '../services/user/index.js';
@@ -18,9 +17,7 @@ import * as userService from '../services/user/index.js';
 /** Données d'un nouveau compte, contrôlées ; ni `approved` ni `points` ne sont lus ici (voir les deux handlers) */
 export const readNewUser = (body) => {
     const { name, lastName, email, password, centerId, team } = assertObject(body);
-    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
-        throw new AppError(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères`, 400);
-    }
+    assertPassword(password);
     return {
         name: requiredText(name, 'Prénom'),
         lastName: requiredText(lastName, 'Nom'),

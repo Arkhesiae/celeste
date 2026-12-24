@@ -71,22 +71,6 @@ bannerSchema.index({ isActive: 1, centerId: 1, createdAt: -1 });
 bannerSchema.index({ isPermanent: 1 });
 bannerSchema.index({ expiresAt: 1 });
 
-/**
- * Returns true if this banner is currently visible (active and not expired).
- */
-bannerSchema.methods.isCurrentlyVisible = function () {
-  if (!this.isActive) return false;
-  if (this.expiresAt && new Date() > this.expiresAt) return false;
-  return true;
-};
-
-/**
- * Returns true if the given userId has acknowledged this announcement.
- */
-bannerSchema.methods.isAcknowledgedBy = function (userId) {
-  return this.acknowledgedBy.some(a => a.userId.toString() === userId.toString());
-};
-
 const Banner = mongoose.model('Banner', bannerSchema);
 
 export default Banner;

@@ -89,7 +89,6 @@ const computeUserPool = async (demand, { userIds } = {}) => {
 
 
                 return {
-                    currentTeam: user.currentTeam,
                     userId: user._id,
                     name: user.name,
                     lastName: user.lastName,

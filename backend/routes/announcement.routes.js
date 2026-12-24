@@ -22,8 +22,7 @@ router.post('/send', isMasterAdmin, announcementController.sendAnnouncement);
 // Envoi à un centre : son administrateur (ou le master). Le caractère « global » se déduit de la route, pas du corps
 router.post('/center/:centerId/send', announcementController.sendAnnouncement);
 
-// Historique et statistiques : administrateurs, chacun dans son périmètre (voir le contrôleur ; le master voit tout)
+// Historique : administrateurs, chacun dans son périmètre (voir le contrôleur ; le master voit tout)
 router.get('/history', resolveCenterId, announcementController.getHistory);
-router.get('/stats', resolveCenterId, announcementController.getStats);
 
 export default router;

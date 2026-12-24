@@ -339,7 +339,6 @@ const cycleSaving = ref(false);
 const cycleImpact = ref(null);
 const cycleImpactDialog = ref(false);
 const selectedTeam = ref(null);
-// const minDate = new Date().toISOString().split('T')[0];
 const editTeamNameDialog = ref(false);
 const editedTeamName = ref('');
 const selectedTeamForEdit = ref(null);

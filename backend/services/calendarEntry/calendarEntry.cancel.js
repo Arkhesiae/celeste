@@ -27,7 +27,7 @@ const ALL_KINDS = Object.keys(ENTRY_MODELS);
  */
 export async function deactivateEntries (userId, date, kinds, { since, keepSubstitutions = false, session } = {}) {
     // L'une après l'autre : dans une transaction, des opérations concurrentes sur la même session peuvent échouer
-    // (NoSuchTransaction), voir known issue #48
+    // (NoSuchTransaction)
     for (const kind of kinds) {
         const filter = { userId, date, active: true };
         if (since) filter.createdAt = { $gte: since };
@@ -70,7 +70,7 @@ export async function cancelSubstitutionEntries (demandId, { posterId, accepterI
         }, null, { sort: { createdAt: -1 }, session });
 
         // Opérations l'une après l'autre : dans une transaction, des opérations concurrentes sur la même session
-        // peuvent échouer (NoSuchTransaction), voir known issue #48
+        // peuvent échouer (NoSuchTransaction)
         const posterSubEntry = await findSubEntry(posterId);
         const accepterSubEntry = await findSubEntry(accepterId);
 

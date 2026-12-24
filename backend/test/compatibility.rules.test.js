@@ -403,7 +403,7 @@ test('R6 une cible qui n\'est pas une nuit ne crée pas de série', () => {
   assert.deepEqual([result.ok, result.consecutiveNightControls], [true, 0]);
 });
 
-test('R6 la fonction ne lève plus de ReferenceError (known issue #13)', () => {
+test('R6 la fonction ne lève pas d\'erreur sur une série de nuits', () => {
   assert.doesNotThrow(() => nightStreak(series(0, 3, '02:00', '10:00'), day(1)));
 });
 

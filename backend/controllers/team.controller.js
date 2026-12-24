@@ -50,8 +50,6 @@ const deleteTeam = async (req, res, next) => {
 const getTeamsByCenter = async (req, res, next) => {
     const { centerId: id } = req.params;
 
-    console.log(id)
-
     if (!id) {
         throw new AppError('Les centre est requis', 400);
     }

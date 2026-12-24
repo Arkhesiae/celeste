@@ -55,12 +55,12 @@ Decide whether sub-paths follow the same rule (`/stat/user`, `/user/team/:center
 
 ## 6. Hygiene
 
-- **49 `console.log` calls** in controllers (11), services (32), middleware (3) and jobs (3), plus the ones in `bootstrap/` and
+- **39 `console.log` calls** in controllers (6), services (27), middleware (3) and jobs (3), plus the ones in `bootstrap/` and
   `dev/`, and no logger: add a small `utils/logger.js` with levels, and stop logging in controllers.
 - `package.json`: no lint configuration for the backend (the checks in this repository use the front's ESLint with a
   temporary configuration); no `engines` field although the Dockerfile uses Node 20 (and the tests ran on Node 26).
 - The largest files are `controllers/user.controller.js` (510 lines), `services/planning/planning.userShifts.js` (465) and `controllers/demand.controller.js` (413).
-- What can be deleted or merged is in `docs/quality/blocking-issues.md` (#178, #180, #181, #191 to #193); `center.controller.js` (#195) comes with the extraction of section 2.
+- What can be deleted or merged is in `docs/quality/blocking-issues.md` (#178, #180, #191 to #193); `center.controller.js` (#195) comes with the extraction of section 2.
 
 ## 7. Suggested order of what remains
 

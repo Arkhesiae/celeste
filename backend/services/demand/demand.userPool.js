@@ -29,18 +29,12 @@ const computeUserPool = async (demand, { userIds } = {}) => {
 
         });
 
-        console.log("Found", users.length, "users for demand");
-        
         // Tous les utilisateurs du pool sont du centre de la demande : un seul fuseau pour tous les plannings
         const timeZone = await getCenterTimeZone(demand.centerId);
 
-        let totalt1 = performance.now();
         const results = await Promise.allSettled(
             users.map((user) => limit(async () => {
-                // let t1 = performance.now();
                 const shiftsMap = await generateMapFromDemands([demand], user._id);
-                // let t2 = performance.now();
-                // c onsole.log("Time taken to generate shifts map and categorize demand :", t2 - t1);
                 const categorizedDemand = await categorize(demand, shiftsMap, { timeZone });
 
 
@@ -105,14 +99,11 @@ const computeUserPool = async (demand, { userIds } = {}) => {
             }))
         );
 
-        let totalt2 = performance.now();
-        console.log("Time taken to compute user pool:", totalt2 - totalt1);
         // Filter valid results
         const userPool = results
             .filter(r => r.status === "fulfilled" && r.value !== null)
             .map(r => r.value);
 
-        console.log("Taille du pool :", userPool.length);
         return userPool;
 
     } catch (error) {

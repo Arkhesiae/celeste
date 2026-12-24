@@ -120,7 +120,6 @@ import { useSnackbarStore } from '@/stores/snackbarStore';
 
 import { useAuthStore } from '@/stores/authStore';
 import { useDisplay } from 'vuetify';
-// import ListHeader from '@/components/common/ListHeader.vue';
 import UserCard from '@/components/Users/UserCard.vue';
 
 // Liste des utilisateurs, ou fenêtre de la page d'un centre (`centerId` : les membres de ce centre, sans titre ni choix de centre)
@@ -155,21 +154,6 @@ const actions = useUserActions();
 const userDialog = ref(false);
 const showUserList = ref(false);
 const isLoading = ref(false);
-
-// import { defineAsyncComponent } from 'vue'
-
-
-// })
-
-// const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
-// const isLocalAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'local');
-// const sortOptions = [
-//   { text: 'Prénom', sortValue: 'name' },
-//   { text: 'Nom', sortValue: 'lastName' },
-//   { text: 'Email', sortValue: 'email' },
-//   { text: 'Statut', sortValue: 'status' },
-//   { text: 'Date d\'inscription', sortValue: 'createdAt' },
-// ];
 
 // Les comptes du centre affiché : un centre imposé, sinon celui de l'utilisateur sauf pour l'administrateur principal
 const scopedUsers = computed(() => {

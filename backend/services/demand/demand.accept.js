@@ -93,7 +93,7 @@ export const swapShifts = async (demandId, userId, { confirmed = false } = {}) =
  * @param {boolean} opts.isSwitch - true for shift swap, false for substitution
  */
 export async function acceptDemandWithSession (demandId, userId, { session, isSwitch = false }) {
-    // L'une après l'autre : opérations concurrentes sur une session de transaction non supportées (known issue #48)
+    // L'une après l'autre : opérations concurrentes sur une session de transaction non supportées (NoSuchTransaction)
     const demand = await Demand.findById(demandId).session(session);
     const { swap, pointsEarned, accepterDay } = await assertCanAccept(demand, userId, { isSwitch, session });
 

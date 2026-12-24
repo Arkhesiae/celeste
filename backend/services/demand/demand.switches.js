@@ -23,7 +23,7 @@ export async function getCompatibleSwitches (demandDay, userId) {
         throw new AppError('Tour de service actif non trouvé', 404);
     }
 
-    // Les jours du tour de service avec leurs variantes : chacune est évaluée (#45)
+    // Les jours du tour de service avec leurs variantes : chacune est évaluée sur ses propres horaires
     const populateRotation = await Rotation.findById(activeRotation._id).populate({ path: 'days', populate: { path: 'variations' } });
 
     // Planning réel de l'utilisateur autour du jour demandé (±12 jours, vacations travaillées seulement)

@@ -56,8 +56,6 @@ export async function withdrawFromDemand (demandId, userId) {
         : [updatedDemand];
 
 
-    console.log("Withdraw from demand", originalAccepter?.name, "  | cancelledDemands : ", cancelledDemands.length);
-
     await updatedDemand.populate([
         { path: 'posterId', select: 'name lastName email' },
     ]);

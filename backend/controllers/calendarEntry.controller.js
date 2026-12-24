@@ -96,7 +96,6 @@ const undoMods = async (req, res, next) => {
 };
 
 const remove = async (req, res, next) => {
-    console.log("deleteAssignment")
     try {
         const userId = req.user.userId;
         const { date } = req.body;
@@ -109,18 +108,14 @@ const remove = async (req, res, next) => {
             throw new AppError('La date est invalide', 400);
         }
 
-        console.log(userId, date);
-
         const result = await calendarEntryService.deleteAssignment(userId, date);
 
-        console.log(result);
         res.json({
             message: 'Entrée supprimée avec succès',
             ...result
         });
 
     } catch (error) {
-        console.log(error);
         next(error);
     }
 };

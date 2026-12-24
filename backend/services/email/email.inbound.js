@@ -80,7 +80,6 @@ const handleInboundEmail = async (req, res, next) => {
   const confirmSubscription = async (subscribeURL) => {
     try {
       const response = await fetch(subscribeURL);
-      console.log("🔍 Response:", response);
       if (!response.ok) {
         throw new Error(`Subscription confirmation failed: ${response.status}`);
       }

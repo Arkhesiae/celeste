@@ -1,6 +1,6 @@
 // Modification importante (2026-11-29) : la page demandée avant le chargement est gardée en entier (adresse, paramètres et ancre) et
 // n'est lue qu'une fois (`takePendingRoute` la rend et l'oublie). Avant, les paramètres étaient perdus, et « retour » ramenait sans fin
-// à la même page (ancien problème connu #145).
+// à la même page.
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref } from 'vue';
 

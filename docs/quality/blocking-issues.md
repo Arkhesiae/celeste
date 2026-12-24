@@ -2,7 +2,7 @@
 
 Started on 2026-12-22 from the open issues of [`../archive/2026-12-22-v1.1/blocking-issues.md`](../archive/2026-12-22-v1.1/blocking-issues.md). Production runs v1.1 since that day, as a MongoDB replica set. Last full review: 2026-12-23 (#170 to #197; what it covered is under "Not covered").
 
-This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **199**.
+This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **200**.
 
 Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 untidy.
 
@@ -14,7 +14,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 176 | Front components used nowhere | P3 | under 1 h |
 | 178 | `GET /demand/user/:userId` has no caller | P3 | under 1 h, after a decision |
 | 180 | Dependencies that are not used or are listed twice | P3 | under 1 h |
-| 181 | Debug logs, commented code and references to closed issues | P3 | 1 h |
+| 199 | More commented-out front code, and people's addresses in the logs | P3 | under 1 h |
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
 | | **Under an hour** | | |
 | 159 | Android app refused by CORS | P1 | under 1 h |
@@ -85,11 +85,11 @@ The route (`getUserDemands`, `demand.controller.js`) works, is guarded (the user
 ### 180. Dependencies that are not used or are listed twice — P3
 Backend: `@vueuse/core` and `sass` are never imported, `nodemon` is in both lists, `uuid` only fills a `User` field that the schema does not have (`user.create.js:27`). Root `package.json`: `git-filter-repo`, `mongosh`. Front: `npm-check-updates`, and both `sass` and `sass-embedded` (check which one Vite takes before removing the other).
 
-### 181. Debug logs, commented code and references to closed issues — P3
-- Logs: `team.controller.js:53`, `calendarEntry.controller.js:99-123` (user id and result), `demand.userPool.js:32,109,115` (timings), `demand.withdraw.js:59` (a person's first name), `email.inbound.js` (the whole response object).
-- Commented code: `TicketList.vue:147`, `UserList.vue:123`, `teams.vue:342`.
-- Comments naming issues closed long ago, unreadable without the archive: #13, #45, #48, #72, #74, #75, #76 (`demand.switches.js`, `calendarEntry.cancel.js`, `demand.accept.js`, `demand.pendingTransactions.js`, two pages, tests); #119 in `team.delete.js`, `user.deactivate.js`, `user.delete.js` and `mongo.js` no longer concerns them.
-**Fix:** delete; replace a reference by the reason in words.
+### 199. More commented-out front code, and people's addresses in the logs — P3
+Found while fixing former #181, which named other places.
+- Commented code: `LayoutShell.vue:53-103` (transition hooks), `creation.vue:425-442`, `AdminDemandCard.vue:159-164`, `WorkdayAmplitudeGraph.vue:585-596`, `OwnDemandCard.vue:107,123`, `LoginComponent.vue:260`, `ArtLineField.vue:127`, `vuetify.js:356`, and one line each in `HomeNavigation.vue:42`, `AddRotation.vue:24`, `ReplyDialog.vue:55,76`, `TicketDetails.vue:147`, `UserCard.vue:86`, `change-history.vue:74`. `dashboard.vue:87` hides `DotMapCard`, which nothing else shows: **decide** whether it comes back.
+- Email addresses in the server log: `announcement.controller.js:99`, `email.inbound.js` (sender and subject), `email.otp.js:24`, `email.resetPassword.js:28`, `email.transport.js:123`.
+**Fix:** delete the code; log an id or a count instead of an address (with the logger planned in `backend-structure-review.md`).
 
 ### 177. The centers map is not displayed any more — P3
 No page uses `Dashboard/CentersMapCard.vue` (378 lines), while `CLAUDE.md` described it as on the dashboard. Only it needs `GET /center/map`, `center.map.js`, `center.geocode.js`, `config/geocoding.js`, `test/centerMap.test.js`, `leaflet`, `world-atlas`, `topojson-client`, `npm run map:build` and `countries.json`.

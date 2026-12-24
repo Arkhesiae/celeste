@@ -192,7 +192,7 @@ const withVariations = async (tag) => {
   return { ...ctx, variations, date: addDays(ctx.anchor, 7) };
 };
 
-test('getCompatibleSwitches : chaque variante est évaluée sur ses propres horaires (#45)', async (t) => {
+test('getCompatibleSwitches : chaque variante est évaluée sur ses propres horaires', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const ctx = await withVariations('var' + Math.floor(Math.random() * 90));
   const userMap = await generateShiftsMap([new Date(`${ctx.date}T00:00:00Z`)], ctx.user._id);
@@ -219,7 +219,7 @@ test('getCompatibleSwitches : chaque variante est évaluée sur ses propres hora
   assert.equal(early.startTime, '07:00');
 });
 
-test('getCompatibleSwitches : la variante choisie par l\u2019utilisateur pour la vacation qu\u2019il cède n\u2019intervient pas (#45)', async (t) => {
+test('getCompatibleSwitches : la variante choisie par l\u2019utilisateur pour la vacation qu\u2019il cède n\u2019intervient pas', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const ctx = await withVariations('own' + Math.floor(Math.random() * 90));
   const before = JSON.parse(JSON.stringify(await getCompatibleSwitches(ctx.date, ctx.user._id)));

@@ -93,7 +93,7 @@ test('a deleted team cannot be joined, by a team change or at sign-up', async (t
   assert.equal(await User.countDocuments({ email: 'new@x.fr' }), 1);
 });
 
-test('moving a team cleans its current and future members, never its former ones (#72)', async (t) => {
+test('moving a team cleans its current and future members, never its former ones', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const center = await makeCenter();
   const teams = [];
@@ -262,12 +262,12 @@ test('the current teams of the profile follow the same rule as the planning', as
   const back = await read([occurrence(null, -5), occurrence(b._id, -5)]);
   assert.equal(back.permanent, 'b', 'a team starting the day of the marker wins over it');
 
-  // a deleted team is not listed: the previous permanent team is shown (the planning still follows the deleted one, see #71)
+  // a deleted team is not listed: the previous permanent team is shown (the planning still follows the deleted one)
   const withDeleted = await read([occurrence(a._id, -60), occurrence(gone._id, -5)]);
   assert.deepEqual([withDeleted.permanent, withDeleted.all], ['a', ['a']]);
 });
 
-test('a new team from a day that already has one of the same kind replaces it (#75)', async (t) => {
+test('a new team from a day that already has one of the same kind replaces it', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const center = await makeCenter();
   const [a, b, c, d] = await Promise.all(['a', 'b', 'c', 'd'].map((name) => Team.create({ name, center: center._id })));
@@ -466,7 +466,7 @@ test('a team a rotation needs can only be deleted by the master admin, who ackno
   assert.equal(await requiredTeamCount(center._id, day(0)), 5);
 });
 
-test('the member list by team leaves deleted teams out, without bringing back an older team (#74)', async (t) => {
+test('the member list by team leaves deleted teams out, without bringing back an older team', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const center = await makeCenter();
   const live = await Team.create({ name: 'live', center: center._id });

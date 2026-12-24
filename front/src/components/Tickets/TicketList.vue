@@ -144,16 +144,6 @@ const getTicketIcon = (type) => {
   }
 };
 
-// const formatDate = (date) => {
-//   return new Date(date).toLocaleDateString('fr-FR', {
-//     day: '2-digit',
-//     month: '2-digit',
-//     year: 'numeric',
-//     hour: '2-digit',
-//     minute: '2-digit'
-//   });
-// };
-
 const formatDateShort = (date) => {
   return new Date(date).toLocaleDateString('fr-FR', {
     day: '2-digit',

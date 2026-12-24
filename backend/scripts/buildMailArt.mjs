@@ -1,7 +1,7 @@
 // Dessine le décor des mails (radar de l'en-tête, lignes du pied) en SVG puis en PNG : les clients de messagerie
 // (Gmail, Outlook) n'affichent pas le SVG, le PNG est donc ce que les mails référencent. Les deux sont versionnés dans
 // `backend/assets/mail/` ; ce script ne sert qu'à les régénérer (`node backend/scripts/buildMailArt.mjs`).
-// `sharp` n'est pas déclaré dans package.json (présent via une dépendance transitive) : le script n'est lancé qu'à la main.
+// `sharp` n'est pas déclaré dans package.json, le script n'étant lancé qu'à la main : `npm install --no-save sharp` avant.
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';

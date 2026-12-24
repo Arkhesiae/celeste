@@ -5,7 +5,8 @@ Started on 2026-12-22, when v1.1 went to production. Everything done before that
 One line per item, with the date. Move items between sections as they progress. Known defects are in [`../quality/blocking-issues.md`](../quality/blocking-issues.md), worked through in the order of its ranking table.
 
 ## Planned
-- (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#176 to #178, #180, #199).
+- (2026-12-24) Major package updates, one at a time (#200), and a maintained Node version in the `Dockerfile`.
+- (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#176 to #178, #199).
 - (2026-12-23) Harmonisation: one way to do each thing (#187, #189 to #193), following the "Coding guidelines" of `CLAUDE.md`.
 - (2026-12-04) Mobile app (Capacitor), later: Android origin in CORS (#159), sign-in without cookies, native features, Android upgrade to Capacitor 8, iOS project (`docs/deployment/preproduction.md`, section 6).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
@@ -32,6 +33,8 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-24) Every compatible package update applied in the backend and the front (`vue-router` held at 5.6.1): critical security alerts from 5 to 0 in the backend and from 1 to 0 in the front. Checked with the backend tests, lint, the build, and a signed-in tour of the main screens in a headless browser; not on a phone.
+- (2026-12-24) Unused packages removed (#180): `@vueuse/core`, `sass`, `uuid` and the second `nodemon` (backend), `npm-check-updates` and `sass` (front, Vite uses `sass-embedded`), `git-filter-repo` and `mongosh` (root); no installed version changed.
 - (2026-12-24) Debug logs (user id, first name, timings, whole answers), commented code and comments citing closed issues removed (#181); the reason is now written in words. More of the same found on the way: #199.
 - (2026-12-24) Backend code that nothing called (#178): dead methods, virtuals and commented code of the announcement, banner, demand and calendar entry files, fields never written (`Announcement.templateType` and `duration`, `Demand.rotation` and `isTrueSwitch`), and the routes `GET /announcement/stats` and `GET /center/:centerId/active-rotation`. `GET /demand/user/:userId` waits for a decision.
 - (2026-12-24) Security fixes of the review, end: the public legacy-account lookup returns five fields instead of the whole document, old password included (#173); `POST /demand/recategorize` refuses demands of another center, the route being kept (#174); a new password follows one rule everywhere, a change needs the current password on the server and closes the other sessions, a reset closes them all (#175).

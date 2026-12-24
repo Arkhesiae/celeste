@@ -13,7 +13,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | | **Quick cleanups: less code** | | |
 | 176 | Front components used nowhere | P3 | under 1 h |
 | 178 | `GET /demand/user/:userId` has no caller | P3 | under 1 h, after a decision |
-| 180 | Dependencies that are not used or are listed twice | P3 | under 1 h |
 | 199 | More commented-out front code, and people's addresses in the logs | P3 | under 1 h |
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
 | | **Under an hour** | | |
@@ -54,6 +53,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 113 | Intermittent router error when a page is opened directly | P2 | to investigate |
 | 114 | A full backend test run can hang | P2 | to investigate |
 | | **Half a day** | | |
+| 200 | Major versions behind, with security alerts left | P2 | half a day, one package at a time |
 | 117 | No brute-force protection or throttling | P1 | half a day |
 | 118 | SNS inbound-mail webhook is unauthenticated | P1 | half a day |
 | 195 | Creating or renaming a center bypasses the shared rules | P2 | half a day |
@@ -81,9 +81,6 @@ Mostly deletions, no behaviour to design. Each one is a commit of its own.
 ### 178. `GET /demand/user/:userId` has no caller — P3
 The route (`getUserDemands`, `demand.controller.js`) works, is guarded (the user or its center's admin) and tested (`test/demandUser.db.test.js`), but no screen calls it. The rest of this issue was deleted on 2026-12-24. `POST /demand/recategorize` is also uncalled but **kept on purpose** (owner's decision of 2026-12-24).
 **Decide:** keep it for a screen showing a user's demands to an administrator, or delete it with its test.
-
-### 180. Dependencies that are not used or are listed twice — P3
-Backend: `@vueuse/core` and `sass` are never imported, `nodemon` is in both lists, `uuid` only fills a `User` field that the schema does not have (`user.create.js:27`). Root `package.json`: `git-filter-repo`, `mongosh`. Front: `npm-check-updates`, and both `sass` and `sass-embedded` (check which one Vite takes before removing the other).
 
 ### 199. More commented-out front code, and people's addresses in the logs — P3
 Found while fixing former #181, which named other places.
@@ -258,6 +255,10 @@ Since Vuetify 4.4 a hover `v-tooltip` no longer opens on tap. Touched: the concu
 ---
 
 ## Half a day
+
+### 200. Major versions behind, with security alerts left — P2
+Every compatible update was applied on 2026-12-24. `npm audit` still reports 50 alerts in the backend and 5 in the front, none critical; most come from `mjml` 4, `nodemailer` 7 and `mailparser`. None was checked for a way to exploit it in this app.
+**Fix, one at a time:** `nodemailer` 11 and `dotenv` 18 (the backend tests pass in a copy; send a real mail before adopting `nodemailer` 11); `mjml` 5 (46 tests fail as is: `email.renderer.js` and its callers must change); `@pinia/colada` 2 together with `vue-router` 5.7, **held at `~5.6.1` until then** because 5.7 refuses `@pinia/colada` 1; Capacitor 9 with its plugins; `sass-embedded` 2; `typescript` 7. Node 20 has had no release since March 2026 and some front build packages ask for Node 22: move the `Dockerfile` to a maintained version (with #197).
 
 ### 117. No brute-force protection or throttling — P1
 `package.json` has no `express-rate-limit` or `helmet`. `/auth/login`, `/auth/reset-password`, `/otp/verify` (6-digit codes) and `/otp/send` are open to unlimited guessing, and OTP verification has no attempt limit. The routes that must stay public (a screen needs them before an account exists) stay open to abuse until this is done: `POST /api/ticket/create` (spam and mail flooding to administrators), `POST /api/user/check-email`, `GET /api/user/info/:email`, `POST /api/user/create`, `POST /api/otp/*` (account enumeration, OTP guessing), and the scrapeable but harmless `GET /api/team/public/:centerId`, `GET /api/center`, `GET /api/stat*`. Because there is no limit, `previewUserPeriodImpact` (an N+1 walk of `dependsOn` children, with a period without `to` matching all future rows) is cheap to trigger and comparatively expensive to serve.

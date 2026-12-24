@@ -1,4 +1,3 @@
-import { v4 as uuidv4 } from 'uuid';
 import { toDay } from '../../utils/dates/dayFields.js';
 import { hash } from "bcrypt";
 import User from '../../models/User.js';
@@ -22,7 +21,6 @@ export const createUserService = async (userData) => {
         name,
         lastName,
         email,
-        id: uuidv4(),
         password: hashedPassword,
         centerId,
         points: points || 0,

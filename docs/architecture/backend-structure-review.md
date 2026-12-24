@@ -60,7 +60,7 @@ Decide whether sub-paths follow the same rule (`/stat/user`, `/user/team/:center
 - `package.json`: no lint configuration for the backend (the checks in this repository use the front's ESLint with a
   temporary configuration); no `engines` field although the Dockerfile uses Node 20 (and the tests ran on Node 26).
 - The largest files are `controllers/user.controller.js` (510 lines), `services/planning/planning.userShifts.js` (465) and `controllers/demand.controller.js` (413).
-- What can be deleted or merged is in `docs/quality/blocking-issues.md` (#178, #180, #191 to #193); `center.controller.js` (#195) comes with the extraction of section 2.
+- What can be deleted or merged is in `docs/quality/blocking-issues.md` (#178, #191 to #193); `center.controller.js` (#195) comes with the extraction of section 2.
 
 ## 7. Suggested order of what remains
 

@@ -1,6 +1,8 @@
 /**
  * Lecture des règles (`GET /api/rule?centerId=`) : un jeton est nécessaire, un utilisateur ou un administrateur de centre ne lit que
  * les règles de son centre (et sans les valeurs des autres centres), l'administrateur principal lit celles de n'importe lequel.
+ * Écriture (`/api/rule/center/:centerId/:name`) : l'administrateur du centre ou le principal ; la valeur par défaut (`PUT /api/rule/:name`)
+ * et le verrou : le principal seul.
  *
  *   node --test backend/test/ruleRead.db.test.js
  *
@@ -60,12 +62,13 @@ const makeUser = async (centerId, extra = {}) =>
     registrationStatus: 'verified', centerId, ...extra,
   });
 
-const get = async (path, user) => {
-  const headers = {};
+const send = async (method, path, user, body) => {
+  const headers = { 'Content-Type': 'application/json' };
   if (user) headers.Authorization = `Bearer ${generateAccessToken({ userId: user._id, isAdmin: !!user.isAdmin, adminType: user.adminType, centerId: user.centerId })}`;
-  const response = await fetch(base + path, { headers });
+  const response = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
   return { status: response.status, body: await response.json().catch(() => null) };
 };
+const get = (path, user) => send('GET', path, user);
 
 test('rules are read for the caller\'s center only, and only the master sees every center', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
@@ -102,4 +105,48 @@ test('rules are read for the caller\'s center only, and only the master sees eve
   assert.equal(other.body[0].value, 30);
   assert.equal(other.body[0].adminValues.length, 2);
   assert.equal((await get('/rule', master)).body[0].value, 10, 'no center named: the default values');
+});
+
+test('only an administrator of the center, or the master, changes the rules of a center', async (t) => {
+  if (!available) return t.skip('MongoDB indisponible');
+  const [centerA, centerB] = await Promise.all(['C', 'D'].map((name) =>
+    Center.create({ name, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' })));
+  await Rule.create({ name: 'Mailing test', defaultValue: 1, adminValues: [{ centerId: centerA._id, value: 2 }] });
+  const member = await makeUser(centerA._id);
+  const admin = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });
+  const outsider = await makeUser(centerB._id, { isAdmin: true, adminType: 'local' });
+  const master = await makeUser(centerB._id, { isAdmin: true, adminType: 'master' });
+
+  const ofCenter = `/rule/center/${centerA._id}/Mailing test`;
+  const byDefault = '/rule/Mailing test';
+  const values = async () => {
+    const rule = await Rule.findOne({ name: 'Mailing test' });
+    return [rule.defaultValue, rule.getValueForCenter(centerA._id)];
+  };
+
+  for (const caller of [member, outsider]) {
+    assert.equal((await send('PUT', ofCenter, caller, { value: 9 })).status, 403);
+    assert.equal((await send('DELETE', ofCenter, caller)).status, 403);
+  }
+  // la valeur par défaut est réservée au principal, même avec un centre glissé dans le corps comme avant
+  for (const caller of [member, outsider, admin]) {
+    assert.equal((await send('PUT', byDefault, caller, { value: 9, centerId: centerA._id })).status, 403);
+    assert.equal((await send('PUT', `${byDefault}/lock`, caller, { locked: true })).status, 403);
+  }
+  assert.deepEqual(await values(), [1, 2], 'nothing was written');
+
+  assert.equal((await send('PUT', ofCenter, admin, { value: 3, mode: 'static' })).status, 200);
+  assert.deepEqual(await values(), [1, 3]);
+  assert.equal((await send('PUT', byDefault, master, { value: 5 })).status, 200);
+  assert.deepEqual(await values(), [5, 3]);
+
+  // verrouillée : ni modifiée ni réinitialisée
+  assert.equal((await send('PUT', `${byDefault}/lock`, master, { locked: true })).status, 200);
+  assert.equal((await send('PUT', ofCenter, admin, { value: 4 })).status, 403);
+  assert.equal((await send('DELETE', ofCenter, admin)).status, 403);
+  assert.equal((await send('PUT', `${byDefault}/lock`, master, { locked: false })).status, 200);
+  assert.deepEqual(await values(), [5, 3]);
+
+  assert.equal((await send('DELETE', ofCenter, admin)).status, 200);
+  assert.deepEqual(await values(), [5, 5], 'back to the default value');
 });

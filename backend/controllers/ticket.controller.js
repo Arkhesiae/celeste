@@ -1,4 +1,4 @@
-import { assertId } from '../utils/validation.js';
+import { assertEmail, assertId } from '../utils/validation.js';
 import { AppError } from '../error/AppError.js';
 import * as ticketService from '../services/ticket/index.js';
 
@@ -30,11 +30,7 @@ const createTicket = async (req, res, next) => {
     }
     assertId(centerId, 'Centre invalide');
 
-    // Validation du format email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      throw new AppError('Format d\'email invalide', 400);
-    }
+    assertEmail(email);
 
     const ticketData = { type, subject, email, message, centerId };
     const newTicket = await ticketService.createNewTicket(ticketData);

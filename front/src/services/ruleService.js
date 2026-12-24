@@ -8,10 +8,11 @@ export const ruleService = {
     });
   },
 
+  // Sans centre (administrateur principal) : la valeur par défaut
   async updateRule(name, centerId, data) {
-    return apiFetch(`/rule/${name}`, {
+    return apiFetch(centerId ? `/rule/center/${centerId}/${name}` : `/rule/${name}`, {
       method: 'PUT',
-      body: JSON.stringify({ ...data, centerId }),
+      body: JSON.stringify(data),
     });
   },
 
@@ -23,7 +24,7 @@ export const ruleService = {
   },
 
   async resetRule(name, centerId) {
-    return apiFetch(`/rule/${name}?centerId=${centerId}`, {
+    return apiFetch(`/rule/center/${centerId}/${name}`, {
       method: 'DELETE',
     });
   },

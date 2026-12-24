@@ -24,15 +24,9 @@ export const getAllRules = async (req, res, next) => {
 
 export const updateRule = async (req, res, next) => {
   try {
-    const { name } = req.params;
-    const { centerId, value, mode } = req.body;
-
-    // Check if user is Master Admin to allow missing centerId
-    const isMaster = req.user && req.user.isAdmin && req.user.adminType === 'master';
-
-    if (!centerId && !isMaster) {
-      throw new AppError('centerId is required', 400);
-    }
+    // Sans centre dans l'adresse (route réservée à l'administrateur principal) : la valeur par défaut
+    const { name, centerId } = req.params;
+    const { value, mode } = req.body;
 
     const updatedRule = await ruleService.updateRule(centerId, name, { value, mode });
     res.status(200).json(updatedRule);
@@ -59,12 +53,7 @@ export const toggleLock = async (req, res, next) => {
 
 export const deleteRuleOverride = async (req, res, next) => {
   try {
-    const { name } = req.params;
-    const { centerId } = req.query;
-
-    if (!centerId) {
-      throw new AppError('centerId is required', 400);
-    }
+    const { name, centerId } = req.params;
 
     const updatedRule = await ruleService.deleteOverride(centerId, name);
     res.status(200).json(updatedRule);

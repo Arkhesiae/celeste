@@ -21,8 +21,8 @@ VITE_USER_PASS=user
 - Copier `/backend/.env.example` en `/backend/.env` (le seul fichier lu par le backend) et remplir les valeurs ; chaque variable y est
   expliquée. Au minimum : `MONGO_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONT_URL`.
 - Démarrer MongoDB en replica set (les transactions l'exigent) : `docker compose -f backend/docker-compose.dev.yml up -d`
-- Installer le package dotenv dans /backend/ `npm i dotenv`
-- Installer le package vite dans /front/ : `npm i vite`
+- Installer les dépendances : `npm install` dans `/backend/`, puis dans `/front/`
+- Règles de code (backend et front) : `CLAUDE.md`, section « Coding guidelines »
 
 # Qualité du code du front
 

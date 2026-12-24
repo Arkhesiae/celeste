@@ -1,6 +1,7 @@
 import { REFRESH_TOKEN_MAX_AGE_MS } from '../config/auth.js';
 import User from '../models/User.js';
 import { AppError } from '../error/AppError.js';
+import { requiredText } from '../utils/validation.js';
 import * as authService from '../services/auth/index.js';
 
 const COOKIE_OPTIONS = {
@@ -15,7 +16,7 @@ const loginUser = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        const result = await authService.loginUser(email, password);
+        const result = await authService.loginUser(requiredText(email, 'Email'), password);
 
         const response = {
             userData: result.userData,
@@ -82,7 +83,7 @@ const requestPasswordReset = async (req, res, next) => {
     try {
         const { email } = req.body;
 
-        const result = await authService.requestPasswordReset(email);
+        const result = await authService.requestPasswordReset(requiredText(email, 'Email'));
 
         res.json(result);
     } catch (error) {
@@ -94,7 +95,7 @@ const resetPassword = async (req, res, next) => {
     try {
         const { token, newPassword } = req.body;
 
-        const result = await authService.resetPassword(token, newPassword);
+        const result = await authService.resetPassword(requiredText(token, 'Token'), newPassword);
 
         res.json(result);
     } catch (error) {

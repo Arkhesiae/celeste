@@ -1,6 +1,6 @@
 import { MIN_PASSWORD_LENGTH } from '../config/auth.js';
 import { WORK_CHECK_MAX_DAYS } from '../config/limits.js';
-import { assertId, assertEmail, assertDay, assertPositiveInteger, assertObject, isValidDateRange } from '../utils/validation.js';
+import { assertId, assertEmail, assertDay, assertPositiveInteger, assertObject, isValidDateRange, requiredText } from '../utils/validation.js';
 import { AppError } from '../error/AppError.js';
 import { Temporal } from '@js-temporal/polyfill';
 import * as userService from '../services/user/index.js';
@@ -14,14 +14,6 @@ import * as userService from '../services/user/index.js';
  *   - écriture           : `{ message }`, plus la ressource concernée quand le client en a besoin (`user`, `preferences`, ...) ;
  *   - 409 `needsApproval` : aperçu des impacts d'un changement, à renvoyer avec `confirmed: true`.
  */
-
-/** Texte obligatoire : chaîne non vide (espaces retirés) */
-const requiredText = (value, label) => {
-    if (typeof value !== 'string' || !value.trim()) {
-        throw new AppError(`${label} requis`, 400);
-    }
-    return value.trim();
-};
 
 /** Données d'un nouveau compte, contrôlées ; ni `approved` ni `points` ne sont lus ici (voir les deux handlers) */
 export const readNewUser = (body) => {

@@ -2,6 +2,7 @@ import { LegacyUser, User } from '../models/User.js';
 import Team from '../models/Team.js';
 import Center from '../models/Center.js';
 import { AppError } from '../error/AppError.js';
+import { assertEmail, assertId } from '../utils/validation.js';
 import { readNewUser } from './user.controller.js';
 
 export const fetchLegacyUser = async (req, res, next) => {
@@ -67,7 +68,7 @@ export const initiateAccountRecovery = async (req, res, next) => {
         const conflict = await User.findOne({
             $or: [
                 ...(typeof login === 'string' && login.trim() ? [{ login }] : []),
-                { email: email }
+                { email: assertEmail(email) }
             ],
         });
 
@@ -76,8 +77,8 @@ export const initiateAccountRecovery = async (req, res, next) => {
         }
 
         const team = await Team.findOne({
-            name: equipe,
-            center: center
+            name: String(equipe),   // la page envoie un nombre
+            center: assertId(center, 'ID du centre')
         });
 
         if (!team) {

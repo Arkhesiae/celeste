@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { dayField } from '../utils/dates/dayFields.js';
 import { avatarFrameOf, onboardingXp } from '../utils/onboardingXp.js';
+import { isValidEmail } from '../utils/validation.js';
 
 const TeamOccurrenceSchema = new mongoose.Schema({
     // `null` explicite = fin d'appartenance : plus d'équipe à partir de ce jour (voir services/team/team.membership.js).
@@ -40,7 +41,7 @@ const userSchema = new mongoose.Schema({
         unique: true,
         lowercase: true,
         trim: true,
-        match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Veuillez entrer un email valide']
+        validate: { validator: isValidEmail, message: 'Veuillez entrer un email valide' }
     },
     password: { 
         type: String, 

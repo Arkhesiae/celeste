@@ -1,6 +1,6 @@
 # Backend structure review
 
-Review of `backend/` folders, file names and layering (first written 2026-11-12, rechecked 2026-11-25). This page lists
+Review of `backend/` folders, file names and layering (first written 2026-11-12, rechecked 2026-12-23). This page lists
 **only what is still out of place or not standard**, with the target position or name, so the changes can be done in
 small, separate steps. What was done is removed from here and recorded in `docs/product/roadmap.md` ("Done"). Facts come
 from `git ls-files`, an import graph of the backend modules, and line counts.
@@ -15,7 +15,6 @@ style `<domain>.<action>.js` (`user.team.js`, `demand.accept.js`).
 |---|---|---|
 | `backend/error/` | singular folder with a single file (`AppError.js`); the other error code is `middleware/errorHandler.js` | `backend/errors/AppError.js`, or `utils/AppError.js` |
 | `backend/scripts/` | one temporary script (`migrateCycleOffsets.js`; `dropOldDayFields.js` was run and deleted on 2026-12-22); another `scripts/` folder exists at the repository root (`backup_mongo.sh`, ssh helpers) | `backend/scripts/migrations/` and a note that they are deleted after the cut-over; keep one rule for what goes in the root `scripts/` |
-| repository root | tracked files that are not part of the app: `replacement.txt`, `ssh_config`, `Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt`, an empty `.env` (known issue #5) | remove from git, add to `.gitignore` |
 
 ## 2. Layering (`routes → controllers → services → models`)
 
@@ -56,11 +55,12 @@ Decide whether sub-paths follow the same rule (`/stat/user`, `/user/team/:center
 
 ## 6. Hygiene
 
-- **62 `console.log` calls** in controllers (11), services (45), middleware (3) and jobs (3), plus the ones in `bootstrap/` and
+- **50 `console.log` calls** in controllers (11), services (33), middleware (3) and jobs (3), plus the ones in `bootstrap/` and
   `dev/`, and no logger: add a small `utils/logger.js` with levels, and stop logging in controllers.
 - `package.json`: no lint configuration for the backend (the checks in this repository use the front's ESLint with a
   temporary configuration); no `engines` field although the Dockerfile uses Node 20 (and the tests ran on Node 26).
-- No file is over 500 lines any more; the largest are `services/rotation/rotation.activation.js` (497), `services/planning/planning.userShifts.js` (465) and `services/email/demand/demand.emails.js` (451).
+- The largest files are `controllers/user.controller.js` (510 lines), `services/planning/planning.userShifts.js` (465) and `controllers/demand.controller.js` (413).
+- What can be deleted or merged is in `docs/quality/blocking-issues.md` (#174, #178 to #181, #191 to #193); `ticket.controller.js` (#179) and `center.controller.js` (#195) come with the extraction of section 2.
 
 ## 7. Suggested order of what remains
 
@@ -68,6 +68,6 @@ Decide whether sub-paths follow the same rule (`/stat/user`, `/user/team/:center
    change, with input validation and the common response shape (section 2); add each new service file to its
    domain's `index.js`.
 2. Add a logger, and a backend lint configuration with `engines` (`backend/.env.example` is done).
-3. Clean the repository root (tracked `replacement.txt`, `ssh_config`, `Microsoft/`), move the error folder.
+3. Move the error folder.
 4. Decide the two remaining file-naming exceptions (section 3: `<domain>.service.js`, middleware suffixes).
 5. Decide whether the plural sub-paths of section 4 are renamed too, together with the front.

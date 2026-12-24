@@ -17,5 +17,8 @@ export const TEAM_TIMELINE_MAX_DAYS = 800;
 export const WORK_CHECK_MAX_DAYS = 62;
 export const WORK_CHECK_MARGIN_DAYS = 7;
 
+/** Longueur maximale d'une adresse e-mail (RFC 5321) */
+export const EMAIL_MAX_LENGTH = 254;
+
 /** Longueur maximale du commentaire d'un jour du calendrier (note du jour, ou commentaire d'une affectation) */
 export const CALENDAR_COMMENT_MAX_LENGTH = 500;

@@ -5,6 +5,9 @@ Started on 2026-12-22, when v1.1 went to production. Everything done before that
 One line per item, with the date. Move items between sections as they progress. Known defects are in [`../quality/blocking-issues.md`](../quality/blocking-issues.md), worked through in the order of its ranking table.
 
 ## Planned
+- (2026-12-23) Close the security holes found by the review, what remains: legacy account (#173), password rules (#175).
+- (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#174, #176 to #181).
+- (2026-12-23) Harmonisation: one way to do each thing (#187, #189 to #193), following the "Coding guidelines" of `CLAUDE.md`.
 - (2026-12-04) Mobile app (Capacitor), later: Android origin in CORS (#159), sign-in without cookies, native features, Android upgrade to Capacitor 8, iOS project (`docs/deployment/preproduction.md`, section 6).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
 - (2026-11-30) Session resume: do not end the session on a network error (known issue #112, what remains).
@@ -13,9 +16,9 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-24) Store the OLAF / ICNAGENDA declaration reminders of an accepted demand (two-state tiles already in `DemandModal.vue`, local state only): fields on `Demand`, who may set them, whether the other participant sees them.
 - (2026-11-24) Decide whether the rotation mails need their own preference category, and which demand mails can be turned off (known issue #142).
 - (2026-11-18) Inactive accounts, what remains (known issue #128): decide for the scheduled transfers of demands when the user is inactive or has a pending center transfer.
-- (2026-11-18) Move the remaining raw `v-dialog` components onto `BaseDialog` / `GenericDialog`: ConfirmChangeDialog, TeamChangeImpactDialog, ForgotPasswordDialog, UserTeamCard, RotationItem, WorkshiftSummary, AddOrEditDay, TicketList, TicketDetails, UserCardDetails, AdminDemandCard, VersionSelector, the admin pages (announcements, emails, rules, tickets) and demands/index.vue.
+- (2026-11-18) Move the last raw `v-dialog` (loading spinner of `demand-page/demands/index.vue`) or keep it: the others are done, or kept on purpose (list in `CLAUDE.md`).
 - (2026-11-17) Run `npm run format` once over `front/src` (about 260 files differ from Prettier) in its own commit, clear the 45 ESLint warnings (0 errors on 2026-12-22) and add `lint:check` / `format:check` to a pre-commit hook (husky + lint-staged).
-- (2026-11-12) Backend restructuring, what remains is listed in `docs/architecture/backend-structure-review.md` (rechecked 2026-11-13): extract the controllers that still query models (`substitution`, `center`, `team`, then the small ones) with input validation and the common response shape; `.env.example`, a logger, backend lint and `engines`; repository-root cleanup; file-naming and export-style exceptions; URL naming together with the front.
+- (2026-11-12) Backend restructuring, what remains is listed in `docs/architecture/backend-structure-review.md` (rechecked 2026-11-13): extract the controllers that still query models (`demand`, `center`, `team`, then the small ones) with input validation and the common response shape; a logger, backend lint and `engines`; file-naming and export-style exceptions; URL naming together with the front.
 - (2026-11-07) Finish the cycle migration (phase 3): run `backend/scripts/migrateCycleOffsets.js` per environment (dry-run first), enforce teams = rotation days when a rotation is activated or a team is added / deleted (today only warnings), then drop `Team.cycleStartDate`. The local database's center "Bordeaux" is blocked by the script: 12 teams for a 2-day rotation.
 - (2026-11-05) Convert remaining native `Date` / `toLocaleDateString({ timeZone })` date logic to Temporal (new convention in `CLAUDE.md`), progressively, when touching the code.
 - (2026-11-02) Fix the rest of the rotation change flow: stale variations/entries (#127).
@@ -30,6 +33,8 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-24) Security fixes of the review: the public account routes refuse an object in place of a text (#170: the password reset could be used to take over an account); one email rule for the controllers, the model and the sign-up form (#171: the former pattern could block the server and refused addresses such as `a+b@c.fr`); a center's rules are changed by its administrator or the master only, at `/rule/center/:centerId/:name` (#172).
+- (2026-12-23) Full review of the code: 28 new known issues (#170 to #197), the list grouped by ease of fix, "Coding guidelines" added to `CLAUDE.md`, outdated documentation corrected. Known issue #162 (Sunday tile on its own line) removed: the calendar weeks are now a 7-column grid.
 - (2026-12-22) Donation card: says that a donation is not mandatory and that no amount is expected, with a link to the financing page.
 - (2026-12-22) Donation card: the sample IBAN replaced by the owner's real one (known issue #167).
 - (2026-12-22) Known issue #140 re-assessed and fixed: `migrateCycleOffsets.js` blocks a center when a team's move would change a day under a rotation of another length (deleted rotations and future activations included) and keeps an anchor the center already has; deleted teams and centers stay out of the migration on purpose (read through `cycleStartDate`).

@@ -506,8 +506,8 @@ const navigateToLogin = () => {
 const rules = {
   email: (value) => {
     if (!value) return 'Adresse email requise';
-    // Regex plus simple et performante pour valider les emails
-    const emailRegex = /^[\w.-]+@([\w-]+\.)+[\w-]{2,4}$/;
+    // La même règle que le serveur (`isValidEmail`)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(value) || 'Adresse email invalide';
   },
   min: (min) => (value) => value?.length >= min || `Doit contenir au moins ${min} caractères`,

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { OTP_VALIDITY_MS } from '../config/auth.js';
 import Otp from '../models/Otp.js';
 import { AppError } from '../error/AppError.js';
+import { assertEmail, requiredText } from '../utils/validation.js';
 import * as emailService from '../services/email/index.js';
 
 const generateOtp = () => {
@@ -10,12 +11,7 @@ const generateOtp = () => {
 
 export const sendOtp = async (req, res, next) => {
   try {
-    const { email } = req.body;
-
-    if (!email) {
-      throw new AppError('L\'email est requis', 400);
-    }
-    
+    const email = assertEmail(req.body.email);
 
     // Check if there is an OTP already for this email
     const existingOtp = await Otp.findOne({ email });
@@ -61,11 +57,8 @@ export const sendOtp = async (req, res, next) => {
 
 export const verifyOtp = async (req, res, next) => {
   try {
-    const { email, otp } = req.body;
-
-    if (!email || !otp) {
-      throw new AppError('L\'email et le code OTP sont requis', 400);
-    }
+    const email = assertEmail(req.body.email);
+    const otp = requiredText(req.body.otp, 'Code OTP');
 
     // Rechercher l'OTP valide
     const otpRecord = await Otp.findOne({

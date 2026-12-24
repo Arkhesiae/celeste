@@ -79,8 +79,8 @@ export const deleteOverride = async (centerId, ruleName) => {
         throw new AppError('Rule not found', 404);
     }
 
-    if (!centerId) {
-        throw new AppError('Center ID is required to delete an override', 400);
+    if (rule.locked) {
+        throw new AppError('Rule is locked and cannot be modified by center admins', 403);
     }
 
     const existingIndex = rule.adminValues.findIndex(v => sameId(v.centerId, centerId));

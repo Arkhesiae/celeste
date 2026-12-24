@@ -2,12 +2,11 @@ import { Temporal } from '@js-temporal/polyfill';
 import { toPlainDate } from './dates/plainDate.js';
 import { isValidId } from './ids.js';
 import { AppError } from '../error/AppError.js';
-import { CALENDAR_COMMENT_MAX_LENGTH } from '../config/limits.js';
+import { CALENDAR_COMMENT_MAX_LENGTH, EMAIL_MAX_LENGTH } from '../config/limits.js';
 
-export const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-}
+/** La seule règle d'une adresse e-mail (contrôleurs et modèle `User`) ; sans répétitions imbriquées, qui bloqueraient le serveur */
+export const isValidEmail = (email) =>
+    typeof email === 'string' && email.length <= EMAIL_MAX_LENGTH && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 /** Jour calendaire réel au format YYYY-MM-DD (2026-02-30 est refusé, contrairement à une simple vérification de forme) */
 export const isValidDate = (date) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && toPlainDate(date) !== null;
@@ -35,9 +34,17 @@ export const assertId = (value, label = 'Identifiant') => {
     return value;
 };
 
+/** Texte obligatoire : chaîne non vide (espaces retirés). À passer avant toute requête : un objet `{ $ne: null }` est un filtre */
+export const requiredText = (value, label) => {
+    if (typeof value !== 'string' || !value.trim()) {
+        throw new AppError(`${label} requis`, 400);
+    }
+    return value.trim();
+};
+
 /** Adresse e-mail */
 export const assertEmail = (value) => {
-    if (typeof value !== 'string' || !isValidEmail(value)) {
+    if (!isValidEmail(value)) {
         throw new AppError('Adresse email invalide', 400);
     }
     return value;

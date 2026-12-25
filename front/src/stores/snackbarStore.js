@@ -10,18 +10,19 @@ import { ref } from 'vue';
 export const useSnackbarStore = defineStore('snackbar', () => {
   const messageQueue = ref([]);
 
-  const show = (message, color, icon, timeout = 3000) => {
-    messageQueue.value.push({ message, icon, timeout, iconColor: color });
+  // `color` et `prependIcon` sont des props de `v-snackbar` : la file les applique au message
+  const show = (message, color, prependIcon, timeout = 3000) => {
+    messageQueue.value.push({ message, color, prependIcon, timeout });
   };
 
   /** Une réussite, toujours de la même façon (couleur et icône) */
   function showSuccess(message, timeout) {
-    show(message, 'success', 'mdi-check-circle', timeout);
+    show(message, 'onBackground', 'mdi-check-circle', timeout);
   }
 
   /** Une erreur, toujours de la même façon (couleur et icône) */
   function showError(message, timeout) {
-    show(message, 'onError', 'mdi-alert-circle-outline', timeout);
+    show(message, 'error', 'mdi-alert-circle-outline', timeout);
   }
 
   return { messageQueue, showSuccess, showError };

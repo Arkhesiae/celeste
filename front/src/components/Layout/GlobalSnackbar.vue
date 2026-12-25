@@ -2,11 +2,9 @@
   <v-snackbar-queue
     v-model="snackbarStore.messageQueue"
     content-class="adjustedMarginSnackbar "
-    color="onBackground"
     :timeout="30000"
     rounded="lg"
     :location="smAndDown ? 'top center' : 'bottom left'"
-    :height="smAndDown ? '32px' : '48px'"
   >
     <template #text="{ item }">
       <div class="d-flex align-center ga-1 rounded-xl">

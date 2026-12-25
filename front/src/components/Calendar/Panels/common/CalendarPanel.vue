@@ -377,7 +377,7 @@ const acceptedAsAccepter = computed(() => {
 
 const lastAccepted = computed(() => {
   if (!props.selectedDate) return null;
-  return acceptedAsAccepter.value.toSorted((a, b) => b.createdAt - a.createdAt)[0];
+  return acceptedAsAccepter.value.toSorted((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
 });
 
 const acceptedAsPoster = computed(() => {
@@ -387,7 +387,9 @@ const acceptedAsPoster = computed(() => {
 
 const lastOwnDemand = computed(() => {
   if (!props.selectedDate) return null;
-  return [pendingDemand.value, ...acceptedAsPoster.value].sort((a, b) => b.createdAt - a.createdAt)[0];
+  return [pendingDemand.value, ...acceptedAsPoster.value].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+  )[0];
 });
 
 const substitutionsDemands = computed(() => {
@@ -396,7 +398,7 @@ const substitutionsDemands = computed(() => {
   const toReturn = [...acceptedAsAccepter.value, ...acceptedAsPoster.value];
   if (pendingDemand.value) toReturn.push(pendingDemand.value);
 
-  return toReturn.sort((a, b) => a.createdAt - b.createdAt);
+  return toReturn.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 });
 
 const availableSubstitutions = computed(() =>

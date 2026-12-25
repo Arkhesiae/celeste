@@ -42,7 +42,7 @@
         <v-expand-transition>
           <div v-if="showUserDetails">
             <div class="d-flex flex-column">
-              <div class="d-flex ga-1 align-center" @click.stop="copyEmail">
+              <div class="d-flex ga-1 align-center" @click.stop="copyEmail(poster?.email)">
                 <span class="pa-0 text-medium-emphasis" style="font-size: 14px">
                   {{ poster?.email }}
                 </span>
@@ -121,7 +121,7 @@
           <v-expand-transition>
             <div v-if="showAccepterDetails">
               <div class="d-flex flex-column">
-                <div class="d-flex ga-1 align-center" @click.stop="copyEmail">
+                <div class="d-flex ga-1 align-center" @click.stop="copyEmail(accepter?.email)">
                   <span class="pa-0 text-medium-emphasis" style="font-size: 14px">
                     {{ accepter?.email }}
                   </span>
@@ -453,9 +453,9 @@ const withdrawDemand = () => {
   emit('withdraw-demand', props.demand);
 };
 
-const copyEmail = async () => {
+const copyEmail = async (email) => {
   try {
-    await navigator.clipboard.writeText(poster.value?.email);
+    await navigator.clipboard.writeText(email);
     snackbarStore.showSuccess('Email copié dans le presse-papiers');
   } catch (error) {
     console.error('Erreur lors de la copie :', error);

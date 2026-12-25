@@ -443,7 +443,7 @@ const openTimePicker = (type, variantIndex = null) => {
   timePickerDialog.value.type = type;
   timePickerDialog.value.variantIndex = variantIndex;
   if (variantIndex === null) {
-    timePickerDialog.value.time = newDay.value[type] || '';
+    timePickerDialog.value.time = newDay.value.default[type] || '';
   } else {
     timePickerDialog.value.time = newDay.value.variations[variantIndex][type] || '';
   }

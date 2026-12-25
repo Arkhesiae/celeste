@@ -40,10 +40,3 @@ const accepterUser = computed(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.chip {
-  width: 20px;
-  height: 20px;
-}
-</style>

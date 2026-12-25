@@ -18,11 +18,7 @@
           v-for="item in items"
           :key="item[itemKey]"
           class="version-item pa-3 rounded-lg cursor-pointer transition-all"
-          :class="[
-            modelValue?.[itemKey] === item[itemKey] ? 'selected-version' : 'version-hover',
-            itemStatus && item[itemStatus] === 'future' ? 'future-version' : '',
-            itemStatus && item[itemStatus] === 'current' ? 'current-version' : '',
-          ]"
+          :class="modelValue?.[itemKey] === item[itemKey] ? 'selected-version' : 'version-hover'"
           @click="selectItem(item)"
         >
           <div class="d-flex align-center justify-space-between">
@@ -117,6 +113,7 @@ onMounted(() => {
   min-height: 0;
   position: relative;
   flex: 1;
+  overscroll-behavior: contain;
 }
 
 /* Scroll indicators */

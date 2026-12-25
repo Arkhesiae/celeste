@@ -89,10 +89,6 @@ const filteredTransactions = computed(() => {
 </script>
 
 <style scoped>
-.transaction-item:last-child {
-  border-bottom: none;
-}
-
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s ease;

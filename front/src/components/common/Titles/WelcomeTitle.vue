@@ -182,14 +182,4 @@ onUnmounted(() => {
   background-clip: text;
   animation: animatedTextGradient 15s linear infinite;
 }
-
-img.logo-md {
-  transform-origin: bottom right;
-  transform: scale(0.7);
-}
-
-img.logo-xs {
-  transform-origin: bottom right;
-  transform: scale(0.8) translateX(20px);
-}
 </style>

@@ -421,16 +421,6 @@ const confirmMdda = async ({ startTime, endTime }) => {
 </script>
 
 <style scoped>
-.icon-container {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background-color: rgba(var(--v-theme-primary), 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .shift-card {
   min-width: 300px !important;
 }

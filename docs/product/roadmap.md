@@ -7,7 +7,7 @@ One line per item, with the date. Move items between sections as they progress. 
 ## Planned
 - (2026-12-24) Major package updates, one at a time (#200), and a maintained Node version in the `Dockerfile`.
 - (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#176 to #178, #199).
-- (2026-12-23) Harmonisation: one way to do each thing (#187, #189 to #193), following the "Coding guidelines" of `CLAUDE.md`.
+- (2026-12-23) Harmonisation: one way to do each thing (#187, #190 to #193), following the "Coding guidelines" of `CLAUDE.md`.
 - (2026-12-04) Mobile app (Capacitor), later: Android origin in CORS (#159), sign-in without cookies, native features, Android upgrade to Capacitor 8, iOS project (`docs/deployment/preproduction.md`, section 6).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
 - (2026-11-30) Session resume: do not end the session on a network error (known issue #112, what remains).
@@ -33,6 +33,8 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-24) Styles (#189): `DemandCard.vue` and the patch notes no longer restyle the whole app (`scoped`), about 40 unused CSS classes removed, one table of banner types with theme colours (`utils/bannerTypes.js`). Computed styles compared before and after on ten screens, dark and light: only the banner colours and the days of other months on the dashboard calendar (opacity 0.5, as on the planning) changed.
+- (2026-12-24) `@pinia/colada` 2.0.4 and `vue-router` 5.7.7, updated together (part of #200): scroll restoration adapted to the new API (`key`, `restore` context), `useWrite` no longer catches re-reads that cannot fail any more. Checked with lint, the build and the same tour of the tabs, sub-pages, logout and login on the old and new builds in a headless browser with a mock API, mobile and desktop; not on a phone nor with real data. Found on the way: #201.
 - (2026-12-24) `nodemailer` 7 to 10 and `mjml` 4 to 5 (rendering is now asynchronous). Checked on Node 20 and 26: the messages received by a local test mail server are the same as before, and the 30 sample mails are pixel-identical in Edge at 700 and 375 px; no real mail sent, no real mail client tried (#126).
 - (2026-12-24) Every compatible package update applied in the backend and the front (`vue-router` held at 5.6.1): critical security alerts from 5 to 0 in the backend and from 1 to 0 in the front. Checked with the backend tests, lint, the build, and a signed-in tour of the main screens in a headless browser; not on a phone.
 - (2026-12-24) Unused packages removed (#180): `@vueuse/core`, `sass`, `uuid` and the second `nodemon` (backend), `npm-check-updates` and `sass` (front, Vite uses `sass-embedded`), `git-filter-repo` and `mongosh` (root); no installed version changed.

@@ -177,22 +177,4 @@ a {
 .fade-leave-to {
   opacity: 0;
 }
-
-.loading-screen {
-  position: relative;
-
-  top: 0;
-  left: 0;
-  max-width: 100% !important;
-  width: 100% !important;
-  height: 100% !important;
-  background-color: rgb(var(--v-theme-background));
-}
-
-.wrapper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(var(--v-theme-background), 1) !important;
-}
 </style>

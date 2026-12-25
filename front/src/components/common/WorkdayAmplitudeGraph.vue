@@ -882,14 +882,6 @@ const getWindowDateLabel = (idx) => {
   background-color: rgba(var(--v-theme-primary), 0.85);
 }
 
-.rest-bar.is-short-rest .rest-bar__inner {
-  background-color: rgba(var(--v-theme-error), 0.35);
-}
-
-.rest-bar.is-short-rest.is-hovered .rest-bar__inner {
-  background-color: rgba(var(--v-theme-error), 0.85);
-}
-
 .rest-bar.is-active-hover {
   z-index: 20;
 }
@@ -936,21 +928,6 @@ const getWindowDateLabel = (idx) => {
   flex: 1;
   font-size: 0.6rem;
   text-align: center;
-}
-
-.window-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: rgba(var(--v-theme-onSurface), 0.2);
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.5, 1);
-  cursor: pointer;
-}
-
-.window-dot.is-active {
-  width: 24px;
-  border-radius: 4px;
-  background-color: rgb(var(--v-theme-primary));
 }
 
 .fade-enter-active,

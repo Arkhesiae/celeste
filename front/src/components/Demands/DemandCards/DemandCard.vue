@@ -398,11 +398,7 @@ const handleReplace = () => {
 };
 </script>
 
-<style>
-.dashed {
-  border-style: dashed;
-}
-
+<style scoped>
 .demand {
   border-radius: 20px !important;
   position: relative;
@@ -446,10 +442,6 @@ const handleReplace = () => {
   color: rgb(var(--v-theme-onBackground)) !important;
 }
 
-.cursor-pointer {
-  cursor: pointer;
-}
-
 .long-press-target {
   user-select: none;
   -webkit-user-select: none;
@@ -459,13 +451,5 @@ const handleReplace = () => {
 
 .disabled {
   opacity: 0.5;
-}
-
-.order-1 {
-  order: 1;
-}
-
-.order-2 {
-  order: 2;
 }
 </style>

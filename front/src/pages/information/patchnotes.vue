@@ -389,45 +389,10 @@ onMounted(() => {
 });
 </script>
 
-<style>
-:root {
-  --green-color: 100, 150, 100;
-}
-
-.version-list {
-  overscroll-behavior: contain;
-  max-height: 70dvh;
-  overflow-y: auto;
-}
-
-.version-item {
-  border: 1px solid transparent;
-  transition: all 0.2s ease-in-out;
-}
-
-@media (hover: hover) {
-  .version-hover:hover {
-    background-color: rgba(var(--v-theme-primary), 0.05);
-    border-color: rgba(var(--v-theme-primary), 0.1);
-  }
-}
-
-.selected-version {
-  background-color: rgba(var(--v-theme-primary), 0.1);
-  border-color: rgba(var(--v-theme-primary), 0.3);
-}
-
-.future-version {
-  border-left: 3px solid rgb(var(--v-theme-warning));
-}
-
-.current-version {
-  border-left: 3px solid rgb(var(--green-color));
-}
-
+<style scoped>
 .improvement-item {
-  background-color: rgba(var(--green-color), 0.05);
-  border-left: 3px solid rgb(var(--green-color));
+  background-color: rgba(var(--v-theme-success), 0.05);
+  border-left: 3px solid rgb(var(--v-theme-success));
 }
 
 .bugfix-item {
@@ -438,26 +403,5 @@ onMounted(() => {
 .technical-note-item {
   background-color: rgba(var(--v-theme-info), 0.05);
   border-left: 3px solid rgb(var(--v-theme-info));
-}
-
-.cursor-pointer {
-  cursor: pointer;
-}
-
-.transition-all {
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
-}
-
-/* Scrollbar personnalisée */
-.version-list {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--v-theme-primary), 0.3) rgba(var(--v-theme-onSurface), 0.05);
-}
-
-/* Responsive */
-@media (max-width: 960px) {
-  .version-list {
-    max-height: 50dvh;
-  }
 }
 </style>

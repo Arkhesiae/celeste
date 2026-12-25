@@ -31,12 +31,6 @@ const { currentTeam } = useMyTeam();
 </script>
 
 <style scoped>
-.team-card.not-visible {
-  opacity: 0.01;
-  transition: all 0.3s ease-in-out;
-  transform: translateY(20px) scale(0.9);
-}
-
 .team-card {
   opacity: 1;
   transition: all 0.5s ease-in-out 0.2s;

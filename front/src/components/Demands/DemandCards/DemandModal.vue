@@ -611,11 +611,6 @@ const copyEmail = async () => {
   opacity: 0.7;
 }
 
-.list-item {
-  height: 48px;
-  padding: 4px 16px;
-}
-
 .rotate-180 {
   transform: rotate(180deg);
 }

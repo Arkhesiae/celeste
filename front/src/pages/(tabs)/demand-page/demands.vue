@@ -46,18 +46,3 @@ const { smAndDown } = useDisplay();
 
 const showRulesDialog = ref(false);
 </script>
-
-<style scoped>
-:deep(.dashed > .v-timeline-divider > .v-timeline-divider__after) {
-  border: none;
-  margin-bottom: 3px;
-  border-left: 2px dotted rgba(157, 194, 211, 0.21);
-  background: none !important;
-}
-
-:deep(.dashed > .v-timeline-divider > .v-timeline-divider__before) {
-  border: none;
-  border-left: 2px dotted rgba(157, 194, 211, 0.23);
-  background: none !important;
-}
-</style>

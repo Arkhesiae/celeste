@@ -33,30 +33,4 @@ const { smAndDown } = useDisplay();
 .small-text {
   font-size: 0.75rem !important;
 }
-
-.error::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(var(--v-theme-error), 0.8), rgba(var(--v-theme-onError), 0.8)) !important;
-  border-radius: 10px;
-}
-
-.error::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  border-radius: 100px;
-  left: 2px;
-  width: calc(100% - 4px);
-  height: calc(100% - 4px);
-  background: linear-gradient(
-    135deg,
-    rgba(var(--v-theme-onBackground), 0),
-    rgba(var(--v-theme-onBackground), 0)
-  ) !important;
-}
 </style>

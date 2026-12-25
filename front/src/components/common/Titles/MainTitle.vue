@@ -131,13 +131,3 @@ onUnmounted(() => {
   }
 });
 </script>
-
-<style scoped>
-.debug {
-  border: 1px solid red !important;
-}
-
-.debug-title {
-  border: 1px solid blue !important;
-}
-</style>

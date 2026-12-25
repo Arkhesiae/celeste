@@ -235,82 +235,9 @@ const demandsForDate = (dateStr) => (dateStr ? (demandsMap.value.get(dateStr) ??
   opacity: 0.5;
 }
 
-.shift-name {
-  font-size: 10px !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.shift-name.xs {
-  font-size: 9px !important;
-}
-
-.variation-name {
-  display: flex;
-  align-items: center;
-  font-size: 10px !important;
-  font-weight: 500 !important;
-  opacity: 0.9;
-  white-space: nowrap;
-  /* overflow: hidden; */
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.variation-name.xs {
-  font-size: 9px !important;
-}
-
-.test {
-  gap: 2px;
-}
-
 .isWorkDay {
   opacity: 0.9;
 
   font-weight: 900 !important;
-}
-
-.day_label_container {
-  justify-content: center;
-  display: flex;
-}
-
-.empty-day {
-  opacity: 0.4;
-}
-
-.chip-container {
-  position: absolute;
-  bottom: 0px;
-  padding-bottom: 4px;
-  padding-left: 4px;
-  padding-right: 4px;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.shift_container {
-  opacity: 0.9;
-  display: flex;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  justify-content: center;
-  min-width: 0;
-}
-
-.day_label_container span {
-  position: relative;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-}
-
-.day_label_container span.xs {
-  font-size: 11px !important;
-  font-weight: 500 !important;
 }
 </style>

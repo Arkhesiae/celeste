@@ -676,10 +676,6 @@ onMounted(async () => {
   transition: transform 0.2s;
 }
 
-.search-field {
-  max-width: 300px;
-}
-
 /* Styles pour le glisser-déposer */
 .ghost {
   opacity: 0.8;

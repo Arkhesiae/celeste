@@ -2,16 +2,11 @@
   <div class="announcement-banners">
     <!-- ── Permanent banners (always visible, no dismiss) ────────────────── -->
     <TransitionGroup name="banner-slide" tag="div">
-      <div
-        v-for="ann in permanentBanners"
-        :key="ann._id"
-        class="announcement-banner permanent"
-        :class="`type-${ann.type}`"
-      >
-        <div class="banner-accent" />
+      <div v-for="ann in permanentBanners" :key="ann._id" class="announcement-banner permanent">
+        <div class="banner-accent" :class="`bg-${bannerType(ann.type).color}`" />
         <div class="banner-content">
           <div class="banner-icon">
-            <v-icon :icon="typeIcon(ann.type)" size="18" />
+            <v-icon :icon="bannerType(ann.type).icon" :color="bannerType(ann.type).color" size="18" />
           </div>
           <div class="banner-text">
             <span class="banner-title">{{ ann.title }}</span>
@@ -27,16 +22,15 @@
 
     <!-- ── Non-permanent banner (most recent unacknowledged) ─────────────── -->
     <Transition name="banner-slide">
-      <div
-        v-if="currentBanner"
-        :key="currentBanner._id"
-        class="announcement-banner dismissible"
-        :class="`type-${currentBanner.type}`"
-      >
-        <div class="banner-accent" />
+      <div v-if="currentBanner" :key="currentBanner._id" class="announcement-banner dismissible">
+        <div class="banner-accent" :class="`bg-${bannerType(currentBanner.type).color}`" />
         <div class="banner-content">
           <div class="banner-icon">
-            <v-icon :icon="typeIcon(currentBanner.type)" size="18" />
+            <v-icon
+              :icon="bannerType(currentBanner.type).icon"
+              :color="bannerType(currentBanner.type).color"
+              size="18"
+            />
           </div>
           <div class="banner-text">
             <span class="banner-title">{{ currentBanner.title }}</span>
@@ -61,21 +55,12 @@
 
 <script setup>
 import { useActiveBanners, useBannerActions } from '@/queries/banners';
+import { bannerType } from '@/utils/bannerTypes.js';
 
 const { permanentBanners, currentBanner } = useActiveBanners();
 const { acknowledge } = useBannerActions();
 
 const acknowledging = ref(false);
-
-const typeIcon = (type) => {
-  const icons = {
-    info: 'mdi-information-outline',
-    warning: 'mdi-alert-outline',
-    maintenance: 'mdi-tools',
-    update: 'mdi-update',
-  };
-  return icons[type] ?? 'mdi-bullhorn-outline';
-};
 
 const handleAcknowledge = async () => {
   const id = currentBanner.value?._id;
@@ -150,39 +135,6 @@ const handleAcknowledge = async () => {
   color: rgba(var(--v-theme-onSurface), 0.6);
   line-height: 1.4;
   white-space: pre-line;
-}
-
-/* ── Type variants ───────────────────────────────────────────────────────── */
-.type-info .banner-accent {
-  background: #42a5f5;
-}
-
-.type-info .banner-icon {
-  color: #42a5f5;
-}
-
-.type-warning .banner-accent {
-  background: #ffa726;
-}
-
-.type-warning .banner-icon {
-  color: #ffa726;
-}
-
-.type-maintenance .banner-accent {
-  background: #ef5350;
-}
-
-.type-maintenance .banner-icon {
-  color: #ef5350;
-}
-
-.type-update .banner-accent {
-  background: #66bb6a;
-}
-
-.type-update .banner-icon {
-  color: #66bb6a;
 }
 
 /* ── Permanent chip ──────────────────────────────────────────────────────── */

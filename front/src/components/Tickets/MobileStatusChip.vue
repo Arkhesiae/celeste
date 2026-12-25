@@ -53,9 +53,3 @@ const getStatusLabel = (status) => {
   }
 };
 </script>
-
-<style scoped>
-.cursor-pointer {
-  cursor: pointer;
-}
-</style>

@@ -58,16 +58,6 @@ const copyToClipboard = async () => {
 </script>
 
 <style scoped>
-.cursor-pointer {
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .hover-underline:hover {
-    text-decoration: underline;
-  }
-}
-
 .text-email {
   font-size: 0.75rem !important;
 }

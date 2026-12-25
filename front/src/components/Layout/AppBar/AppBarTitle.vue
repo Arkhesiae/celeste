@@ -62,13 +62,6 @@ onMounted(() => {
 });
 </script>
 <style scoped>
-.celeste-logo {
-  width: 30px;
-  height: 30px;
-
-  margin-right: 5px;
-}
-
 .version-text {
   font-weight: 600 !important;
   font-size: 0.5rem !important;

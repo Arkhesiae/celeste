@@ -202,10 +202,6 @@ const openReplyDialog = () => {
 </script>
 
 <style scoped>
-.cursor-pointer {
-  cursor: pointer;
-}
-
 .title {
   font-size: 0.875rem !important;
 }
@@ -217,10 +213,6 @@ const openReplyDialog = () => {
 
 /* Responsive adjustments */
 @media (max-width: 599px) {
-  .ticket-item {
-    padding: 8px !important;
-  }
-
   .title {
     font-size: 0.805rem !important;
   }

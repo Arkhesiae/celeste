@@ -2,7 +2,7 @@
 
 Started on 2026-12-22 from the open issues of [`../archive/2026-12-22-v1.1/blocking-issues.md`](../archive/2026-12-22-v1.1/blocking-issues.md). Production runs v1.1 since that day, as a MongoDB replica set. Last full review: 2026-12-23 (#170 to #197; what it covered is under "Not covered").
 
-This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **200**.
+This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **202**.
 
 Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 untidy.
 
@@ -23,6 +23,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 160 | A refused avatar upload is not reported | P2 | 1 h |
+| 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
 | 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
@@ -32,7 +33,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 198 | No test checks which writes a plain member may do | P3 | 1-2 h |
 | | **Harmonisation** | | |
 | 187 | "Today" is computed in several ways, some a day late after midnight | P2 | 1-2 h |
-| 189 | Styles and colours that escape the shared ones | P3 | 1-2 h |
 | 191 | Small duplicates | P3 | 2-3 h |
 | 190 | Three demand cards rewrite the same display logic | P3 | half a day |
 | 192 | Shared helpers that are not used everywhere | P3 | half a day |
@@ -123,6 +123,10 @@ Read in the code on 2026-12-23, not seen in a browser.
 `demand.cancel.js:47`, `demand.withdraw.js:31,45,49` and `calendarEntry.cancel.js:107` turn any error into `new AppError('...', 500)` without logging it: the cause is lost. `demand.accept.js:42` and `calendarEntry.register.js:320` log it first, then do the same. `demand.controller.js:367` sends the mail server's error text to the client.
 **Fix:** remove these `catch` blocks (`errorHandler` logs and answers a generic 500); 502 with a fixed message for the mail.
 
+### 201. A tab opened from a sub-page keeps the sub-page's scroll — P2
+From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
+**Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
+
 ### 160. A refused avatar upload is not reported — P2
 `updateAvatar` (`front/src/services/userService.js:113`) calls `fetch` directly: it does not look at the response status and does not renew an expired access token. After 15 minutes, or on any refusal, the dialog says the avatar was saved and the picture disappears. Read in the code on 2026-12-03, not reproduced.
 **Fix:** go through `apiFetch`, without the JSON content type for a `FormData` body.
@@ -163,11 +167,6 @@ One way to do each thing. The rules to follow are in `CLAUDE.md`, "Coding guidel
 ### 187. "Today" is computed in several ways, some a day late after midnight — P2
 `todayKey()` (`front/src/utils/dayFields.js:18`), the shared helper, gives the **UTC** day: between midnight and 1 or 2 a.m. in Paris it is still yesterday. Same in `ShiftCard.vue:248` (is the day past), `VacationCards.vue:39` (the « Aujourd'hui » card), `BirthDateDialog.vue:57` and `TeamChangeDialog.vue:148`. `TeamMembersList.vue:40` and `TeamTimeline.vue:70` use the browser's day, `DemandHeatmapCard.vue:105` and `UpcomingWorkWindow.vue:36` the center's, which is the right one. In the backend, `user.create.js` starts the first team on the UTC day.
 **Fix:** make `todayKey` return the day of the user's center and use it everywhere.
-
-### 189. Styles and colours that escape the shared ones — P3
-- `DemandCard.vue:401` and `patchnotes.vue:392` have a `<style>` without `scoped`: they redefine `.cursor-pointer`, `.disabled`, `.order-1`, `.order-2`, `.dashed` and `.transition-all` for the whole app once loaded.
-- `BannerList.vue` and `pages/admin/banners.vue` hold the same table of eight hex colours.
-- About 40 scoped classes are declared and not used in their file, most in `CalendarMonth.vue`, `TicketList.vue`, `EmailButton.vue`, `MainTitle.vue` and `WelcomeTitle.vue` (from a scan: check each before deleting).
 
 ### 191. Small duplicates — P3
 - `Dashboard/DemandCards.vue` and `Demands/OwnDemands.vue` compute the same three lists (pending, upcoming, replacements): move them to `useDemands()`. The filter of the first one is never changed.
@@ -258,7 +257,7 @@ Since Vuetify 4.4 a hover `v-tooltip` no longer opens on tap. Touched: the concu
 
 ### 200. Major versions behind, with security alerts left — P2
 On 2026-12-24 every compatible update was applied, then `nodemailer` 10 and `mjml` 5. `npm audit` reports 55 alerts in the backend and 5 in the front, none critical. The backend ones come from a few packages used inside `mjml`, `mailparser` and `nodemon` (`domutils`, `css-what`, `parse5`, `glob`, `minimatch`), each counted again for every package that depends on it; those three are at their latest version, so only their next releases can fix them (`npm audit fix --force` would downgrade them). None was checked for a way to exploit it in this app.
-**Fix, one at a time:** `nodemailer` 11, once it has settled (released on 2026-12-22): it refuses malformed addresses, so first check that the "Mailing administration" rule still works with addresses typed as `a@x.fr; b@x.fr`; `dotenv` 18 (the backend tests pass in a copy); `@pinia/colada` 2 together with `vue-router` 5.7, **held at `~5.6.1` until then** because 5.7 refuses `@pinia/colada` 1; Capacitor 9 with its plugins; `sass-embedded` 2; `typescript` 7. Node 20 has had no release since March 2026, and `nopt` (used by `mjml`) and some front build packages ask for Node 22, although all of it works on Node 20 today: move the `Dockerfile` to a maintained version (with #197).
+**Fix, one at a time:** `nodemailer` 11, once it has settled (released on 2026-12-22): it refuses malformed addresses, so first check that the "Mailing administration" rule still works with addresses typed as `a@x.fr; b@x.fr`; `dotenv` 18 (the backend tests pass in a copy); Capacitor 9 with its plugins; `sass-embedded` 2; `typescript` 7. Node 20 has had no release since March 2026, and `nopt` (used by `mjml`) and some front build packages ask for Node 22, although all of it works on Node 20 today: move the `Dockerfile` to a maintained version (with #197).
 
 ### 117. No brute-force protection or throttling — P1
 `package.json` has no `express-rate-limit` or `helmet`. `/auth/login`, `/auth/reset-password`, `/otp/verify` (6-digit codes) and `/otp/send` are open to unlimited guessing, and OTP verification has no attempt limit. The routes that must stay public (a screen needs them before an account exists) stay open to abuse until this is done: `POST /api/ticket/create` (spam and mail flooding to administrators), `POST /api/user/check-email`, `GET /api/user/info/:email`, `POST /api/user/create`, `POST /api/otp/*` (account enumeration, OTP guessing), and the scrapeable but harmless `GET /api/team/public/:centerId`, `GET /api/center`, `GET /api/stat*`. Because there is no limit, `previewUserPeriodImpact` (an N+1 walk of `dependsOn` children, with a period without `to` matching all future rows) is cheap to trigger and comparatively expensive to serve.

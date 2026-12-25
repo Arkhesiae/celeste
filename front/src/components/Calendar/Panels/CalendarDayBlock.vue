@@ -280,8 +280,9 @@ const handleClick = async () => {
   --tile-radius: 16px;
 }
 
-.empty-day {
-  opacity: 0.45;
+/* Jour d'un autre mois : l'emporte sur l'opacité que le calendrier donne à un jour travaillé */
+.day-block.empty-day {
+  opacity: 0.5;
 }
 
 /* ── En-tête : numéro du jour, nom de la vacation ────────────────────────────── */

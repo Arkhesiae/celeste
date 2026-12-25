@@ -302,19 +302,3 @@ watch(
   { immediate: true },
 );
 </script>
-
-<style>
-:root {
-  --calendar-day-size: 80px;
-  --border-radius: 8px;
-}
-
-.calendar-day {
-  height: var(--calendar-day-size);
-  width: var(--calendar-day-size);
-}
-
-.empty-day {
-  opacity: 0.5 !important;
-}
-</style>

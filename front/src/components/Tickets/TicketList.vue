@@ -175,11 +175,6 @@ const formatDateExtraShort = (date) => {
   }
 }
 
-.unread {
-  background-color: rgba(var(--v-theme-surfaceContainerHighest), 0.5);
-  border-color: rgba(var(--v-theme-primary), 0.1);
-}
-
 .icon-container {
   width: 24px;
   height: 24px;
@@ -201,16 +196,6 @@ const formatDateExtraShort = (date) => {
   white-space: nowrap;
 }
 
-.cursor-pointer {
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .hover-underline:hover {
-    text-decoration: underline;
-  }
-}
-
 /* Responsive adjustments */
 @media (max-width: 599px) {
   .ticket-item {
@@ -221,10 +206,6 @@ const formatDateExtraShort = (date) => {
     font-size: 0.75rem !important;
     line-height: 1.2 !important;
   }
-
-  .id {
-    font-size: 0.75rem !important;
-  }
 }
 
 .min-width-0 {
@@ -232,11 +213,6 @@ const formatDateExtraShort = (date) => {
 }
 
 .text-email {
-  font-size: 0.75rem !important;
-}
-
-.id {
-  opacity: 0.5;
   font-size: 0.75rem !important;
 }
 

@@ -51,15 +51,15 @@
         </div>
 
         <div v-else class="announcements-list">
-          <div v-for="ann in activeAnnouncements" :key="ann._id" class="announcement-row" :class="`accent-${ann.type}`">
+          <div v-for="ann in activeAnnouncements" :key="ann._id" class="announcement-row">
             <!-- Type indicator -->
-            <div class="row-accent" />
+            <div class="row-accent" :class="`bg-${bannerType(ann.type).color}`" />
 
             <!-- Content -->
             <div class="row-body">
               <div class="row-header">
                 <div class="d-flex align-center ga-2">
-                  <v-icon :icon="typeConfig[ann.type]?.icon" size="16" :color="typeConfig[ann.type]?.color" />
+                  <v-icon :icon="bannerType(ann.type).icon" size="16" :color="bannerType(ann.type).color" />
                   <span class="text-body-medium font-weight-semibold">{{ ann.title }}</span>
                 </div>
                 <div class="d-flex align-center ga-2">
@@ -71,8 +71,8 @@
                     <v-icon start size="10">mdi-office-building</v-icon>
                     Local
                   </v-chip>
-                  <v-chip size="x-small" :color="typeConfig[ann.type]?.color" label variant="tonal">
-                    {{ typeConfig[ann.type]?.label }}
+                  <v-chip size="x-small" :color="bannerType(ann.type).color" label variant="tonal">
+                    {{ bannerType(ann.type).label }}
                   </v-chip>
                 </div>
               </div>
@@ -130,7 +130,7 @@
             <div class="row-body">
               <div class="row-header">
                 <span class="text-body-medium text-medium-emphasis">{{ ann.title }}</span>
-                <v-chip size="x-small" label>{{ typeConfig[ann.type]?.label }}</v-chip>
+                <v-chip size="x-small" label>{{ bannerType(ann.type).label }}</v-chip>
               </div>
               <p class="text-body-small text-disabled message-preview mb-0">{{ ann.message }}</p>
             </div>
@@ -172,10 +172,10 @@
           </p>
 
           <!-- Live preview -->
-          <div class="preview-banner mb-6" :class="`type-${form.type}`">
-            <div class="preview-accent" />
+          <div class="preview-banner mb-6">
+            <div class="preview-accent" :class="`bg-${bannerType(form.type).color}`" />
             <div class="preview-content">
-              <v-icon :icon="typeConfig[form.type]?.icon" size="16" :color="typeConfig[form.type]?.color" />
+              <v-icon :icon="bannerType(form.type).icon" size="16" :color="bannerType(form.type).color" />
               <div class="preview-text">
                 <span class="preview-title">{{ form.title || 'Titre de la bannière' }}</span>
                 <span class="preview-msg">{{ form.message || 'Message de la bannière…' }}</span>
@@ -193,7 +193,7 @@
             <div class="text-body-small text-medium-emphasis mb-2">Type</div>
             <div class="d-flex ga-2 flex-wrap">
               <v-btn
-                v-for="t in typeOptions"
+                v-for="t in BANNER_TYPES"
                 :key="t.value"
                 size="small"
                 rounded="xl"
@@ -322,6 +322,7 @@
 
 <script setup>
 import { formatDateTime } from '@/utils/formatDate';
+import { BANNER_TYPES, bannerType } from '@/utils/bannerTypes.js';
 import { useAuthStore } from '@/stores/authStore';
 import { useAllBanners, useBannerActions } from '@/queries/banners';
 import { useCenters } from '@/queries/centers';
@@ -350,21 +351,6 @@ const runBannerAction = async (action, successMessage, failureMessage, successIc
 };
 
 const isMasterAdmin = computed(() => authStore.userData.adminType === 'master');
-
-// ── Type config ───────────────────────────────────────────────────────────
-const typeConfig = {
-  info: { icon: 'mdi-information-outline', color: 'blue', label: 'Information' },
-  warning: { icon: 'mdi-alert-outline', color: 'orange', label: 'Avertissement' },
-  maintenance: { icon: 'mdi-tools', color: 'red', label: 'Maintenance' },
-  update: { icon: 'mdi-update', color: 'green', label: 'Mise à jour' },
-};
-
-const typeOptions = [
-  { value: 'info', label: 'Information', icon: 'mdi-information-outline', color: 'blue' },
-  { value: 'warning', label: 'Avertissement', icon: 'mdi-alert-outline', color: 'orange' },
-  { value: 'maintenance', label: 'Maintenance', icon: 'mdi-tools', color: 'red' },
-  { value: 'update', label: 'Mise à jour', icon: 'mdi-update', color: 'green' },
-];
 
 // ── Computed lists ────────────────────────────────────────────────────────
 const activeAnnouncements = computed(() => allBanners.value.filter((a) => a.isActive));
@@ -561,19 +547,6 @@ onMounted(async () => {
   border-radius: 4px;
 }
 
-.accent-info .row-accent {
-  background: #42a5f5;
-}
-.accent-warning .row-accent {
-  background: #ffa726;
-}
-.accent-maintenance .row-accent {
-  background: #ef5350;
-}
-.accent-update .row-accent {
-  background: #66bb6a;
-}
-
 .row-body {
   flex: 1;
   min-width: 0;
@@ -665,18 +638,5 @@ onMounted(async () => {
   font-size: 11px;
   color: rgba(var(--v-theme-onSurface), 0.55);
   white-space: pre-line;
-}
-
-.type-info .preview-accent {
-  background: #42a5f5;
-}
-.type-warning .preview-accent {
-  background: #ffa726;
-}
-.type-maintenance .preview-accent {
-  background: #ef5350;
-}
-.type-update .preview-accent {
-  background: #66bb6a;
 }
 </style>

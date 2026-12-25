@@ -153,10 +153,6 @@ const fizzDuration = computed(() =>
     0 4px 8px rgba(0, 0, 0, 0.048);
 }
 
-.transaction-item:last-child {
-  border-bottom: none;
-}
-
 .slide-points-enter-active,
 .slide-points-leave-active {
   transition: all 0.4s ease-in-out;

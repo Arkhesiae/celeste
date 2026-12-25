@@ -39,9 +39,9 @@ export const PEOPLE_CHANGE = [...PLANNING_CHANGE, KEYS.users, KEYS.teams, KEYS.t
 /**
  * Une écriture (`useMutation`). Dès qu'elle est finie, réussie ou non, les lectures `stale` sont périmées : celles à l'écran sont
  * relues avant que l'appelant reprenne, les autres au prochain affichage. Une relecture ratée ne fait pas échouer une écriture
- * faite ; un échec de l'écriture, lui, remonte à l'appelant.
+ * faite (`invalidateQueries` n'échoue jamais, l'erreur est dans l'état de la lecture) ; un échec de l'écriture, lui, remonte à l'appelant.
  * `stale` est une liste de clés, ou `{ stale, background }` : les clés de `background` sont aussi périmées, mais leur relecture
- * n'est pas attendue (une relecture ratée y est seulement journalisée).
+ * n'est pas attendue.
  * À appeler dans le `setup` d'un composant ou d'un composable.
  */
 export function useWrite(write, changes) {
@@ -51,9 +51,8 @@ export function useWrite(write, changes) {
     mutation: (args) => write(...args),
     onSettled: () => {
       const reread = (keys) => keys.map((key) => queryCache.invalidateQueries({ key }));
-      const logged = (error) => console.error('Erreur lors de la relecture après une écriture :', error);
-      Promise.all(reread(background)).catch(logged);
-      return Promise.all(reread(stale)).catch(logged);
+      reread(background);
+      return Promise.all(reread(stale));
     },
   });
   return (...args) => mutateAsync(args);

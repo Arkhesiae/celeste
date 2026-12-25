@@ -72,7 +72,7 @@ defineProps({
   maxHeight: { type: String, default: '40dvh' },
 });
 
-const modelValue = defineModel();
+const modelValue = defineModel({ type: [Object, String, Number], default: null });
 
 const scrollContainer = ref(null);
 const isScrolledToBottom = ref(false);
@@ -191,6 +191,12 @@ onMounted(() => {
 }
 
 .transition-all {
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    color 0.3s ease,
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 </style>

@@ -1,24 +1,3 @@
-<script setup>
-const props = defineProps({
-  rotation: {
-    type: Object,
-    required: true,
-  },
-});
-
-const modelValue = defineModel({ type: Boolean, required: true });
-const emit = defineEmits(['onSubmit']);
-
-const newName = ref(props.rotation.name);
-
-const nameRules = [(v) => !!v || 'Le nom est requis'];
-
-const submit = () => {
-  emit('onSubmit', { ...props.rotation, name: newName.value });
-  modelValue.value = false;
-};
-</script>
-
 <template>
   <BaseDialog v-model="modelValue" title="Modifier le nom" :max-width="500">
     <p class="text-medium-emphasis text-body-medium mb-4">Modifiez le nom du tour de service</p>
@@ -37,3 +16,24 @@ const submit = () => {
     </template>
   </BaseDialog>
 </template>
+
+<script setup>
+const props = defineProps({
+  rotation: {
+    type: Object,
+    required: true,
+  },
+});
+
+const modelValue = defineModel({ type: Boolean, required: true });
+const emit = defineEmits(['on-submit']);
+
+const newName = ref(props.rotation.name);
+
+const nameRules = [(v) => !!v || 'Le nom est requis'];
+
+const submit = () => {
+  emit('on-submit', { ...props.rotation, name: newName.value });
+  modelValue.value = false;
+};
+</script>

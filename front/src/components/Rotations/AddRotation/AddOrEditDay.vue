@@ -1,5 +1,4 @@
 <template>
-
   <GenericDialog
     v-model="modelValue"
     title="Ajouter une vacation"
@@ -269,8 +268,6 @@
     </template>
   </GenericDialog>
 
-
-
   <TimePickerDialog
     v-model="timePickerDialog.open"
     style="z-index: 3200 !important"
@@ -319,6 +316,7 @@ const props = defineProps({
   },
   dayNumber: {
     type: Number,
+    default: undefined,
   },
   mode: {
     type: String,
@@ -332,13 +330,13 @@ const props = defineProps({
 
 const dialogMode = ref('add');
 const modelValue = defineModel({ type: Boolean, required: true });
-const emit = defineEmits(['onSubmit']);
+const emit = defineEmits(['on-submit']);
 
 // Gestion des étapes
 const currentStep = ref(1);
 const hourType = ref('fixed');
 
-const newDay = ref({
+const emptyDay = () => ({
   name: 'J' + props.dayNumber,
   default: {
     startTime: '',
@@ -350,6 +348,7 @@ const newDay = ref({
   type: 'work',
   optional: false,
 });
+const newDay = ref(emptyDay());
 
 // Copie profonde : les horaires et variantes saisis ne touchent pas le jour affiché tant qu'ils ne sont pas enregistrés
 const copyDay = (day) => JSON.parse(JSON.stringify(day));
@@ -406,18 +405,7 @@ watch(
       currentStep.value = 2; // Aller directement à l'étape 2 en mode édition
     } else {
       dialogMode.value = 'add';
-      newDay.value = {
-        name: 'J' + props.dayNumber,
-        default: {
-          startTime: '',
-          endTime: '',
-          endsNextDay: false,
-          points: DEFAULT_SHIFT_POINTS,
-        },
-        variations: [],
-        type: 'work',
-        optional: false,
-      };
+      newDay.value = emptyDay();
       hourType.value = 'fixed';
       currentStep.value = 1; // Commencer à l'étape 1 en mode ajout
     }
@@ -431,18 +419,7 @@ const reset = () => {
     hourType.value = props.day.variations?.length > 0 || props.day.variants?.length > 0 ? 'variable' : 'fixed';
     currentStep.value = 2;
   } else {
-    newDay.value = {
-      name: 'J' + props.dayNumber,
-      default: {
-        startTime: '',
-        endTime: '',
-        endsNextDay: false,
-        points: DEFAULT_SHIFT_POINTS,
-      },
-      variations: [],
-      type: 'work',
-      optional: false,
-    };
+    newDay.value = emptyDay();
     hourType.value = 'fixed';
     currentStep.value = 1;
   }
@@ -585,7 +562,7 @@ const submit = () => {
   }
 
   newDay.value.default.endsNextDay = endsNextDay();
-  emit('onSubmit', { ...newDay.value });
+  emit('on-submit', { ...newDay.value });
   reset();
   modelValue.value = false;
 };
@@ -624,7 +601,13 @@ const newVariantName = ref('');
 }
 
 .transition-all {
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    color 0.3s ease,
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .outlined {

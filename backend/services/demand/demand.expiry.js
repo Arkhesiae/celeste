@@ -12,34 +12,36 @@ const LATEST_TIME_ZONE = 'Pacific/Kiritimati';
 
 /** Les demandes d'un statut dont le jour est passé pour leur centre */
 const findPastDemands = async (status) => {
-    const candidates = await Demand.find({
-        status,
-        ...pastDemandFilter(todayIn(LATEST_TIME_ZONE)),
-        deleted: false
-    }).select('centerId posterShift.day').lean();
+  const candidates = await Demand.find({
+    status,
+    ...pastDemandFilter(todayIn(LATEST_TIME_ZONE)),
+    deleted: false,
+  })
+    .select('centerId posterShift.day')
+    .lean();
 
-    const timeZones = await getCenterTimeZones(candidates.map((demand) => demand.centerId));
-    const todayByZone = new Map();
-    const todayOf = (centerId) => {
-        const timeZone = timeZones.get(String(centerId));   // sans centre : `todayIn` prend le fuseau par défaut
-        if (!todayByZone.has(timeZone)) todayByZone.set(timeZone, todayIn(timeZone).toString());
-        return todayByZone.get(timeZone);
-    };
+  const timeZones = await getCenterTimeZones(candidates.map((demand) => demand.centerId));
+  const todayByZone = new Map();
+  const todayOf = (centerId) => {
+    const timeZone = timeZones.get(String(centerId)); // sans centre : `todayIn` prend le fuseau par défaut
+    if (!todayByZone.has(timeZone)) todayByZone.set(timeZone, todayIn(timeZone).toString());
+    return todayByZone.get(timeZone);
+  };
 
-    return candidates.filter((demand) => isPastDemand(demand, todayOf(demand.centerId)));
+  return candidates.filter((demand) => isPastDemand(demand, todayOf(demand.centerId)));
 };
 
 /** Sort les demandes passées d'un statut des listes, sous leur statut final ; retourne leur nombre */
 const archivePastDemands = async (status, finalStatus) => {
-    const past = await findPastDemands(status);
-    if (!past.length) return 0;
+  const past = await findPastDemands(status);
+  if (!past.length) return 0;
 
-    // Le statut est revérifié à l'écriture : une demande acceptée ou annulée entre-temps n'est pas écrasée
-    const result = await Demand.updateMany(
-        { _id: { $in: past.map((demand) => demand._id) }, status },
-        { $set: { deleted: true, status: finalStatus, updatedAt: new Date() } }
-    );
-    return result.modifiedCount;
+  // Le statut est revérifié à l'écriture : une demande acceptée ou annulée entre-temps n'est pas écrasée
+  const result = await Demand.updateMany(
+    { _id: { $in: past.map((demand) => demand._id) }, status },
+    { $set: { deleted: true, status: finalStatus, updatedAt: new Date() } },
+  );
+  return result.modifiedCount;
 };
 
 /**

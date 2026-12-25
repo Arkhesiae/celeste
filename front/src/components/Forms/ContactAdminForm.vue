@@ -167,11 +167,11 @@ const handleSubmit = async () => {
       centerId: formData.center._id,
     });
 
-    snackbarStore.showNotification('Ticket envoyé !', 'onPrimary', 'mdi-email-fast-outline');
+    snackbarStore.showSuccess('Ticket envoyé !');
     resetForm();
   } catch (error) {
     console.error("Erreur lors de l'envoi du ticket:", error);
-    snackbarStore.showNotification(error.message || "Erreur lors de l'envoi du ticket", 'error', 'mdi-alert-circle');
+    snackbarStore.showError(error.message || "Erreur lors de l'envoi du ticket");
   } finally {
     loading.value = false;
   }

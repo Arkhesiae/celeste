@@ -7,9 +7,7 @@ export const findTicketOrThrow = (ticketId) => findOrThrow(Ticket, ticketId, { m
 
 /** Un ticket avec son expéditeur et son centre (nom, e-mail, OACI) */
 export const populateTicket = (ticketId) =>
-  Ticket.findById(ticketId)
-    .populate('senderId', 'name lastName email')
-    .populate('centerId', 'name OACI');
+  Ticket.findById(ticketId).populate('senderId', 'name lastName email').populate('centerId', 'name OACI');
 
 /**
  * Récupère tous les tickets selon les permissions de l'utilisateur

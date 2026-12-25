@@ -141,7 +141,7 @@
         prepend-icon="mdi-delete"
         size="small"
         slim
-        @click="$emit('onDelete')"
+        @click="$emit('on-delete')"
       >
         Supprimer
       </v-btn>
@@ -152,7 +152,7 @@
         prepend-icon="mdi-pencil"
         variant="text"
         class="mr-2"
-        @click="$emit('onEdit')"
+        @click="$emit('on-edit')"
       >
         Modifier
       </v-btn>
@@ -178,7 +178,7 @@ defineProps({
   },
 });
 
-defineEmits(['onDelete', 'close', 'onEdit']);
+defineEmits(['on-delete', 'close', 'on-edit']);
 const selectedVariant = ref(undefined);
 
 const authStore = useAuthStore();

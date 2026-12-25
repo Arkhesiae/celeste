@@ -13,9 +13,14 @@ export function getEffectiveShiftTimes(shift, selectedVariation = null) {
   const defaultTimes = shift.default;
   if (!defaultTimes || !defaultTimes.startTime || !defaultTimes.endTime) return null;
 
-  if (selectedVariation && typeof selectedVariation === 'object'
-    && selectedVariation.startTime && selectedVariation.endTime
-    && selectedVariation !== 'vic' && selectedVariation !== 'disp') {
+  if (
+    selectedVariation &&
+    typeof selectedVariation === 'object' &&
+    selectedVariation.startTime &&
+    selectedVariation.endTime &&
+    selectedVariation !== 'vic' &&
+    selectedVariation !== 'disp'
+  ) {
     return {
       startTime: selectedVariation.startTime,
       endTime: selectedVariation.endTime,
@@ -24,9 +29,10 @@ export function getEffectiveShiftTimes(shift, selectedVariation = null) {
   }
 
   if (selectedVariation && shift.variations?.length > 0) {
-    const variationId = typeof selectedVariation === 'object' && selectedVariation !== null
-      ? selectedVariation._id?.toString?.() || null
-      : selectedVariation?.toString?.();
+    const variationId =
+      typeof selectedVariation === 'object' && selectedVariation !== null
+        ? selectedVariation._id?.toString?.() || null
+        : selectedVariation?.toString?.();
 
     if (variationId && variationId !== '[object Object]') {
       const variation = shift.variations.find((v) => {

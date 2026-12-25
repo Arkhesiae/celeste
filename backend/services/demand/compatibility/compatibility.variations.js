@@ -21,16 +21,20 @@
 import { daysBetween } from '../../../utils/dates/plainDate.js';
 import { getEffectiveShiftTimes } from '../../../utils/shifts/getEffectiveShiftTimes.js';
 import { DEFAULT_TIME_ZONE } from '../../../utils/dates/constants.js';
-import { categorize, checkCompatibilityForVariation, buildPreFetchedAcceptedShifts } from './compatibility.categorize.js';
+import {
+  categorize,
+  checkCompatibilityForVariation,
+  buildPreFetchedAcceptedShifts,
+} from './compatibility.categorize.js';
 
 import { MAX_COMPATIBILITY_COMBOS, AMBIGUOUS_DAY_RADIUS, MAX_AMBIGUOUS_DATES } from '../../../config/compatibility.js';
 /** Résultat quand l'exploration n'a pas eu lieu : mêmes champs, vides */
 const NOT_EXPLORED = Object.freeze({
-    compatibleVariations: [],
-    compatibleFetcherVariationsByDate: [],
-    compatiblePairsByFetcherDate: [],
-    potentiallyCompatible: false,
-    variationsExplored: false,
+  compatibleVariations: [],
+  compatibleFetcherVariationsByDate: [],
+  compatiblePairsByFetcherDate: [],
+  potentiallyCompatible: false,
+  variationsExplored: false,
 });
 
 /** Valeur par défaut du drapeau : variable d'environnement EXPLORE_VARIATIONS=true */
@@ -43,14 +47,14 @@ const variationKey = (variation) => (variation?._id || variation)?.toString?.() 
  * Variante concrète déjà choisie par l'utilisateur pour une de ses vacations (ni 'vic' / 'disp', ni vide).
  * Si c'est le cas, ses horaires sont connus : on ne ré-explore pas les variantes de ce jour.
  */
-function hasConcreteFetcherVariation (selectedVariation) {
-    if (selectedVariation == null) return false;
-    if (selectedVariation === 'vic' || selectedVariation === 'disp') return false;
-    if (typeof selectedVariation === 'object') {
-        return Boolean(selectedVariation._id || selectedVariation.startTime);
-    }
-    const id = selectedVariation?.toString?.();
-    return Boolean(id && id !== '[object Object]');
+function hasConcreteFetcherVariation(selectedVariation) {
+  if (selectedVariation == null) return false;
+  if (selectedVariation === 'vic' || selectedVariation === 'disp') return false;
+  if (typeof selectedVariation === 'object') {
+    return Boolean(selectedVariation._id || selectedVariation.startTime);
+  }
+  const id = selectedVariation?.toString?.();
+  return Boolean(id && id !== '[object Object]');
 }
 
 /**
@@ -61,17 +65,17 @@ function hasConcreteFetcherVariation (selectedVariation) {
  * @param {string} demandDateStr - jour de la demande
  * @returns {string[]} jours ambigus, du plus proche au plus éloigné
  */
-function selectAmbiguousFetcherDates (shiftsMap, demandDateStr) {
-    const candidates = [];
-    for (const [dateStr, entry] of shiftsMap) {
-        if (entry?.shift?.variations?.length < 2) continue;
-        if (hasConcreteFetcherVariation(entry.selectedVariation)) continue;
-        const diff = Math.abs(daysBetween(dateStr, demandDateStr));
-        if (diff > AMBIGUOUS_DAY_RADIUS) continue;
-        candidates.push({ dateStr, diff });
-    }
-    candidates.sort((a, b) => a.diff - b.diff || a.dateStr.localeCompare(b.dateStr));
-    return candidates.slice(0, MAX_AMBIGUOUS_DATES).map((c) => c.dateStr);
+function selectAmbiguousFetcherDates(shiftsMap, demandDateStr) {
+  const candidates = [];
+  for (const [dateStr, entry] of shiftsMap) {
+    if (entry?.shift?.variations?.length < 2) continue;
+    if (hasConcreteFetcherVariation(entry.selectedVariation)) continue;
+    const diff = Math.abs(daysBetween(dateStr, demandDateStr));
+    if (diff > AMBIGUOUS_DAY_RADIUS) continue;
+    candidates.push({ dateStr, diff });
+  }
+  candidates.sort((a, b) => a.diff - b.diff || a.dateStr.localeCompare(b.dateStr));
+  return candidates.slice(0, MAX_AMBIGUOUS_DATES).map((c) => c.dateStr);
 }
 
 /**
@@ -85,31 +89,31 @@ function selectAmbiguousFetcherDates (shiftsMap, demandDateStr) {
  * @param {number} maxCombos - arrêt dès que ce nombre est atteint (les suivantes ne sont simplement pas évaluées)
  * @returns {Array<{ [dateStr: string]: Object|null }>}
  */
-function getFetcherVariationCombinations (ambiguousDates, shiftsMap, maxCombos = MAX_COMPATIBILITY_COMBOS) {
-    if (ambiguousDates.length === 0) return [{}];
+function getFetcherVariationCombinations(ambiguousDates, shiftsMap, maxCombos = MAX_COMPATIBILITY_COMBOS) {
+  if (ambiguousDates.length === 0) return [{}];
 
-    const variationsByDate = ambiguousDates.map((d) => {
-        const vars = shiftsMap.get(d)?.shift?.variations;
-        if (!vars || vars.length === 0) return [null];
-        return [null, ...vars];
-    });
+  const variationsByDate = ambiguousDates.map((d) => {
+    const vars = shiftsMap.get(d)?.shift?.variations;
+    if (!vars || vars.length === 0) return [null];
+    return [null, ...vars];
+  });
 
-    const result = [];
-    // Parcours en profondeur : on fixe la variante du jour `idx`, puis on descend au jour suivant
-    const backtrack = (idx, combo) => {
-        if (result.length >= maxCombos) return;
-        if (idx === ambiguousDates.length) {
-            result.push({ ...combo });
-            return;
-        }
-        for (const v of variationsByDate[idx]) {
-            if (result.length >= maxCombos) return;
-            combo[ambiguousDates[idx]] = v;
-            backtrack(idx + 1, combo);
-        }
-    };
-    backtrack(0, {});
-    return result;
+  const result = [];
+  // Parcours en profondeur : on fixe la variante du jour `idx`, puis on descend au jour suivant
+  const backtrack = (idx, combo) => {
+    if (result.length >= maxCombos) return;
+    if (idx === ambiguousDates.length) {
+      result.push({ ...combo });
+      return;
+    }
+    for (const v of variationsByDate[idx]) {
+      if (result.length >= maxCombos) return;
+      combo[ambiguousDates[idx]] = v;
+      backtrack(idx + 1, combo);
+    }
+  };
+  backtrack(0, {});
+  return result;
 }
 
 /**
@@ -117,23 +121,23 @@ function getFetcherVariationCombinations (ambiguousDates, shiftsMap, maxCombos =
  * (`overrides` : { [jour]: variante }). Le jour de la demande n'est jamais modifié : c'est la vacation de la demande
  * qui s'y pose.
  */
-function withFetcherOverrides (shiftsMap, demandDateStr, overrides = {}) {
-    const localMap = new Map();
-    for (const [dateStr, entry] of shiftsMap) {
-        const override = dateStr === demandDateStr ? null : overrides[dateStr];
-        const effectiveTimes = override && entry?.shift ? getEffectiveShiftTimes(entry.shift, override) : null;
-        if (effectiveTimes) {
-            localMap.set(dateStr, {
-                ...entry,
-                startTime: effectiveTimes.startTime,
-                endTime: effectiveTimes.endTime,
-                endsNextDay: effectiveTimes.endsNextDay ?? false,
-            });
-        } else {
-            localMap.set(dateStr, entry);
-        }
+function withFetcherOverrides(shiftsMap, demandDateStr, overrides = {}) {
+  const localMap = new Map();
+  for (const [dateStr, entry] of shiftsMap) {
+    const override = dateStr === demandDateStr ? null : overrides[dateStr];
+    const effectiveTimes = override && entry?.shift ? getEffectiveShiftTimes(entry.shift, override) : null;
+    if (effectiveTimes) {
+      localMap.set(dateStr, {
+        ...entry,
+        startTime: effectiveTimes.startTime,
+        endTime: effectiveTimes.endTime,
+        endsNextDay: effectiveTimes.endsNextDay ?? false,
+      });
+    } else {
+      localMap.set(dateStr, entry);
     }
-    return localMap;
+  }
+  return localMap;
 }
 
 /**
@@ -147,53 +151,61 @@ function withFetcherOverrides (shiftsMap, demandDateStr, overrides = {}) {
  * @param {Map<string, Object>} shiftsMap
  * @returns {{ compatibleVariations: Array, compatiblePairsByFetcherDate: Array }}
  */
-function summarizeDemandVariations (shift, compatibleDemandVariationIds, pairs, ambiguousFetcherDates, shiftsMap) {
-    const variations = shift.variations || [];
-    const result = {
-        compatibleVariations: variations
-            .filter(v => compatibleDemandVariationIds.has(variationKey(v)))
-            .map(v => ({ _id: v._id || v, name: v?.name, startTime: v?.startTime, endTime: v?.endTime })),
-        compatiblePairsByFetcherDate: [],
-    };
-    if (pairs.size === 0) return result;
+function summarizeDemandVariations(shift, compatibleDemandVariationIds, pairs, ambiguousFetcherDates, shiftsMap) {
+  const variations = shift.variations || [];
+  const result = {
+    compatibleVariations: variations
+      .filter((v) => compatibleDemandVariationIds.has(variationKey(v)))
+      .map((v) => ({ _id: v._id || v, name: v?.name, startTime: v?.startTime, endTime: v?.endTime })),
+    compatiblePairsByFetcherDate: [],
+  };
+  if (pairs.size === 0) return result;
 
-    const baseShiftName = shift?.name || '';
-    result.compatiblePairsByFetcherDate = ambiguousFetcherDates.map(dateStr => {
-        const entry = shiftsMap.get(dateStr);
-        const pairsMap = pairs.get(dateStr);
-        if (!entry?.shift || !pairsMap) return null;
+  const baseShiftName = shift?.name || '';
+  result.compatiblePairsByFetcherDate = ambiguousFetcherDates
+    .map((dateStr) => {
+      const entry = shiftsMap.get(dateStr);
+      const pairsMap = pairs.get(dateStr);
+      if (!entry?.shift || !pairsMap) return null;
 
-        const demandVariationsFor = (key) => variations
-            .filter(v => pairsMap.get(key).has(variationKey(v)))
-            .map(v => ({ _id: v._id || v, name: v?.name }));
-        const pairsOfDay = [];
-        if (pairsMap.has('default')) {
-            const demandVariations = demandVariationsFor('default');
-            if (demandVariations.length > 0) pairsOfDay.push({ fetcherVariation: { name: '', isDefault: true }, demandVariations });
-        }
-        for (const fv of entry.shift?.variations || []) {
-            const key = variationKey(fv);
-            if (!pairsMap.has(key)) continue;
-            const demandVariations = demandVariationsFor(key);
-            if (demandVariations.length > 0) pairsOfDay.push({ fetcherVariation: { _id: fv._id || fv, name: fv?.name, isDefault: false }, demandVariations });
-        }
-        if (pairsOfDay.length === 0) return null;
+      const demandVariationsFor = (key) =>
+        variations
+          .filter((v) => pairsMap.get(key).has(variationKey(v)))
+          .map((v) => ({ _id: v._id || v, name: v?.name }));
+      const pairsOfDay = [];
+      if (pairsMap.has('default')) {
+        const demandVariations = demandVariationsFor('default');
+        if (demandVariations.length > 0)
+          pairsOfDay.push({ fetcherVariation: { name: '', isDefault: true }, demandVariations });
+      }
+      for (const fv of entry.shift?.variations || []) {
+        const key = variationKey(fv);
+        if (!pairsMap.has(key)) continue;
+        const demandVariations = demandVariationsFor(key);
+        if (demandVariations.length > 0)
+          pairsOfDay.push({
+            fetcherVariation: { _id: fv._id || fv, name: fv?.name, isDefault: false },
+            demandVariations,
+          });
+      }
+      if (pairsOfDay.length === 0) return null;
 
-        // Si TOUTES les combinaisons conviennent, il n'y a rien à signaler pour ce jour
-        const totalFetcherOptions = 1 + (entry.shift?.variations?.length || 0);
-        const allDemandPass = pairsOfDay.every(p => p.demandVariations.length >= variations.length);
-        if (pairsOfDay.length >= totalFetcherOptions && allDemandPass) return null;
+      // Si TOUTES les combinaisons conviennent, il n'y a rien à signaler pour ce jour
+      const totalFetcherOptions = 1 + (entry.shift?.variations?.length || 0);
+      const allDemandPass = pairsOfDay.every((p) => p.demandVariations.length >= variations.length);
+      if (pairsOfDay.length >= totalFetcherOptions && allDemandPass) return null;
 
-        return {
-            date: dateStr,
-            shiftName: entry.shift?.name || '',
-            baseShiftName,
-            totalDemandVariations: variations.length,
-            totalFetcherVariations: totalFetcherOptions,
-            pairs: pairsOfDay,
-        };
-    }).filter(Boolean);
-    return result;
+      return {
+        date: dateStr,
+        shiftName: entry.shift?.name || '',
+        baseShiftName,
+        totalDemandVariations: variations.length,
+        totalFetcherVariations: totalFetcherOptions,
+        pairs: pairsOfDay,
+      };
+    })
+    .filter(Boolean);
+  return result;
 }
 
 /**
@@ -205,20 +217,22 @@ function summarizeDemandVariations (shift, compatibleDemandVariationIds, pairs, 
  * @param {Map<string, Object>} shiftsMap
  * @returns {Array<{ date: string, shiftName: string, variations: Array }>}
  */
-function summarizeFetcherVariations (compatibleFetcherByDate, ambiguousFetcherDates, shiftsMap) {
-    return ambiguousFetcherDates.map(dateStr => {
-        const entry = shiftsMap.get(dateStr);
-        const passingIds = compatibleFetcherByDate.get(dateStr);
-        const totalOptions = 1 + (entry?.shift?.variations?.length || 0);   // défaut + variantes
-        if (!entry?.shift || !passingIds || passingIds.size >= totalOptions) return null;
+function summarizeFetcherVariations(compatibleFetcherByDate, ambiguousFetcherDates, shiftsMap) {
+  return ambiguousFetcherDates
+    .map((dateStr) => {
+      const entry = shiftsMap.get(dateStr);
+      const passingIds = compatibleFetcherByDate.get(dateStr);
+      const totalOptions = 1 + (entry?.shift?.variations?.length || 0); // défaut + variantes
+      if (!entry?.shift || !passingIds || passingIds.size >= totalOptions) return null;
 
-        const variations = [];
-        if (passingIds.has('default')) variations.push({ name: '', isDefault: true });
-        for (const v of entry.shift?.variations || []) {
-            if (passingIds.has(variationKey(v))) variations.push({ _id: v._id || v, name: v?.name, isDefault: false });
-        }
-        return { date: dateStr, shiftName: entry.shift?.name || '', variations };
-    }).filter(Boolean);
+      const variations = [];
+      if (passingIds.has('default')) variations.push({ name: '', isDefault: true });
+      for (const v of entry.shift?.variations || []) {
+        if (passingIds.has(variationKey(v))) variations.push({ _id: v._id || v, name: v?.name, isDefault: false });
+      }
+      return { date: dateStr, shiftName: entry.shift?.name || '', variations };
+    })
+    .filter(Boolean);
 }
 
 /**
@@ -237,77 +251,93 @@ function summarizeFetcherVariations (compatibleFetcherByDate, ambiguousFetcherDa
  * @param {string} [timeZone] - fuseau du centre de l'utilisateur (le même que celui du planning)
  * @returns {Promise<{ compatibleVariations: Array, compatibleFetcherVariationsByDate: Array, compatiblePairsByFetcherDate: Array, potentiallyCompatible: boolean }>}
  */
-async function exploreVariations (demand, shiftsMap, timeZone = DEFAULT_TIME_ZONE) {
-    const out = {
-        compatibleVariations: [],
-        compatibleFetcherVariationsByDate: [],
-        compatiblePairsByFetcherDate: [],
-        potentiallyCompatible: false,
-    };
-    const demandDateStr = demand.posterShift.day;
-    const shift = demand.posterShift?.shift;
-    const hasVariations = shift?.variations?.length >= 2;
-    const noSelectedVariation = !demand.posterShift?.selectedVariation;
-    const preFetchedAcceptedShifts = await buildPreFetchedAcceptedShifts(demand);
+async function exploreVariations(demand, shiftsMap, timeZone = DEFAULT_TIME_ZONE) {
+  const out = {
+    compatibleVariations: [],
+    compatibleFetcherVariationsByDate: [],
+    compatiblePairsByFetcherDate: [],
+    potentiallyCompatible: false,
+  };
+  const demandDateStr = demand.posterShift.day;
+  const shift = demand.posterShift?.shift;
+  const hasVariations = shift?.variations?.length >= 2;
+  const noSelectedVariation = !demand.posterShift?.selectedVariation;
+  const preFetchedAcceptedShifts = await buildPreFetchedAcceptedShifts(demand);
 
-    // 1. Jours ambigus, proches de la demande uniquement (évite l'explosion sur toute la fenêtre de ±12 jours)
-    const ambiguousFetcherDates = selectAmbiguousFetcherDates(shiftsMap, demandDateStr);
+  // 1. Jours ambigus, proches de la demande uniquement (évite l'explosion sur toute la fenêtre de ±12 jours)
+  const ambiguousFetcherDates = selectAmbiguousFetcherDates(shiftsMap, demandDateStr);
 
-    // 2. Variantes de la demande à essayer
-    const demandVariationsToTry = (hasVariations && noSelectedVariation)
-        ? (shift.variations || [])
-        : [demand.posterShift?.selectedVariation ?? null];
+  // 2. Variantes de la demande à essayer
+  const demandVariationsToTry =
+    hasVariations && noSelectedVariation ? shift.variations || [] : [demand.posterShift?.selectedVariation ?? null];
 
-    // Le budget d'évaluations est partagé entre les variantes de la demande
-    const maxFetcherCombos = Math.max(1, Math.floor(MAX_COMPATIBILITY_COMBOS / Math.max(1, demandVariationsToTry.length)));
-    const combosToIterate = getFetcherVariationCombinations(ambiguousFetcherDates, shiftsMap, maxFetcherCombos);
+  // Le budget d'évaluations est partagé entre les variantes de la demande
+  const maxFetcherCombos = Math.max(
+    1,
+    Math.floor(MAX_COMPATIBILITY_COMBOS / Math.max(1, demandVariationsToTry.length)),
+  );
+  const combosToIterate = getFetcherVariationCombinations(ambiguousFetcherDates, shiftsMap, maxFetcherCombos);
 
-    // 3. Évaluation de chaque combinaison
-    let anyPass = false;
-    let anyFail = false;
-    const compatibleDemandVariationIds = new Set();
-    /** Cas B : jour ambigu → variantes de l'utilisateur qui font passer au moins une combinaison */
-    const compatibleFetcherByDate = new Map();
-    /** Cas A : jour ambigu → variante de l'utilisateur → variantes de la demande qui passent avec elle */
-    const compatiblePairsByFetcherDate = new Map();
+  // 3. Évaluation de chaque combinaison
+  let anyPass = false;
+  let anyFail = false;
+  const compatibleDemandVariationIds = new Set();
+  /** Cas B : jour ambigu → variantes de l'utilisateur qui font passer au moins une combinaison */
+  const compatibleFetcherByDate = new Map();
+  /** Cas A : jour ambigu → variante de l'utilisateur → variantes de la demande qui passent avec elle */
+  const compatiblePairsByFetcherDate = new Map();
 
-    for (const demandVar of demandVariationsToTry) {
-        for (const fetcherCombo of combosToIterate) {
-            const planning = withFetcherOverrides(shiftsMap, demandDateStr, fetcherCombo);
-            const vr = checkCompatibilityForVariation(demand, planning, demandVar, preFetchedAcceptedShifts, timeZone);
-            if (vr.limit.length > 0) {
-                anyFail = true;
-                continue;
-            }
+  for (const demandVar of demandVariationsToTry) {
+    for (const fetcherCombo of combosToIterate) {
+      const planning = withFetcherOverrides(shiftsMap, demandDateStr, fetcherCombo);
+      const vr = checkCompatibilityForVariation(demand, planning, demandVar, preFetchedAcceptedShifts, timeZone);
+      if (vr.limit.length > 0) {
+        anyFail = true;
+        continue;
+      }
 
-            anyPass = true;
-            if (hasVariations && noSelectedVariation && demandVar) {
-                compatibleDemandVariationIds.add(variationKey(demandVar));
-                for (const d of ambiguousFetcherDates) {
-                    const fetcherKey = variationKey(fetcherCombo[d]);
-                    if (!compatiblePairsByFetcherDate.has(d)) compatiblePairsByFetcherDate.set(d, new Map());
-                    if (!compatiblePairsByFetcherDate.get(d).has(fetcherKey)) compatiblePairsByFetcherDate.get(d).set(fetcherKey, new Set());
-                    compatiblePairsByFetcherDate.get(d).get(fetcherKey).add(variationKey(demandVar));
-                }
-            }
-            if (!noSelectedVariation) {
-                for (const d of ambiguousFetcherDates) {
-                    if (!compatibleFetcherByDate.has(d)) compatibleFetcherByDate.set(d, new Set());
-                    compatibleFetcherByDate.get(d).add(variationKey(fetcherCombo[d]));
-                }
-            }
+      anyPass = true;
+      if (hasVariations && noSelectedVariation && demandVar) {
+        compatibleDemandVariationIds.add(variationKey(demandVar));
+        for (const d of ambiguousFetcherDates) {
+          const fetcherKey = variationKey(fetcherCombo[d]);
+          if (!compatiblePairsByFetcherDate.has(d)) compatiblePairsByFetcherDate.set(d, new Map());
+          if (!compatiblePairsByFetcherDate.get(d).has(fetcherKey))
+            compatiblePairsByFetcherDate.get(d).set(fetcherKey, new Set());
+          compatiblePairsByFetcherDate.get(d).get(fetcherKey).add(variationKey(demandVar));
         }
+      }
+      if (!noSelectedVariation) {
+        for (const d of ambiguousFetcherDates) {
+          if (!compatibleFetcherByDate.has(d)) compatibleFetcherByDate.set(d, new Set());
+          compatibleFetcherByDate.get(d).add(variationKey(fetcherCombo[d]));
+        }
+      }
     }
+  }
 
-    // 4. Résumé pour l'affichage
-    if (hasVariations && noSelectedVariation) {
-        Object.assign(out, summarizeDemandVariations(shift, compatibleDemandVariationIds, compatiblePairsByFetcherDate, ambiguousFetcherDates, shiftsMap));
-    }
-    if (!noSelectedVariation && compatibleFetcherByDate.size > 0) {
-        out.compatibleFetcherVariationsByDate = summarizeFetcherVariations(compatibleFetcherByDate, ambiguousFetcherDates, shiftsMap);
-    }
-    out.potentiallyCompatible = anyPass && anyFail;
-    return out;
+  // 4. Résumé pour l'affichage
+  if (hasVariations && noSelectedVariation) {
+    Object.assign(
+      out,
+      summarizeDemandVariations(
+        shift,
+        compatibleDemandVariationIds,
+        compatiblePairsByFetcherDate,
+        ambiguousFetcherDates,
+        shiftsMap,
+      ),
+    );
+  }
+  if (!noSelectedVariation && compatibleFetcherByDate.size > 0) {
+    out.compatibleFetcherVariationsByDate = summarizeFetcherVariations(
+      compatibleFetcherByDate,
+      ambiguousFetcherDates,
+      shiftsMap,
+    );
+  }
+  out.potentiallyCompatible = anyPass && anyFail;
+  return out;
 }
 
 /**
@@ -324,10 +354,14 @@ async function exploreVariations (demand, shiftsMap, timeZone = DEFAULT_TIME_ZON
  * @returns {Promise<Object>} le résultat de `categorize` + les champs de variantes + `variationsExplored`
  */
 const categorizeWithVariations = async (demand, shiftsMap = null, options = {}) => {
-    const { explore = explorationEnabledByDefault(), ...categorizeOptions } = options;
-    const base = await categorize(demand, shiftsMap, categorizeOptions);
-    if (!explore) return { ...base, ...NOT_EXPLORED };
-    return { ...base, ...(await exploreVariations(demand, shiftsMap, categorizeOptions.timeZone ?? DEFAULT_TIME_ZONE)), variationsExplored: true };
+  const { explore = explorationEnabledByDefault(), ...categorizeOptions } = options;
+  const base = await categorize(demand, shiftsMap, categorizeOptions);
+  if (!explore) return { ...base, ...NOT_EXPLORED };
+  return {
+    ...base,
+    ...(await exploreVariations(demand, shiftsMap, categorizeOptions.timeZone ?? DEFAULT_TIME_ZONE)),
+    variationsExplored: true,
+  };
 };
 
 export { categorizeWithVariations, exploreVariations };

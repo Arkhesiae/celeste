@@ -15,37 +15,37 @@ import { findLiveTeam } from '../team/team.find.js';
  * user.team.js, la frise dans user.teamTimeline.js).
  */
 
-const getUserWithTeams = (userId) => findOrThrow(User, userId, { message: 'User not found' });
+const getUserWithTeams = (userId) => findOrThrow(User, userId, { message: 'Utilisateur introuvable' });
 
 /** Occurrence d'équipe d'un jour, avec le nom de l'équipe et son type (renfort ou changement) */
 const getTeamAtDate = async (teams, day) => {
-    const teamOccurrence = getTeamAtDay(teams, day);
-    if (!teamOccurrence) {
-        throw new AppError('No team found for the given date', 404);
-    }
+  const teamOccurrence = getTeamAtDay(teams, day);
+  if (!teamOccurrence) {
+    throw new AppError('Aucune équipe à cette date', 404);
+  }
 
-    const team = await findLiveTeam(teamOccurrence.teamId);
-    return {
-        ...teamOccurrence.toObject(),
-        name: team.name,
-        cycleStartDate: team.cycleStartDate,
-        type: teamOccurrence.toDay ? "Renfort" : "Changement"
-    };
+  const team = await findLiveTeam(teamOccurrence.teamId);
+  return {
+    ...teamOccurrence.toObject(),
+    name: team.name,
+    cycleStartDate: team.cycleStartDate,
+    type: teamOccurrence.toDay ? 'Renfort' : 'Changement',
+  };
 };
 
 /** Équipe d'un utilisateur aujourd'hui (jour du centre) */
-export async function getUserCurrentTeam (userId) {
-    const user = await getUserWithTeams(userId);
-    return getTeamAtDate(user.teams, todayIn(await getCenterTimeZone(user.centerId)));
+export async function getUserCurrentTeam(userId) {
+  const user = await getUserWithTeams(userId);
+  return getTeamAtDate(user.teams, todayIn(await getCenterTimeZone(user.centerId)));
 }
 
 /** Le nom de chaque équipe non supprimée parmi celles de ces occurrences, en une seule lecture : id (chaîne) -> nom */
 const readTeamNames = async (occurrences) => {
-    const teams = await Team.find({
-        _id: { $in: occurrences.map((occurrence) => occurrence.teamId).filter(Boolean) },
-        deleted: { $ne: true },
-    }).select('name');
-    return new Map(teams.map((team) => [String(team._id), team.name]));
+  const teams = await Team.find({
+    _id: { $in: occurrences.map((occurrence) => occurrence.teamId).filter(Boolean) },
+    deleted: { $ne: true },
+  }).select('name');
+  return new Map(teams.map((team) => [String(team._id), team.name]));
 };
 
 /**
@@ -54,32 +54,32 @@ const readTeamNames = async (occurrences) => {
  * `reinforcementsAt` de team.atDay.js) : un renfort ne retire pas l'équipe permanente, il s'ajoute (`temporaryTeam`).
  * Les occurrences d'une équipe supprimée ne sont pas listées, ni la marque « sans équipe », qui met fin à l'équipe permanente.
  */
-export async function getUserTeamOccurrences (userId) {
-    const user = await getUserWithTeams(userId);
-    const today = todayIn(await getCenterTimeZone(user.centerId)).toString();
-    const teamNames = await readTeamNames(user.teams);
+export async function getUserTeamOccurrences(userId) {
+  const user = await getUserWithTeams(userId);
+  const today = todayIn(await getCenterTimeZone(user.centerId)).toString();
+  const teamNames = await readTeamNames(user.teams);
 
-    const listed = withDays(user.teams).filter(({ teamId }) => teamId === null || teamNames.has(String(teamId)));
-    const assignments = listed.filter(({ teamId }) => teamId !== null);
+  const listed = withDays(user.teams).filter(({ teamId }) => teamId === null || teamNames.has(String(teamId)));
+  const assignments = listed.filter(({ teamId }) => teamId !== null);
 
-    const describe = ({ occurrence, teamId, to }) => ({
-        ...occurrence.toObject(),
-        teamName: teamNames.get(String(teamId)),
-        type: to ? "Renfort" : "Changement"
-    });
+  const describe = ({ occurrence, teamId, to }) => ({
+    ...occurrence.toObject(),
+    teamName: teamNames.get(String(teamId)),
+    type: to ? 'Renfort' : 'Changement',
+  });
 
-    const permanent = permanentAt(listed, today);
-    const reinforcement = reinforcementsAt(assignments, today)[0];
-    const allOccurrences = [...assignments]
-        .sort((first, second) => (first.from ?? '').localeCompare(second.from ?? ''))
-        .map(describe);
+  const permanent = permanentAt(listed, today);
+  const reinforcement = reinforcementsAt(assignments, today)[0];
+  const allOccurrences = [...assignments]
+    .sort((first, second) => (first.from ?? '').localeCompare(second.from ?? ''))
+    .map(describe);
 
-    return {
-        permanentTeam: permanent?.teamId ? describe(permanent) : null,
-        temporaryTeam: reinforcement ? describe(reinforcement) : null,
-        nextOccurrences: allOccurrences.filter((occurrence) => occurrence.fromDay > today),
-        allOccurrences
-    };
+  return {
+    permanentTeam: permanent?.teamId ? describe(permanent) : null,
+    temporaryTeam: reinforcement ? describe(reinforcement) : null,
+    nextOccurrences: allOccurrences.filter((occurrence) => occurrence.fromDay > today),
+    allOccurrences,
+  };
 }
 
 /**
@@ -88,65 +88,66 @@ export async function getUserTeamOccurrences (userId) {
  * @param {string} centerId
  * @param {string} [requestedDate] - date demandée ; 400 si elle est invalide
  */
-export async function getUsersGroupedByTeam (centerId, requestedDate) {
-    if (requestedDate && !toCalendarDay(requestedDate)) {
-        throw new AppError('Format de date invalide', 400);
-    }
+export async function getUsersGroupedByTeam(centerId, requestedDate) {
+  if (requestedDate && !toCalendarDay(requestedDate)) {
+    throw new AppError('Format de date invalide', 400);
+  }
 
-    if (!centerId) {
-        throw new AppError('ID du centre requis', 400);
-    }
+  if (!centerId) {
+    throw new AppError('ID du centre requis', 400);
+  }
 
-    const [center, teams, users] = await Promise.all([
-        Center.findById(centerId),
-        Team.find({ center: centerId }),
-        User.find({ centerId, ...activeAccount() })
-    ]);
+  const [center, teams, users] = await Promise.all([
+    Center.findById(centerId),
+    Team.find({ center: centerId }),
+    User.find({ centerId, ...activeAccount() }),
+  ]);
 
-    if (!center) {
-        throw new AppError('Centre non trouvé', 404);
-    }
+  if (!center) {
+    throw new AppError('Centre non trouvé', 404);
+  }
 
-    const day = requestedDate ? toCalendarDay(requestedDate, center.timeZone) : todayIn(center.timeZone);
-    const dayKey = day.toString();
+  const day = requestedDate ? toCalendarDay(requestedDate, center.timeZone) : todayIn(center.timeZone);
+  const dayKey = day.toString();
 
-    const teamsMap = new Map(teams.map(team => [team._id.toString(), team]));
+  const teamsMap = new Map(teams.map((team) => [team._id.toString(), team]));
 
-    // Les équipes supprimées ne sont pas listées, mais restent dans `teamsMap` : elles comptent pour savoir quelle équipe est celle
-    // d'un jour (les écarter de ce calcul ferait réapparaître l'équipe d'avant)
-    const result = teams.filter(team => !team.deleted).map(team => ({
-        teamId: team._id,
-        teamName: team.name,
-        users: [],
-        renforts: []
+  // Les équipes supprimées ne sont pas listées, mais restent dans `teamsMap` : elles comptent pour savoir quelle équipe est celle
+  // d'un jour (les écarter de ce calcul ferait réapparaître l'équipe d'avant)
+  const result = teams
+    .filter((team) => !team.deleted)
+    .map((team) => ({
+      teamId: team._id,
+      teamName: team.name,
+      users: [],
+      renforts: [],
     }));
-    const resultMap = new Map(result.map(team => [team.teamId.toString(), team]));
+  const resultMap = new Map(result.map((team) => [team.teamId.toString(), team]));
 
-    const memberOf = (user, occurrence) => ({
-        userId: user._id,
-        name: user.name,
-        lastName: user.lastName,
-        fromDay: occurrence.fromDay,
-        toDay: occurrence.toDay
-    });
+  const memberOf = (user, occurrence) => ({
+    userId: user._id,
+    name: user.name,
+    lastName: user.lastName,
+    fromDay: occurrence.fromDay,
+    toDay: occurrence.toDay,
+  });
 
-    for (const user of users) {
-        // Occurrences d'équipes du centre et fins d'appartenance : un utilisateur revenu dans un centre ne retrouve pas l'équipe
-        // qu'il y avait avant de le quitter
-        const items = withDays(user.teams)
-            .filter(({ teamId }) => teamId === null || teamsMap.has(String(teamId)));
+  for (const user of users) {
+    // Occurrences d'équipes du centre et fins d'appartenance : un utilisateur revenu dans un centre ne retrouve pas l'équipe
+    // qu'il y avait avant de le quitter
+    const items = withDays(user.teams).filter(({ teamId }) => teamId === null || teamsMap.has(String(teamId)));
 
-        // Ici, à la différence de `getTeamAtDay`, un renfort ne retire pas l'utilisateur de son équipe permanente : il figure dans
-        // celle-ci (`users`) et dans chaque équipe qu'il renforce ce jour (`renforts`)
-        const permanent = permanentAt(items, dayKey);
-        if (permanent?.teamId) {
-            resultMap.get(String(permanent.teamId))?.users.push(memberOf(user, permanent.occurrence));
-        }
-
-        for (const { teamId, occurrence } of reinforcementsAt(items, dayKey)) {
-            if (teamId) resultMap.get(String(teamId))?.renforts.push(memberOf(user, occurrence));
-        }
+    // Ici, à la différence de `getTeamAtDay`, un renfort ne retire pas l'utilisateur de son équipe permanente : il figure dans
+    // celle-ci (`users`) et dans chaque équipe qu'il renforce ce jour (`renforts`)
+    const permanent = permanentAt(items, dayKey);
+    if (permanent?.teamId) {
+      resultMap.get(String(permanent.teamId))?.users.push(memberOf(user, permanent.occurrence));
     }
 
-    return result;
+    for (const { teamId, occurrence } of reinforcementsAt(items, dayKey)) {
+      if (teamId) resultMap.get(String(teamId))?.renforts.push(memberOf(user, occurrence));
+    }
+  }
+
+  return result;
 }

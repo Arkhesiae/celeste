@@ -22,8 +22,8 @@ const buildActiveFilter = (userId, centerId) => {
       // Not expired
       { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
       // Scope: global or center-specific
-      scopeCondition
-    ]
+      scopeCondition,
+    ],
   };
 };
 
@@ -38,7 +38,7 @@ export const getActiveBanners = async (userId, centerId) => {
   // Permanent banners — always show, regardless of acknowledgment
   const permanentBanners = await Banner.find({
     ...baseFilter,
-    isPermanent: true
+    isPermanent: true,
   })
     .sort({ createdAt: -1 })
     .lean();
@@ -47,7 +47,7 @@ export const getActiveBanners = async (userId, centerId) => {
   const nonPermanentBanners = await Banner.find({
     ...baseFilter,
     isPermanent: false,
-    'acknowledgedBy.userId': { $ne: userId }
+    'acknowledgedBy.userId': { $ne: userId },
   })
     .sort({ createdAt: -1 })
     .lean();
@@ -62,9 +62,7 @@ export const getActiveBanners = async (userId, centerId) => {
 export const acknowledgeBanner = async (bannerId, userId) => {
   const banner = await findOrThrow(Banner, bannerId, { message: 'Bannière introuvable' });
   // Idempotent: only add if not already acknowledged
-  const alreadyAcknowledged = banner.acknowledgedBy.some(
-    a => sameId(a.userId, userId)
-  );
+  const alreadyAcknowledged = banner.acknowledgedBy.some((a) => sameId(a.userId, userId));
 
   if (!alreadyAcknowledged) {
     banner.acknowledgedBy.push({ userId, acknowledgedAt: new Date() });
@@ -77,20 +75,21 @@ export const acknowledgeBanner = async (bannerId, userId) => {
 /**
  * Retrieve all banners (admin).
  */
-export const getAllBanners = async ({ page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc', centerId = null } = {}) => {
+export const getAllBanners = async ({
+  page = 1,
+  limit = 20,
+  sortBy = 'createdAt',
+  sortOrder = 'desc',
+  centerId = null,
+} = {}) => {
   // Avec un centre : les bannières globales et celles de ce centre (sans : toutes, pour l'administrateur principal)
   const filter = centerId ? { $or: [{ isGlobal: true }, { centerId }] } : {};
   const skip = (page - 1) * limit;
   const sort = { [sortBy]: sortOrder === 'desc' ? -1 : 1 };
 
   const [banners, total] = await Promise.all([
-    Banner.find(filter)
-      .populate('createdBy', 'name lastName')
-      .sort(sort)
-      .skip(skip)
-      .limit(parseInt(limit))
-      .lean(),
-    Banner.countDocuments(filter)
+    Banner.find(filter).populate('createdBy', 'name lastName').sort(sort).skip(skip).limit(parseInt(limit)).lean(),
+    Banner.countDocuments(filter),
   ]);
 
   return {
@@ -99,8 +98,8 @@ export const getAllBanners = async ({ page = 1, limit = 20, sortBy = 'createdAt'
       page: parseInt(page),
       limit: parseInt(limit),
       total,
-      pages: Math.ceil(total / limit)
-    }
+      pages: Math.ceil(total / limit),
+    },
   };
 };
 
@@ -110,7 +109,7 @@ export const getAllBanners = async ({ page = 1, limit = 20, sortBy = 'createdAt'
 export const createBanner = async (data, createdBy) => {
   const banner = new Banner({
     ...data,
-    createdBy
+    createdBy,
   });
   await banner.save();
   return banner;
@@ -120,11 +119,7 @@ export const createBanner = async (data, createdBy) => {
  * Update an existing banner.
  */
 export const updateBanner = async (id, data) => {
-  const banner = await Banner.findByIdAndUpdate(
-    id,
-    { $set: data },
-    { returnDocument: 'after', runValidators: true }
-  );
+  const banner = await Banner.findByIdAndUpdate(id, { $set: data }, { returnDocument: 'after', runValidators: true });
   if (!banner) {
     throw new AppError('Bannière introuvable', 404);
   }

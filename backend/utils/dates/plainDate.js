@@ -14,14 +14,14 @@ import { DEFAULT_TIME_ZONE } from './constants.js';
 
 /** Date | chaîne ISO | YYYY-MM-DD | PlainDate -> PlainDate (jour calendaire UTC) ; null si la valeur n'est pas une date */
 export const toPlainDate = (value) => {
-    if (value instanceof Temporal.PlainDate) return value;
-    const key = toDateKey(value);
-    if (!key) return null;
-    try {
-        return Temporal.PlainDate.from(key);
-    } catch {
-        return null;   // forme valide mais jour inexistant (2026-02-30)
-    }
+  if (value instanceof Temporal.PlainDate) return value;
+  const key = toDateKey(value);
+  if (!key) return null;
+  try {
+    return Temporal.PlainDate.from(key);
+  } catch {
+    return null; // forme valide mais jour inexistant (2026-02-30)
+  }
 };
 
 /** PlainDate -> Date à minuit UTC : pour écrire `Team.cycleStartDate`, nulle part ailleurs */
@@ -33,11 +33,15 @@ export const daysBetween = (a, b) => toPlainDate(a).until(toPlainDate(b), { larg
 
 /** Jours YYYY-MM-DD de `from` à `to` inclus (tableau vide si `to` précède `from`) */
 export const eachDay = (from, to) => {
-    const days = [];
-    for (let day = toPlainDate(from), last = toPlainDate(to); Temporal.PlainDate.compare(day, last) <= 0; day = day.add({ days: 1 })) {
-        days.push(day.toString());
-    }
-    return days;
+  const days = [];
+  for (
+    let day = toPlainDate(from), last = toPlainDate(to);
+    Temporal.PlainDate.compare(day, last) <= 0;
+    day = day.add({ days: 1 })
+  ) {
+    days.push(day.toString());
+  }
+  return days;
 };
 
 /** Le jour courant dans le fuseau d'un centre */

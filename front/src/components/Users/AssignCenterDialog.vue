@@ -34,7 +34,7 @@ const props = defineProps({
 
 const modelValue = defineModel({ type: Boolean, required: true });
 
-const emit = defineEmits(['centerAssigned']);
+const emit = defineEmits(['center-assigned']);
 
 const selectedCenter = ref(null);
 
@@ -54,7 +54,7 @@ watch(
 // Le parent envoie la demande : le serveur peut exiger une confirmation, c'est lui qui annonce le résultat
 const handleAssignCenter = () => {
   if (!selectedCenter.value || !user.value) return;
-  emit('centerAssigned', { userId: user.value._id, centerId: selectedCenter.value });
+  emit('center-assigned', { userId: user.value._id, centerId: selectedCenter.value });
   modelValue.value = false;
 };
 </script>

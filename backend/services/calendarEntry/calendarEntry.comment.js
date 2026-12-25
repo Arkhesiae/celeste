@@ -17,16 +17,16 @@ import { computeUserShifts } from '../planning/planning.userShifts.js';
  * @param {string} date - jour `YYYY-MM-DD`
  * @param {string} rawComment
  */
-export async function setDayComment (userId, date, rawComment) {
-    const comment = normalizeComment(rawComment);
+export async function setDayComment(userId, date, rawComment) {
+  const comment = normalizeComment(rawComment);
 
-    if (comment) {
-        await DayComment.updateOne({ userId, date }, { $set: { comment } }, { upsert: true });
-    } else {
-        await DayComment.deleteOne({ userId, date });
-        await Assignment.updateMany({ userId, date, active: true, comment: { $ne: '' } }, { $set: { comment: '' } });
-    }
+  if (comment) {
+    await DayComment.updateOne({ userId, date }, { $set: { comment } }, { upsert: true });
+  } else {
+    await DayComment.deleteOne({ userId, date });
+    await Assignment.updateMany({ userId, date, active: true, comment: { $ne: '' } }, { $set: { comment: '' } });
+  }
 
-    const userShift = await computeUserShifts([date], userId);
-    return { userShift, updatedDemands: null, type: 'comment' };
+  const userShift = await computeUserShifts([date], userId);
+  return { userShift, updatedDemands: null, type: 'comment' };
 }

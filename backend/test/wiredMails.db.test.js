@@ -32,7 +32,8 @@ const logs = [];
 const realLog = console.log;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_MAILS_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_MAILS_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -51,8 +52,22 @@ after(async () => {
 
 const sentTo = () => logs.filter((line) => line.includes('Mail simulé'));
 const user = (centerId, email, extra = {}) =>
-  User.create({ name: 'U', lastName: 'V', email, password: 'x'.repeat(20), registrationStatus: 'verified', centerId, ...extra });
-const center = (name) => Center.create({ name, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  User.create({
+    name: 'U',
+    lastName: 'V',
+    email,
+    password: 'x'.repeat(20),
+    registrationStatus: 'verified',
+    centerId,
+    ...extra,
+  });
+const center = (name) =>
+  Center.create({
+    name,
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
 
 test('the three mails reach the right people only', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
@@ -69,7 +84,15 @@ test('the three mails reach the right people only', async (t) => {
   assert.deepEqual(await notifyCenterTransferAccepted(muted._id, b._id), { sent: 0 });
 
   logs.length = 0;
-  assert.deepEqual(await notifyRotationChange({ centerId: a._id, rotationId: rotation._id, day: '2026-12-01', demandsAffected: false }), { sent: 1 });
+  assert.deepEqual(
+    await notifyRotationChange({
+      centerId: a._id,
+      rotationId: rotation._id,
+      day: '2026-12-01',
+      demandsAffected: false,
+    }),
+    { sent: 1 },
+  );
   assert.equal(sentTo().length, 1);
   assert.match(sentTo()[0], /a1@x\.fr/);
 
@@ -88,7 +111,9 @@ test('a new ticket gets its number at creation and only an account is acknowledg
   logs.length = 0;
   const known = await createNewTicket({ ...data, email: 'known@x.fr' });
   assert.equal((await Ticket.findById(known._id)).shortId, known._id.toString().slice(-6));
-  assert.ok(sentTo().some((line) => line.includes('known@x.fr') && line.includes(`CELESTE-${known._id.toString().slice(-6)}`)));
+  assert.ok(
+    sentTo().some((line) => line.includes('known@x.fr') && line.includes(`CELESTE-${known._id.toString().slice(-6)}`)),
+  );
 
   logs.length = 0;
   await createNewTicket({ ...data, email: 'stranger@x.fr' });
@@ -99,8 +124,9 @@ test('every ticket goes to the local admins of its center and to the main admin'
   if (!available) return t.skip('MongoDB indisponible');
   const c = await center('T');
   const bare = await center('B'); // sans administrateur local
-  const master = (await User.findOne({ isAdmin: true, adminType: 'master' }))
-    ?? (await user(c._id, 'master2@x.fr', { isAdmin: true, adminType: 'master' }));
+  const master =
+    (await User.findOne({ isAdmin: true, adminType: 'master' })) ??
+    (await user(c._id, 'master2@x.fr', { isAdmin: true, adminType: 'master' }));
   await user(c._id, 'local@x.fr', { isAdmin: true, adminType: 'local' });
   await user(c._id, 'gone@x.fr', { isAdmin: true, adminType: 'local', isActive: false });
   const data = { type: 'assistance', subject: 'S', message: 'M', email: 'someone@x.fr' };
@@ -120,7 +146,14 @@ test('every ticket goes to the local admins of its center and to the main admin'
   await assert.rejects(createNewTicket({ ...data, centerId: new mongoose.Types.ObjectId() }), { status: 404 });
 
   // Un ancien ticket adressé au seul principal reste caché à l'administrateur du centre
-  const old = await Ticket.create({ title: 'privé', content: 'C', type: 'other', senderEmail: 'a@x.fr', centerId: c._id, adminType: 'master' });
+  const old = await Ticket.create({
+    title: 'privé',
+    content: 'C',
+    type: 'other',
+    senderEmail: 'a@x.fr',
+    centerId: c._id,
+    adminType: 'master',
+  });
   const local = await User.findOne({ email: 'local@x.fr' });
   const seenBy = async (who) => (await getAllTickets(who._id)).map((entry) => String(entry._id));
   assert.deepEqual(await seenBy(local), [String(ticket._id)]);
@@ -160,12 +193,21 @@ test('a mail that does not leave is not reported as sent', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const c = await center('E');
   const person = await user(c._id, 'down@x.fr');
-  const ticket = await Ticket.create({ title: 'T', content: 'C', type: 'assistance', adminType: 'local', centerId: c._id, senderEmail: 'down@x.fr' });
+  const ticket = await Ticket.create({
+    title: 'T',
+    content: 'C',
+    type: 'assistance',
+    adminType: 'local',
+    centerId: c._id,
+    senderEmail: 'down@x.fr',
+  });
   const error = console.error;
   console.error = () => {};
   Object.assign(process.env, { MAIL_SERVICE: 'ses', SES_HOST: '127.0.0.1', EMAIL_PORT: '1' });
   try {
-    await assert.rejects(sendTicketReply(ticket._id, 'answer', { name: 'A', lastName: 'B', email: 'admin@x.fr' }), { status: 502 });
+    await assert.rejects(sendTicketReply(ticket._id, 'answer', { name: 'A', lastName: 'B', email: 'admin@x.fr' }), {
+      status: 502,
+    });
     const unchanged = await Ticket.findById(ticket._id);
     assert.equal(unchanged.replies.length, 0);
     assert.equal(unchanged.replySent, false);
@@ -173,7 +215,10 @@ test('a mail that does not leave is not reported as sent', async (t) => {
     await assert.rejects(requestPasswordReset('down@x.fr'), { status: 502 });
     assert.equal((await User.findById(person._id)).resetPasswordToken, undefined, 'the unusable token is removed');
 
-    assert.equal((await notifyTicketReceived({ shortId: 'a', title: 'T', type: 'other', createdAt: new Date() }, person)).sent, 0);
+    assert.equal(
+      (await notifyTicketReceived({ shortId: 'a', title: 'T', type: 'other', createdAt: new Date() }, person)).sent,
+      0,
+    );
   } finally {
     delete process.env.MAIL_SERVICE;
     delete process.env.SES_HOST;

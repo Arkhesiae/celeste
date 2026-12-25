@@ -55,5 +55,4 @@ const filteredTickets = computed(() => {
 
   return tickets;
 });
-
 </script>

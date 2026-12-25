@@ -30,7 +30,6 @@ defineProps({
 });
 
 defineEmits(['day-click']);
-
 </script>
 
 <style scoped>

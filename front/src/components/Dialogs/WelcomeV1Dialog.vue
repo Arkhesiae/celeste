@@ -301,7 +301,7 @@ watch(step, () => nextTick(() => dialog.value?.scrollToTop()));
 const storageKey = () => `${STORAGE_PREFIX}${authStore.userData?.userId ?? ''}`;
 const read = () => {
   try {
-     return localStorage.getItem(storageKey());
+    return localStorage.getItem(storageKey());
   } catch {
     // Stockage indisponible (navigation privée...) : la fenêtre s'affiche, sans mémoire
     return null;

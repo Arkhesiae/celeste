@@ -67,6 +67,7 @@
 import { centerService } from '@/services/centerService';
 import { useQuery } from '@pinia/colada';
 import { KEYS } from '@/queries/shared';
+import { sameId } from '@/utils/ids';
 
 /*
  * Carte des centres (Leaflet), SANS service de tuiles : le fond est un fichier local de contours de pays
@@ -90,7 +91,7 @@ const centers = computed(() => mapData.value?.centers ?? []);
 const pendingLocations = computed(() => mapData.value?.pendingLocations ?? 0);
 const selectedId = ref(null);
 
-const selected = computed(() => centers.value.find((center) => center._id === selectedId.value) ?? null);
+const selected = computed(() => centers.value.find((center) => sameId(center, selectedId.value)) ?? null);
 const totals = computed(() => ({
   open: centers.value.reduce((sum, center) => sum + center.open, 0),
   accepted: centers.value.reduce((sum, center) => sum + center.accepted, 0),
@@ -112,7 +113,7 @@ const pinFor = (center) => {
   const total = center.open + center.accepted;
   const size = 30 + Math.min(total, 20) * 1.5;
   const element = document.createElement('div');
-  element.className = `cm-pin cm-pin--${tone(center)}${center.isOwn ? ' cm-pin--own' : ''}${center._id === selectedId.value ? ' cm-pin--selected' : ''}`;
+  element.className = `cm-pin cm-pin--${tone(center)}${center.isOwn ? ' cm-pin--own' : ''}${sameId(center, selectedId.value) ? ' cm-pin--selected' : ''}`;
   element.style.width = element.style.height = `${size}px`;
   element.textContent = total > 0 ? String(total) : '';
   return L.divIcon({ className: 'cm-icon', html: element, iconSize: [size, size] });
@@ -151,7 +152,7 @@ const fitToCenters = () => {
 };
 
 const selectCenter = (center) => {
-  selectedId.value = selectedId.value === center._id ? null : center._id;
+  selectedId.value = sameId(center, selectedId.value) ? null : center._id;
   drawMarkers();
   if (selectedId.value) map.panTo([center.latitude, center.longitude], { animate: true });
 };

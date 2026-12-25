@@ -125,6 +125,7 @@ const props = defineProps({
   },
   /** The raw selectedVariation object (or the string 'vic') */
   selectedVariation: {
+    type: [Object, String],
     default: null,
   },
   variationName: {

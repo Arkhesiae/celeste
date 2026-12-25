@@ -316,14 +316,14 @@ const start = (quest) => {
 .xp-card {
   /* Bordure en dégradé : le fond plein couvre l'intérieur (padding-box), le dégradé se voit à travers la bordure transparente */
   --xp-border-from: rgba(var(--v-theme-surfaceContainer), 0.97);
-  --xp-border-to: rgba(var(--v-theme-surfaceContainer), .7  );
+  --xp-border-to: rgba(var(--v-theme-surfaceContainer), 0.7);
   container-type: inline-size;
   padding: 16px;
   border-radius: 24px;
   border: 3px solid transparent;
   background:
     linear-gradient(
-        color-mix(in srgb, var(--metal-base) 12%, rgba(var(--v-theme-surfaceContainer), .9)),
+        color-mix(in srgb, var(--metal-base) 12%, rgba(var(--v-theme-surfaceContainer), 0.9)),
         rgb(var(--v-theme-surfaceContainer))
       )
       padding-box,

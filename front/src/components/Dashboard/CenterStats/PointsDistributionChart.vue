@@ -56,7 +56,10 @@ const position = (value) => `${ratio(value) * 100}%`;
 
 const path = computed(() =>
   chart.value.curve
-    .map(([x, share], index) => `${index ? 'L' : 'M'}${(ratio(x) * 100).toFixed(2)} ${(100 - (share / chart.value.top) * 100).toFixed(2)}`)
+    .map(
+      ([x, share], index) =>
+        `${index ? 'L' : 'M'}${(ratio(x) * 100).toFixed(2)} ${(100 - (share / chart.value.top) * 100).toFixed(2)}`,
+    )
     .join(' '),
 );
 </script>

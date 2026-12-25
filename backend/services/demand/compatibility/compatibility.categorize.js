@@ -23,6 +23,7 @@ import Shift from '../../../models/Shift.js';
 import { shiftMapToArray } from '../../planning/planning.shiftsMap.js';
 import { getEffectiveShiftTimes } from '../../../utils/shifts/getEffectiveShiftTimes.js';
 import { DEFAULT_TIME_ZONE } from '../../../utils/dates/constants.js';
+import { sameId } from '../../../utils/ids.js';
 import { legalLimitsFor } from './compatibility.rules.js';
 
 /**
@@ -30,25 +31,27 @@ import { legalLimitsFor } from './compatibility.rules.js';
  * Utilise les shifts déjà populés si disponibles.
  * @returns {Promise<Map<string, Object>>} Map shiftId -> shift
  */
-async function buildPreFetchedAcceptedShifts (demand) {
-    const map = new Map();
-    if (!demand?.acceptedSwitches?.length) return map;
-    const isPopulated = (s) => s?.shift && typeof s.shift === 'object' && '_id' in s.shift && 'name' in s.shift;
-    const populated = demand.acceptedSwitches.filter(isPopulated);
-    const unpopulatedIds = demand.acceptedSwitches
-        .filter(s => !isPopulated(s) && s.shift)
-        .map(s => s.shift?._id ?? s.shift)
-        .filter(Boolean);
-    for (const s of populated) {
-        map.set(s.shift._id.toString(), s.shift);
+async function buildPreFetchedAcceptedShifts(demand) {
+  const map = new Map();
+  if (!demand?.acceptedSwitches?.length) return map;
+  const isPopulated = (s) => s?.shift && typeof s.shift === 'object' && '_id' in s.shift && 'name' in s.shift;
+  const populated = demand.acceptedSwitches.filter(isPopulated);
+  const unpopulatedIds = demand.acceptedSwitches
+    .filter((s) => !isPopulated(s) && s.shift)
+    .map((s) => s.shift?._id ?? s.shift)
+    .filter(Boolean);
+  for (const s of populated) {
+    map.set(s.shift._id.toString(), s.shift);
+  }
+  if (unpopulatedIds.length > 0) {
+    const shifts = await Shift.find({ _id: { $in: unpopulatedIds } })
+      .select('_id name')
+      .lean();
+    for (const sh of shifts) {
+      map.set(sh._id.toString(), sh);
     }
-    if (unpopulatedIds.length > 0) {
-        const shifts = await Shift.find({ _id: { $in: unpopulatedIds } }).select('_id name').lean();
-        for (const sh of shifts) {
-            map.set(sh._id.toString(), sh);
-        }
-    }
-    return map;
+  }
+  return map;
 }
 
 /**
@@ -73,58 +76,69 @@ async function buildPreFetchedAcceptedShifts (demand) {
  * @param {string} [timeZone] - fuseau du centre de l'utilisateur
  * @returns {{ limit: string[], canSwitch: boolean, rest?: Object, invalidWindows35?: Array, invalidWindows48?: Array }}
  */
-function checkCompatibilityForVariation (demand, shiftsMap, demandVariationOrNull, preFetchedAcceptedShifts = null, timeZone = DEFAULT_TIME_ZONE) {
-    if (!demand?.posterShift?.shift) {
-        return { limit: ['invalidDemand'], canSwitch: false };
-    }
-    const demandDate = demand.posterShift.day;
-    const limit = [];
-    let canSwitch = false;
+function checkCompatibilityForVariation(
+  demand,
+  shiftsMap,
+  demandVariationOrNull,
+  preFetchedAcceptedShifts = null,
+  timeZone = DEFAULT_TIME_ZONE,
+) {
+  if (!demand?.posterShift?.shift) {
+    return { limit: ['invalidDemand'], canSwitch: false };
+  }
+  const demandDate = demand.posterShift.day;
+  const limit = [];
+  let canSwitch = false;
 
-    const shiftOfUserThatDay = shiftsMap.get(demandDate);
+  const shiftOfUserThatDay = shiftsMap.get(demandDate);
 
-    const effectiveTimes = getEffectiveShiftTimes(demand.posterShift.shift, demandVariationOrNull);
-    if (!effectiveTimes) return { limit: ['invalidShift'], canSwitch: false };
+  const effectiveTimes = getEffectiveShiftTimes(demand.posterShift.shift, demandVariationOrNull);
+  if (!effectiveTimes) return { limit: ['invalidShift'], canSwitch: false };
 
-    const demandedShift = {
-        shift: demand.posterShift.shift,
-        team: demand.posterShift.shift.teamObject,
-        date: demandDate,
-        startTime: effectiveTimes.startTime,
-        endTime: effectiveTimes.endTime,
-        endsNextDay: effectiveTimes.endsNextDay,
-    };
+  const demandedShift = {
+    shift: demand.posterShift.shift,
+    team: demand.posterShift.shift.teamObject,
+    date: demandDate,
+    startTime: effectiveTimes.startTime,
+    endTime: effectiveTimes.endTime,
+    endsNextDay: effectiveTimes.endsNextDay,
+  };
 
-    // La vacation de la demande remplace celle de l'utilisateur ce jour-là (ou s'ajoute s'il était en repos)
-    const planningWithDemand = new Map(shiftsMap);
-    planningWithDemand.set(demandDate, demandedShift);
-    const shiftsSorted = shiftMapToArray(planningWithDemand);
+  // La vacation de la demande remplace celle de l'utilisateur ce jour-là (ou s'ajoute s'il était en repos)
+  const planningWithDemand = new Map(shiftsMap);
+  planningWithDemand.set(demandDate, demandedShift);
+  const shiftsSorted = shiftMapToArray(planningWithDemand);
 
-    if (shiftOfUserThatDay?.shift && shiftOfUserThatDay.shift.type !== "rest") {
-        limit.push('alreadyWorking');
-        // Permutation : travailler déjà ce jour-là est acceptable si sa vacation est l'une de celles acceptées en échange
-        if (demand.acceptedSwitches?.length > 0) {
-            for (const switchItem of demand.acceptedSwitches) {
-                const shiftId = switchItem.shift?._id?.toString?.() ?? switchItem.shift?.toString?.();
-                const acceptedShift = preFetchedAcceptedShifts?.get(shiftId) ?? (switchItem.shift && typeof switchItem.shift === 'object' ? switchItem.shift : null);
-                if (acceptedShift && ((acceptedShift._id?.toString() === shiftOfUserThatDay.shift._id?.toString()) || (acceptedShift?.name === shiftOfUserThatDay.shift.name))) {
-                    canSwitch = true;
-                    break;
-                }
-            }
+  if (shiftOfUserThatDay?.shift && shiftOfUserThatDay.shift.type !== 'rest') {
+    limit.push('alreadyWorking');
+    // Permutation : travailler déjà ce jour-là est acceptable si sa vacation est l'une de celles acceptées en échange
+    if (demand.acceptedSwitches?.length > 0) {
+      for (const switchItem of demand.acceptedSwitches) {
+        const shiftId = switchItem.shift?._id?.toString?.() ?? switchItem.shift?.toString?.();
+        const acceptedShift =
+          preFetchedAcceptedShifts?.get(shiftId) ??
+          (switchItem.shift && typeof switchItem.shift === 'object' ? switchItem.shift : null);
+        if (
+          acceptedShift &&
+          (sameId(acceptedShift, shiftOfUserThatDay.shift) || acceptedShift.name === shiftOfUserThatDay.shift.name)
+        ) {
+          canSwitch = true;
+          break;
         }
+      }
     }
+  }
 
-    const legal = legalLimitsFor(demandDate, shiftsSorted, timeZone);
-    limit.push(...legal.limit);
+  const legal = legalLimitsFor(demandDate, shiftsSorted, timeZone);
+  limit.push(...legal.limit);
 
-    return {
-        limit,
-        canSwitch,
-        rest: legal.rest,
-        invalidWindows35: legal.invalidWindows35,
-        invalidWindows48: legal.invalidWindows48,
-    };
+  return {
+    limit,
+    canSwitch,
+    rest: legal.rest,
+    invalidWindows35: legal.invalidWindows35,
+    invalidWindows48: legal.invalidWindows48,
+  };
 }
 
 /**
@@ -142,34 +156,36 @@ function checkCompatibilityForVariation (demand, shiftsMap, demandVariationOrNul
  * @returns {Promise<Object>} la demande + { limit, canSwitch, rest: { before, after }, invalidRest35, invalidWork48 }
  */
 const categorize = async (demand, shiftsMap = null, options = {}) => {
-    try {
-        const demandWithLimit = demand.toObject();
-        demandWithLimit.limit = [];
+  try {
+    const demandWithLimit = demand.toObject();
+    demandWithLimit.limit = [];
 
-        if (!shiftsMap) {
-            throw new Error("Shifts map not found");
-        }
-
-        const variation = options.selectedVariation ?? demand.posterShift?.selectedVariation ?? null;
-        const preFetchedAcceptedShifts = await buildPreFetchedAcceptedShifts(demand);
-        const result = checkCompatibilityForVariation(demand, shiftsMap, variation, preFetchedAcceptedShifts, options.timeZone ?? DEFAULT_TIME_ZONE);
-
-        demandWithLimit.limit = result.limit;
-        demandWithLimit.canSwitch = result.canSwitch;
-        // Repos autour de la vacation demandée (minutes) et fenêtres de 7 jours en défaut, pour le graphique
-        demandWithLimit.rest = { before: result.rest?.restBefore ?? 0, after: result.rest?.restAfter ?? 0 };
-        demandWithLimit.invalidRest35 = result.invalidWindows35 ?? [];
-        demandWithLimit.invalidWork48 = result.invalidWindows48 ?? [];
-
-        return demandWithLimit;
-    } catch (err) {
-        console.error(`Erreur lors du traitement de la demande ${demand._id}:`, err);
-        throw err;
+    if (!shiftsMap) {
+      throw new Error('Shifts map not found');
     }
+
+    const variation = options.selectedVariation ?? demand.posterShift?.selectedVariation ?? null;
+    const preFetchedAcceptedShifts = await buildPreFetchedAcceptedShifts(demand);
+    const result = checkCompatibilityForVariation(
+      demand,
+      shiftsMap,
+      variation,
+      preFetchedAcceptedShifts,
+      options.timeZone ?? DEFAULT_TIME_ZONE,
+    );
+
+    demandWithLimit.limit = result.limit;
+    demandWithLimit.canSwitch = result.canSwitch;
+    // Repos autour de la vacation demandée (minutes) et fenêtres de 7 jours en défaut, pour le graphique
+    demandWithLimit.rest = { before: result.rest?.restBefore ?? 0, after: result.rest?.restAfter ?? 0 };
+    demandWithLimit.invalidRest35 = result.invalidWindows35 ?? [];
+    demandWithLimit.invalidWork48 = result.invalidWindows48 ?? [];
+
+    return demandWithLimit;
+  } catch (err) {
+    console.error(`Erreur lors du traitement de la demande ${demand._id}:`, err);
+    throw err;
+  }
 };
 
-export {
-    categorize,
-    checkCompatibilityForVariation,
-    buildPreFetchedAcceptedShifts
-};
+export { categorize, checkCompatibilityForVariation, buildPreFetchedAcceptedShifts };

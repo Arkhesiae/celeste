@@ -10,12 +10,12 @@ import { cycleDayIndex } from '../team/team.cycleIndex.js';
 
 /** `load(key)` appelé une seule fois par clé : les appels suivants, même simultanés, reçoivent la même promesse */
 const cachedByKey = (load) => {
-    const results = new Map();
-    return (key) => {
-        const id = String(key);
-        if (!results.has(id)) results.set(id, load(id));
-        return results.get(id);
-    };
+  const results = new Map();
+  return (key) => {
+    const id = String(key);
+    if (!results.has(id)) results.set(id, load(id));
+    return results.get(id);
+  };
 };
 
 // Ce qui est mis en cache doit être une vraie promesse, que plusieurs jours peuvent attendre : une Query Mongoose ne s'attend qu'une
@@ -23,10 +23,12 @@ const cachedByKey = (load) => {
 const loadCenter = (centerId) => Center.findById(centerId).select('cycleAnchorDay').lean().exec();
 
 const loadTimeline = async (centerId) =>
-    activationTimelineOf(await Rotation.find({ centerId }).select('activationDays').lean());
+  activationTimelineOf(await Rotation.find({ centerId }).select('activationDays').lean());
 
 const loadRotation = (rotationId) =>
-    Rotation.findById(rotationId).populate({ path: 'days', populate: { path: 'variations' } }).exec();
+  Rotation.findById(rotationId)
+    .populate({ path: 'days', populate: { path: 'variations' } })
+    .exec();
 
 /**
  * Le lecteur de vacations d'équipe, à créer pour un lot de jours (une requête, une grille) : le centre, sa chronologie
@@ -36,21 +38,21 @@ const loadRotation = (rotationId) =>
  *   centre, sans tour en vigueur, sans jours dans le tour ou si l'équipe n'a pas de position dans le cycle
  */
 export const createTeamShiftReader = () => {
-    const centerOf = cachedByKey(loadCenter);
-    const timelineOf = cachedByKey(loadTimeline);
-    const rotationOf = cachedByKey(loadRotation);
+  const centerOf = cachedByKey(loadCenter);
+  const timelineOf = cachedByKey(loadTimeline);
+  const rotationOf = cachedByKey(loadRotation);
 
-    return async (team, dayKey) => {
-        const centerId = team.center?._id ?? team.center;   // centre peuplé ou non
-        if (!centerId) return null;
+  return async (team, dayKey) => {
+    const centerId = team.center?._id ?? team.center; // centre peuplé ou non
+    if (!centerId) return null;
 
-        const activation = activationAt(await timelineOf(centerId), dayKey);
-        if (!activation) return null;
+    const activation = activationAt(await timelineOf(centerId), dayKey);
+    if (!activation) return null;
 
-        const rotation = await rotationOf(activation.rotation._id);
-        if (!rotation?.days?.length) return null;
+    const rotation = await rotationOf(activation.rotation._id);
+    if (!rotation?.days?.length) return null;
 
-        const dayIndex = cycleDayIndex(team, await centerOf(centerId), dayKey, rotation.days.length);
-        return dayIndex === null ? null : rotation.days[dayIndex] || null;
-    };
+    const dayIndex = cycleDayIndex(team, await centerOf(centerId), dayKey, rotation.days.length);
+    return dayIndex === null ? null : rotation.days[dayIndex] || null;
+  };
 };

@@ -21,7 +21,8 @@ export const PATCH_NOTES = [
       },
       {
         title: 'Nettoyage',
-        description: 'Le script qui a retiré les anciens champs de dates de la base est supprimé, son travail étant fait.',
+        description:
+          'Le script qui a retiré les anciens champs de dates de la base est supprimé, son travail étant fait.',
       },
     ],
     links: [],

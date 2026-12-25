@@ -9,62 +9,54 @@ import { withdrawFromDemandWithSession } from './demand.cascade.js';
 import { assertDemandNotPast } from './demand.past.js';
 import Demand from '../../models/Demand.js';
 
-
 /**
  * Annule l'acceptation d'une demande
  * @param {string} demandId - ID de la demande
  * @param {string} userId - ID de l'utilisateur qui annule l'acceptation
  * @returns {Promise<Object>} Demande avec acceptation annulée
  */
-export async function withdrawFromDemand (demandId, userId) {
-    let updatedDemand, cancelledDemands;
-    try {
-        ({ updatedDemand, cancelledDemands } = await inTransaction(async (session) => {
-            const demand = await Demand.findById(demandId).session(session);
-            if (demand) await assertDemandNotPast(demand);   // introuvable : le désistement répond lui-même
-            const result = await withdrawFromDemandWithSession(demandId, userId, { session });
-            await Demand.updateOne({ _id: demandId }, { $addToSet: { withdrawnBy: userId } }, { session });
-            return result;
-        }));
-    } catch (err) {
-        if (err instanceof AppError) throw err;
-        throw new AppError("Erreur lors du désistement", 500);
-    }
+export async function withdrawFromDemand(demandId, userId) {
+  let updatedDemand, cancelledDemands;
+  try {
+    ({ updatedDemand, cancelledDemands } = await inTransaction(async (session) => {
+      const demand = await Demand.findById(demandId).session(session);
+      if (demand) await assertDemandNotPast(demand); // introuvable : le désistement répond lui-même
+      const result = await withdrawFromDemandWithSession(demandId, userId, { session });
+      await Demand.updateOne({ _id: demandId }, { $addToSet: { withdrawnBy: userId } }, { session });
+      return result;
+    }));
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError('Erreur lors du désistement', 500);
+  }
 
-    // Les demandes qui dépendaient de celle-ci sont annulées avec elle : leurs auteurs et accepteurs sont prévenus, comme pour une
-    // annulation (ne lève jamais, pas attendu)
-    notifyDemandChanges({ cancelledIds: cancelledDemands.map((cancelled) => cancelled._id), actorId: userId });
+  // Les demandes qui dépendaient de celle-ci sont annulées avec elle : leurs auteurs et accepteurs sont prévenus, comme pour une
+  // annulation (ne lève jamais, pas attendu)
+  notifyDemandChanges({ cancelledIds: cancelledDemands.map((cancelled) => cancelled._id), actorId: userId });
 
-    const [shiftsResult, categorizedResult, accepterResult] = await Promise.allSettled([
-        computeUserShifts([updatedDemand.posterShift.day], userId),
-        categorizeDemands([updatedDemand], userId),
-        User.findById(userId).select('name lastName email personalData.phoneNumber'),
-    ]);
+  const [shiftsResult, categorizedResult, accepterResult] = await Promise.allSettled([
+    computeUserShifts([updatedDemand.posterShift.day], userId),
+    categorizeDemands([updatedDemand], userId),
+    User.findById(userId).select('name lastName email personalData.phoneNumber'),
+  ]);
 
-    if (shiftsResult.status === 'rejected') {
-        throw new AppError('Erreur lors du calcul du shift', 500);
-    }
+  if (shiftsResult.status === 'rejected') {
+    throw new AppError('Erreur lors du calcul du shift', 500);
+  }
 
-    if (accepterResult.status === 'rejected') {
-        throw new AppError('Erreur lors de la récupération de l\'utilisateur', 500);
-    }
+  if (accepterResult.status === 'rejected') {
+    throw new AppError("Erreur lors de la récupération de l'utilisateur", 500);
+  }
 
-    const shifts = shiftsResult.value;
-    const originalAccepter = accepterResult.value;
-    const categorizedDemands = categorizedResult.status === 'fulfilled'
-        ? categorizedResult.value
-        : [updatedDemand];
+  const shifts = shiftsResult.value;
+  const originalAccepter = accepterResult.value;
+  const categorizedDemands = categorizedResult.status === 'fulfilled' ? categorizedResult.value : [updatedDemand];
 
+  await updatedDemand.populate([{ path: 'posterId', select: 'name lastName email' }]);
 
-    await updatedDemand.populate([
-        { path: 'posterId', select: 'name lastName email' },
-    ]);
+  sendWithdrawalEmail(updatedDemand, originalAccepter)
+    .then(({ sent }) => console.log('📧 Notifications envoyées:', { demandId: updatedDemand._id, sent }))
+    .catch((err) => console.error('❌ Erreur notification:', err));
 
-    sendWithdrawalEmail(updatedDemand, originalAccepter)
-        .then(({ sent }) =>
-            console.log('📧 Notifications envoyées:', { demandId: updatedDemand._id, sent })
-        )
-        .catch((err) => console.error('❌ Erreur notification:', err));
-
-    return { shift: shifts[0], updatedDemand: categorizedDemands[0], cancelledDemands };
+  return { shift: shifts[0], updatedDemand: categorizedDemands[0], cancelledDemands };
 }

@@ -11,22 +11,25 @@ import { buildMail, plainText } from './email.compose.js';
  * @returns {Promise<Object>} résultat de l'envoi ({ total, sent, failed, errors })
  */
 async function sendAdminNotificationEmail(adminEmails, newUser, center) {
-  return emailService.sendBulkEmail(adminEmails, await buildMail({
-    subject: `Nouvelle inscription en attente d'approbation - ${center.name}`,
-    template: 'adminNotification',
-    data: {
-      newUserName: fullName(newUser),
-      newUserEmail: newUser.email,
-      newUserCenter: center.name,
-      newUserCenterOACI: center.OACI,
-      newUserCreatedAt: formatDateFr(newUser.createdAt, { short: true }),
-    },
-    text: plainText(
-      null,
-      `${fullName(newUser)} (${newUser.email}) s'est inscrit(e) au centre ${center.name} et attend votre approbation.`,
-      "Connectez-vous à l'interface d'administration pour examiner cette inscription.",
-    ),
-  }));
+  return emailService.sendBulkEmail(
+    adminEmails,
+    await buildMail({
+      subject: `Nouvelle inscription en attente d'approbation - ${center.name}`,
+      template: 'adminNotification',
+      data: {
+        newUserName: fullName(newUser),
+        newUserEmail: newUser.email,
+        newUserCenter: center.name,
+        newUserCenterOACI: center.OACI,
+        newUserCreatedAt: formatDateFr(newUser.createdAt, { short: true }),
+      },
+      text: plainText(
+        null,
+        `${fullName(newUser)} (${newUser.email}) s'est inscrit(e) au centre ${center.name} et attend votre approbation.`,
+        "Connectez-vous à l'interface d'administration pour examiner cette inscription.",
+      ),
+    }),
+  );
 }
 
 export { sendAdminNotificationEmail };

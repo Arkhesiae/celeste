@@ -28,7 +28,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_ACCOUNT_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_ACCOUNT_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -54,18 +55,31 @@ after(async () => {
 
 const call = async (method, path, { user, body } = {}) => {
   const headers = { 'Content-Type': 'application/json' };
-  if (user) headers.Authorization = `Bearer ${generateAccessToken({ userId: user._id, isAdmin: user.isAdmin, adminType: user.adminType, centerId: user.centerId })}`;
+  if (user)
+    headers.Authorization = `Bearer ${generateAccessToken({ userId: user._id, isAdmin: user.isAdmin, adminType: user.adminType, centerId: user.centerId })}`;
   const response = await fetch(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await response.json().catch(() => ({}));
   return { status: response.status, code: data.code, data };
 };
 
 const makeUsers = async () => {
-  const center = await Center.create({ name: 'Test', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
-  const password = await bcrypt.hash('secret-123', 4);
-  const mk = (extra) => User.create({
-    name: 'A', lastName: 'B', email: `${new mongoose.Types.ObjectId()}@x.fr`, password, centerId: center._id, registrationStatus: 'verified', ...extra,
+  const center = await Center.create({
+    name: 'Test',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
   });
+  const password = await bcrypt.hash('secret-123', 4);
+  const mk = (extra) =>
+    User.create({
+      name: 'A',
+      lastName: 'B',
+      email: `${new mongoose.Types.ObjectId()}@x.fr`,
+      password,
+      centerId: center._id,
+      registrationStatus: 'verified',
+      ...extra,
+    });
   return {
     active: await mk({}),
     inactive: await mk({ isActive: false }),
@@ -82,11 +96,17 @@ test('compte désactivé : refusé à la connexion, au renouvellement du jeton e
   const login = await call('POST', '/auth/login', { body: { email: inactive.email, password: 'secret-123' } });
   assert.equal(login.status, 403);
   assert.equal(login.code, 'ACCOUNT_INACTIVE');
-  assert.equal((await call('POST', '/auth/login', { body: { email: active.email, password: 'secret-123' } })).status, 200);
+  assert.equal(
+    (await call('POST', '/auth/login', { body: { email: active.email, password: 'secret-123' } })).status,
+    200,
+  );
 
   const { token, expiresAt } = generateRefreshToken(inactive._id);
   await User.updateOne({ _id: inactive._id }, { $push: { refreshTokens: { token, expiresAt } } });
-  await assert.rejects(() => refreshAccessToken(token), (err) => err.status === 403 && err.code === 'ACCOUNT_INACTIVE');
+  await assert.rejects(
+    () => refreshAccessToken(token),
+    (err) => err.status === 403 && err.code === 'ACCOUNT_INACTIVE',
+  );
 
   // jeton encore valide d'un compte désactivé : une lecture comme une écriture est refusée
   const read = await call('GET', `/user/${inactive._id}/points`, { user: inactive });
@@ -100,9 +120,16 @@ test('mutation en attente : connexion et lectures permises, routes qui modifient
   if (!available) return t.skip('MongoDB indisponible');
   const { pending } = await makeUsers();
 
-  assert.equal((await call('POST', '/auth/login', { body: { email: pending.email, password: 'secret-123' } })).status, 200);
+  assert.equal(
+    (await call('POST', '/auth/login', { body: { email: pending.email, password: 'secret-123' } })).status,
+    200,
+  );
   assert.equal((await call('GET', `/user/${pending._id}/points`, { user: pending })).status, 200);
-  const shifts = await call('GET', `/user/${pending._id}/get-shifts-with-substitutions?startDate=2026-01-01&endDate=2026-01-07`, { user: pending });
+  const shifts = await call(
+    'GET',
+    `/user/${pending._id}/get-shifts-with-substitutions?startDate=2026-01-01&endDate=2026-01-07`,
+    { user: pending },
+  );
   assert.equal(shifts.status, 200);
   assert.equal((await call('GET', `/calendar-entry/${pending._id}?date=2026-01-05`, { user: pending })).status, 200);
   assert.equal((await call('GET', `/calendar-entry/${pending._id}?date=pas-une-date`, { user: pending })).status, 400);

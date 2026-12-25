@@ -1,11 +1,3 @@
-<script setup>
-defineProps({
-  hours: { type: Object, required: true },
-  endsNextDay: { type: Boolean, default: false },
-  wasPatched: { type: Boolean, default: false },
-});
-</script>
-
 <template>
   <div class="d-flex align-center ga-2">
     <span style="line-height: 1.2" class="text-body-small font-weight-bold">{{ hours.startTime }}</span>
@@ -22,3 +14,11 @@ defineProps({
     <v-icon v-if="wasPatched" size="12px" color="primary">mdi-clock-fast</v-icon>
   </div>
 </template>
+
+<script setup>
+defineProps({
+  hours: { type: Object, required: true },
+  endsNextDay: { type: Boolean, default: false },
+  wasPatched: { type: Boolean, default: false },
+});
+</script>

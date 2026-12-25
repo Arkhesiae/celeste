@@ -36,26 +36,31 @@ import { createAdmin, createLocalAdmin } from './bootstrap/seedAdmin.js';
 import { initializeRules } from './services/rule/index.js';
 
 // ─── Middleware CORS ──────────────────────────────────────────────────────────
-app.use(cors({
-  origin: [
-    process.env.FRONT_URL,
-    // Origines supplémentaires, séparées par des virgules (ex. le front en localhost et sur l'IP du réseau local)
-    ...(process.env.CORS_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean),
-    'http://192.168.1.36:30035',
-    'http://celeste-app.fr',
-    'https://celeste-app.fr',
-    'capacitor://localhost',
-    'capacitor://192.168.1.36:30035',
-    'capacitor://localhost:30035',
-    'capacitor://167.235.244.249',
-    'capacitor://celeste-app.fr',
-    'capacitor://https://celeste-app.fr',
-  ],
+app.use(
+  cors({
+    origin: [
+      process.env.FRONT_URL,
+      // Origines supplémentaires, séparées par des virgules (ex. le front en localhost et sur l'IP du réseau local)
+      ...(process.env.CORS_ORIGINS ?? '')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+      'http://192.168.1.36:30035',
+      'http://celeste-app.fr',
+      'https://celeste-app.fr',
+      'capacitor://localhost',
+      'capacitor://192.168.1.36:30035',
+      'capacitor://localhost:30035',
+      'capacitor://167.235.244.249',
+      'capacitor://celeste-app.fr',
+      'capacitor://https://celeste-app.fr',
+    ],
 
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  }),
+);
 
 // Avertit (production) si les images des mails n'auront pas d'adresse publique
 checkMailAssetsUrl();
@@ -109,7 +114,6 @@ async function connectWithRetry(attempt = 1) {
     app.listen(PORT, () => {
       console.log(`🚀 Serveur lancé sur le port ${PORT}`);
     });
-
   } catch (err) {
     console.error(`❌ Erreur de connexion à MongoDB (tentative ${attempt}/${MONGO_MAX_RETRIES}) :`, err.message);
 
@@ -119,7 +123,7 @@ async function connectWithRetry(attempt = 1) {
     }
 
     console.log(`⏳ Nouvelle tentative dans ${MONGO_RETRY_DELAY_MS / 1000}s...`);
-    await new Promise(resolve => setTimeout(resolve, MONGO_RETRY_DELAY_MS));
+    await new Promise((resolve) => setTimeout(resolve, MONGO_RETRY_DELAY_MS));
     await connectWithRetry(attempt + 1);
   }
 }

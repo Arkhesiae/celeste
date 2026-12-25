@@ -6,6 +6,7 @@ import { computed, toValue } from 'vue';
 import { defineQueryOptions, useQuery } from '@pinia/colada';
 import { rotationService } from '@/services/rotationService';
 import { firstLoad, KEYS, PLANNING_CHANGE, useWrite } from '@/queries/shared';
+import { sameId } from '@/utils/ids';
 
 export const rotationsQuery = defineQueryOptions((centerId) => ({
   key: [...KEYS.rotations, centerId ?? ''],
@@ -23,7 +24,7 @@ export function useRotations(centerId) {
   /** Leurs périodes d'activation, avec un statut calculé par le serveur au jour du centre */
   const sortedRotations = computed(() => query.data.value?.sortedRotations ?? []);
   const activeRotation = computed(() => sortedRotations.value.find((period) => period.status === 'active') ?? null);
-  const findRotation = (rotationId) => rotations.value.find((rotation) => rotation._id === rotationId) ?? null;
+  const findRotation = (rotationId) => rotations.value.find((rotation) => sameId(rotation, rotationId)) ?? null;
   /** Les jours du tour actif (la période ne les porte pas) ; vide sans tour actif ou avant la lecture */
   const activeDays = computed(() => findRotation(activeRotation.value?._id)?.days ?? []);
 

@@ -23,7 +23,8 @@ let available = false;
 const created = [];
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_AVATAR_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_AVATAR_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -91,5 +92,8 @@ test('orphans are old uploads that no account names', async (t) => {
   for (const file of [used, orphan]) fs.utimesSync(file.path, old, old);
 
   const found = await findOrphanAvatarFiles();
-  assert.deepEqual([used, orphan, recent].map((file) => found.includes(file.filename)), [false, true, false]);
+  assert.deepEqual(
+    [used, orphan, recent].map((file) => found.includes(file.filename)),
+    [false, true, false],
+  );
 });

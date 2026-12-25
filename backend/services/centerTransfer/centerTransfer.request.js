@@ -21,56 +21,59 @@ const REASON_MAX_LENGTH = 500;
 export const upcomingPeriod = async (centerId) => ({ from: todayIn(await getCenterTimeZone(centerId)).toString() });
 
 /** La demande en cours de l'utilisateur, avec le centre d'arrivée, ou null */
-export async function getMyCenterTransfer (userId) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'pendingCenterTransfer' });
-    const pending = user.pendingCenterTransfer;
-    if (!pending) return null;
+export async function getMyCenterTransfer(userId) {
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'pendingCenterTransfer' });
+  const pending = user.pendingCenterTransfer;
+  if (!pending) return null;
 
-    const center = await Center.findById(pending.toCenterId).select('name OACI').lean();
-    return {
-        toCenter: center ? { _id: center._id, name: center.name, OACI: center.OACI } : { _id: pending.toCenterId, name: '', OACI: '' },
-        reason: pending.reason,
-        requestedAt: pending.requestedAt,
-    };
+  const center = await Center.findById(pending.toCenterId).select('name OACI').lean();
+  return {
+    toCenter: center
+      ? { _id: center._id, name: center.name, OACI: center.OACI }
+      : { _id: pending.toCenterId, name: '', OACI: '' },
+    reason: pending.reason,
+    requestedAt: pending.requestedAt,
+  };
 }
 
 /**
  * Ce que l'acceptation d'une mutation effacerait pour cet utilisateur (rien n'est modifié) : demandes à venir annulées ou dont il
  * se désiste, entrées de calendrier liées à une vacation désactivées, points remis à zéro (`negativePoints` : solde négatif).
  */
-export async function previewCenterTransfer (userId) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'points centerId' });
-    const impact = await previewUserPeriodImpact(user._id, await upcomingPeriod(user.centerId));
-    return {
-        demands: impact.demands.length,
-        entries: impact.entries.length,
-        points: user.points,
-        negativePoints: user.points < 0,
-    };
+export async function previewCenterTransfer(userId) {
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'points centerId' });
+  const impact = await previewUserPeriodImpact(user._id, await upcomingPeriod(user.centerId));
+  return {
+    demands: impact.demands.length,
+    entries: impact.entries.length,
+    points: user.points,
+    negativePoints: user.points < 0,
+  };
 }
 
 /** Dépose la demande de mutation de l'utilisateur */
-export async function requestCenterTransfer (userId, { toCenterId, reason }) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
+export async function requestCenterTransfer(userId, { toCenterId, reason }) {
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
 
-    if (!user.centerId) throw new AppError("Vous n'êtes rattaché à aucun centre", 400);
-    if (user.pendingCenterTransfer) {
-        throw new AppError('Une demande de mutation est déjà en cours', 400, 'CENTER_TRANSFER_ALREADY_PENDING');
-    }
-    if (sameId(user.centerId, toCenterId)) throw new AppError('Vous êtes déjà rattaché à ce centre', 400);
-    if (reason.length > REASON_MAX_LENGTH) throw new AppError(`Le motif ne peut dépasser ${REASON_MAX_LENGTH} caractères`, 400);
+  if (!user.centerId) throw new AppError("Vous n'êtes rattaché à aucun centre", 400);
+  if (user.pendingCenterTransfer) {
+    throw new AppError('Une demande de mutation est déjà en cours', 400, 'CENTER_TRANSFER_ALREADY_PENDING');
+  }
+  if (sameId(user.centerId, toCenterId)) throw new AppError('Vous êtes déjà rattaché à ce centre', 400);
+  if (reason.length > REASON_MAX_LENGTH)
+    throw new AppError(`Le motif ne peut dépasser ${REASON_MAX_LENGTH} caractères`, 400);
 
-    await findLiveCenter(toCenterId, { message: 'Centre de destination introuvable' });
+  await findLiveCenter(toCenterId, { message: 'Centre de destination introuvable' });
 
-    user.pendingCenterTransfer = { toCenterId, reason };
-    await user.save();
+  user.pendingCenterTransfer = { toCenterId, reason };
+  await user.save();
 }
 
 /** Annule la demande de mutation de l'utilisateur */
-export async function cancelCenterTransfer (userId) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
-    if (!user.pendingCenterTransfer) throw new AppError('Aucune demande de mutation en cours', 404);
+export async function cancelCenterTransfer(userId) {
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
+  if (!user.pendingCenterTransfer) throw new AppError('Aucune demande de mutation en cours', 404);
 
-    user.pendingCenterTransfer = null;
-    await user.save();
+  user.pendingCenterTransfer = null;
+  await user.save();
 }

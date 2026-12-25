@@ -43,13 +43,21 @@ const fakeGeocoder = (answers) => {
 };
 
 test('Géocodage : le premier résultat donne latitude et longitude (texte du géocodeur converti en nombres)', async () => {
-  const { fetchFn, calls } = fakeGeocoder({ Bordeaux: [{ lat: '44.8378', lon: '-0.5792', display_name: 'Bordeaux, France' }] });
-  assert.deepEqual(await geocodeName('Bordeaux', { fetchFn }), { latitude: 44.8378, longitude: -0.5792, displayName: 'Bordeaux, France' });
+  const { fetchFn, calls } = fakeGeocoder({
+    Bordeaux: [{ lat: '44.8378', lon: '-0.5792', display_name: 'Bordeaux, France' }],
+  });
+  assert.deepEqual(await geocodeName('Bordeaux', { fetchFn }), {
+    latitude: 44.8378,
+    longitude: -0.5792,
+    displayName: 'Bordeaux, France',
+  });
   assert.deepEqual(calls, ['Bordeaux']);
 });
 
 test('Géocodage : sans résultat pour le nom, on essaie « aéroport <nom> » ; rien nulle part : null', async () => {
-  const airport = fakeGeocoder({ 'aéroport Merignac': [{ lat: '44.83', lon: '-0.71', display_name: 'Aéroport de Bordeaux-Mérignac' }] });
+  const airport = fakeGeocoder({
+    'aéroport Merignac': [{ lat: '44.83', lon: '-0.71', display_name: 'Aéroport de Bordeaux-Mérignac' }],
+  });
   const found = await geocodeName('Merignac', { fetchFn: airport.fetchFn });
   assert.equal(found.latitude, 44.83);
   assert.deepEqual(airport.calls, ['Merignac', 'aéroport Merignac']);
@@ -82,7 +90,7 @@ test('Carte : la position est cherchée par le nom, enregistrée une fois, et un
   assert.equal(calls.length, callsBefore);
 });
 
-test('Carte : comptes de demandes à venir par centre (ouvertes / acceptées), centre de l\'utilisateur signalé', async (t) => {
+test("Carte : comptes de demandes à venir par centre (ouvertes / acceptées), centre de l'utilisateur signalé", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   await Center.deleteMany({});
   const own = await newCenter({ name: 'Mon centre', OACI: 'MP11', location: { latitude: 48.8, longitude: 2.3 } });
@@ -91,24 +99,35 @@ test('Carte : comptes de demandes à venir par centre (ouvertes / acceptées), c
 
   const today = todayIn('Europe/Paris');
   const demand = (centerId, status, dayOffset) => ({
-    centerId, status, deleted: false,
+    centerId,
+    status,
+    deleted: false,
     posterShift: { day: today.add({ days: dayOffset }).toString() },
   });
   // insertion directe : seuls les champs lus par la carte comptent
   await Demand.collection.insertMany([
-    demand(own._id, 'open', 0), demand(own._id, 'open', 3), demand(own._id, 'accepted', 1),
-    demand(own._id, 'open', -2),                      // passée : ignorée
-    demand(own._id, 'cancelled', 1),                  // ni ouverte ni acceptée : ignorée
+    demand(own._id, 'open', 0),
+    demand(own._id, 'open', 3),
+    demand(own._id, 'accepted', 1),
+    demand(own._id, 'open', -2), // passée : ignorée
+    demand(own._id, 'cancelled', 1), // ni ouverte ni acceptée : ignorée
     { ...demand(own._id, 'open', 2), deleted: true }, // supprimée : ignorée
-    demand(other._id, 'accepted', 0), demand(other._id, 'accepted', 5),
+    demand(other._id, 'accepted', 0),
+    demand(other._id, 'accepted', 5),
   ]);
 
   const { centers, pendingLocations } = await getCentersMap(own._id);
   const byName = Object.fromEntries(centers.map((center) => [center.name, center]));
   assert.equal(pendingLocations, 1);
   assert.deepEqual(centers.map((center) => center.name).sort(), ['Autre centre', 'Mon centre']);
-  assert.deepEqual([byName['Mon centre'].open, byName['Mon centre'].accepted, byName['Mon centre'].isOwn], [2, 1, true]);
-  assert.deepEqual([byName['Autre centre'].open, byName['Autre centre'].accepted, byName['Autre centre'].isOwn], [0, 2, false]);
+  assert.deepEqual(
+    [byName['Mon centre'].open, byName['Mon centre'].accepted, byName['Mon centre'].isOwn],
+    [2, 1, true],
+  );
+  assert.deepEqual(
+    [byName['Autre centre'].open, byName['Autre centre'].accepted, byName['Autre centre'].isOwn],
+    [0, 2, false],
+  );
   assert.equal(byName['Sans position'], undefined);
   assert.equal(typeof byName['Mon centre'].latitude, 'number');
 });

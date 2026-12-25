@@ -18,7 +18,8 @@ export const isNightControl = ({ start, end }) => {
   for (let day = start.toPlainDate(); Temporal.PlainDate.compare(day, lastDay) <= 0; day = day.add({ days: 1 })) {
     const nightStart = day.toZonedDateTime({ timeZone: start.timeZoneId, plainTime: '00:00' });
     const nightEnd = day.toZonedDateTime({ timeZone: start.timeZoneId, plainTime: '06:00' });
-    if (Temporal.ZonedDateTime.compare(start, nightEnd) < 0 && Temporal.ZonedDateTime.compare(end, nightStart) > 0) return true;
+    if (Temporal.ZonedDateTime.compare(start, nightEnd) < 0 && Temporal.ZonedDateTime.compare(end, nightStart) > 0)
+      return true;
   }
   return false;
 };

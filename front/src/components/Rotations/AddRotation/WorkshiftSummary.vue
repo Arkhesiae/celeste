@@ -1,60 +1,3 @@
-<script setup>
-import { useDisplay } from 'vuetify';
-
-defineProps({
-  days: {
-    type: Array,
-    required: true,
-  },
-  isExpanded: {
-    type: Boolean,
-    required: true,
-  },
-  variants: {
-    type: Array,
-    default: () => ['A', 'B', 'C'],
-  },
-});
-
-const emit = defineEmits(['onDeleteDay', 'onUpdateDay', 'onEditDay']);
-
-const { smAndDown } = useDisplay();
-const showDetailsDialog = ref(false);
-const selectedDay = ref(null);
-const selectedDayIndex = ref(null);
-
-const openDetails = (day, index) => {
-  selectedDay.value = day;
-  selectedDayIndex.value = index;
-  showDetailsDialog.value = true;
-};
-
-const handleDelete = () => {
-  emit('onDeleteDay', selectedDayIndex.value);
-  showDetailsDialog.value = false;
-};
-
-const handleEdit = () => {
-  emit('onEditDay', selectedDay.value);
-  showDetailsDialog.value = false;
-};
-
-const variantKey = (day) => {
-  if (day.variants && day.variants.length > 0) {
-    return 'variants';
-  } else if (day.variations && day.variations.length > 0) {
-    return 'variations';
-  }
-};
-
-const handleUpdate = (updatedDay) => {
-  updatedDay.value = updatedDay;
-  emit('onUpdateDay', selectedDayIndex.value, updatedDay.value);
-  showDetailsDialog.value = false;
-};
-
-</script>
-
 <template>
   <div class="workshift-summary">
     <v-expand-transition>
@@ -160,6 +103,62 @@ const handleUpdate = (updatedDay) => {
     </v-bottom-sheet>
   </div>
 </template>
+
+<script setup>
+import { useDisplay } from 'vuetify';
+
+defineProps({
+  days: {
+    type: Array,
+    required: true,
+  },
+  isExpanded: {
+    type: Boolean,
+    required: true,
+  },
+  variants: {
+    type: Array,
+    default: () => ['A', 'B', 'C'],
+  },
+});
+
+const emit = defineEmits(['on-delete-day', 'on-update-day', 'on-edit-day']);
+
+const { smAndDown } = useDisplay();
+const showDetailsDialog = ref(false);
+const selectedDay = ref(null);
+const selectedDayIndex = ref(null);
+
+const openDetails = (day, index) => {
+  selectedDay.value = day;
+  selectedDayIndex.value = index;
+  showDetailsDialog.value = true;
+};
+
+const handleDelete = () => {
+  emit('on-delete-day', selectedDayIndex.value);
+  showDetailsDialog.value = false;
+};
+
+const handleEdit = () => {
+  emit('on-edit-day', selectedDay.value);
+  showDetailsDialog.value = false;
+};
+
+const variantKey = (day) => {
+  if (day.variants && day.variants.length > 0) {
+    return 'variants';
+  } else if (day.variations && day.variations.length > 0) {
+    return 'variations';
+  }
+};
+
+const handleUpdate = (updatedDay) => {
+  updatedDay.value = updatedDay;
+  emit('on-update-day', selectedDayIndex.value, updatedDay.value);
+  showDetailsDialog.value = false;
+};
+</script>
 
 <style scoped>
 .day-card {

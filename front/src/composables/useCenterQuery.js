@@ -7,5 +7,5 @@ export function useCenterQuery() {
   const route = useRoute();
   const authStore = useAuthStore();
 
-  return computed(() => (authStore.userData.adminType === 'master' ? route.query.center || undefined : undefined));
+  return computed(() => (authStore.isMaster ? route.query.center || undefined : undefined));
 }

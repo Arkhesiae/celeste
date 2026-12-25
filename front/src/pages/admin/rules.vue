@@ -1,11 +1,7 @@
 <template>
   <v-container>
     <main-title title="Règles de l'application" subtitle="Régler le fonctionnement de l'application" />
-    <v-card
-      :rounded="smAndDown ? '0' : 'xl'"
-      flat
-      :color="smAndDown ? 'transparent' : 'surfaceContainer px-6 py-4'"
-    >
+    <v-card :rounded="smAndDown ? '0' : 'xl'" flat :color="smAndDown ? 'transparent' : 'surfaceContainer px-6 py-4'">
       <template v-for="(rule, index) in rules" :key="rule.name">
         <div class="d-flex align-center justify-space-between ga-3 py-3 cursor-pointer" @click="startEditing(rule)">
           <div class="min-width-0">
@@ -26,19 +22,19 @@
               :model-value="rule.value"
               readonly
               :class="{ 'custom-switch': !smAndDown }"
-              :disabled="rule.locked && !isMasterAdmin"
+              :disabled="rule.locked && !authStore.isMaster"
               density="compact"
             />
             <span v-else class="text-label-large font-weight-bold">{{ summaryOf(rule) }}</span>
             <v-btn
-              v-if="rule.isOverridden && !isMasterAdmin"
+              v-if="rule.isOverridden && !authStore.isMaster"
               icon="mdi-refresh"
               size="small"
               variant="text"
               @click.stop="resetRule(rule)"
             />
             <v-btn
-              v-if="isMasterAdmin"
+              v-if="authStore.isMaster"
               color="primary"
               :icon="rule.locked ? 'mdi-lock-outline' : 'mdi-lock-open-variant-outline'"
               size="small"
@@ -126,8 +122,18 @@ const EDITORS = {
     label: "Activer l'envoi différé",
     intro: `Quand une demande est publiée, les agents compatibles sont prévenus par vagues selon leur solde : d'abord les soldes les plus bas (à partir de ${MIN_POINTS_BALANCE} points, tout de suite), puis chaque tranche de points suivante après le délai choisi, et enfin les soldes de 0 et plus.`,
     sliders: [
-      { name: 'bandSize', label: "Taille d'une tranche", suffix: 'points', range: { min: 1, max: -MIN_POINTS_BALANCE, step: 1 } },
-      { name: 'delayMinutes', label: 'Délai entre deux vagues', suffix: 'minutes', range: { min: 5, max: 120, step: 5 } },
+      {
+        name: 'bandSize',
+        label: "Taille d'une tranche",
+        suffix: 'points',
+        range: { min: 1, max: -MIN_POINTS_BALANCE, step: 1 },
+      },
+      {
+        name: 'delayMinutes',
+        label: 'Délai entre deux vagues',
+        suffix: 'minutes',
+        range: { min: 5, max: 120, step: 5 },
+      },
     ],
     summary: (value) => `Activé (${value.delayMinutes} min entre vagues)`,
   },
@@ -138,9 +144,8 @@ const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const { smAndDown } = useDisplay();
 
-const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 // L'administrateur principal lit et écrit les valeurs par défaut (sans centre), un administrateur local celles de son centre
-const centerId = computed(() => (isMasterAdmin.value ? null : authStore.userData.centerId));
+const centerId = computed(() => (authStore.isMaster ? null : authStore.userData.centerId));
 
 const rules = ref([]);
 const isSaving = ref(false);
@@ -179,7 +184,7 @@ const saveRule = (rule) =>
 
 const startEditing = (rule) => {
   if (rule.locked) {
-    if (!isMasterAdmin.value) snackbarStore.showNotification('Règle verrouillée', 'warning', 'mdi-lock');
+    if (!authStore.isMaster) snackbarStore.showError('Règle verrouillée');
     return;
   }
   if (typeof rule.value === 'boolean') return saveRule({ ...rule, value: !rule.value });
@@ -191,7 +196,10 @@ const startEditing = (rule) => {
 
 const confirmEditing = async () => {
   if (editor.value.emails) {
-    const emails = emailsInput.value.split(',').map((email) => email.trim()).filter(Boolean);
+    const emails = emailsInput.value
+      .split(',')
+      .map((email) => email.trim())
+      .filter(Boolean);
     const invalid = emails.find((email) => !EMAIL_PATTERN.test(email));
     if (invalid) return snackbarStore.showError(`Adresse e-mail invalide : ${invalid}`);
     editing.value.value.emails = emails;
@@ -211,7 +219,7 @@ const toggleLock = async () => {
 
 const resetRule = async (rule) => {
   await run(() => ruleService.resetRule(rule.name, centerId.value));
-  snackbarStore.showNotification('Règle réinitialisée', 'onPrimary', 'mdi-check');
+  snackbarStore.showSuccess('Règle réinitialisée');
 };
 
 onMounted(fetchRules);

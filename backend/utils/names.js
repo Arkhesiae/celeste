@@ -8,7 +8,7 @@ export const fullName = (user) => [user?.name, user?.lastName].filter(Boolean).j
 
 /** « Prénom N. » (initiale du nom), ou null si l'utilisateur est absent ou sans nom : pour les emails entre collègues */
 export const shortName = (user) => {
-    if (!user) return null;
-    const initial = user.lastName ? `${user.lastName.slice(0, 1)}.` : '';
-    return [user.name, initial].filter(Boolean).join(' ') || null;
+  if (!user) return null;
+  const initial = user.lastName ? `${user.lastName.slice(0, 1)}.` : '';
+  return [user.name, initial].filter(Boolean).join(' ') || null;
 };

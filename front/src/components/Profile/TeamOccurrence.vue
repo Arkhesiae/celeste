@@ -1,5 +1,5 @@
 <template>
-  <div class="occurrence-card" :class="{ 'is-confirming': isConfirming }">
+  <div class="occurrence-card">
     <!-- Leading icon -->
     <div class="occurrence-icon" :class="occurrence.type === 'Renfort' ? 'icon--renfort' : 'icon--affectation'">
       <v-icon
@@ -13,14 +13,14 @@
       <span class="occurrence-title">
         <span class="occurrence-type-badge">{{ occurrence.type }}</span>
         Équipe {{ occurrence.teamName }}
-        <span class="days-chip" :class="chipVariant"> · Dans {{ relativeDays }} jours </span>
+        <span class="days-chip"> · Dans {{ relativeDays }} jours </span>
       </span>
       <span v-if="occurrence.type === 'Renfort'" class="occurrence-sub">
-        Du <strong>{{ formattedOccurenceDate(occurrenceDays(occurrence).from) }}</strong> au
-        <strong>{{ formattedOccurenceDate(occurrenceDays(occurrence).to) }}</strong> inclus
+        Du <strong>{{ formatDay(occurrenceDays(occurrence).from) }}</strong> au
+        <strong>{{ formatDay(occurrenceDays(occurrence).to) }}</strong> inclus
       </span>
       <span v-else class="occurrence-sub">
-        À partir du <strong>{{ formattedOccurenceDate(occurrenceDays(occurrence).from) }}</strong>
+        À partir du <strong>{{ formatDay(occurrenceDays(occurrence).from) }}</strong>
       </span>
     </div>
 
@@ -40,7 +40,7 @@
 </template>
 
 <script setup>
-import { occurrenceDays } from '@/utils/dayFields.js';
+import { formatDay, occurrenceDays } from '@/utils/dayFields.js';
 
 const props = defineProps({
   occurrence: {
@@ -51,22 +51,12 @@ const props = defineProps({
 
 const emit = defineEmits(['delete-occurrence']);
 
-
 const relativeDays = computed(() => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const changeDate = new Date(occurrenceDays(props.occurrence).from);
   const diffTime = changeDate - today;
   return Math.floor(diffTime / (1000 * 60 * 60 * 24));
-});
-
-const formattedOccurenceDate = computed(() => (date) => {
-  if (!date) return '';
-  return new Date(date).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
 });
 
 const handleDelete = (occurrenceId) => {

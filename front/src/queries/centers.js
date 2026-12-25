@@ -5,8 +5,8 @@
 import { defineQuery, defineQueryOptions, useQuery } from '@pinia/colada';
 import { centerService } from '@/services/centerService';
 import { KEYS, listOf, useWrite } from '@/queries/shared';
-
-const DEFAULT_TIME_ZONE = 'Europe/Paris';
+import { DEFAULT_TIME_ZONE } from '@/utils/dayFields';
+import { sameId } from '@/utils/ids';
 
 export const centersQuery = defineQueryOptions({
   key: KEYS.centers,
@@ -19,7 +19,7 @@ export const centersQuery = defineQueryOptions({
 export const useCenters = defineQuery(() => {
   const query = useQuery(centersQuery);
   const centers = listOf(query);
-  const findCenter = (centerId) => centers.value.find((center) => center._id === centerId) ?? null;
+  const findCenter = (centerId) => centers.value.find((center) => sameId(center, centerId)) ?? null;
   /** Le fuseau d'un centre ; celui par défaut tant que la liste n'est pas là */
   const timeZoneOf = (centerId) => findCenter(centerId)?.timeZone || DEFAULT_TIME_ZONE;
   return { ...query, centers, findCenter, timeZoneOf };

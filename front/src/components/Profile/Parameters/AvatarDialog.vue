@@ -93,11 +93,11 @@ const submit = async () => {
     const formData = new FormData();
     formData.append('avatar', selectedFile.value);
     await authStore.updateAvatar(formData);
-    snackbarStore.showNotification('Avatar mis à jour avec succès', 'success');
+    snackbarStore.showSuccess('Avatar mis à jour avec succès');
     close();
   } catch (error) {
     const message = error.message || "Erreur lors de la mise à jour de l'avatar";
-    snackbarStore.showNotification(message, 'error');
+    snackbarStore.showError(message);
     emit('error', error);
   } finally {
     loading.value = false;

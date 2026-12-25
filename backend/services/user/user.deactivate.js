@@ -37,17 +37,17 @@ import { isActiveAccount } from '../../utils/accounts.js';
  * @param {{ userId: string, isAdmin: boolean, adminType: string }} actor
  */
 const assertCanManage = (target, actor) => {
-    if (!actor?.isAdmin) throw new AppError("Accès refusé. Droits d'administrateur requis.", 403);
-    if (sameId(target._id, actor.userId)) {
-        throw new AppError('Vous ne pouvez pas désactiver ou réactiver votre propre compte', 400, 'CANNOT_DEACTIVATE_SELF');
-    }
-    if (target.isAdmin && actor.adminType !== 'master') {
-        throw new AppError("Seul l'administrateur principal peut désactiver ou réactiver un administrateur", 403);
-    }
+  if (!actor?.isAdmin) throw new AppError("Accès refusé. Droits d'administrateur requis.", 403);
+  if (sameId(target._id, actor.userId)) {
+    throw new AppError('Vous ne pouvez pas désactiver ou réactiver votre propre compte', 400, 'CANNOT_DEACTIVATE_SELF');
+  }
+  if (target.isAdmin && actor.adminType !== 'master') {
+    throw new AppError("Seul l'administrateur principal peut désactiver ou réactiver un administrateur", 403);
+  }
 };
 
 const assertStillActive = (user) => {
-    if (!isActiveAccount(user)) throw new AppError('Ce compte est déjà désactivé', 400, 'ACCOUNT_ALREADY_INACTIVE');
+  if (!isActiveAccount(user)) throw new AppError('Ce compte est déjà désactivé', 400, 'ACCOUNT_ALREADY_INACTIVE');
 };
 
 const upcomingPeriodOf = async (user) => ({ from: todayIn(await getCenterTimeZone(user.centerId)).toString() });
@@ -57,68 +57,70 @@ const upcomingPeriodOf = async (user) => ({ from: todayIn(await getCenterTimeZon
  * annulés avec une demande sont portés par elle (`demands[].transfers`).
  * @returns {Promise<{ user: Object, from: string, demands: Array, entries: Array, isLastCenterAdmin: boolean }>}
  */
-export async function previewUserDeactivation (userId, { actor } = {}) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
-    assertCanManage(user, actor);
-    assertStillActive(user);
+export async function previewUserDeactivation(userId, { actor } = {}) {
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
+  assertCanManage(user, actor);
+  assertStillActive(user);
 
-    const period = await upcomingPeriodOf(user);
-    const { demands, entries } = await previewUserPeriodImpact(user._id, period);
+  const period = await upcomingPeriodOf(user);
+  const { demands, entries } = await previewUserPeriodImpact(user._id, period);
 
-    return {
-        user: { _id: user._id, name: fullName(user), email: user.email },
-        from: period.from,
-        demands,
-        entries,
-        isLastCenterAdmin: await isLastCenterAdmin(user),
-    };
+  return {
+    user: { _id: user._id, name: fullName(user), email: user.email },
+    from: period.from,
+    demands,
+    entries,
+    isLastCenterAdmin: await isLastCenterAdmin(user),
+  };
 }
 
 /**
  * Désactive le compte (voir en tête du fichier). Les mails partent après la validation.
  * @returns {Promise<{ cancelled: number, withdrawn: number }>}
  */
-export async function deactivateUser (userId, { actor } = {}) {
-    const done = await inTransaction(async (session) => {
-        const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
-        assertCanManage(user, actor);
-        assertStillActive(user);
+export async function deactivateUser(userId, { actor } = {}) {
+  const done = await inTransaction(async (session) => {
+    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
+    assertCanManage(user, actor);
+    assertStillActive(user);
 
-        const period = await upcomingPeriodOf(user);
-        const sanitized = await sanitizeUserPeriod(user._id, period, { session });
+    const period = await upcomingPeriodOf(user);
+    const sanitized = await sanitizeUserPeriod(user._id, period, { session });
 
-        // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma doit pouvoir être désactivé
-        await User.updateOne(
-            { _id: user._id },
-            { $set: {
-                isActive: false,
-                teams: endTeamMembership(user.teams, period.from),
-                pendingCenterTransfer: null,
-                refreshTokens: [],
-            } },
-            { session },
-        );
+    // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma doit pouvoir être désactivé
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          isActive: false,
+          teams: endTeamMembership(user.teams, period.from),
+          pendingCenterTransfer: null,
+          refreshTokens: [],
+        },
+      },
+      { session },
+    );
 
-        return sanitized;
-    });
+    return sanitized;
+  });
 
-    // Après le commit uniquement. La personne désactivée ne reçoit que le mail de désactivation ; ces fonctions ne lèvent jamais
-    notifyDemandChanges({
-        cancelledIds: done.cancelled,
-        withdrawn: done.withdrawn.map((demandId) => ({ demandId, accepterId: userId })),
-        actorId: actor.userId,
-        excludedUserIds: [String(userId)],
-    });
-    await notifyAccountDeactivated(userId);
+  // Après le commit uniquement. La personne désactivée ne reçoit que le mail de désactivation ; ces fonctions ne lèvent jamais
+  notifyDemandChanges({
+    cancelledIds: done.cancelled,
+    withdrawn: done.withdrawn.map((demandId) => ({ demandId, accepterId: userId })),
+    actorId: actor.userId,
+    excludedUserIds: [String(userId)],
+  });
+  await notifyAccountDeactivated(userId);
 
-    return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
+  return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
 }
 
 /** Réactive un compte désactivé : il peut de nouveau se connecter. Ce qui a été annulé à la désactivation le reste. */
-export async function reactivateUser (userId, { actor } = {}) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
-    assertCanManage(user, actor);
-    if (isActiveAccount(user)) throw new AppError('Ce compte est déjà actif', 400, 'ACCOUNT_ALREADY_ACTIVE');
+export async function reactivateUser(userId, { actor } = {}) {
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
+  assertCanManage(user, actor);
+  if (isActiveAccount(user)) throw new AppError('Ce compte est déjà actif', 400, 'ACCOUNT_ALREADY_ACTIVE');
 
-    await User.updateOne({ _id: user._id }, { $set: { isActive: true } });
+  await User.updateOne({ _id: user._id }, { $set: { isActive: true } });
 }

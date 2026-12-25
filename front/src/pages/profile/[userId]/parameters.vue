@@ -58,7 +58,11 @@
           <SettingsRow
             icon="mdi-flag-checkered"
             title="Parcours de découverte"
-            :subtitle="showOnboarding ? 'La carte est affichée sur le tableau de bord et le profil' : 'Carte masquée, votre progression est conservée'"
+            :subtitle="
+              showOnboarding
+                ? 'La carte est affichée sur le tableau de bord et le profil'
+                : 'Carte masquée, votre progression est conservée'
+            "
             @click="toggleOnboarding"
           >
             <template #append>
@@ -149,12 +153,24 @@
     </v-row>
 
     <!-- Dialogues -->
-    <EmailDialog v-model="showEmailDialog" @success="notifySuccess" @error="notifyError" />
-    <PasswordDialog v-model="showPasswordDialog" @success="notifySuccess" @error="notifyError" />
-    <AvatarDialog v-model="showAvatarDialog" @success="notifySuccess" @error="notifyError" />
-    <PhoneDialog v-model="showPhoneDialog" @success="notifySuccess" @error="notifyError" />
-    <BirthDateDialog v-model="showBirthDateDialog" @success="notifySuccess" @error="notifyError" />
-    <TransferRequestDialog v-model="showTransferRequestDialog" @success="notifySuccess" @error="notifyError" />
+    <EmailDialog v-model="showEmailDialog" @success="snackbarStore.showSuccess" @error="snackbarStore.showError" />
+    <PasswordDialog
+      v-model="showPasswordDialog"
+      @success="snackbarStore.showSuccess"
+      @error="snackbarStore.showError"
+    />
+    <AvatarDialog v-model="showAvatarDialog" @success="snackbarStore.showSuccess" @error="snackbarStore.showError" />
+    <PhoneDialog v-model="showPhoneDialog" @success="snackbarStore.showSuccess" @error="snackbarStore.showError" />
+    <BirthDateDialog
+      v-model="showBirthDateDialog"
+      @success="snackbarStore.showSuccess"
+      @error="snackbarStore.showError"
+    />
+    <TransferRequestDialog
+      v-model="showTransferRequestDialog"
+      @success="snackbarStore.showSuccess"
+      @error="snackbarStore.showError"
+    />
   </v-container>
 </template>
 
@@ -183,7 +199,7 @@ const toggleFrame = async () => {
   try {
     await authStore.updateUserPreferences({ avatarFrame: !showFrame.value });
   } catch {
-    notifyError("Impossible d'enregistrer ce réglage");
+    snackbarStore.showError("Impossible d'enregistrer ce réglage");
   }
 };
 
@@ -193,13 +209,9 @@ const toggleOnboarding = async () => {
   try {
     await authStore.updateUserPreferences({ onboardingCard: !showOnboarding.value });
   } catch {
-    notifyError("Impossible d'enregistrer ce réglage");
+    snackbarStore.showError("Impossible d'enregistrer ce réglage");
   }
 };
-
-// Les dialogues signalent leur résultat par `success` / `error` avec un message
-const notifySuccess = (message) => snackbarStore.showNotification(message, 'onPrimary', 'mdi-check-circle');
-const notifyError = (message) => snackbarStore.showError(message);
 
 // États des dialogues
 const showEmailDialog = ref(false);
@@ -214,9 +226,9 @@ const cancelTransfer = async () => {
   cancellingTransfer.value = true;
   try {
     await cancelTransferRequest();
-    notifySuccess('Demande de mutation annulée');
+    snackbarStore.showSuccess('Demande de mutation annulée');
   } catch (error) {
-    notifyError(error.message || "Impossible d'annuler la demande");
+    snackbarStore.showError(error.message || "Impossible d'annuler la demande");
   } finally {
     cancellingTransfer.value = false;
   }
@@ -251,7 +263,7 @@ const updateEmailPreferences = async () => {
     });
   } catch (error) {
     console.error('Erreur lors de la mise à jour des préférences email:', error);
-    notifyError('Erreur lors de la mise à jour des préférences email');
+    snackbarStore.showError('Erreur lors de la mise à jour des préférences email');
   }
 };
 

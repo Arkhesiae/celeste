@@ -13,10 +13,11 @@ import { DEFAULT_TIME_ZONE } from './constants.js';
  * @param {boolean} [opts.short=false] - `08/11/2026` au lieu de `dimanche 8 novembre 2026`
  * @returns {string} chaîne vide si la valeur n'est pas une date
  */
-export function formatDateFr (value, { timeZone = DEFAULT_TIME_ZONE, short = false } = {}) {
-    const day = toCalendarDay(value, timeZone);
-    if (!day) return '';
-    return day.toLocaleString('fr-FR', short
-        ? undefined
-        : { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+export function formatDateFr(value, { timeZone = DEFAULT_TIME_ZONE, short = false } = {}) {
+  const day = toCalendarDay(value, timeZone);
+  if (!day) return '';
+  return day.toLocaleString(
+    'fr-FR',
+    short ? undefined : { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' },
+  );
 }

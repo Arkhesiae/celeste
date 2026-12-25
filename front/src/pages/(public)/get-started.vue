@@ -1,22 +1,3 @@
-<script setup>
-const router = useRouter();
-const showContent = ref(false);
-
-onMounted(() => {
-  setTimeout(() => {
-    showContent.value = true;
-  }, 500);
-});
-
-const handleNewAccount = () => {
-  router.push('/creation');
-};
-
-const handleExistingAccount = () => {
-  router.push('/account-recovery');
-};
-</script>
-
 <template>
   <v-container class="fill-height d-flex align-center">
     <v-row justify="center">
@@ -53,6 +34,25 @@ const handleExistingAccount = () => {
     </v-row>
   </v-container>
 </template>
+
+<script setup>
+const router = useRouter();
+const showContent = ref(false);
+
+onMounted(() => {
+  setTimeout(() => {
+    showContent.value = true;
+  }, 500);
+});
+
+const handleNewAccount = () => {
+  router.push('/creation');
+};
+
+const handleExistingAccount = () => {
+  router.push('/account-recovery');
+};
+</script>
 
 <style scoped>
 h1 {

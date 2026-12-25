@@ -1,25 +1,3 @@
-<script setup>
-const modelValue = defineModel({ type: Boolean, required: true });
-const time = defineModel('time', { type: String, default: '' });
-
-defineProps({
-  type: {
-    type: String,
-    required: true,
-  },
-});
-
-const emit = defineEmits(['save', 'close']);
-
-const closeTimePicker = () => {
-  emit('close');
-};
-
-const saveTimePicker = () => {
-  emit('save');
-};
-</script>
-
 <template>
   <BaseDialog
     v-model="modelValue"
@@ -51,6 +29,28 @@ const saveTimePicker = () => {
     </template>
   </BaseDialog>
 </template>
+
+<script setup>
+const modelValue = defineModel({ type: Boolean, required: true });
+const time = defineModel('time', { type: String, default: '' });
+
+defineProps({
+  type: {
+    type: String,
+    required: true,
+  },
+});
+
+const emit = defineEmits(['save', 'close']);
+
+const closeTimePicker = () => {
+  emit('close');
+};
+
+const saveTimePicker = () => {
+  emit('save');
+};
+</script>
 
 <style scoped>
 :deep(.v-time-picker-clock) {

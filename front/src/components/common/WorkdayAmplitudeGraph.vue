@@ -3,8 +3,14 @@
     <!-- Header -->
     <div class="d-flex justify-end ga-2 align-center mb-4">
       <v-menu location="bottom start">
-        <template #activator="{ props }">
-          <v-chip v-bind="props" variant="tonal" rounded="lg" color="primary" class="font-weight-bold cursor-pointer">
+        <template #activator="{ props: activatorProps }">
+          <v-chip
+            v-bind="activatorProps"
+            variant="tonal"
+            rounded="lg"
+            color="primary"
+            class="font-weight-bold cursor-pointer"
+          >
             Orientation {{ isVertical ? 'verticale' : 'horizontale' }}
             <v-icon end icon="mdi-chevron-down" size="small" />
           </v-chip>
@@ -195,7 +201,6 @@
           </div>
         </div>
       </v-window-item>
-
     </v-window>
 
     <!-- Footer Indicators -->
@@ -262,8 +267,6 @@
 </template>
 
 <script setup>
-
-
 const props = defineProps({
   days: {
     type: Array,

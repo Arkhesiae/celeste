@@ -24,35 +24,7 @@
           />
         </template>
 
-        <template v-else>
-          <v-text-field
-            v-model="newPassword"
-            :rules="passwordRules"
-            label="Nouveau mot de passe"
-            type="password"
-            autocomplete="new-password"
-            variant="solo-filled"
-            flat
-            color="primary"
-            rounded="xl"
-            bg-color="surface"
-            hide-details="auto"
-          />
-          <v-text-field
-            v-model="confirmPassword"
-            :rules="confirmPasswordRules"
-            label="Confirmer le nouveau mot de passe"
-            type="password"
-            autocomplete="new-password"
-            variant="solo-filled"
-            flat
-            color="primary"
-            rounded="xl"
-            bg-color="surface"
-            hide-details="auto"
-            class="mt-4"
-          />
-        </template>
+        <NewPasswordFields v-else v-model:password="newPassword" v-model:confirmation="confirmPassword" />
       </v-form>
     </template>
 
@@ -81,16 +53,6 @@ const step = ref(1);
 const currentPassword = ref('');
 const newPassword = ref('');
 const confirmPassword = ref('');
-
-const passwordRules = [
-  (v) => !!v || 'Le mot de passe est requis',
-  (v) => v.length >= 8 || 'Le mot de passe doit contenir au moins 8 caractères',
-];
-
-const confirmPasswordRules = [
-  (v) => !!v || 'La confirmation du mot de passe est requise',
-  (v) => v === newPassword.value || 'Les mots de passe ne correspondent pas',
-];
 
 watch(modelValue, (value) => {
   if (!value) resetForm();

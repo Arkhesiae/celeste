@@ -19,39 +19,43 @@ import User from '../models/User.js';
 import { AVATARS_DIRECTORY } from '../config/paths.js';
 import { findOrphanAvatarFiles } from '../services/user/index.js';
 
-const args = new Map(process.argv.slice(2).map((a) => {
+const args = new Map(
+  process.argv.slice(2).map((a) => {
     const [k, v] = a.replace(/^--/, '').split('=');
     return [k, v ?? true];
-}));
+  }),
+);
 
 const run = async () => {
-    if (!process.env.MONGO_URI) throw new Error('MONGO_URI requis');
-    await mongoose.connect(process.env.MONGO_URI);
-    const database = mongoose.connection.name;
+  if (!process.env.MONGO_URI) throw new Error('MONGO_URI requis');
+  await mongoose.connect(process.env.MONGO_URI);
+  const database = mongoose.connection.name;
 
-    const orphans = await findOrphanAvatarFiles();
-    const accountsWithAvatar = await User.countDocuments({ avatar: { $nin: [null, ''] } });
-    console.log(`Base : ${database} | dossier : ${AVATARS_DIRECTORY}`);
-    console.log(`Comptes avec un avatar : ${accountsWithAvatar} | fichiers orphelins : ${orphans.length}`);
-    orphans.forEach((name) => console.log(`  ${name}`));
+  const orphans = await findOrphanAvatarFiles();
+  const accountsWithAvatar = await User.countDocuments({ avatar: { $nin: [null, ''] } });
+  console.log(`Base : ${database} | dossier : ${AVATARS_DIRECTORY}`);
+  console.log(`Comptes avec un avatar : ${accountsWithAvatar} | fichiers orphelins : ${orphans.length}`);
+  orphans.forEach((name) => console.log(`  ${name}`));
 
-    if (!args.has('apply')) {
-        console.log('DRY-RUN : rien n\'a été supprimé.');
-        return;
-    }
-    if (args.get('confirm') !== database) throw new Error(`--confirm=${database} requis`);
-    if (!accountsWithAvatar && !args.has('force')) {
-        throw new Error('Aucun compte de cette base n\'a d\'avatar : est-ce la bonne base ? (--force pour supprimer quand même)');
-    }
-    for (const name of orphans) {
-        await fs.promises.rm(path.join(AVATARS_DIRECTORY, name), { force: true });
-    }
-    console.log(`${orphans.length} fichier(s) supprimé(s).`);
+  if (!args.has('apply')) {
+    console.log("DRY-RUN : rien n'a été supprimé.");
+    return;
+  }
+  if (args.get('confirm') !== database) throw new Error(`--confirm=${database} requis`);
+  if (!accountsWithAvatar && !args.has('force')) {
+    throw new Error(
+      "Aucun compte de cette base n'a d'avatar : est-ce la bonne base ? (--force pour supprimer quand même)",
+    );
+  }
+  for (const name of orphans) {
+    await fs.promises.rm(path.join(AVATARS_DIRECTORY, name), { force: true });
+  }
+  console.log(`${orphans.length} fichier(s) supprimé(s).`);
 };
 
 run()
-    .catch((error) => {
-        console.error(error.message);
-        process.exitCode = 1;
-    })
-    .finally(() => mongoose.disconnect());
+  .catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  })
+  .finally(() => mongoose.disconnect());

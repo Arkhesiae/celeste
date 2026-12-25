@@ -58,7 +58,7 @@ router.post('/seed-team-demands', async (req, res, next) => {
           target: Number(req.body?.switchTarget) || undefined,
         })
       : null;
-    res.json({ success: true, remplas, switches });
+    res.json({ remplas, switches });
   } catch (error) {
     console.error('Erreur seed-team-demands:', error);
     next(error);

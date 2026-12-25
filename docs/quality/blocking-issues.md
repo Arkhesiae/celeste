@@ -2,7 +2,7 @@
 
 Started on 2026-12-22 from the open issues of [`../archive/2026-12-22-v1.1/blocking-issues.md`](../archive/2026-12-22-v1.1/blocking-issues.md). Production runs v1.1 since that day, as a MongoDB replica set. Last full review: 2026-12-23 (#170 to #197; what it covered is under "Not covered").
 
-This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **202**.
+This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **203**. Line numbers written before 2026-12-25 are those of the code before it was formatted: search for the name instead.
 
 Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 untidy.
 
@@ -17,13 +17,13 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
 | | **Under an hour** | | |
 | 159 | Android app refused by CORS | P1 | under 1 h |
-| 182 | Demand cards: a swap shows 0 points, and an interest is never confirmed | P2 | under 1 h |
 | 185 | Two variables for the address of the front | P2 | under 1 h |
 | 186 | The default of the delayed demand mails differs between code and description | P2 | under 1 h, after a decision |
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 160 | A refused avatar upload is not reported | P2 | 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
+| 202 | Small front defects found while harmonising | P2 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
 | 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
@@ -33,10 +33,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 198 | No test checks which writes a plain member may do | P3 | 1-2 h |
 | | **Harmonisation** | | |
 | 187 | "Today" is computed in several ways, some a day late after midnight | P2 | 1-2 h |
-| 191 | Small duplicates | P3 | 2-3 h |
-| 190 | Three demand cards rewrite the same display logic | P3 | half a day |
-| 192 | Shared helpers that are not used everywhere | P3 | half a day |
-| 193 | Conventions that drift | P3 | as files are touched |
 | | **A few hours, or to investigate** | | |
 | 116 | Request bodies and avatar upload | P1 | 2 h |
 | 183 | Ticket replies lose who wrote them | P2 | 1-2 h |
@@ -100,13 +96,6 @@ No page uses `Dashboard/CentersMapCard.vue` (378 lines), while `CLAUDE.md` descr
 `backend/server.js:47` (origin allowlist) no longer allows `https://localhost`, the origin of the Capacitor Android app, which `main` allowed. Preflight verified on the built image on 2026-12-03; the app itself not tested. Only matters if an Android build is distributed.
 **Fix:** add the origin back.
 
-### 182. Demand cards: a swap shows 0 points, and an interest is never confirmed — P2
-- `OwnDemandCard.vue:418` looks for the accepted swap with `s.id === demand.accepterShift.shift`: the items have no `id` and `shift` is an object, so an accepted swap always shows 0 points. Use `sameId(s.shift, demand.accepterShift.shift)`.
-- `DemandCard.vue:377` waits for the text `'Interest added'`, the server answers `'Intérêt ajouté'`: the notification never appears. Read `demand.interested` instead of a message.
-- `DemandModal.vue:395`: initials of a compound last name are joined with commas, and the fallback « Accepteur » can never apply.
-
-Read in the code on 2026-12-23, not seen in a browser.
-
 ### 185. Two variables for the address of the front — P2
 `auth.passwordReset.js:32` builds the reset link from `FRONTEND_URL` alone and falls back to `http://localhost:3000`; the rest uses `FRONT_URL`. A server where only `FRONT_URL` is set mails a dead link.
 **Fix:** `FRONT_URL` everywhere, in one helper; remove `FRONTEND_URL` from `.env.example`, `email.renderer.js` and `deploy/preprod/docker-compose.yml`.
@@ -126,6 +115,15 @@ Read in the code on 2026-12-23, not seen in a browser.
 ### 201. A tab opened from a sub-page keeps the sub-page's scroll — P2
 From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
 **Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
+
+### 202. Small front defects found while harmonising — P2
+- `DemandModal.vue` (`copyEmail`): the copy button of the accepter's block copies the **poster's** address.
+- `AddOrEditDay.vue` (`openTimePicker`): the time picker opens empty for the fixed hours of a day, it reads `newDay[type]` instead of `newDay.default[type]`.
+- `CalendarPanel.vue`: demands of a day are sorted by subtracting `createdAt` texts, which gives `NaN`, so the order is not the intended one.
+- `GlobalSnackbar.vue` draws the text only: a success and an error look the same.
+
+Read in the code on 2026-12-25, not reproduced in a browser.
+**Fix:** the right address and field; compare the texts with `localeCompare`; give the error snackbar the `error` colour and an icon.
 
 ### 160. A refused avatar upload is not reported — P2
 `updateAvatar` (`front/src/services/userService.js:113`) calls `fetch` directly: it does not look at the response status and does not renew an expired access token. After 15 minutes, or on any refusal, the dialog says the avatar was saved and the picture disappears. Read in the code on 2026-12-03, not reproduced.
@@ -167,33 +165,6 @@ One way to do each thing. The rules to follow are in `CLAUDE.md`, "Coding guidel
 ### 187. "Today" is computed in several ways, some a day late after midnight — P2
 `todayKey()` (`front/src/utils/dayFields.js:18`), the shared helper, gives the **UTC** day: between midnight and 1 or 2 a.m. in Paris it is still yesterday. Same in `ShiftCard.vue:248` (is the day past), `VacationCards.vue:39` (the « Aujourd'hui » card), `BirthDateDialog.vue:57` and `TeamChangeDialog.vue:148`. `TeamMembersList.vue:40` and `TeamTimeline.vue:70` use the browser's day, `DemandHeatmapCard.vue:105` and `UpcomingWorkWindow.vue:36` the center's, which is the right one. In the backend, `user.create.js` starts the first team on the UTC day.
 **Fix:** make `todayKey` return the day of the user's center and use it everywhere.
-
-### 191. Small duplicates — P3
-- `Dashboard/DemandCards.vue` and `Demands/OwnDemands.vue` compute the same three lists (pending, upcoming, replacements): move them to `useDemands()`. The filter of the first one is never changed.
-- `TicketStatus.vue` and `MobileStatusChip.vue`: same labels and colours, and only the second knows `done` (« Traité »), which the server accepts.
-- `AddOrEditDay.vue`: the empty day is written three times.
-- `PasswordDialog.vue` and `reset-password.vue`: same password fields and rules.
-- The master's center picker in `RotationsView`, `UserCandidatures`, `UserList` and `admin/demands.vue`.
-- `demand.creation.js:52`: its own copy of `hasOpenDemandOn`.
-- `'Europe/Paris'`: rewritten in `demand.reminder.js:30`, `ActivateRotationDialog.vue`, `CycleDayPicker.vue` and `queries/centers.js`.
-
-### 190. Three demand cards rewrite the same display logic — P3
-`DemandCard.vue`, `OwnDemandCard.vue` and `DemandModal.vue` (`components/Demands/DemandCards/`) each have their own `poster`, `accepter`, `getShiftHours`, `getShiftEndsNextDay`, `hasVariablePoints`, `totalPoints` or `timeSinceCreation`; `Admin/AdminDemandCard.vue` has another version that ignores the chosen variation, shows raw English types and statuses, and keeps a dead Vue 2 `filters` block (line 244). The wrong points of #182 come from this.
-**Fix:** one composable `useDemandDisplay(demand)`, then the four files. Best done with #182.
-
-### 192. Shared helpers that are not used everywhere — P3
-- Ids compared with `===` in about 30 front files, and with `String()` or `toString()` in `Rule.js:36`, `center.map.js:57`, `stat.center.js:94,114`, `demand.creation.js:68`, `user.sanitizePeriod.js:96,207,210`: `sameId`.
-- « Is this the master admin » written 27 times in 18 front files: a getter of `authStore`.
-- Errors shown with `showNotification` and `error` or `onError` (20 calls) next to 49 `showError`; successes in `success`, `onSuccess` or `onPrimary` (47 calls): add `showSuccess`.
-- Dates formatted by hand in `TicketList.vue`, `TransactionHistory.vue`, `UserCardDetails.vue`, `TeamOccurrence.vue`: `utils/formatDate.js`, `formatDay`.
-
-One helper per change, across the whole front, rather than file by file.
-
-### 193. Conventions that drift — P3
-- Events: 58 in kebab-case, 35 in camelCase. `<script>` before `<template>` in 16 files. `lang="ts"` in 7 components, plain JavaScript elsewhere.
-- Backend: 2 or 4 spaces (81 and 118 files); English messages in `rule.service.js`, `user.list.js:59`, `user.points.js:16`, `rotation.activation.js:366`; `{ success: true }` in the answers of `announcement`, `banner` and `stat`, against the documented shape; the same populate list of `posterShift` about ten times.
-
-**Fix:** let the tools decide (Prettier and ESLint, in the front's planned formatting commit, then for the backend too). Correct the rest when a file is touched.
 
 ---
 

@@ -46,28 +46,30 @@
   </base-dialog>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { useDate } from 'vuetify';
 import { Temporal } from 'temporal-polyfill';
-
-const DEFAULT_TIME_ZONE = 'Europe/Paris';
+import { DEFAULT_TIME_ZONE } from '@/utils/dayFields';
 
 // ─── Emits ───────────────────────────────────────────────────────────────────
-const emit = defineEmits<{
-  onSubmit: [date: Date];
-}>();
+const emit = defineEmits(['on-submit']);
 
 // ─── Props ───────────────────────────────────────────────────────────────────
-const props = defineProps<{ timeZone?: string }>();
+const props = defineProps({
+  timeZone: {
+    type: String,
+    default: undefined,
+  },
+});
 
 // ─── Models ──────────────────────────────────────────────────────────────────
-const modelValue = defineModel<boolean>({ required: true });
+const modelValue = defineModel({ type: Boolean, required: true });
 
 const date = useDate();
-const selectedDate = ref<Date | null>(null);
+const selectedDate = ref(null);
 // Premier jour activable : aujourd'hui dans le fuseau du centre (le serveur applique la même règle)
 const minDate = computed(() => {
-  let today: Temporal.PlainDate;
+  let today;
   try {
     today = Temporal.Now.plainDateISO(props.timeZone || DEFAULT_TIME_ZONE);
   } catch {
@@ -78,13 +80,13 @@ const minDate = computed(() => {
 
 const formattedDate = computed(() => (selectedDate.value ? date.format(selectedDate.value, 'keyboardDate') : ''));
 
-function updateDate(newDate: Date): void {
+function updateDate(newDate) {
   selectedDate.value = newDate;
 }
 
-function submit(): void {
+function submit() {
   if (!selectedDate.value) return;
-  emit('onSubmit', selectedDate.value);
+  emit('on-submit', selectedDate.value);
   modelValue.value = false;
 }
 </script>

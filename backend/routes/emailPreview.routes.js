@@ -8,7 +8,8 @@ import { renderMail } from '../services/email/email.renderer.js';
 // `email.samples.js`, rien de réel n'y figure, d'où l'absence d'authentification.
 const router = express.Router();
 
-const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const escapeHtml = (text) =>
+  String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // Le décor est chargé depuis ce même serveur, pas depuis l'adresse publique du site
 const assetsUrlOf = (req) => `${req.protocol}://${req.get('host')}/api/mail-assets`;

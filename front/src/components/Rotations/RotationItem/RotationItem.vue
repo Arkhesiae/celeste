@@ -38,8 +38,8 @@
           <v-tooltip activator="parent" location="top" text="Ses jours sont librement modifiables" />
         </v-chip>
         <v-menu v-if="isAdmin" location="bottom end" @click.stop>
-          <template #activator="{ props }">
-            <v-btn icon v-bind="props" variant="text" color="default">
+          <template #activator="{ props: activatorProps }">
+            <v-btn icon v-bind="activatorProps" variant="text" color="default">
               <v-icon>mdi-dots-vertical</v-icon>
             </v-btn>
           </template>
@@ -196,16 +196,12 @@ const handleQuickDayEdit = async (updatedDay, { confirm = false } = {}) => {
       showDayConfirmation.value = true;
       return;
     }
-    snackbarStore.showNotification('Jour modifié', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Jour modifié');
     showEditDayDialog.value = false;
     showDayDetail.value = false;
   } catch (error) {
     console.error('Erreur lors de la mise à jour du jour :', error);
-    snackbarStore.showNotification(
-      error.message || 'Erreur lors de la modification du jour',
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError(error.message || 'Erreur lors de la modification du jour');
   }
 };
 
@@ -218,13 +214,9 @@ const confirmDayEdit = async () => {
 const handleDuplicate = async (rotation) => {
   try {
     await duplicateRotation(rotation._id);
-    snackbarStore.showNotification('Tour de service dupliqué avec succès', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Tour de service dupliqué avec succès');
   } catch {
-    snackbarStore.showNotification(
-      'Erreur lors de la duplication du tour de service',
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Erreur lors de la duplication du tour de service');
   }
 };
 

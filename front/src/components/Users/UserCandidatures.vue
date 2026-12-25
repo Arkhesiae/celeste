@@ -2,25 +2,7 @@
   <v-container>
     <MainTitle title="Nouvelles inscriptions" subtitle="Gérer les nouvelles inscriptions">
       <template #actions>
-        <v-select
-          v-if="authStore.userData.adminType === 'master'"
-          v-model="selectedCenterId"
-          :items="centers"
-          :item-props="
-            (center) => ({
-              title: center.name,
-              subtitle: center.oaci,
-            })
-          "
-          item-value="_id"
-          label="Sélectionner un centre"
-          variant="solo-filled"
-          rounded="xl"
-          flat
-          min-width="200px"
-          max-width="300px"
-          @update:model-value="handleCenterChange"
-        />
+        <CenterPicker v-model="selectedCenterId" @update:model-value="handleCenterChange" />
       </template>
     </MainTitle>
 
@@ -38,7 +20,7 @@
                 <UserAvatar :size="40" :user="user" :letter-count="2" :ring="false" color="primary" class="mr-2" />
                 <div class="d-flex flex-column">
                   <div style="line-height: 1.2" class="text-body-large">
-                    {{ user.name }} {{ user.lastName.toUpperCase() }}
+                    {{ fullName(user) }}
                   </div>
                   <div style="line-height: 1.2" class="text-body-small text-medium-emphasis">
                     {{ user.email }}
@@ -85,6 +67,8 @@ import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useAllTeams, useMyCenterTeams } from '@/queries/teams';
 import { useCenters } from '@/queries/centers';
+import { sameId } from '@/utils/ids';
+import { fullName } from '@/utils/names';
 
 const snackbarStore = useSnackbarStore();
 const authStore = useAuthStore();
@@ -94,25 +78,24 @@ const confirmDialog = ref(false);
 const confirmMessage = ref('');
 const confirmAction = ref('');
 const selectedUser = ref(null);
-const isMaster = computed(() => authStore.userData.adminType === 'master');
 // `null` : tous les centres (administrateur principal)
-const selectedCenterId = ref(isMaster.value ? null : authStore.userData.centerId);
+const selectedCenterId = ref(authStore.isMaster ? null : authStore.userData.centerId);
 const { users: listedUsers, refresh: refreshUsers } = useUserList(() => selectedCenterId.value ?? 'all');
 const { approvePendingUser, deletePendingUser } = useUserActions();
 const { teams: allTeams } = useAllTeams();
 const { teams: myTeams } = useMyCenterTeams();
-const teams = computed(() => (isMaster.value ? allTeams.value : myTeams.value));
+const teams = computed(() => (authStore.isMaster ? allTeams.value : myTeams.value));
 
 const pendingUsers = computed(() => {
   let users = listedUsers.value.filter((user) => user.registrationStatus === 'pending');
 
   // Si c'est un admin local, ne montrer que les utilisateurs de son centre
-  if (authStore.userData.adminType !== 'master') {
-    users = users.filter((user) => user.centerId === authStore.userData.centerId);
+  if (!authStore.isMaster) {
+    users = users.filter((user) => sameId(user.centerId, authStore.userData.centerId));
   }
   // Si un centre est sélectionné, filtrer par ce centre
   else if (selectedCenterId.value) {
-    users = users.filter((user) => user.centerId === selectedCenterId.value);
+    users = users.filter((user) => sameId(user.centerId, selectedCenterId.value));
   }
 
   return users;
@@ -120,7 +103,7 @@ const pendingUsers = computed(() => {
 
 const userCurrentTeam = computed(() => (user) => {
   if (user.currentTeam) {
-    const team = teams.value?.find((team) => team._id === user.currentTeam.teamId);
+    const team = teams.value?.find((team) => sameId(team, user.currentTeam.teamId));
     return team ? 'Équipe ' + team.name : 'Équipe inconnue';
   } else {
     return 'Aucune équipe';
@@ -129,7 +112,7 @@ const userCurrentTeam = computed(() => (user) => {
 
 const userCenter = computed(() => (user) => {
   if (user.centerId) {
-    const center = centers.value?.find((center) => center._id === user.centerId);
+    const center = centers.value?.find((center) => sameId(center, user.centerId));
     return center ? center.name : 'Centre inconnu';
   } else {
     return 'Aucun centre';
@@ -156,18 +139,14 @@ const handleConfirmAction = async () => {
   try {
     if (confirmAction.value === 'approve') {
       await approvePendingUser(selectedUser.value._id);
-      snackbarStore.showNotification('Inscription approuvée', 'onSuccess', 'mdi-check-circle');
+      snackbarStore.showSuccess('Inscription approuvée');
     } else {
       await deletePendingUser(selectedUser.value._id);
-      snackbarStore.showNotification('Inscription rejetée', 'onSuccess', 'mdi-check-circle');
+      snackbarStore.showSuccess('Inscription rejetée');
     }
   } catch (error) {
     console.error("Erreur lors de l'action:", error);
-    snackbarStore.showNotification(
-      'Erreur lors ' + (confirmAction.value === 'approve' ? "de l'approbation" : 'du rejet'),
-      'onError',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError('Erreur lors ' + (confirmAction.value === 'approve' ? "de l'approbation" : 'du rejet'));
   } finally {
     confirmDialog.value = false;
     selectedUser.value = null;
@@ -177,7 +156,7 @@ const handleConfirmAction = async () => {
 const handleCenterChange = async () => {
   try {
     await refreshUsers(true);
-    snackbarStore.showNotification('Utilisateurs chargés', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Utilisateurs chargés');
   } catch (error) {
     console.error('Erreur lors du chargement des utilisateurs:', error);
     snackbarStore.showError('Erreur lors du chargement des utilisateurs');
@@ -188,7 +167,7 @@ onMounted(async () => {
   try {
     await Promise.all([refreshUsers(true), refreshCenters(true)]);
 
-    snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Données chargées');
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
     snackbarStore.showError('Erreur lors du chargement des données');

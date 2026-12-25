@@ -28,26 +28,35 @@
   </v-dialog>
 </template>
 
-<script setup lang="ts">
-interface Props {
-  title?: string;
-  icon?: string | null;
-  maxWidth?: number | string;
-  minWidth?: number | string;
-  persistent?: boolean;
-  divider?: boolean;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  title: '',
-  icon: null,
-  maxWidth: 560,
-  minWidth: 280,
-  persistent: false,
-  divider: false,
+<script setup>
+const props = defineProps({
+  title: {
+    type: String,
+    default: '',
+  },
+  icon: {
+    type: String,
+    default: null,
+  },
+  maxWidth: {
+    type: [Number, String],
+    default: 560,
+  },
+  minWidth: {
+    type: [Number, String],
+    default: 280,
+  },
+  persistent: {
+    type: Boolean,
+    default: false,
+  },
+  divider: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const modelValue = defineModel<boolean>({ default: false });
+const modelValue = defineModel({ type: Boolean, default: false });
 
 const slots = useSlots();
 const hasIcon = computed(() => !!props.icon || !!slots.icon);

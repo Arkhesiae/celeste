@@ -28,7 +28,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_PASSWORD_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_PASSWORD_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -53,18 +54,26 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-const post = (path, body = {}, { cookie, accessToken } = {}) => fetch(base + path, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    ...(cookie && { Cookie: cookie }),
-    ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
-  },
-  body: JSON.stringify(body),
-});
+const post = (path, body = {}, { cookie, accessToken } = {}) =>
+  fetch(base + path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(cookie && { Cookie: cookie }),
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
+    body: JSON.stringify(body),
+  });
 
 const makeUser = async (email, extra = {}) =>
-  User.create({ name: 'U', lastName: 'V', email, password: await bcrypt.hash('first-secret', 4), registrationStatus: 'verified', ...extra });
+  User.create({
+    name: 'U',
+    lastName: 'V',
+    email,
+    password: await bcrypt.hash('first-secret', 4),
+    registrationStatus: 'verified',
+    ...extra,
+  });
 
 /** Une session, comme un navigateur : son cookie et son jeton d'accès */
 const login = async (email, password) => {
@@ -102,13 +111,19 @@ test('changing a password needs the current one and a long enough new one, and c
 
 test('a reset needs a long enough password and closes every session', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  await makeUser('reset@x.fr', { resetPasswordToken: 'reset-token', resetPasswordExpires: new Date(Date.now() + 3600_000) });
+  await makeUser('reset@x.fr', {
+    resetPasswordToken: 'reset-token',
+    resetPasswordExpires: new Date(Date.now() + 3600_000),
+  });
   const { phone, desktop } = await twoSessions('reset@x.fr');
 
   assert.equal((await post('/auth/reset-password', { token: 'reset-token', newPassword: 'short' })).status, 400);
   assert.ok(await renews(phone));
 
-  assert.equal((await post('/auth/reset-password', { token: 'reset-token', newPassword: 'second-secret' })).status, 200);
+  assert.equal(
+    (await post('/auth/reset-password', { token: 'reset-token', newPassword: 'second-secret' })).status,
+    200,
+  );
   assert.deepEqual([await renews(phone), await renews(desktop)], [false, false]);
   await login('reset@x.fr', 'second-secret');
 });

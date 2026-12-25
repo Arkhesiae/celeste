@@ -1,69 +1,75 @@
 import mongoose from 'mongoose';
 
-const acknowledgedBySchema = new mongoose.Schema({
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
+const acknowledgedBySchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    acknowledgedAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
-  acknowledgedAt: {
-    type: Date,
-    default: Date.now
-  }
-}, { _id: false });
+  { _id: false },
+);
 
-const bannerSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    trim: true
+const bannerSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    message: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    type: {
+      type: String,
+      enum: ['info', 'warning', 'maintenance', 'update'],
+      default: 'info',
+    },
+    isPermanent: {
+      type: Boolean,
+      default: false,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    isGlobal: {
+      type: Boolean,
+      default: true,
+    },
+    centerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Center',
+      default: null,
+    },
+    // `null` quand le compte de l'auteur a été supprimé : la bannière reste (et doit rester enregistrable, un « lu » la réenregistre)
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    acknowledgedBy: {
+      type: [acknowledgedBySchema],
+      default: [],
+    },
+    expiresAt: {
+      type: Date,
+      default: null,
+    },
   },
-  message: {
-    type: String,
-    required: true,
-    trim: true
+  {
+    timestamps: true,
+    // Les bannières s'appelaient « annonces publiques » : la collection garde son ancien nom pour ne pas migrer les données
+    collection: 'publicannouncements',
   },
-  type: {
-    type: String,
-    enum: ['info', 'warning', 'maintenance', 'update'],
-    default: 'info'
-  },
-  isPermanent: {
-    type: Boolean,
-    default: false
-  },
-  isActive: {
-    type: Boolean,
-    default: true
-  },
-  isGlobal: {
-    type: Boolean,
-    default: true
-  },
-  centerId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Center',
-    default: null
-  },
-  // `null` quand le compte de l'auteur a été supprimé : la bannière reste (et doit rester enregistrable, un « lu » la réenregistre)
-  createdBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    default: null
-  },
-  acknowledgedBy: {
-    type: [acknowledgedBySchema],
-    default: []
-  },
-  expiresAt: {
-    type: Date,
-    default: null
-  }
-}, {
-  timestamps: true,
-  // Les bannières s'appelaient « annonces publiques » : la collection garde son ancien nom pour ne pas migrer les données
-  collection: 'publicannouncements'
-});
+);
 
 // Indexes for common query patterns
 bannerSchema.index({ isActive: 1, isGlobal: 1, createdAt: -1 });

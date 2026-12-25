@@ -28,7 +28,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_REMOVED_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_REMOVED_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -52,15 +53,27 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-test('les routes sans appelant n\'existent plus, leurs voisines répondent', async (t) => {
+test("les routes sans appelant n'existent plus, leurs voisines répondent", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const center = await Center.create({
+    name: 'A',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
   const master = await User.create({
-    name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
-    registrationStatus: 'verified', centerId: center._id, isAdmin: true, adminType: 'master',
+    name: 'U',
+    lastName: 'V',
+    email: `${new mongoose.Types.ObjectId()}@x.fr`,
+    password: await bcrypt.hash('x', 4),
+    registrationStatus: 'verified',
+    centerId: center._id,
+    isAdmin: true,
+    adminType: 'master',
   });
   const token = generateAccessToken({ userId: master._id, isAdmin: true, adminType: 'master', centerId: center._id });
-  const status = async (method, path) => (await fetch(base + path, { method, headers: { Authorization: `Bearer ${token}` } })).status;
+  const status = async (method, path) =>
+    (await fetch(base + path, { method, headers: { Authorization: `Bearer ${token}` } })).status;
   const id = new mongoose.Types.ObjectId();
 
   for (const [method, path] of [

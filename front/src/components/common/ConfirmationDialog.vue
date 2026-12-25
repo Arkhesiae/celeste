@@ -17,41 +17,52 @@
   </base-dialog>
 </template>
 
-<script setup lang="ts">
-const modelValue = defineModel<boolean>({ default: false });
+<script setup>
+const modelValue = defineModel({ type: Boolean, default: false });
 
-const props = withDefaults(
-  defineProps<{
-    title: string;
-    text: string;
-    icon?: string;
-    confirmText?: string;
-    cancelText?: string;
-    isConfirmDisabled?: boolean;
-    iconColor?: string;
-    confirmColor?: string;
-  }>(),
-  {
-    icon: '',
-    confirmText: 'Confirmer',
-    cancelText: 'Annuler',
-    isConfirmDisabled: false,
-    iconColor: 'primary',
-    confirmColor: 'primary',
+const props = defineProps({
+  title: {
+    type: String,
+    required: true,
   },
-);
+  text: {
+    type: String,
+    required: true,
+  },
+  icon: {
+    type: String,
+    default: '',
+  },
+  confirmText: {
+    type: String,
+    default: 'Confirmer',
+  },
+  cancelText: {
+    type: String,
+    default: 'Annuler',
+  },
+  isConfirmDisabled: {
+    type: Boolean,
+    default: false,
+  },
+  iconColor: {
+    type: String,
+    default: 'primary',
+  },
+  confirmColor: {
+    type: String,
+    default: 'primary',
+  },
+});
 
-const emit = defineEmits<{
-  confirm: [];
-  cancel: [];
-}>();
+const emit = defineEmits(['confirm', 'cancel']);
 
-const handleConfirm = (): void => {
+const handleConfirm = () => {
   emit('confirm');
   modelValue.value = false;
 };
 
-const handleCancel = (): void => {
+const handleCancel = () => {
   emit('cancel');
   modelValue.value = false;
 };

@@ -49,10 +49,10 @@ const props = defineProps({
 const copyToClipboard = async () => {
   try {
     await navigator.clipboard.writeText(props.email);
-    snackbarStore.showNotification('Email copié dans le presse-papiers', 'success', 'mdi-check');
+    snackbarStore.showSuccess('Email copié dans le presse-papiers');
   } catch (error) {
     console.error('Erreur lors de la copie :', error);
-    snackbarStore.showNotification("Erreur lors de la copie de l'email", 'error', 'mdi-alert-circle');
+    snackbarStore.showError("Erreur lors de la copie de l'email");
   }
 };
 </script>

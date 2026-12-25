@@ -24,9 +24,11 @@ VITE_USER_PASS=user
 - Installer les dépendances : `npm install` dans `/backend/`, puis dans `/front/`
 - Règles de code (backend et front) : `CLAUDE.md`, section « Coding guidelines »
 
-# Qualité du code du front
+# Qualité du code
 
 Dans `/front/` : `npm run lint:check` (ESLint, sans modifier), `npm run lint` (ESLint `--fix`), `npm run format:check` / `npm run format`
 (Prettier : `.prettierrc.json`, aligné sur `.editorconfig`). ESLint vérifie la justesse (Vue `<script setup>` imposé, variables
-inutilisées...), Prettier seul décide de la mise en forme. Ne reformatez pas le code que votre changement ne touche pas : le premier
-`npm run format` sur toute la base se fait dans un commit à part.
+inutilisées ou non déclarées, évènements en kebab-case...), Prettier seul décide de la mise en forme. Tout le code est au
+format Prettier depuis le 25/12/2026 : lancez `format` puis `lint` avant un commit.
+
+Dans `/backend/` : `npm run format:check` / `npm run format` (mêmes réglages Prettier que le front, pas d’ESLint).

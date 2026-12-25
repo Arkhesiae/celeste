@@ -17,24 +17,24 @@ import { mod } from '../../utils/math.js';
 /** Début de cycle effectif d'une équipe (PlainDate) ou null s'il n'est pas défini */
 // TEMPORARY(day-fields): le repli sur Team.cycleStartDate disparait quand tous les centres sont migres (ancre + decalage) ; la fonction ne gardera que la branche ancre.
 const cycleStartOf = (team, center) => {
-    const anchorDay = Number.isInteger(team?.cycleOffset) ? center?.cycleAnchorDay : null;
-    if (anchorDay) {
-        return toPlainDate(anchorDay).add({ days: team.cycleOffset });
-    }
-    return team?.cycleStartDate ? toPlainDate(team.cycleStartDate) : null;
+  const anchorDay = Number.isInteger(team?.cycleOffset) ? center?.cycleAnchorDay : null;
+  if (anchorDay) {
+    return toPlainDate(anchorDay).add({ days: team.cycleOffset });
+  }
+  return team?.cycleStartDate ? toPlainDate(team.cycleStartDate) : null;
 };
 
 /** Offset d'une équipe par rapport à l'ancre : son `cycleOffset`, sinon celui que donne l'ancien `cycleStartDate` ; null si inconnu */
 // TEMPORARY(day-fields): le repli disparait avec Team.cycleStartDate ; il ne restera que `team.cycleOffset`.
 export const effectiveOffset = (team, anchor, total) => {
-    if (Number.isInteger(team.cycleOffset)) return team.cycleOffset;
-    if (team.cycleStartDate) return mod(daysBetween(anchor, team.cycleStartDate), total);
-    return null;
+  if (Number.isInteger(team.cycleOffset)) return team.cycleOffset;
+  if (team.cycleStartDate) return mod(daysBetween(anchor, team.cycleStartDate), total);
+  return null;
 };
 
 /** Indice (0-based) du jour de la rotation pour `date`, selon le début de cycle de l'équipe ; null si inconnu */
 export const cycleDayIndex = (team, center, date, total) => {
-    const start = cycleStartOf(team, center);
-    if (!start || !total) return null;
-    return mod(daysBetween(start, date), total);
+  const start = cycleStartOf(team, center);
+  if (!start || !total) return null;
+  return mod(daysBetween(start, date), total);
 };

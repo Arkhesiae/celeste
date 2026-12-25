@@ -1,7 +1,5 @@
-// Modification importante (2026-11-29) : il ne reste qu'une façon d'afficher un message, `showNotification`. Les quatre anciennes
-// (`showSuccess`, `showError`, `showInfo`, `showMessage`) et la seconde file sont supprimées : son composant
-// (`AdditionnalSnackbar`) lisait un membre que le store n'exposait pas, il n'a jamais rien affiché. `showError` (2026-12-08) est de retour, mais comme
-// simple raccourci de `showNotification` pour les erreurs : une couleur et une icône pour toutes.
+// Un message en bas de l'écran : `showSuccess` quand une action a réussi, `showError` quand elle a échoué, et rien d'autre : la couleur et
+// l'icône ne se choisissent pas à l'appel.
 import { defineStore, acceptHMRUpdate } from 'pinia';
 import { ref } from 'vue';
 
@@ -12,27 +10,21 @@ import { ref } from 'vue';
 export const useSnackbarStore = defineStore('snackbar', () => {
   const messageQueue = ref([]);
 
-  /**
-   * @param {string} message
-   * @param {string} [color] - couleur de l'icône
-   * @param {string} [icon]
-   * @param {number} [timeout] - en millisecondes
-   */
-  function showNotification(message, color = 'success', icon = 'mdi-check-circle', timeout = 3000) {
+  const show = (message, color, icon, timeout = 3000) => {
     messageQueue.value.push({ message, icon, timeout, iconColor: color });
+  };
+
+  /** Une réussite, toujours de la même façon (couleur et icône) */
+  function showSuccess(message, timeout) {
+    show(message, 'success', 'mdi-check-circle', timeout);
   }
 
-  /**
-   * Une erreur, toujours de la même façon (couleur et icône) : à utiliser pour tout message d'échec plutôt que de répéter
-   * `showNotification(message, 'onError', icône)`.
-   * @param {string} message
-   * @param {number} [timeout] - en millisecondes
-   */
+  /** Une erreur, toujours de la même façon (couleur et icône) */
   function showError(message, timeout) {
-    showNotification(message, 'onError', 'mdi-alert-circle-outline', timeout);
+    show(message, 'onError', 'mdi-alert-circle-outline', timeout);
   }
 
-  return { messageQueue, showNotification, showError };
+  return { messageQueue, showSuccess, showError };
 });
 
 if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useSnackbarStore, import.meta.hot));

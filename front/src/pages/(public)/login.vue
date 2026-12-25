@@ -1,7 +1,7 @@
-<script setup></script>
-
 <template>
   <LoginComponent />
 </template>
+
+<script setup></script>
 
 <style scoped></style>

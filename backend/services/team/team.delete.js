@@ -27,13 +27,14 @@ import { notifyDemandChanges } from '../email/demand/demand.changeNotifications.
 
 /** Refuse (403) à qui n'est pas l'administrateur principal la suppression d'une équipe nécessaire à un tour */
 const assertMayDelete = (shortage, actor) => {
-    if (shortage && actor?.adminType !== 'master') {
-        throw new AppError(
-            `Cette équipe est nécessaire au tour de service : il n'en resterait que ${shortage.teamsAfter} pour ${shortage.requiredTeams} jours. `
-            + 'Contactez l\'administrateur principal.',
-            403, 'TEAM_NEEDED_BY_ROTATION',
-        );
-    }
+  if (shortage && actor?.adminType !== 'master') {
+    throw new AppError(
+      `Cette équipe est nécessaire au tour de service : il n'en resterait que ${shortage.teamsAfter} pour ${shortage.requiredTeams} jours. ` +
+        "Contactez l'administrateur principal.",
+      403,
+      'TEAM_NEEDED_BY_ROTATION',
+    );
+  }
 };
 
 /**
@@ -43,17 +44,17 @@ const assertMayDelete = (shortage, actor) => {
  * @returns {Promise<Array<{ user: Object, teams: Array, periods: Array<{ from: string, to: string|null }> }>>}
  */
 const planDeparture = async (team, today, session = null) => {
-    const users = await User.find({ 'teams.teamId': team._id }).select('name lastName teams').session(session);
+  const users = await User.find({ 'teams.teamId': team._id }).select('name lastName teams').session(session);
 
-    return users.flatMap((user) => {
-        const teams = removeTeamFromOccurrences(user.teams, team._id, today);
-        if (!teams) return [];
-        const changes = diffTeamSegments(buildTeamSegments(user.teams), buildTeamSegments(teams));
-        // « Sans équipe » : au moins un jour où rien ne remplace l'équipe supprimée (celui qui ne perd qu'un renfort ou une
-        // affectation à venir retrouve la sienne)
-        const leftWithoutTeam = changes.some((change) => change.newTeam === null);
-        return [{ user, teams, periods: changes.map(({ from, to }) => ({ from, to })), leftWithoutTeam }];
-    });
+  return users.flatMap((user) => {
+    const teams = removeTeamFromOccurrences(user.teams, team._id, today);
+    if (!teams) return [];
+    const changes = diffTeamSegments(buildTeamSegments(user.teams), buildTeamSegments(teams));
+    // « Sans équipe » : au moins un jour où rien ne remplace l'équipe supprimée (celui qui ne perd qu'un renfort ou une
+    // affectation à venir retrouve la sienne)
+    const leftWithoutTeam = changes.some((change) => change.newTeam === null);
+    return [{ user, teams, periods: changes.map(({ from, to }) => ({ from, to })), leftWithoutTeam }];
+  });
 };
 
 const todayOf = async (team) => todayIn(await getCenterTimeZone(team.center)).toString();
@@ -68,26 +69,26 @@ const uniqueById = (items) => [...new Map(items.map((item) => [item.id, item])).
  * @returns {Promise<{ team: { _id, name: string }, from: string, shortage: Object|null,
  *   members: Array<{ userId, name: string, leftWithoutTeam: boolean, demands: Array, entries: Array }> }>}
  */
-export async function previewTeamDeletion (teamId, { actor } = {}) {
-    const team = await findLiveTeam(teamId);
-    const today = await todayOf(team);
-    const shortage = await teamShortageAfterRemoval(team.center, today);
-    assertMayDelete(shortage, actor);
+export async function previewTeamDeletion(teamId, { actor } = {}) {
+  const team = await findLiveTeam(teamId);
+  const today = await todayOf(team);
+  const shortage = await teamShortageAfterRemoval(team.center, today);
+  assertMayDelete(shortage, actor);
 
-    const members = [];
-    for (const { user, periods, leftWithoutTeam } of await planDeparture(team, today)) {
-        const impacts = [];
-        for (const period of periods) impacts.push(await previewUserPeriodImpact(user._id, period));
-        members.push({
-            userId: user._id,
-            name: fullName(user),
-            leftWithoutTeam,
-            demands: uniqueById(impacts.flatMap((impact) => impact.demands)),
-            entries: uniqueById(impacts.flatMap((impact) => impact.entries)),
-        });
-    }
+  const members = [];
+  for (const { user, periods, leftWithoutTeam } of await planDeparture(team, today)) {
+    const impacts = [];
+    for (const period of periods) impacts.push(await previewUserPeriodImpact(user._id, period));
+    members.push({
+      userId: user._id,
+      name: fullName(user),
+      leftWithoutTeam,
+      demands: uniqueById(impacts.flatMap((impact) => impact.demands)),
+      entries: uniqueById(impacts.flatMap((impact) => impact.entries)),
+    });
+  }
 
-    return { team: { _id: team._id, name: team.name }, from: today, shortage, members };
+  return { team: { _id: team._id, name: team.name }, from: today, shortage, members };
 }
 
 /**
@@ -97,37 +98,43 @@ export async function previewTeamDeletion (teamId, { actor } = {}) {
  *   pas notifié par email) ; `acknowledgeShortage` : exigé, en plus du rôle, quand le tour manquerait d'équipes
  * @returns {Promise<{ members: number, cancelled: number, withdrawn: number, deactivated: number }>}
  */
-export async function deleteTeam (teamId, { actor, acknowledgeShortage = false } = {}) {
-    const done = await inTransaction(async (session) => {
-        const team = await findLiveTeam(teamId, { session });
-        const today = await todayOf(team);
-        // Relu dans la transaction : l'aperçu a pu être pris quand le centre avait assez d'équipes
-        const shortage = await teamShortageAfterRemoval(team.center, today, { session });
-        assertMayDelete(shortage, actor);
-        if (shortage && !acknowledgeShortage) {
-            throw new AppError('Confirmez qu\'une vacation du tour de service ne sera plus tenue par aucune équipe.', 400, 'TEAM_SHORTAGE_NOT_ACKNOWLEDGED');
-        }
-        const departures = await planDeparture(team, today, session);
+export async function deleteTeam(teamId, { actor, acknowledgeShortage = false } = {}) {
+  const done = await inTransaction(async (session) => {
+    const team = await findLiveTeam(teamId, { session });
+    const today = await todayOf(team);
+    // Relu dans la transaction : l'aperçu a pu être pris quand le centre avait assez d'équipes
+    const shortage = await teamShortageAfterRemoval(team.center, today, { session });
+    assertMayDelete(shortage, actor);
+    if (shortage && !acknowledgeShortage) {
+      throw new AppError(
+        "Confirmez qu'une vacation du tour de service ne sera plus tenue par aucune équipe.",
+        400,
+        'TEAM_SHORTAGE_NOT_ACKNOWLEDGED',
+      );
+    }
+    const departures = await planDeparture(team, today, session);
 
-        const periods = departures.flatMap(({ user, periods: own }) => own.map((period) => ({ userId: user._id, ...period })));
-        const sanitized = await sanitizeUserPeriods(periods, { session });
+    const periods = departures.flatMap(({ user, periods: own }) =>
+      own.map((period) => ({ userId: user._id, ...period })),
+    );
+    const sanitized = await sanitizeUserPeriods(periods, { session });
 
-        for (const { user, teams } of departures) {
-            // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma ne doit pas bloquer la suppression
-            await User.updateOne({ _id: user._id }, { $set: { teams } }, { session });
-        }
-        await Team.updateOne({ _id: team._id }, { $set: { deleted: true } }, { session });
+    for (const { user, teams } of departures) {
+      // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma ne doit pas bloquer la suppression
+      await User.updateOne({ _id: user._id }, { $set: { teams } }, { session });
+    }
+    await Team.updateOne({ _id: team._id }, { $set: { deleted: true } }, { session });
 
-        return { ...sanitized, members: departures.length };
-    });
+    return { ...sanitized, members: departures.length };
+  });
 
-    // Après le commit uniquement : une suppression annulée n'envoie rien
-    notifyDemandChanges({ cancelledIds: done.cancelled, withdrawn: done.withdrawn, actorId: actor?.userId });
+  // Après le commit uniquement : une suppression annulée n'envoie rien
+  notifyDemandChanges({ cancelledIds: done.cancelled, withdrawn: done.withdrawn, actorId: actor?.userId });
 
-    return {
-        members: done.members,
-        cancelled: done.cancelled.length,
-        withdrawn: done.withdrawn.length,
-        deactivated: done.deactivated,
-    };
+  return {
+    members: done.members,
+    cancelled: done.cancelled.length,
+    withdrawn: done.withdrawn.length,
+    deactivated: done.deactivated,
+  };
 }

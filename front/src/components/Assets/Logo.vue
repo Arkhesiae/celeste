@@ -1,32 +1,3 @@
-<script setup>
-// Le logo du site (source : assets/LOGO2.svg). La corne et le socle gardent les dégradés du fichier ; le corps, blanc dans le fichier,
-// prend la couleur du texte du thème pour rester lisible en clair comme en sombre. Un parent peut les remplacer par `--logo-accent`
-// (corne et socle, sans dégradé) et `--logo-ink` (corps). Le cadre suit les bords du dessin, poussé à droite comme l'ancien pour paraître centré.
-// Les dégradés ont un id propre à chaque instance (plusieurs logos par page).
-// Couleurs par props, chacune un nom de couleur du thème (`primary`, `onSurface`...) ou une couleur CSS (`#fff`, `currentColor`...) :
-// `horn` (la corne), `arrows` (les deux flèches du corps), `base` (le socle, son reflet compris). Une prop vide garde le rendu par défaut
-// (dégradé, ou couleur du texte pour les flèches), que `--logo-accent` / `--logo-ink` peuvent encore remplacer.
-import { useTheme } from 'vuetify';
-
-const props = defineProps({
-  horn: { type: String, default: null },
-  arrows: { type: String, default: null },
-  base: { type: String, default: null },
-});
-
-const theme = useTheme();
-const id = useId();
-
-const resolve = (color) => (color in theme.current.value.colors ? `rgb(var(--v-theme-${color}))` : color);
-const accent = (color, gradient) => ({ fill: color ? resolve(color) : `var(--logo-accent, url(#${id}-${gradient}))` });
-
-const hornStyle = computed(() => accent(props.horn, 'horn'));
-const baseStyle = computed(() => accent(props.base, 'base'));
-// Le reflet du socle prend la couleur du socle quand elle est donnée : posé dessus, il ne se voit plus
-const sheenStyle = computed(() => accent(props.base, 'sheen'));
-const arrowsStyle = computed(() => (props.arrows ? { fill: resolve(props.arrows) } : null));
-</script>
-
 <template>
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="170 0 530 818" width="30" height="30" aria-hidden="true">
     <defs>
@@ -82,6 +53,35 @@ const arrowsStyle = computed(() => (props.arrows ? { fill: resolve(props.arrows)
     />
   </svg>
 </template>
+
+<script setup>
+// Le logo du site (source : assets/LOGO2.svg). La corne et le socle gardent les dégradés du fichier ; le corps, blanc dans le fichier,
+// prend la couleur du texte du thème pour rester lisible en clair comme en sombre. Un parent peut les remplacer par `--logo-accent`
+// (corne et socle, sans dégradé) et `--logo-ink` (corps). Le cadre suit les bords du dessin, poussé à droite comme l'ancien pour paraître centré.
+// Les dégradés ont un id propre à chaque instance (plusieurs logos par page).
+// Couleurs par props, chacune un nom de couleur du thème (`primary`, `onSurface`...) ou une couleur CSS (`#fff`, `currentColor`...) :
+// `horn` (la corne), `arrows` (les deux flèches du corps), `base` (le socle, son reflet compris). Une prop vide garde le rendu par défaut
+// (dégradé, ou couleur du texte pour les flèches), que `--logo-accent` / `--logo-ink` peuvent encore remplacer.
+import { useTheme } from 'vuetify';
+
+const props = defineProps({
+  horn: { type: String, default: null },
+  arrows: { type: String, default: null },
+  base: { type: String, default: null },
+});
+
+const theme = useTheme();
+const id = useId();
+
+const resolve = (color) => (color in theme.current.value.colors ? `rgb(var(--v-theme-${color}))` : color);
+const accent = (color, gradient) => ({ fill: color ? resolve(color) : `var(--logo-accent, url(#${id}-${gradient}))` });
+
+const hornStyle = computed(() => accent(props.horn, 'horn'));
+const baseStyle = computed(() => accent(props.base, 'base'));
+// Le reflet du socle prend la couleur du socle quand elle est donnée : posé dessus, il ne se voit plus
+const sheenStyle = computed(() => accent(props.base, 'sheen'));
+const arrowsStyle = computed(() => (props.arrows ? { fill: resolve(props.arrows) } : null));
+</script>
 
 <style scoped>
 .logo__ink {

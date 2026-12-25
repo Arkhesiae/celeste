@@ -46,4 +46,3 @@ export function sameDateKey(a, b) {
   const kb = toDateKey(b);
   return Boolean(ka && kb && ka === kb);
 }
-

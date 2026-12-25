@@ -3,7 +3,10 @@
     <div v-if="dot" class="dot dot-big" :class="dotClass" />
     <v-card
       v-touch-hold.mouse="openMenu"
-      :class="[smAndDown ? ['pl-2', { 'demand-card__mobile': !filled }] : 'pl-4', { 'demand-card--owner': isOwner && !smAndDown }]"
+      :class="[
+        smAndDown ? ['pl-2', { 'demand-card__mobile': !filled }] : 'pl-4',
+        { 'demand-card--owner': isOwner && !smAndDown },
+      ]"
       variant="flat"
       rounded="lg"
       class="demand-card pa-3 flex-1-1"
@@ -35,21 +38,7 @@
           </span>
           <!-- Équipe, date, icônes et points : centrés sur la première ligne du nom, même quand le nom tient sur deux lignes -->
           <div class="d-flex align-center ga-2" style="height: 14px">
-            <div
-              v-if="!isOwner"
-              style="
-                height: 14px;
-                width: 14px;
-                border-radius: 50%;
-                border: 1px solid rgba(var(--v-theme-primary), 0.02);
-                background-color: rgba(var(--v-theme-primary), 0.1);
-              "
-              class="d-flex align-center justify-center"
-            >
-              <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem">{{
-                posterTeamName
-              }}</span>
-            </div>
+            <TeamBadge v-if="!isOwner" :name="teamNameOf(poster?.currentTeam?.teamId)" />
             <div class="dot dot--xs" />
             <span class="text-body-small font-weight-medium text-medium-emphasis">{{
               formatDayMonth(posterDay(demand))
@@ -73,7 +62,7 @@
               title="Liée à une autre demande"
               aria-label="Liée à une autre demande"
             />
-            <v-icon class="opacity-80" v-if="demand?.comment" size="x-small" color="onBackground">
+            <v-icon v-if="demand?.comment" class="opacity-80" size="x-small" color="onBackground">
               mdi-comment-text-outline
             </v-icon>
 
@@ -81,8 +70,8 @@
               <PointIcon :size="18" class="mr-1" />
               <span style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
               <v-icon
+                v-if="hasVariablePoints"
                 class="position-relative"
-                v-if="hasVariablePoints && !demand.accepterId"
                 color="primary"
                 style="top: 0px"
                 icon="mdi-tune"
@@ -101,27 +90,19 @@
       <div class="d-flex align-center ga-2 my-1">
         <div class="d-flex align-center ga-1 flex-wrap">
           <div v-if="firstShift" class="d-flex align-center ga-2">
-            <span :style="{ fontWeight: isFirstShiftBold ? '800' : '500' }" style="font-size: 0.875rem; opacity: 0.7">{{
+            <span :style="{ fontWeight: isAccepted ? '500' : '800' }" style="font-size: 0.875rem; opacity: 0.7">{{
               firstShift
             }}</span>
-            <!-- <span v-if="firstShiftHours" class="text-body-small font-weight-medium text-medium-emphasis"
-              style="font-size: .70rem;">{{ firstShiftHours.startTime }} - {{ firstShiftHours.endTime }}</span> -->
           </div>
           <v-icon
-            class="opacity-80"
             v-if="isAccepted"
+            class="opacity-80"
             size="x-small"
             icon="mdi-arrow-right-drop-circle-outline"
             color="primary"
           />
           <div v-if="secondShift" class="d-flex align-center ga-2">
-            <span
-              :style="{ fontWeight: isSecondShiftBold ? '800' : '500' }"
-              style="font-size: 0.875rem; opacity: 0.7"
-              >{{ secondShift }}</span
-            >
-            <!-- <span v-if="secondShiftHours" class="text-body-small font-weight-medium text-medium-emphasis"
-              style="font-size: .70rem;">{{ secondShiftHours.startTime }} - {{ secondShiftHours.endTime }}</span> -->
+            <span style="font-size: 0.875rem; opacity: 0.7; font-weight: 800">{{ secondShift }}</span>
           </div>
         </div>
         <div class="mt-0">
@@ -157,23 +138,9 @@
                 :class="isAccepter ? 'text-primary' : ''"
                 style="max-width: 150px; font-size: 0.75rem; line-height: 1.15"
               >
-                <span class="text-truncate">{{ accepterName }}</span>
+                <span class="text-truncate">{{ fullName(accepter) }}</span>
               </span>
-              <div
-                v-if="!isAccepter"
-                style="
-                  height: 14px;
-                  width: 14px;
-                  border-radius: 50%;
-                  border: 1px solid rgba(var(--v-theme-primary), 0.02);
-                  background-color: rgba(var(--v-theme-primary), 0.1);
-                "
-                class="d-flex align-center justify-center"
-              >
-                <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem">{{
-                  accepterTeamName
-                }}</span>
-              </div>
+              <TeamBadge v-if="!isAccepter" :name="teamNameOf(accepter.currentTeam?.teamId)" />
             </div>
           </template>
           <template v-else>
@@ -201,14 +168,13 @@
 import { posterDay } from '@/utils/dayFields.js';
 import { formatDayMonth } from '@/utils/formatDate';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
-import { useMyCenterTeams } from '@/queries/teams';
-import { useDirectory } from '@/queries/users';
 import { useAuthStore } from '@/stores/authStore';
 import { useMailingRule } from '@/queries/demands';
 import { useDisplay } from 'vuetify';
+import { useDemandDisplay } from '@/composables/useDemandDisplay.js';
+import { getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
+import { fullName } from '@/utils/names';
 
-const { getTeam: getTeamById } = useMyCenterTeams();
-const { getUser: getUserById } = useDirectory();
 const { isMailingEnabled } = useMailingRule();
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
@@ -217,19 +183,9 @@ const props = defineProps({
     type: Object,
     required: true,
   },
-  small: {
-    type: Boolean,
-    required: false,
-    default: false,
-  },
   dot: {
     type: Boolean,
     required: false,
-    default: true,
-  },
-  // Noms complets, sur deux lignes (prénom, puis NOM) ; sinon abrégés sur une ligne (prénom et initiales du nom)
-  fullName: {
-    type: Boolean,
     default: true,
   },
   // Garde le fond de la carte sur mobile (tableau de bord) ; sinon il est transparent sur mobile
@@ -239,9 +195,20 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['accept', 'decline', 'openDetails', 'cancelDemand', 'withdrawDemand']);
+const emit = defineEmits(['open-details', 'cancel-demand', 'withdraw-demand']);
 
-// Menu de l'appui long : annuler si l'on est le demandeur, se désister si l'on est l'accepteur d'une demande acceptée
+const {
+  poster,
+  accepter,
+  isOwner,
+  isAccepter,
+  isAccepted,
+  teamNameOf,
+  shiftName: offeredShift,
+  hasVariablePoints,
+  totalPoints,
+} = useDemandDisplay(() => props.demand);
+
 // Les cinq formes du fond d'une demande à moi : positions fixes (en % de la carte), formes et teintes choisies une fois pour toutes
 const ownerShapes = [
   { shape: 'circle', tone: 'primary', outlined: false, rotation: 0, top: '-14%', left: '58%', size: '44px' },
@@ -251,6 +218,7 @@ const ownerShapes = [
   { shape: 'diamond', tone: 'secondary', outlined: false, rotation: 0, top: '70%', left: '64%', size: '22px' },
 ];
 
+// Menu de l'appui long : annuler si l'on est le demandeur, se désister si l'on est l'accepteur d'une demande acceptée
 const menuOpen = ref(false);
 const menuTarget = ref(undefined);
 
@@ -270,160 +238,24 @@ const openMenu = ({ clientX, clientY }) => {
 };
 
 const onMenuSelect = ({ value }) => {
-  emit(value === 'cancel' ? 'cancelDemand' : 'withdrawDemand', props.demand);
+  emit(value === 'cancel' ? 'cancel-demand' : 'withdraw-demand', props.demand);
 };
 
-const accepter = computed(() => {
-  if (!props.demand?.accepterId) return null;
-  // Si accepterId est déjà un objet (populated), le retourner directement
-  if (typeof props.demand.accepterId === 'object' && props.demand.accepterId !== null) {
-    return props.demand.accepterId;
-  }
-  // Sinon, c'est un ID, chercher l'utilisateur
-  return getUserById(props.demand.accepterId);
-});
-
-const poster = computed(() => {
-  if (!props.demand?.posterId) return null;
-  // Si posterId est déjà un objet (populated), le retourner directement
-  if (typeof props.demand.posterId === 'object' && props.demand.posterId !== null) {
-    return props.demand.posterId;
-  }
-  // Sinon, c'est un ID, chercher l'utilisateur
-  return getUserById(props.demand.posterId);
-});
-
-// Les lignes à afficher pour le nom d'un utilisateur : [prénom, NOM] en nom complet, [« prénom N. »] en nom abrégé
-const nameLines = (user, fallback) => {
-  if (!user?.name) return [fallback];
-  const lastName = user.lastName ?? '';
-  if (props.fullName) return lastName ? [user.name, lastName.toUpperCase()] : [user.name];
-  const initials = lastName
-    .split(' ')
-    .filter(Boolean)
-    .map((word) => `${word[0]}.`)
-    .join(' ');
-  return [initials ? `${user.name} ${initials}` : user.name];
-};
-
-const posterNameLines = computed(() => nameLines(poster.value, 'Demandeur'));
-// L'accepteur : toujours le nom complet (prénom, puis NOM) sur une seule ligne, quel que soit `fullName`
-const accepterName = computed(() =>
-  accepter.value?.name
-    ? [accepter.value.name, accepter.value.lastName?.toUpperCase()].filter(Boolean).join(' ')
-    : 'Accepteur',
+// Le nom de l'auteur sur deux lignes : prénom, puis NOM
+const posterNameLines = computed(() =>
+  poster.value ? [poster.value.name, poster.value.lastName?.toUpperCase()].filter(Boolean) : ['Demandeur'],
 );
 
-const isOwner = computed(() => {
-  return props.demand?.posterId === authStore.userData.userId;
-});
-
-const isAccepted = computed(() => {
-  return props.demand?.accepterId && props.demand?.status === 'accepted';
-});
-
-const isAccepter = computed(() => {
-  return props.demand?.accepterId === authStore.userData.userId;
-});
-
-const posterTeamName = computed(() => {
-  const teamId = poster.value?.currentTeam?.teamId;
-  return teamId ? getTeamById(teamId)?.name : 'N/A';
-});
-
-const accepterTeamName = computed(() => {
-  const teamId = accepter.value?.currentTeam?.teamId;
-  if (typeof teamId === 'object' && teamId !== null) {
-    return teamId.name;
-  }
-  return teamId ? getTeamById(teamId)?.name : 'N/A';
-});
-
+// L'équipe où je travaillerai : celle de la vacation que je prends
 const destinationTeamName = computed(() => {
-  const teamId = props.demand?.accepterShift
-    ? isAccepter.value
-      ? props.demand.posterShift.teamId
-      : props.demand.accepterShift.teamId
-    : isAccepter.value
-      ? props.demand?.posterShift?.teamId
-      : null;
-
-  if (!teamId) return 'N/A';
-
-  return typeof teamId === 'object' ? teamId.name : getTeamById(teamId)?.name || 'N/A';
+  const { posterShift, accepterShift } = props.demand;
+  return teamNameOf((isAccepter.value ? posterShift : accepterShift)?.teamId) || 'N/A';
 });
 
-const firstShift = computed(() => {
-  if (isOwner.value) {
-    const ps = props.demand?.posterShift;
-    return ps?.shift?.name;
-  } else if (isAccepter.value && props.demand?.accepterShift) {
-    const as = props.demand?.accepterShift;
-    return as?.shift?.name;
-  }
-  return '';
-});
-
-const secondShift = computed(() => {
-  if (isOwner.value && props.demand?.accepterShift) {
-    const as = props.demand?.accepterShift;
-    return as?.shift?.name;
-  } else if (isAccepter.value) {
-    const ps = props.demand?.posterShift;
-    return ps?.shift?.name;
-  }
-  return '';
-});
-
-const isFirstShiftBold = computed(() => {
-  return isOwner.value && !isAccepted.value;
-});
-
-const isSecondShiftBold = computed(() => {
-  return true;
-});
-
-const isSwitch = (demand) => demand?.type === 'switch';
-const isHybrid = (demand) => demand?.type === 'hybrid';
-
-const hasVariablePoints = computed(() => {
-  const demand = props.demand;
-  if (!demand) return false;
-
-  if (isSwitch(demand)) {
-    const points = demand.acceptedSwitches.map((s) => s.points);
-    return !points.every((p) => p === points[0]); // true if values differ
-  }
-
-  if (isHybrid(demand)) return true;
-
-  return false;
-});
-
-const totalPoints = computed(() => {
-  const demand = props.demand;
-  if (!demand) return 0;
-
-  if (!demand.accepterId) {
-    if (isSwitch(demand)) {
-      return hasVariablePoints.value ? '' : '0';
-    }
-
-    if (isHybrid(demand)) return demand.points;
-
-    return demand.points || 0;
-  } else {
-    if (isSwitch(demand) || isHybrid(demand)) {
-      if (demand.accepterShift) {
-        const points = demand.acceptedSwitches.find((s) => s.id === demand.accepterShift.shift);
-        return points ? points.points : 0;
-      } else {
-        return demand.points;
-      }
-    }
-    return demand.points || 0;
-  }
-});
+// Une permutation montre ce que je donne, puis ce que je reçois
+const receivedShift = computed(() => getDisplayShiftName(props.demand.accepterShift));
+const firstShift = computed(() => (isOwner.value ? offeredShift.value : receivedShift.value));
+const secondShift = computed(() => (isOwner.value ? receivedShift.value : offeredShift.value));
 
 const dotClass = computed(() => {
   return {
@@ -453,7 +285,7 @@ const labelOption = computed(() => {
 });
 
 const openDetails = () => {
-  emit('openDetails', props.demand);
+  emit('open-details', props.demand);
 };
 </script>
 

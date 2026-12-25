@@ -1,10 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill';
 import {
-    MIN_REST_MINUTES,
-    MAX_CONSECUTIVE_WORK_DAYS,
-    MIN_REST_AFTER_NIGHT_MINUTES,
-    MAX_CONSECUTIVE_NIGHT_CONTROLS,
-    MIN_REST_AFTER_TWO_NIGHTS_MINUTES,
+  MIN_REST_MINUTES,
+  MAX_CONSECUTIVE_WORK_DAYS,
+  MIN_REST_AFTER_NIGHT_MINUTES,
+  MAX_CONSECUTIVE_NIGHT_CONTROLS,
+  MIN_REST_AFTER_TWO_NIGHTS_MINUTES,
 } from '../../config/workRules.js';
 import { minutesBetween, isNight } from '../demand/compatibility/compatibility.rules.js';
 
@@ -30,14 +30,16 @@ const dayAfter = (day, count = 1) => Temporal.PlainDate.from(day).add({ days: co
 const datesOf = (shifts) => [...new Set(shifts.map((shift) => shift.date))];
 
 /** Découpe des jours triés, sans doublon, en séries de jours qui se suivent */
-const runsOf = (days) => days.reduce((runs, day) => {
+const runsOf = (days) =>
+  days.reduce((runs, day) => {
     const run = runs.at(-1);
     if (run && dayAfter(run.at(-1)) === day) run.push(day);
     else runs.push([day]);
     return runs;
-}, []);
+  }, []);
 
-const restIssues = (shifts) => shifts.flatMap((next, index) => {
+const restIssues = (shifts) =>
+  shifts.flatMap((next, index) => {
     const previous = shifts[index - 1];
     if (!previous) return [];
     const minutes = minutesBetween(previous.end, next.start);
@@ -46,21 +48,27 @@ const restIssues = (shifts) => shifts.flatMap((next, index) => {
 
     if (minutes < MIN_REST_MINUTES) add('insufficientRest', previous, next);
     if (isNight(previous)) {
-        if (minutes < MIN_REST_AFTER_NIGHT_MINUTES) add('nightControlRestLimit', previous, next);
-        const before = shifts[index - 2];
-        if (isNight(before) && dayAfter(before.date) === previous.date && minutes < MIN_REST_AFTER_TWO_NIGHTS_MINUTES) {
-            add('restAfterTwoNightsLimit', before, previous, next);
-        }
+      if (minutes < MIN_REST_AFTER_NIGHT_MINUTES) add('nightControlRestLimit', previous, next);
+      const before = shifts[index - 2];
+      if (isNight(before) && dayAfter(before.date) === previous.date && minutes < MIN_REST_AFTER_TWO_NIGHTS_MINUTES) {
+        add('restAfterTwoNightsLimit', before, previous, next);
+      }
     }
     return found;
-});
+  });
 
 const windowIssues = (windows, shifts, code, okField) =>
-    windows.filter((window) => !window[okField]).map(({ start, end }) =>
-        ({ code, days: datesOf(shifts.filter((shift) => shift.date >= start && shift.date <= end)) }));
+  windows
+    .filter((window) => !window[okField])
+    .map(({ start, end }) => ({
+      code,
+      days: datesOf(shifts.filter((shift) => shift.date >= start && shift.date <= end)),
+    }));
 
 const streakIssues = (shifts, maximum, code) =>
-    runsOf(datesOf(shifts)).filter((run) => run.length > maximum).map((days) => ({ code, days }));
+  runsOf(datesOf(shifts))
+    .filter((run) => run.length > maximum)
+    .map((days) => ({ code, days }));
 
 /**
  * @param {Object} data
@@ -69,10 +77,10 @@ const streakIssues = (shifts, maximum, code) =>
  * @returns {Array<{ code: string, days: string[] }>}
  */
 export const findWorkIssues = ({ shifts, windows }) => [
-    ...restIssues(shifts),
-    ...windowIssues(windows, shifts, '35limit', 'restOk'),
-    ...windowIssues(windows, shifts, '48hLimit', 'workOk'),
-    // Toute vacation chargée est travaillée (`toShiftsMap`), affectations comprises
-    ...streakIssues(shifts, MAX_CONSECUTIVE_WORK_DAYS, 'consecutiveDaysLimit'),
-    ...streakIssues(shifts.filter(isNight), MAX_CONSECUTIVE_NIGHT_CONTROLS, 'consecutiveNightLimit'),
+  ...restIssues(shifts),
+  ...windowIssues(windows, shifts, '35limit', 'restOk'),
+  ...windowIssues(windows, shifts, '48hLimit', 'workOk'),
+  // Toute vacation chargée est travaillée (`toShiftsMap`), affectations comprises
+  ...streakIssues(shifts, MAX_CONSECUTIVE_WORK_DAYS, 'consecutiveDaysLimit'),
+  ...streakIssues(shifts.filter(isNight), MAX_CONSECUTIVE_NIGHT_CONTROLS, 'consecutiveNightLimit'),
 ];

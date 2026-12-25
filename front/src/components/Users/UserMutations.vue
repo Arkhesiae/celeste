@@ -18,9 +18,7 @@
           <div class="d-flex align-center ga-3">
             <UserAvatar :size="40" :user="transfer" />
             <div class="d-flex flex-column flex-grow-1 min-width-0">
-              <span class="text-body-large font-weight-medium"
-                >{{ transfer.name }} {{ transfer.lastName.toUpperCase() }}</span
-              >
+              <span class="text-body-large font-weight-medium">{{ fullName(transfer) }}</span>
               <span class="text-body-small text-medium-emphasis"
                 >Demandée le {{ formatDay(transfer.requestedAt) }}</span
               >
@@ -83,6 +81,7 @@
 import { useTransferActions, useTransferRequests } from '@/queries/centerTransfers';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { formatDay } from '@/utils/dayFields.js';
+import { fullName } from '@/utils/names';
 
 const { transfers, loading, refresh: refreshTransfers } = useTransferRequests();
 const { accept: acceptTransfer } = useTransferActions();
@@ -93,7 +92,7 @@ const selected = ref(null);
 
 const confirmText = computed(() =>
   selected.value
-    ? `${selected.value.name} ${selected.value.lastName.toUpperCase()} rejoindra ${selected.value.toCenter?.name}. Sa période à venir sera nettoyée (entrées de calendrier et remplacements annulés), ses équipes retirées et ses points remis à zéro.`
+    ? `${fullName(selected.value)} rejoindra ${selected.value.toCenter?.name}. Sa période à venir sera nettoyée (entrées de calendrier et remplacements annulés), ses équipes retirées et ses points remis à zéro.`
     : '',
 );
 
@@ -107,7 +106,7 @@ const accept = async () => {
   if (!transfer) return;
   try {
     await acceptTransfer(transfer.userId);
-    snackbarStore.showNotification('Mutation acceptée', 'onPrimary', 'mdi-check-circle');
+    snackbarStore.showSuccess('Mutation acceptée');
   } catch (error) {
     snackbarStore.showError(error.message || "Impossible d'accepter la mutation");
   } finally {
@@ -117,11 +116,7 @@ const accept = async () => {
 
 onMounted(() =>
   refreshTransfers(true).catch((error) => {
-    snackbarStore.showNotification(
-      error.message || 'Impossible de charger les mutations',
-      'onError',
-      'mdi-close-circle',
-    );
+    snackbarStore.showError(error.message || 'Impossible de charger les mutations');
   }),
 );
 </script>

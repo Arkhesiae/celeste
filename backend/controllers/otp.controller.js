@@ -22,8 +22,15 @@ export const sendOtp = async (req, res, next) => {
       const secondsLeft = Math.max(0, OTP_VALIDITY_MS / 1000 - timeSinceLastOtp);
       const nextTryMinutes = Math.floor(secondsLeft / 60);
       const nextTrySeconds = secondsLeft % 60;
-      
-      throw new AppError('Le code envoyé précédemment est toujours valide. Prochaine tentative dans ' + nextTryMinutes + 'm' + nextTrySeconds + 's', 400);
+
+      throw new AppError(
+        'Le code envoyé précédemment est toujours valide. Prochaine tentative dans ' +
+          nextTryMinutes +
+          'm' +
+          nextTrySeconds +
+          's',
+        400,
+      );
     }
 
     // Générer un nouveau code OTP
@@ -36,7 +43,6 @@ export const sendOtp = async (req, res, next) => {
       console.log(`📧 Email: ${email}`);
       console.log(`🔑 Code OTP: ${otp}`);
       console.log('========================\n');
-      
     } else {
       // En production, envoyer l'email
       await emailService.sendOtpEmail(email.toLowerCase(), otp);
@@ -46,7 +52,7 @@ export const sendOtp = async (req, res, next) => {
     await Otp.create({
       email,
       code: otp,
-      expiresAt
+      expiresAt,
     });
 
     res.json({ message: 'Code OTP envoyé avec succès' });
@@ -65,7 +71,7 @@ export const verifyOtp = async (req, res, next) => {
       email,
       code: otp,
       expiresAt: { $gt: new Date() },
-      isUsed: false
+      isUsed: false,
     });
 
     if (!otpRecord) {

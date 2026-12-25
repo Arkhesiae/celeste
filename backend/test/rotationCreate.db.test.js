@@ -20,7 +20,8 @@ const URI = process.env.TEST_ROTATION_CREATE_MONGO_URI || 'mongodb://127.0.0.1:2
 let available = false;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_ROTATION_CREATE_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_ROTATION_CREATE_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -36,9 +37,21 @@ after(async () => {
 });
 
 const hours = { startTime: '07:00', endTime: '15:00', endsNextDay: false };
-const work = (extra = {}) => ({ name: 'J1', type: 'work', optional: false, default: { ...hours }, variations: [{ name: 'A', ...hours }], ...extra });
+const work = (extra = {}) => ({
+  name: 'J1',
+  type: 'work',
+  optional: false,
+  default: { ...hours },
+  variations: [{ name: 'A', ...hours }],
+  ...extra,
+});
 // La forme envoyee par le front pour un jour de repos
-const rest = { name: 'R1', type: 'rest', default: { points: 0, startTime: null, endTime: null, endsNextDay: false }, order: 2 };
+const rest = {
+  name: 'R1',
+  type: 'rest',
+  default: { points: 0, startTime: null, endTime: null, endsNextDay: false },
+  order: 2,
+};
 const counts = () => Promise.all([Rotation, Shift, Variation].map((model) => model.countDocuments()));
 const centerId = new mongoose.Types.ObjectId();
 
@@ -81,7 +94,10 @@ test('a malformed rotation is refused and writes nothing', async (t) => {
 
 test('a work day keeps its hours and variations, a rest day has neither', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const created = await createRotation({ name: 'R', days: [work(), { ...rest, default: { ...hours }, variations: [{ name: 'A', ...hours }] }] }, centerId);
+  const created = await createRotation(
+    { name: 'R', days: [work(), { ...rest, default: { ...hours }, variations: [{ name: 'A', ...hours }] }] },
+    centerId,
+  );
   const [first, second] = await Promise.all(created.days.map((id) => Shift.findById(id).lean()));
 
   assert.equal(first.default.startTime, '07:00');
@@ -114,12 +130,26 @@ test('a refused day update or rename changes nothing', async (t) => {
 
 test('a work day is worth the chosen points (10 by default), and so are its variations', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const created = await createRotation({ name: 'P', days: [work(), work({ name: 'J2', default: { ...hours, points: 0 } }), work({ name: 'J3', default: { ...hours, points: 17 } })] }, centerId);
+  const created = await createRotation(
+    {
+      name: 'P',
+      days: [
+        work(),
+        work({ name: 'J2', default: { ...hours, points: 0 } }),
+        work({ name: 'J3', default: { ...hours, points: 17 } }),
+      ],
+    },
+    centerId,
+  );
   const read = async (id) => {
     const shift = await Shift.findById(id).populate('variations').lean();
     return [shift.default.points, ...shift.variations.map((variation) => variation.points)];
   };
-  assert.deepEqual(await Promise.all(created.days.map(read)), [[10, 10], [0, 0], [17, 17]]);
+  assert.deepEqual(await Promise.all(created.days.map(read)), [
+    [10, 10],
+    [0, 0],
+    [17, 17],
+  ]);
 
   const id = created.days[2];
   const shift = await Shift.findById(id).lean();
@@ -127,7 +157,12 @@ test('a work day is worth the chosen points (10 by default), and so are its vari
   const kept = { _id: String(shift.variations[0]), name: 'A', ...hours };
 
   // Sans points reçus, le jour garde les siens ; les points envoyés sur une variante sont ignorés
-  await update({ variations: [{ ...kept, points: 3 }, { name: 'B', ...hours }] });
+  await update({
+    variations: [
+      { ...kept, points: 3 },
+      { name: 'B', ...hours },
+    ],
+  });
   assert.deepEqual(await read(id), [17, 17, 17]);
   await update({ default: { ...hours, points: 4 }, variations: [kept] });
   assert.deepEqual(await read(id), [4, 4]);

@@ -10,8 +10,8 @@ import { idOf } from '../../utils/ids.js';
 
 /** Une occurrence arrêtée la veille de `today` : ce qui courait ne couvre plus ce jour */
 const endedBefore = (occurrence, today) => {
-    const yesterday = toPlainDate(today).subtract({ days: 1 }).toString();
-    return { ...(occurrence.toObject?.() ?? occurrence), toDay: yesterday };
+  const yesterday = toPlainDate(today).subtract({ days: 1 }).toString();
+  return { ...(occurrence.toObject?.() ?? occurrence), toDay: yesterday };
 };
 
 /** La marque « sans équipe » à partir de `today` */
@@ -23,19 +23,19 @@ const noTeamFrom = (today) => ({ teamId: null, fromDay: today, toDay: null });
  * @returns {Array} les occurrences passées telles quelles, les renforts qui couraient encore arrêtés la veille, les occurrences
  *   à partir d'aujourd'hui retirées, et la marque « sans équipe » si une équipe était encore la sienne. Fonction pure.
  */
-export function endTeamMembership (occurrences, today) {
-    const kept = [...(occurrences ?? [])]
-        // Ce qui commence aujourd'hui ou plus tard n'a jamais eu lieu (une équipe permanente à venir passerait devant la marque)
-        .filter((occurrence) => occurrence.fromDay < today)
-        .map((occurrence) => {
-            if (!occurrence.toDay || occurrence.toDay < today) return occurrence;
-            // Un renfort l'emporte sur l'affectation permanente : il s'arrête la veille, sinon il passerait devant la marque
-            return endedBefore(occurrence, today);
-        });
+export function endTeamMembership(occurrences, today) {
+  const kept = [...(occurrences ?? [])]
+    // Ce qui commence aujourd'hui ou plus tard n'a jamais eu lieu (une équipe permanente à venir passerait devant la marque)
+    .filter((occurrence) => occurrence.fromDay < today)
+    .map((occurrence) => {
+      if (!occurrence.toDay || occurrence.toDay < today) return occurrence;
+      // Un renfort l'emporte sur l'affectation permanente : il s'arrête la veille, sinon il passerait devant la marque
+      return endedBefore(occurrence, today);
+    });
 
-    if (!getTeamAtDay(kept, toPlainDate(today))) return kept;   // déjà sans équipe : rien à marquer
+  if (!getTeamAtDay(kept, toPlainDate(today))) return kept; // déjà sans équipe : rien à marquer
 
-    return [...kept, noTeamFrom(today)];
+  return [...kept, noTeamFrom(today)];
 }
 
 /**
@@ -49,28 +49,28 @@ export function endTeamMembership (occurrences, today) {
  * @param {string} today - `YYYY-MM-DD`, premier jour sans cette équipe
  * @returns {Array|null} les nouvelles occurrences ; `null` si rien ne change. Fonction pure.
  */
-export function removeTeamFromOccurrences (occurrences, teamId, today) {
-    const wanted = idOf(teamId);
-    const isRemoved = (occurrence) => occurrence.teamId != null && idOf(occurrence.teamId) === wanted;
-    let changed = false;
+export function removeTeamFromOccurrences(occurrences, teamId, today) {
+  const wanted = idOf(teamId);
+  const isRemoved = (occurrence) => occurrence.teamId != null && idOf(occurrence.teamId) === wanted;
+  let changed = false;
 
-    const kept = [...(occurrences ?? [])].flatMap((occurrence) => {
-        if (!isRemoved(occurrence)) return [occurrence];
-        const { fromDay: from, toDay: to } = occurrence;
-        if (from >= today) {
-            changed = true;
-            return [];
-        }
-        if (!to || to < today) return [occurrence];
-        changed = true;
-        return [endedBefore(occurrence, today)];
-    });
-
-    const permanent = permanentAt(withDays(kept), today);
-    if (permanent && isRemoved(permanent.occurrence)) {
-        changed = true;
-        kept.push(noTeamFrom(today));
+  const kept = [...(occurrences ?? [])].flatMap((occurrence) => {
+    if (!isRemoved(occurrence)) return [occurrence];
+    const { fromDay: from, toDay: to } = occurrence;
+    if (from >= today) {
+      changed = true;
+      return [];
     }
+    if (!to || to < today) return [occurrence];
+    changed = true;
+    return [endedBefore(occurrence, today)];
+  });
 
-    return changed ? kept : null;
+  const permanent = permanentAt(withDays(kept), today);
+  if (permanent && isRemoved(permanent.occurrence)) {
+    changed = true;
+    kept.push(noTeamFrom(today));
+  }
+
+  return changed ? kept : null;
 }

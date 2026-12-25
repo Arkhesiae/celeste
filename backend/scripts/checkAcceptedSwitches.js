@@ -21,50 +21,67 @@ import { getCenterTimeZones } from '../services/center/center.timezone.js';
 import { todayIn } from '../utils/dates/plainDate.js';
 import { sameId } from '../utils/ids.js';
 
-export async function findStaleAcceptedSwitches () {
-    const centerIds = await Demand.distinct('centerId', { status: { $in: CANCELLABLE_STATUSES }, deleted: false, 'acceptedSwitches.0': { $exists: true } });
-    const timeZones = await getCenterTimeZones(centerIds);
-    const flagged = [];
+export async function findStaleAcceptedSwitches() {
+  const centerIds = await Demand.distinct('centerId', {
+    status: { $in: CANCELLABLE_STATUSES },
+    deleted: false,
+    'acceptedSwitches.0': { $exists: true },
+  });
+  const timeZones = await getCenterTimeZones(centerIds);
+  const flagged = [];
 
-    for (const centerId of centerIds) {
-        // Tours supprimés compris : l'ancien id peut venir de l'un d'eux
-        const rotations = await Rotation.find({ centerId }).populate('days').lean();
-        const timeline = activationTimelineOf(rotations);
-        const demands = await Demand.find({
-            centerId,
-            status: { $in: CANCELLABLE_STATUSES },
-            deleted: false,
-            'acceptedSwitches.0': { $exists: true },
-            ...upcomingDemandFilter(todayIn(timeZones.get(String(centerId)))),
-        }).lean();
+  for (const centerId of centerIds) {
+    // Tours supprimés compris : l'ancien id peut venir de l'un d'eux
+    const rotations = await Rotation.find({ centerId }).populate('days').lean();
+    const timeline = activationTimelineOf(rotations);
+    const demands = await Demand.find({
+      centerId,
+      status: { $in: CANCELLABLE_STATUSES },
+      deleted: false,
+      'acceptedSwitches.0': { $exists: true },
+      ...upcomingDemandFilter(todayIn(timeZones.get(String(centerId)))),
+    }).lean();
 
-        for (const demand of demands) {
-            const day = demand.posterShift.day;
-            const active = activationAt(timeline, day)?.rotation ?? null;
-            const isActiveShift = (id) => Boolean(active?.days.some((shift) => sameId(shift._id, id)));
-            const stale = demand.acceptedSwitches
-                .filter((offer) => !isActiveShift(offer.shift))
-                .map((offer) => {
-                    const owners = rotations.filter((rotation) => rotation.days.some((shift) => sameId(shift._id, offer.shift)));
-                    const [old] = owners;
-                    const successor = owners.length === 1 && active && old.days.length === active.days.length
-                        ? active.days[old.days.findIndex((shift) => sameId(shift._id, offer.shift))]
-                        : null;
-                    return { shift: String(offer.shift), successor: successor && successor.type !== 'rest' ? String(successor._id) : null };
-                });
-            if (stale.length) {
-                flagged.push({ demandId: String(demand._id), centerId: String(centerId), day, type: demand.type, status: demand.status, stale });
-            }
-        }
+    for (const demand of demands) {
+      const day = demand.posterShift.day;
+      const active = activationAt(timeline, day)?.rotation ?? null;
+      const isActiveShift = (id) => Boolean(active?.days.some((shift) => sameId(shift._id, id)));
+      const stale = demand.acceptedSwitches
+        .filter((offer) => !isActiveShift(offer.shift))
+        .map((offer) => {
+          const owners = rotations.filter((rotation) => rotation.days.some((shift) => sameId(shift._id, offer.shift)));
+          const [old] = owners;
+          const successor =
+            owners.length === 1 && active && old.days.length === active.days.length
+              ? active.days[old.days.findIndex((shift) => sameId(shift._id, offer.shift))]
+              : null;
+          return {
+            shift: String(offer.shift),
+            successor: successor && successor.type !== 'rest' ? String(successor._id) : null,
+          };
+        });
+      if (stale.length) {
+        flagged.push({
+          demandId: String(demand._id),
+          centerId: String(centerId),
+          day,
+          type: demand.type,
+          status: demand.status,
+          stale,
+        });
+      }
     }
-    return flagged;
+  }
+  return flagged;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await mongoose.connect(process.env.MONGO_URI);
-    const flagged = await findStaleAcceptedSwitches();
-    console.log(`Base « ${mongoose.connection.name} » : ${flagged.length} demande(s) avec une vacation acceptée hors du tour en vigueur (rien n'a été modifié)`);
-    for (const row of flagged) console.log(JSON.stringify(row));
-    await mongoose.disconnect();
-    process.exitCode = flagged.length ? 1 : 0;
+  await mongoose.connect(process.env.MONGO_URI);
+  const flagged = await findStaleAcceptedSwitches();
+  console.log(
+    `Base « ${mongoose.connection.name} » : ${flagged.length} demande(s) avec une vacation acceptée hors du tour en vigueur (rien n'a été modifié)`,
+  );
+  for (const row of flagged) console.log(JSON.stringify(row));
+  await mongoose.disconnect();
+  process.exitCode = flagged.length ? 1 : 0;
 }

@@ -21,7 +21,9 @@ export const createNewTicket = async (ticketData) => {
   const masterAdmin = await User.findOne({ isAdmin: true, adminType: 'master' });
   if (!masterAdmin) throw new AppError('Aucun admin master trouvé', 404);
 
-  const localAdmins = await User.find({ isAdmin: true, adminType: 'local', centerId, ...activeAccount() }).select('email');
+  const localAdmins = await User.find({ isAdmin: true, adminType: 'local', centerId, ...activeAccount() }).select(
+    'email',
+  );
 
   const sender = await User.findOne({ email });
 

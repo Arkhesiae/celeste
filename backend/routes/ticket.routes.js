@@ -11,7 +11,7 @@ const router = express.Router();
 router.post('/create', ticketController.createTicket);
 
 // Recevoir un email entrant
-router.post('/inbound', express.text({ type: "*/*" }), handleInboundEmail);
+router.post('/inbound', express.text({ type: '*/*' }), handleInboundEmail);
 
 // Toutes les routes ci-dessous exigent un utilisateur connecté (jeton valide, compte actif)
 router.use(verifyToken);

@@ -1,148 +1,3 @@
-<script setup>
-import { API_URL, handleResponse } from '@/config/api.js';
-import { useCenters } from '@/queries/centers';
-import { useDisplay } from 'vuetify';
-const { smAndDown } = useDisplay();
-
-const router = useRouter();
-const step = ref(1);
-const { centers } = useCenters();
-// Étape 1 : Identification
-const form = ref({
-  email: '',
-  center: '',
-});
-const step1Error = ref('');
-
-// Étape 2 : Affichage infos + choix email
-const oldAccount = ref(null);
-const useOldEmail = ref(true);
-const newEmail = ref('');
-const step2Error = ref('');
-
-// Étape 3 : OTP
-const otpVerified = ref(false);
-const otpError = ref('');
-
-// Étape 4 : Nouveau mot de passe
-const newPassword = ref('');
-const confirmPassword = ref('');
-const step4Error = ref('');
-const passwordRules = [
-  (v) => !!v || 'Le mot de passe est requis',
-  (v) => v.length >= 8 || 'Le mot de passe doit contenir au moins 8 caractères',
-];
-const confirmPasswordRules = [
-  (v) => !!v || 'La confirmation du mot de passe est requise',
-  (v) => v === newPassword.value || 'Les mots de passe ne correspondent pas',
-];
-
-// Étape 5 : Confirmation
-const successMessage = ref('Votre compte a été récupéré !');
-
-const canGoNext = computed(() => {
-  if (step.value === 1) {
-    return form.value.login && form.value.center;
-  }
-  if (step.value === 2) {
-    return useOldEmail.value || (newEmail.value && /.+@.+\..+/.test(newEmail.value));
-  }
-  if (step.value === 3) {
-    return otpVerified.value;
-  }
-  if (step.value === 4) {
-    return (
-      newPassword.value &&
-      confirmPassword.value &&
-      newPassword.value === confirmPassword.value &&
-      newPassword.value.length >= 8
-    );
-  }
-  return true;
-});
-
-async function goNext() {
-  if (step.value === 1) {
-    step1Error.value = '';
-    try {
-      if (!form.value.login || !form.value.center) throw new Error('Veuillez remplir tous les champs.');
-
-      const params = new URLSearchParams();
-      params.append('login', form.value.login);
-      params.append('center', form.value.center);
-      // Possibilité d'ajouter login ici si besoin
-      const res = await fetch(`${API_URL}/account-recovery/legacy-user?${params.toString()}`);
-      const userData = await handleResponse(res);
-      // On prend le premier utilisateur trouvé
-      const user = userData.user;
-      const newCenter = userData.newCenter;
-
-      oldAccount.value = {
-        firstName: user.prenom || '',
-        lastName: user.nom || '',
-        email: user.email || '',
-        points: user.compte || '',
-        center: newCenter || '',
-        equipe: Math.abs(user.equipe) || '',
-      };
-      step.value = 2;
-    } catch (e) {
-      step1Error.value = e.message || 'Erreur lors de la récupération du compte.';
-    }
-    return;
-  }
-  if (step.value === 3 && !otpVerified.value) return;
-  if (step.value < 5) step.value++;
-}
-function goBack() {
-  if (step.value > 1) step.value--;
-}
-
-function handleOtpVerified() {
-  otpVerified.value = true;
-  otpError.value = '';
-}
-function handleOtpError(e) {
-  otpError.value = e?.message || 'Erreur OTP';
-}
-
-function getCenterName(center) {
-  return centers.value.find((c) => c._id === center)?.name;
-}
-
-async function handleRecovery() {
-  try {
-    if (!form.value.login || !form.value.center) throw new Error('Veuillez remplir tous les champs.');
-
-    const newAccount = {
-      login: form.value.login,
-      firstName: oldAccount.value.firstName.charAt(0).toUpperCase() + oldAccount.value.firstName.slice(1),
-      lastName: oldAccount.value.lastName.toUpperCase(),
-      center: oldAccount.value.center,
-      oldEmail: oldAccount.value.email,
-      email: useOldEmail.value ? oldAccount.value.email : newEmail.value,
-      password: newPassword.value,
-      equipe: oldAccount.value.equipe,
-    };
-
-    // Possibilité d'ajouter login ici si besoin
-    const res = await fetch(`${API_URL}/account-recovery/recover`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(newAccount),
-    });
-
-    await handleResponse(res);
-    step.value = 5;
-  } catch (e) {
-    step4Error.value = e.message || 'Erreur lors de la récupération du compte.';
-  }
-  return;
-}
-</script>
-
 <template>
   <v-container class="fill-height d-flex justify-center align-center recovery-page">
     <!-- Radar du coin haut-droit : il se remplit à mesure que la récupération avance -->
@@ -309,26 +164,9 @@ async function handleRecovery() {
                   <v-window-item :value="4">
                     <v-card-title class="pl-0 text-headline-small"> Définir un nouveau mot de passe </v-card-title>
                     <v-form>
-                      <v-text-field
-                        v-model="newPassword"
-                        rounded="xl"
-                        variant="solo-filled"
-                        flat
-                        autocomplete="new-password"
-                        label="Nouveau mot de passe"
-                        type="password"
-                        :rules="passwordRules"
-                        class="mb-2"
-                      />
-                      <v-text-field
-                        v-model="confirmPassword"
-                        rounded="xl"
-                        variant="solo-filled"
-                        flat
-                        autocomplete="new-password"
-                        label="Confirmer le mot de passe"
-                        type="password"
-                        :rules="confirmPasswordRules"
+                      <NewPasswordFields
+                        v-model:password="newPassword"
+                        v-model:confirmation="confirmPassword"
                         class="mb-2"
                       />
                       <v-alert
@@ -414,6 +252,145 @@ async function handleRecovery() {
     </v-row>
   </v-container>
 </template>
+
+<script setup>
+import { API_URL, handleResponse } from '@/config/api.js';
+import { useCenters } from '@/queries/centers';
+import { useDisplay } from 'vuetify';
+import { sameId } from '@/utils/ids';
+import { MIN_PASSWORD_LENGTH } from '@/config/limits';
+const { smAndDown } = useDisplay();
+
+const router = useRouter();
+const step = ref(1);
+const { centers } = useCenters();
+// Étape 1 : Identification
+const form = ref({
+  email: '',
+  center: '',
+});
+const step1Error = ref('');
+
+// Étape 2 : Affichage infos + choix email
+const oldAccount = ref(null);
+const useOldEmail = ref(true);
+const newEmail = ref('');
+const step2Error = ref('');
+
+// Étape 3 : OTP
+const otpVerified = ref(false);
+const otpError = ref('');
+
+// Étape 4 : Nouveau mot de passe
+const newPassword = ref('');
+const confirmPassword = ref('');
+const step4Error = ref('');
+
+// Étape 5 : Confirmation
+const successMessage = ref('Votre compte a été récupéré !');
+
+const canGoNext = computed(() => {
+  if (step.value === 1) {
+    return form.value.login && form.value.center;
+  }
+  if (step.value === 2) {
+    return useOldEmail.value || (newEmail.value && /.+@.+\..+/.test(newEmail.value));
+  }
+  if (step.value === 3) {
+    return otpVerified.value;
+  }
+  if (step.value === 4) {
+    return (
+      newPassword.value &&
+      confirmPassword.value &&
+      newPassword.value === confirmPassword.value &&
+      newPassword.value.length >= MIN_PASSWORD_LENGTH
+    );
+  }
+  return true;
+});
+
+async function goNext() {
+  if (step.value === 1) {
+    step1Error.value = '';
+    try {
+      if (!form.value.login || !form.value.center) throw new Error('Veuillez remplir tous les champs.');
+
+      const params = new URLSearchParams();
+      params.append('login', form.value.login);
+      params.append('center', form.value.center);
+      // Possibilité d'ajouter login ici si besoin
+      const res = await fetch(`${API_URL}/account-recovery/legacy-user?${params.toString()}`);
+      const userData = await handleResponse(res);
+      // On prend le premier utilisateur trouvé
+      const user = userData.user;
+      const newCenter = userData.newCenter;
+
+      oldAccount.value = {
+        firstName: user.prenom || '',
+        lastName: user.nom || '',
+        email: user.email || '',
+        points: user.compte || '',
+        center: newCenter || '',
+        equipe: Math.abs(user.equipe) || '',
+      };
+      step.value = 2;
+    } catch (e) {
+      step1Error.value = e.message || 'Erreur lors de la récupération du compte.';
+    }
+    return;
+  }
+  if (step.value === 3 && !otpVerified.value) return;
+  if (step.value < 5) step.value++;
+}
+function goBack() {
+  if (step.value > 1) step.value--;
+}
+
+function handleOtpVerified() {
+  otpVerified.value = true;
+  otpError.value = '';
+}
+function handleOtpError(e) {
+  otpError.value = e?.message || 'Erreur OTP';
+}
+
+function getCenterName(center) {
+  return centers.value.find((c) => sameId(c, center))?.name;
+}
+
+async function handleRecovery() {
+  try {
+    if (!form.value.login || !form.value.center) throw new Error('Veuillez remplir tous les champs.');
+
+    const newAccount = {
+      login: form.value.login,
+      firstName: oldAccount.value.firstName.charAt(0).toUpperCase() + oldAccount.value.firstName.slice(1),
+      lastName: oldAccount.value.lastName.toUpperCase(),
+      center: oldAccount.value.center,
+      oldEmail: oldAccount.value.email,
+      email: useOldEmail.value ? oldAccount.value.email : newEmail.value,
+      password: newPassword.value,
+      equipe: oldAccount.value.equipe,
+    };
+
+    // Possibilité d'ajouter login ici si besoin
+    const res = await fetch(`${API_URL}/account-recovery/recover`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(newAccount),
+    });
+
+    await handleResponse(res);
+    step.value = 5;
+  } catch (e) {
+    step4Error.value = e.message || 'Erreur lors de la récupération du compte.';
+  }
+  return;
+}
+</script>
 
 <style scoped>
 .recovery-page {

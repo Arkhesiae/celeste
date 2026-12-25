@@ -16,7 +16,11 @@ import { effectiveDemandType, plainText, wantsMail } from '../services/email/ema
 
 const alex = { _id: 'a', name: 'Alex', lastName: 'Martin', email: 'alex@example.com' };
 const camille = { _id: 'c', name: 'Camille', lastName: 'Dupont', email: 'camille@example.com' };
-const matin = { name: 'Matin', default: { startTime: '06:30', endTime: '14:30' }, variations: [{ _id: 'v1', name: ' A' }] };
+const matin = {
+  name: 'Matin',
+  default: { startTime: '06:30', endTime: '14:30' },
+  variations: [{ _id: 'v1', name: ' A' }],
+};
 
 const demand = (extra = {}) => ({
   type: 'hybrid',
@@ -60,7 +64,10 @@ test('an accepted demand says what to declare', async () => {
 });
 
 test('a demand cancelled by its author names the kind and abbreviates the colleague', async () => {
-  for (const [source, kind] of [[demand(), /remplacement/i], [swapped(), /permutation/i]]) {
+  for (const [source, kind] of [
+    [demand(), /remplacement/i],
+    [swapped(), /permutation/i],
+  ]) {
     const mail = await buildCancelledDemandMail(source);
     assert.equal(mail.to, 'camille@example.com');
     assert.match(mail.subject, /^Alex M\. a annulé sa demande$/);
@@ -100,7 +107,10 @@ test('withdrawal, reminder, available demand and administration request', async 
   assert.equal((await buildReplacementReminderMail(swapped())).subject, 'Rappel : permutation demain');
   assertClean(reminder);
 
-  const open = await buildAvailableDemandMail({ email: 'x@example.com', name: 'X', canReplace: true }, demand({ type: 'substitution', accepterId: null }));
+  const open = await buildAvailableDemandMail(
+    { email: 'x@example.com', name: 'X', canReplace: true },
+    demand({ type: 'substitution', accepterId: null }),
+  );
   assert.match(open.text, /\(remplacement\)/);
   assertClean(open);
 
@@ -126,7 +136,12 @@ test('a new hybrid demand tells each person only what they can do', async () => 
   assert.match(replace.html, /en remplaçant l'utilisateur/);
   assert.doesNotMatch(body(replace), /Soir|Nuit|permut/i);
 
-  const heldShift = { shift: { _id: 's1', name: 'Soir', variations: [{ _id: 'v2', name: ' B' }] }, selectedVariation: 'v2', startTime: '15:00', endTime: '23:00' };
+  const heldShift = {
+    shift: { _id: 's1', name: 'Soir', variations: [{ _id: 'v2', name: ' B' }] },
+    selectedVariation: 'v2',
+    startTime: '15:00',
+    endTime: '23:00',
+  };
   const swap = await buildAvailableDemandMail({ ...user, canSwitch: true, canReplace: false, heldShift }, open);
   assert.equal(swap.subject, 'Nouvelle demande - Permutation');
   assert.match(swap.text, /votre vacation Soir B \(15:00 - 23:00\) contre Matin, pour 4 points/);
@@ -139,11 +154,18 @@ test('a new hybrid demand tells each person only what they can do', async () => 
 });
 
 test('an announcement greets each person and says when and by whom', async () => {
-  const mails = await buildAnnouncementMails(
-    [{ email: 'a@example.com', name: 'Alex' }, { email: 'b@example.com' }],
-    { title: 'Info', message: 'Texte', isGlobal: false, centerName: 'Paris CRNA', announcementDate: 'mardi 24 novembre 2026', announcementAuthor: 'Jean Responsable' },
+  const mails = await buildAnnouncementMails([{ email: 'a@example.com', name: 'Alex' }, { email: 'b@example.com' }], {
+    title: 'Info',
+    message: 'Texte',
+    isGlobal: false,
+    centerName: 'Paris CRNA',
+    announcementDate: 'mardi 24 novembre 2026',
+    announcementAuthor: 'Jean Responsable',
+  });
+  assert.deepEqual(
+    mails.map((mail) => mail.to),
+    ['a@example.com', 'b@example.com'],
   );
-  assert.deepEqual(mails.map((mail) => mail.to), ['a@example.com', 'b@example.com']);
   assert.match(mails[0].html, /Bonjour Alex,/);
   assert.match(mails[1].html, /Bonjour,/);
   for (const mail of mails) {
@@ -153,10 +175,19 @@ test('an announcement greets each person and says when and by whom', async () =>
 });
 
 test('the shared rules: signature and mail preferences', () => {
-  assert.equal(plainText('Alex', 'Un', false, 'Deux'), "Bonjour Alex,\n\nUn\n\nDeux\n\nCordialement,\nL'équipe Céleste");
+  assert.equal(
+    plainText('Alex', 'Un', false, 'Deux'),
+    "Bonjour Alex,\n\nUn\n\nDeux\n\nCordialement,\nL'équipe Céleste",
+  );
   assert.equal(wantsMail({ email: 'a@x.fr' }, 'points'), true);
   assert.equal(wantsMail({ email: ' ' }), false);
   assert.equal(wantsMail({ email: 'a@x.fr', preferences: { emails: { all: false } } }), false);
-  assert.equal(wantsMail({ email: 'a@x.fr', preferences: { emails: { categories: { switch: false } } } }, 'switch'), false);
-  assert.equal(wantsMail({ email: 'a@x.fr', preferences: { emails: { categories: { switch: false } } } }, 'replacement'), true);
+  assert.equal(
+    wantsMail({ email: 'a@x.fr', preferences: { emails: { categories: { switch: false } } } }, 'switch'),
+    false,
+  );
+  assert.equal(
+    wantsMail({ email: 'a@x.fr', preferences: { emails: { categories: { switch: false } } } }, 'replacement'),
+    true,
+  );
 });

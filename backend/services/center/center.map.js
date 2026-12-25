@@ -4,6 +4,7 @@ import { upcomingDemandFilter } from '../demand/demand.past.js';
 import { todayIn } from '../../utils/dates/plainDate.js';
 import { getCenterTimeZones } from './center.timezone.js';
 import { ensureCenterLocations } from './center.geocode.js';
+import { sameId } from '../../utils/ids.js';
 
 /**
  * Données de la carte des centres du tableau de bord : pour chaque centre localisé, son nom et le nombre de demandes
@@ -19,43 +20,45 @@ import { ensureCenterLocations } from './center.geocode.js';
  * @param {string} [ownCenterId] - centre de l'utilisateur, signalé par `isOwn`
  * @returns {Promise<{ centers: Array, pendingLocations: number }>}
  */
-export async function getCentersMap (ownCenterId) {
-    const allCenters = await Center.find({ deleted: false }).select('name OACI type timeZone location').lean();
-    const located = allCenters.filter((center) => Number.isFinite(center.location?.latitude) && Number.isFinite(center.location?.longitude));
-    const pendingLocations = allCenters.length - located.length;
+export async function getCentersMap(ownCenterId) {
+  const allCenters = await Center.find({ deleted: false }).select('name OACI type timeZone location').lean();
+  const located = allCenters.filter(
+    (center) => Number.isFinite(center.location?.latitude) && Number.isFinite(center.location?.longitude),
+  );
+  const pendingLocations = allCenters.length - located.length;
 
-    if (pendingLocations > 0) void ensureCenterLocations();
-    if (located.length === 0) return { centers: [], pendingLocations };
+  if (pendingLocations > 0) void ensureCenterLocations();
+  if (located.length === 0) return { centers: [], pendingLocations };
 
-    // Une condition par centre : « ses demandes ouvertes ou acceptées, à partir d'aujourd'hui dans son fuseau »
-    const timeZones = await getCenterTimeZones(located.map((center) => center._id));
-    const upcomingByCenter = located.map((center) => ({
-        centerId: center._id,
-        ...upcomingDemandFilter(todayIn(timeZones.get(String(center._id)))),
-    }));
+  // Une condition par centre : « ses demandes ouvertes ou acceptées, à partir d'aujourd'hui dans son fuseau »
+  const timeZones = await getCenterTimeZones(located.map((center) => center._id));
+  const upcomingByCenter = located.map((center) => ({
+    centerId: center._id,
+    ...upcomingDemandFilter(todayIn(timeZones.get(String(center._id)))),
+  }));
 
-    const counts = await Demand.aggregate([
-        { $match: { deleted: false, status: { $in: ['open', 'accepted'] }, $or: upcomingByCenter } },
-        { $group: { _id: { centerId: '$centerId', status: '$status' }, count: { $sum: 1 } } },
-    ]);
+  const counts = await Demand.aggregate([
+    { $match: { deleted: false, status: { $in: ['open', 'accepted'] }, $or: upcomingByCenter } },
+    { $group: { _id: { centerId: '$centerId', status: '$status' }, count: { $sum: 1 } } },
+  ]);
 
-    const countsByCenter = new Map();
-    for (const { _id, count } of counts) {
-        const key = String(_id.centerId);
-        countsByCenter.set(key, { ...countsByCenter.get(key), [_id.status]: count });
-    }
+  const countsByCenter = new Map();
+  for (const { _id, count } of counts) {
+    const key = String(_id.centerId);
+    countsByCenter.set(key, { ...countsByCenter.get(key), [_id.status]: count });
+  }
 
-    const centers = located.map((center) => ({
-        _id: center._id,
-        name: center.name,
-        OACI: center.OACI,
-        type: center.type,
-        latitude: center.location.latitude,
-        longitude: center.location.longitude,
-        open: countsByCenter.get(String(center._id))?.open ?? 0,
-        accepted: countsByCenter.get(String(center._id))?.accepted ?? 0,
-        isOwn: Boolean(ownCenterId) && String(center._id) === String(ownCenterId),
-    }));
+  const centers = located.map((center) => ({
+    _id: center._id,
+    name: center.name,
+    OACI: center.OACI,
+    type: center.type,
+    latitude: center.location.latitude,
+    longitude: center.location.longitude,
+    open: countsByCenter.get(String(center._id))?.open ?? 0,
+    accepted: countsByCenter.get(String(center._id))?.accepted ?? 0,
+    isOwn: sameId(center, ownCenterId),
+  }));
 
-    return { centers, pendingLocations };
+  return { centers, pendingLocations };
 }

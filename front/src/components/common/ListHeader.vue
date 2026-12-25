@@ -48,8 +48,8 @@
         />
 
         <v-menu color="onBackground" rounded="lg">
-          <template #activator="{ props }">
-            <v-btn color="primary" variant="text" rounded="lg" v-bind="props">
+          <template #activator="{ props: activatorProps }">
+            <v-btn color="primary" variant="text" rounded="lg" v-bind="activatorProps">
               <span class="text-label-medium">{{ selectedSort ? selectedSort.text : sortLabel }}</span>
               <v-icon>mdi-chevron-down</v-icon>
             </v-btn>
@@ -181,7 +181,9 @@ const onSortChange = (option) => {
 
 .list-header {
   background-color: transparent;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
   position: relative;
   border-radius: 0px !important;
   display: flex;

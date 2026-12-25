@@ -60,14 +60,7 @@ import { useDisplay } from 'vuetify';
 import { useDemands } from '@/queries/demands';
 
 const { smAndDown } = useDisplay();
-const {
-  loading,
-  availableSubstitutions,
-  availableSwitches,
-  ownPendingHybridSubstitutions,
-  ownPendingTrueSubstitutions,
-  ownPendingTrueSwitches,
-} = useDemands();
+const { loading, availableSubstitutions, availableSwitches, ownOpenDemands } = useDemands();
 const demandDeps = ref(null);
 const showRulesDialog = ref(false);
 
@@ -76,12 +69,7 @@ const mobileView = ref('others');
 
 // Pastilles des deux boutons : demandes que je peux prendre (remplacement ou permutation), demandes à moi encore en attente
 const availableCount = computed(() => availableSubstitutions.value.length + availableSwitches.value.length);
-const ownPendingCount = computed(
-  () =>
-    ownPendingHybridSubstitutions.value.length +
-    ownPendingTrueSubstitutions.value.length +
-    ownPendingTrueSwitches.value.length,
-);
+const ownPendingCount = computed(() => ownOpenDemands.value.length);
 
 const handleReplacement = (demand) => {
   demandDeps.value.handleReplacement(demand);

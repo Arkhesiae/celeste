@@ -56,6 +56,7 @@ import { useAuthStore } from '@/stores/authStore.js';
 import { usePointActions } from '@/queries/points';
 import { useDirectory } from '@/queries/users';
 import { useCenters } from '@/queries/centers';
+import { sameId } from '@/utils/ids';
 const { transferPoints } = usePointActions();
 const { findCenter } = useCenters();
 const modelValue = defineModel({ type: Boolean, required: true });
@@ -71,7 +72,7 @@ const authStore = useAuthStore();
 // Les destinataires : l'annuaire (tous pour l'administrateur principal, sinon mon centre), sans moi, relu à chaque ouverture
 const { users, isLoading: isLoadingUsers, refresh: refreshUsers } = useDirectory();
 const availableUsers = computed(() =>
-  users.value.filter((user) => user._id !== authStore.userData.userId && user.isActive !== false),
+  users.value.filter((user) => !sameId(user, authStore.userData.userId) && user.isActive !== false),
 );
 watch(modelValue, async (isOpen) => {
   if (!isOpen) return;
@@ -101,7 +102,7 @@ const confirmTransfer = async () => {
   try {
     isLoading.value = true;
     await transferPoints(transferRecipient.value, transferAmount.value);
-    snackbarStore.showNotification('Transfert de points effectué', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Transfert de points effectué');
     closeDialog();
     emit('transfer-success');
   } catch (error) {

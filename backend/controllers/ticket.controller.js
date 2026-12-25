@@ -95,4 +95,13 @@ const restoreTicket = async (req, res, next) => {
   }
 };
 
-export { getTickets, createTicket, markAsRead, deleteTicket, updateTicketStatus, sendReply, archiveTicket, restoreTicket };
+export {
+  getTickets,
+  createTicket,
+  markAsRead,
+  deleteTicket,
+  updateTicketStatus,
+  sendReply,
+  archiveTicket,
+  restoreTicket,
+};

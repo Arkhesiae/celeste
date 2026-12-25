@@ -19,9 +19,9 @@ const smtpPort = () => parseInt(process.env.EMAIL_PORT || '587', 10);
  * Crée un transporteur Amazon SES
  */
 function createSESTransporter() {
-  console.log("🔍 Creating SES transporter...");
-  console.log("🔍 SES_HOST:", process.env.SES_HOST);
-  console.log("🔍 EMAIL_PORT:", smtpPort());
+  console.log('🔍 Creating SES transporter...');
+  console.log('🔍 SES_HOST:', process.env.SES_HOST);
+  console.log('🔍 EMAIL_PORT:', smtpPort());
 
   return nodemailer.createTransport({
     host: process.env.SES_HOST,
@@ -30,14 +30,14 @@ function createSESTransporter() {
     auth: {
       user: process.env.SES_USERNAME,
       pass: process.env.SES_PASSWORD,
-    }
+    },
   });
 }
 
 function createBulkSESTransporter() {
-  console.log("🔍 Creating bulk SES transporter...");
-  console.log("🔍 SES_HOST:", process.env.SES_HOST);
-  console.log("🔍 EMAIL_PORT:", smtpPort());
+  console.log('🔍 Creating bulk SES transporter...');
+  console.log('🔍 SES_HOST:', process.env.SES_HOST);
+  console.log('🔍 EMAIL_PORT:', smtpPort());
 
   return nodemailer.createTransport({
     pool: true,
@@ -49,7 +49,7 @@ function createBulkSESTransporter() {
     auth: {
       user: process.env.SES_USERNAME,
       pass: process.env.SES_PASSWORD,
-    }
+    },
   });
 }
 
@@ -60,14 +60,14 @@ function createBulkSESTransporter() {
 function createConsoleTransporter() {
   return {
     sendMail: async (mailOptions) => {
-      console.log(`📪 Mail simulé (aucun envoi réel) : à ${[].concat(mailOptions.to).join(', ')} — ${mailOptions.subject}`);
+      console.log(
+        `📪 Mail simulé (aucun envoi réel) : à ${[].concat(mailOptions.to).join(', ')} — ${mailOptions.subject}`,
+      );
       return { messageId: 'dev-message-id', simulated: true };
     },
-    close: () => console.log('🔧 Transporteur de développement fermé')
+    close: () => console.log('🔧 Transporteur de développement fermé'),
   };
 }
-
-
 
 /**
  * Crée un transporteur selon le service configuré
@@ -82,7 +82,6 @@ function createTransporter(bulk = false) {
   }
 
   return createSESTransporter();
-
 }
 
 /**
@@ -113,7 +112,7 @@ async function sendMassEmail(mailOptionsList) {
     total: mailOptionsList.length,
     sent: 0,
     failed: 0,
-    errors: []
+    errors: [],
   };
 
   for (const mailOptions of mailOptionsList) {
@@ -133,11 +132,7 @@ async function sendMassEmail(mailOptionsList) {
   return results;
 }
 
-
-
 /** Le même mail à plusieurs adresses, une par une */
 const sendBulkEmail = (emails, mailOptions) => sendMassEmail(emails.map((to) => ({ ...mailOptions, to })));
-
-
 
 export { sendEmail, sendBulkEmail, sendMassEmail };

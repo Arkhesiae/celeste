@@ -21,19 +21,16 @@
         <div v-if="demands.length > 0" class="d-flex flex-column ga-2">
           <OwnDemandCard
             v-for="demand in demands"
-            :key="demand.id"
+            :key="demand._id"
             :demand="demand"
-            :small="true"
             @open-details="openDemandDetails"
-            @cancel-demand="emit('cancelDemand', $event)"
-            @withdraw-demand="emit('withdrawDemand', $event)"
+            @cancel-demand="emit('cancel-demand', $event)"
+            @withdraw-demand="emit('withdraw-demand', $event)"
           />
         </div>
         <div v-else class="text-center py-4">
           <UndrawTheVoid class="art-illustration art-illustration--static mb-2" style="width: 150px" />
-          <div class="text-body-medium text-disabled">
-            {{ emptyMessage }}
-          </div>
+          <div class="text-body-medium text-disabled">Aucune demande</div>
         </div>
       </div>
     </v-slide-x-transition>
@@ -46,15 +43,10 @@ import { posterDay } from '@/utils/dayFields.js';
 import { useDemands } from '@/queries/demands';
 
 const {
-  acceptedAsPoster,
-  acceptedAsAccepter,
-  ownPendingHybridSubstitutions,
-  ownPendingTrueSubstitutions,
-  ownPendingTrueSwitches,
+  ownOpenDemands: pendingDemands,
+  ownUpcomingDemands: upcomingDemands,
+  ownReplacedDemands: replacementDemands,
 } = useDemands();
-
-// Props
-defineProps({});
 
 const ownFilter = ref('tous');
 
@@ -74,24 +66,7 @@ const ownFilterOptions = [
 ];
 
 // Emits
-const emit = defineEmits(['openDetails', 'cancelDemand', 'withdrawDemand']);
-
-const pendingDemands = computed(() => [
-  ...ownPendingHybridSubstitutions.value,
-  ...ownPendingTrueSubstitutions.value,
-  ...ownPendingTrueSwitches.value,
-]);
-
-// Demandes acceptées (section "A venir")
-const upcomingDemands = computed(() => {
-  const asPoster = acceptedAsPoster.value.filter((d) => d.accepterShift !== null);
-  return [...asPoster, ...acceptedAsAccepter.value];
-});
-
-// Demandes "Je me fais remplacer"
-const replacementDemands = computed(() => {
-  return acceptedAsPoster.value.filter((d) => d.accepterShift === null);
-});
+const emit = defineEmits(['open-details', 'cancel-demand', 'withdraw-demand']);
 
 // Configuration des filtres (titres et sous-titres)
 const filterInfo = {
@@ -139,6 +114,6 @@ const demands = computed(() => {
 });
 
 const openDemandDetails = (demand) => {
-  emit('openDetails', demand);
+  emit('open-details', demand);
 };
 </script>

@@ -25,7 +25,10 @@ test('demands each allowed by the current balance are flagged once together they
 });
 
 test('a demand also puts at risk what is due after it', () => {
-  assert.deepEqual(forecastDemand(0, [move('2026-12-30', -30)], { day: '2026-12-05', cost: 20 }), { lowest: -50, atRisk: true });
+  assert.deepEqual(forecastDemand(0, [move('2026-12-30', -30)], { day: '2026-12-05', cost: 20 }), {
+    lowest: -50,
+    atRisk: true,
+  });
 });
 
 test('points received count only from their day on, and after the debits of the same day', () => {

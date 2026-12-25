@@ -10,9 +10,16 @@ import { applyEntries } from '../services/planning/planning.userShifts.js';
 
 const id = () => new mongoose.Types.ObjectId();
 const team = { _id: id() };
-const shift = (extra) => ({ _id: id(), name: 'J', type: 'work', default: { startTime: '13:00', endTime: '21:00' }, ...extra });
+const shift = (extra) => ({
+  _id: id(),
+  name: 'J',
+  type: 'work',
+  default: { startTime: '13:00', endTime: '21:00' },
+  ...extra,
+});
 const patchOn = (shiftId) => [{ adjustedTime: { adjustedStart: 1, adjustedEnd: -1 }, shiftData: { shift: shiftId } }];
-const resolve = (base, patches) => applyEntries({ shift: base, team: base ? team : null }, [], [], patches).resolvedShift;
+const resolve = (base, patches) =>
+  applyEntries({ shift: base, team: base ? team : null }, [], [], patches).resolvedShift;
 
 test('a patch shifts the hours of its own shift', () => {
   const held = shift();

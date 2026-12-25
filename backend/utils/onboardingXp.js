@@ -15,10 +15,10 @@ export const hasFinishedStarters = (noted) => STARTERS.every(({ id }) => noted.h
  * finie (avant que les autres quêtes soient verrouillées, ou quand une quête s'y ajoute).
  */
 export const earnedQuests = (onboarding) => {
-    const noted = new Set(onboarding?.quests ?? []);
-    if (onboarding?.completedAt) return ONBOARDING_QUESTS.filter(({ id, special }) => !special || noted.has(id));
-    const unlocked = hasFinishedStarters(noted);
-    return ONBOARDING_QUESTS.filter(({ id, starter }) => noted.has(id) && (starter || unlocked));
+  const noted = new Set(onboarding?.quests ?? []);
+  if (onboarding?.completedAt) return ONBOARDING_QUESTS.filter(({ id, special }) => !special || noted.has(id));
+  const unlocked = hasFinishedStarters(noted);
+  return ONBOARDING_QUESTS.filter(({ id, starter }) => noted.has(id) && (starter || unlocked));
 };
 
 export const onboardingXp = (onboarding) => earnedQuests(onboarding).reduce((total, quest) => total + quest.xp, 0);
@@ -28,4 +28,4 @@ export const onboardingXp = (onboarding) => earnedQuests(onboarding).reduce((tot
  * (`preferences.avatarFrame`), rien sinon. La requête doit avoir lu `preferences.avatarFrame` et `onboarding`.
  */
 export const avatarFrameOf = (user) =>
-    user?.preferences?.avatarFrame ? { avatarFrameXp: onboardingXp(user.onboarding) } : {};
+  user?.preferences?.avatarFrame ? { avatarFrameXp: onboardingXp(user.onboarding) } : {};

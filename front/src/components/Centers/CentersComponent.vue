@@ -94,7 +94,7 @@
       </v-col>
     </v-row>
 
-    <BaseDialog icon="mdi-airport" v-model="addDialog" title="Ajouter un centre">
+    <BaseDialog v-model="addDialog" icon="mdi-airport" title="Ajouter un centre">
       <v-form ref="form" v-model="isFormValid" @submit.prevent="saveCenter">
         <v-card-text class="pa-0 my-6">
           <v-text-field
@@ -290,7 +290,7 @@ const saveCenter = async () => {
 const removeCenter = async (centerId) => {
   try {
     await deleteCenter(centerId);
-    snackbarStore.showNotification('Centre supprimé', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Centre supprimé');
   } catch (error) {
     snackbarStore.showError(error.message);
     console.error('Erreur lors de la suppression du centre:', error);
@@ -313,7 +313,7 @@ onMounted(async () => {
     await Promise.all(
       [refreshCenters, refreshCounts, refreshAdmins, refreshActiveRotations].map((refresh) => refresh(true)),
     );
-    snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Données chargées');
   } catch {
     snackbarStore.showError('Erreur lors du chargement des données');
   }

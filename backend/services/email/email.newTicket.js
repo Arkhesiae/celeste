@@ -26,24 +26,29 @@ async function sendNewTicketEmail(adminEmails, ticket, author) {
     creationDate: formatDateFr(ticket.createdAt, { short: true }),
   };
 
-  return emailService.sendBulkEmail(adminEmails, await buildMail({
-    subject: center?.name ? `Nouveau ticket - ${center.name}` : 'Nouveau ticket',
-    template: 'newTicket',
-    data,
-    text: plainText(
-      null,
-      'Un nouveau ticket a été créé.',
-      [
-        `Ticket #${data.ticketId} (${data.typeLabel})`,
-        `Sujet : ${data.title}`,
-        `Auteur : ${data.authorName} (${data.authorEmail})`,
-        centerLabel && `Centre : ${centerLabel}`,
-        `Créé le : ${data.creationDate}`,
-      ].filter(Boolean).join('\n'),
-      `Message :\n${data.content}`,
-      "Connectez-vous à l'interface d'administration pour répondre à ce ticket.",
-    ),
-  }));
+  return emailService.sendBulkEmail(
+    adminEmails,
+    await buildMail({
+      subject: center?.name ? `Nouveau ticket - ${center.name}` : 'Nouveau ticket',
+      template: 'newTicket',
+      data,
+      text: plainText(
+        null,
+        'Un nouveau ticket a été créé.',
+        [
+          `Ticket #${data.ticketId} (${data.typeLabel})`,
+          `Sujet : ${data.title}`,
+          `Auteur : ${data.authorName} (${data.authorEmail})`,
+          centerLabel && `Centre : ${centerLabel}`,
+          `Créé le : ${data.creationDate}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        `Message :\n${data.content}`,
+        "Connectez-vous à l'interface d'administration pour répondre à ce ticket.",
+      ),
+    }),
+  );
 }
 
 export { sendNewTicketEmail };

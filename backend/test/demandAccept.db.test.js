@@ -38,16 +38,19 @@ const utc = (key) => new Date(`${key}T00:00:00Z`);
 const realLog = console.log;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_DEMAND_ACCEPT_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_DEMAND_ACCEPT_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
-    await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
+    await Promise.all(
+      Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})),
+    );
     available = true;
   } catch {
     available = false;
   }
-  console.log = () => {};   // les mails simulés
+  console.log = () => {}; // les mails simulés
 });
 
 after(async () => {
@@ -61,24 +64,45 @@ let counter = 0;
  * Rotation de deux jours (J de 07:00 à 19:00, repos), en place depuis 10 jours : l'équipe `even` travaille les jours pairs à partir
  * d'aujourd'hui, `odd` les jours impairs.
  */
-async function setup () {
+async function setup() {
   const center = await Center.create({
-    name: 'ACC', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
+    name: 'ACC',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
     cycleAnchorDay: day(-10),
   });
-  const J = await Shift.create({ name: 'J', order: 0, type: 'work', default: { startTime: '07:00', endTime: '19:00', points: 10 } });
-  const R = await Shift.create({ name: 'R', order: 1, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
+  const J = await Shift.create({
+    name: 'J',
+    order: 0,
+    type: 'work',
+    default: { startTime: '07:00', endTime: '19:00', points: 10 },
+  });
+  const R = await Shift.create({
+    name: 'R',
+    order: 1,
+    type: 'rest',
+    default: { startTime: null, endTime: null, points: 0 },
+  });
   await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, R._id], activationDays: [day(-10)] });
   const even = await Team.create({ name: 'even', center: center._id, cycleOffset: 0, cycleStartDate: utc(day(-10)) });
   const odd = await Team.create({ name: 'odd', center: center._id, cycleOffset: 1, cycleStartDate: utc(day(-9)) });
   const user = (team, extra = {}) => {
     counter += 1;
     return User.create({
-      name: `u${counter}`, lastName: 'T', email: `acc${counter}@x.fr`, password: 'x'.repeat(20), registrationStatus: 'verified',
-      centerId: center._id, points: 100, teams: [{ teamId: team._id, fromDay: day(-100), toDay: null }], ...extra,
+      name: `u${counter}`,
+      lastName: 'T',
+      email: `acc${counter}@x.fr`,
+      password: 'x'.repeat(20),
+      registrationStatus: 'verified',
+      centerId: center._id,
+      points: 100,
+      teams: [{ teamId: team._id, fromDay: day(-100), toDay: null }],
+      ...extra,
     });
   };
-  const post = (poster, offset) => createDemand({ posterId: poster._id, posterShift: { date: day(offset) }, points: 0, acceptedSwitches: [] });
+  const post = (poster, offset) =>
+    createDemand({ posterId: poster._id, posterShift: { date: day(offset) }, points: 0, acceptedSwitches: [] });
   return { center, J, R, even, odd, user, post };
 }
 
@@ -86,7 +110,11 @@ async function setup () {
 const moveDemand = (demand, offset) => Demand.updateOne({ _id: demand._id }, { 'posterShift.day': day(offset) });
 
 const refused = (demand, user, code) =>
-  assert.rejects(acceptDemand(String(demand._id), String(user._id), { confirmed: true }), (error) => error.code === code, code);
+  assert.rejects(
+    acceptDemand(String(demand._id), String(user._id), { confirmed: true }),
+    (error) => error.code === code,
+    code,
+  );
 const stillOpen = async (demand) => assert.equal((await Demand.findById(demand._id)).status, 'open');
 
 test('a demand that is no longer true cannot be accepted', async (t) => {
@@ -97,7 +125,13 @@ test('a demand that is no longer true cannot be accepted', async (t) => {
   const demand = await post(poster, 2);
 
   // Une dispo écrite sans passer par les routes (le jour proposé ne se modifie plus par elles)
-  const disp = await Modification.create({ userId: poster._id, centerId: poster.centerId, date: day(2), subType: 'disp', shiftData: { shift: J._id, team: even._id } });
+  const disp = await Modification.create({
+    userId: poster._id,
+    centerId: poster.centerId,
+    date: day(2),
+    subType: 'disp',
+    shiftData: { shift: J._id, team: even._id },
+  });
   await refused(demand, accepter, 'DEMAND_OUTDATED');
   await disp.deleteOne();
 
@@ -133,7 +167,10 @@ test('without a team that day: a replacement is accepted and can be withdrawn, a
   const poster = await user(even);
   const noTeamMarker = [{ teamId: null, fromDay: day(-100), toDay: null }];
 
-  for (const [offset, teams] of [[2, []], [4, noTeamMarker]]) {
+  for (const [offset, teams] of [
+    [2, []],
+    [4, noTeamMarker],
+  ]) {
     const accepter = await user(even, { teams });
     const demand = await post(poster, offset);
     await assert.rejects(
@@ -160,10 +197,18 @@ test('the past-demand rule says the same in code and as a query: yesterday is pa
   const { even, user, post } = await setup();
   const demand = await post(await user(even), 2);
   const matches = (filter) => Demand.countDocuments({ _id: demand._id, ...filter });
-  for (const [offset, isPast] of [[-1, true], [0, false], [1, false]]) {
+  for (const [offset, isPast] of [
+    [-1, true],
+    [0, false],
+    [1, false],
+  ]) {
     await moveDemand(demand, offset);
     assert.equal(isPastDemand(await Demand.findById(demand._id), day(0)), isPast, `code, day ${offset}`);
-    assert.deepEqual([await matches(pastDemandFilter(day(0))), await matches(upcomingDemandFilter(day(0)))], isPast ? [1, 0] : [0, 1], `query, day ${offset}`);
+    assert.deepEqual(
+      [await matches(pastDemandFilter(day(0))), await matches(upcomingDemandFilter(day(0)))],
+      isPast ? [1, 0] : [0, 1],
+      `query, day ${offset}`,
+    );
   }
 });
 
@@ -188,7 +233,10 @@ test('a past demand can be neither cancelled nor withdrawn, even before the expi
   await past(cancelDemand(String(demand._id)));
   await past(withdrawFromDemand(String(demand._id), String(accepter._id)));
   const kept = await Demand.findById(demand._id);
-  assert.deepEqual([kept.status, String(kept.accepterId), await entries()], ['accepted', String(accepter._id), written]);
+  assert.deepEqual(
+    [kept.status, String(kept.accepterId), await entries()],
+    ['accepted', String(accepter._id), written],
+  );
 
   // Le jour même n'est pas passé
   await moveDemand(demand, 0);
@@ -218,14 +266,19 @@ test('work rules, an entry on the day and a released shift only warn', async (t)
   assert.equal(preview.needsApproval, true);
   const codes = preview.warnings.map((warning) => warning.code);
   assert.ok(codes.includes('accepterAssignment'), codes.join());
-  assert.ok(codes.includes('48hLimit'), codes.join());   // des vacations de 12 h trois jours de suite
+  assert.ok(codes.includes('48hLimit'), codes.join()); // des vacations de 12 h trois jours de suite
   await stillOpen(demand);
   await acceptDemand(String(demand._id), String(accepter._id), { confirmed: true });
   assert.equal((await Demand.findById(demand._id)).status, 'accepted');
 
   // En dispo sur sa propre vacation, il peut en reprendre une autre : signalé
   const released = await user(odd);
-  await registerEntry(released._id, day(3), { type: 'modification', entryType: 'disp', shiftId: J._id, teamId: odd._id });
+  await registerEntry(released._id, day(3), {
+    type: 'modification',
+    entryType: 'disp',
+    shiftId: J._id,
+    teamId: odd._id,
+  });
   const second = await post(await user(odd), 3);
   const warned = await acceptDemand(String(second._id), String(released._id));
   assert.ok(warned.warnings.some((warning) => warning.code === 'accepterReleased'));
@@ -240,7 +293,9 @@ test('the offered day cannot be changed while the demand is waiting', async (t) 
   const shift = { shiftId: J._id, teamId: even._id };
 
   await blocked(registerEntry(poster._id, day(2), { type: 'modification', entryType: 'disp', ...shift }));
-  await blocked(registerEntry(poster._id, day(2), { type: 'hourPatch', startTime: '08:00', endTime: '19:00', ...shift }));
+  await blocked(
+    registerEntry(poster._id, day(2), { type: 'hourPatch', startTime: '08:00', endTime: '19:00', ...shift }),
+  );
   await blocked(restoreInitialShift(poster._id, day(2)));
   await blocked(deleteAssignment(poster._id, day(2)));
   // Un autre jour reste libre
@@ -255,8 +310,10 @@ test('a second shift only warns, and cancelling one demand keeps the other on th
   const accepter = await user(odd);
   const demands = [await post(await user(even), 2), await post(await user(even), 2)];
   const accept = (demand) => acceptDemand(String(demand._id), String(accepter._id), { confirmed: true });
-  const heldDemand = async () => String((await computeUserShifts([day(2)], accepter._id))[0].substitution?.demandId ?? null);
-  const activeFor = (demand) => Assignment.countDocuments({ userId: accepter._id, active: true, 'substitution.id': demand._id });
+  const heldDemand = async () =>
+    String((await computeUserShifts([day(2)], accepter._id))[0].substitution?.demandId ?? null);
+  const activeFor = (demand) =>
+    Assignment.countDocuments({ userId: accepter._id, active: true, 'substitution.id': demand._id });
 
   await accept(demands[0]);
   const preview = await acceptDemand(String(demands[1]._id), String(accepter._id));
@@ -275,12 +332,23 @@ test('an acceptance that fails leaves no point transfer behind, and the next one
   const { even, odd, user } = await setup();
   const poster = await user(even);
   const [first, second] = [await user(odd), await user(odd)];
-  const demand = await createDemand({ posterId: poster._id, posterShift: { date: day(2) }, points: 5, acceptedSwitches: [] });
-  const transfers = async () => (await PointTransfer.find({ request: demand._id })).map((transfer) => [transfer.status, String(transfer.receiver), transfer.amount]);
+  const demand = await createDemand({
+    posterId: poster._id,
+    posterShift: { date: day(2) },
+    points: 5,
+    acceptedSwitches: [],
+  });
+  const transfers = async () =>
+    (await PointTransfer.find({ request: demand._id })).map((transfer) => [
+      transfer.status,
+      String(transfer.receiver),
+      transfer.amount,
+    ]);
   const accept = (accepter) => acceptDemand(String(demand._id), String(accepter._id), { confirmed: true });
 
   // La base refuse les entrées de calendrier, écrites après le transfert : toute l'acceptation doit être annulée
-  const validate = (validator) => mongoose.connection.db.command({ collMod: Assignment.collection.collectionName, validator });
+  const validate = (validator) =>
+    mongoose.connection.db.command({ collMod: Assignment.collection.collectionName, validator });
   const realError = console.error;
   await validate({ refusedOnPurpose: { $exists: true } });
   console.error = () => {};
@@ -301,8 +369,14 @@ test('earning points above the threshold only warns, for the balance already hel
   if (!available) return t.skip('MongoDB indisponible');
   const { even, odd, user } = await setup();
   const poster = await user(even);
-  const demand = await createDemand({ posterId: poster._id, posterShift: { date: day(2) }, points: 5, acceptedSwitches: [] });
-  const previewFor = async (balance) => acceptDemand(String(demand._id), String((await user(odd, { points: balance }))._id));
+  const demand = await createDemand({
+    posterId: poster._id,
+    posterShift: { date: day(2) },
+    points: 5,
+    acceptedSwitches: [],
+  });
+  const previewFor = async (balance) =>
+    acceptDemand(String(demand._id), String((await user(odd, { points: balance }))._id));
 
   const above = await previewFor(58);
   assert.ok(above.warnings.some((warning) => warning.message === 'Vous avez déjà 58 points, êtes-vous sûr ?'));
@@ -312,15 +386,32 @@ test('earning points above the threshold only warns, for the balance already hel
 });
 
 /** Trois vacations de travail ce jour-là (J, S, N) : une équipe sur chacune */
-async function swapWorld () {
+async function swapWorld() {
   const world = await setup();
   const { center, J } = world;
-  const S = await Shift.create({ name: 'S', order: 1, type: 'work', default: { startTime: '15:00', endTime: '23:00', points: 0 } });
-  const N = await Shift.create({ name: 'N', order: 2, type: 'work', default: { startTime: '23:00', endTime: '07:00', endsNextDay: true, points: 0 } });
+  const S = await Shift.create({
+    name: 'S',
+    order: 1,
+    type: 'work',
+    default: { startTime: '15:00', endTime: '23:00', points: 0 },
+  });
+  const N = await Shift.create({
+    name: 'N',
+    order: 2,
+    type: 'work',
+    default: { startTime: '23:00', endTime: '07:00', endsNextDay: true, points: 0 },
+  });
   await Rotation.updateOne({ centerId: center._id }, { days: [J._id, S._id, N._id] });
   const teams = [];
   for (let offset = 0; offset < 3; offset++) {
-    teams.push(await Team.create({ name: `S${offset}`, center: center._id, cycleOffset: offset, cycleStartDate: utc(day(-10 + offset)) }));
+    teams.push(
+      await Team.create({
+        name: `S${offset}`,
+        center: center._id,
+        cycleOffset: offset,
+        cycleStartDate: utc(day(-10 + offset)),
+      }),
+    );
   }
   const dayOf = async (user) => (await computeUserShifts([day(2)], user._id))[0];
   const holding = async (shift) => {
@@ -330,13 +421,24 @@ async function swapWorld () {
     }
     throw new Error(`personne sur ${shift}`);
   };
-  const swapDemand = (poster, wanted) => createDemand({
-    posterId: poster._id, posterShift: { date: day(2) }, points: 0, isTrueSwitch: true, acceptedSwitches: [{ shift: wanted._id, points: 0 }],
-  });
+  const swapDemand = (poster, wanted) =>
+    createDemand({
+      posterId: poster._id,
+      posterShift: { date: day(2) },
+      points: 0,
+      isTrueSwitch: true,
+      acceptedSwitches: [{ shift: wanted._id, points: 0 }],
+    });
   const swap = (demand, user) => swapShifts(String(demand._id), String(user._id), { confirmed: true });
   const view = async (user) => {
     const result = await dayOf(user);
-    return [result.shiftData.shift?.name ?? null, result.concurrentShifts.map((held) => held.shift.name).sort().join('+')];
+    return [
+      result.shiftData.shift?.name ?? null,
+      result.concurrentShifts
+        .map((held) => held.shift.name)
+        .sort()
+        .join('+'),
+    ];
   };
   return { ...world, S, N, holding, swapDemand, swap, view };
 }
@@ -356,7 +458,14 @@ test('a swap made with a received shift depends on that demand: cancelling the f
 
   await cancelDemand(String(first._id));
   assert.notEqual((await Demand.findById(second._id)).status, 'accepted');
-  assert.deepEqual([await view(amy), await view(ben), await view(cleo)], [['J', ''], ['S', ''], ['N', '']]);
+  assert.deepEqual(
+    [await view(amy), await view(ben), await view(cleo)],
+    [
+      ['J', ''],
+      ['S', ''],
+      ['N', ''],
+    ],
+  );
 });
 
 test('withdrawing removes the dependency the acceptance had added', async (t) => {
@@ -374,7 +483,13 @@ test('withdrawing removes the dependency the acceptance had added', async (t) =>
   // Annuler la première ne touche plus la demande rouverte
   await cancelDemand(String(first._id));
   assert.equal((await Demand.findById(second._id)).status, 'open');
-  assert.deepEqual([await view(amy), await view(cleo)], [['J', ''], ['N', '']]);
+  assert.deepEqual(
+    [await view(amy), await view(cleo)],
+    [
+      ['J', ''],
+      ['N', ''],
+    ],
+  );
 });
 
 test('a day holding two shifts is flagged: planning, work check and later acceptances', async (t) => {
@@ -382,7 +497,12 @@ test('a day holding two shifts is flagged: planning, work check and later accept
   const { holding, view } = await swapWorld();
   const accepter = await holding('S');
   const poster = await holding('J');
-  const demand = await createDemand({ posterId: poster._id, posterShift: { date: day(2) }, points: 0, acceptedSwitches: [] });
+  const demand = await createDemand({
+    posterId: poster._id,
+    posterShift: { date: day(2) },
+    points: 0,
+    acceptedSwitches: [],
+  });
   assert.deepEqual(await view(accepter), ['S', '']);
   await acceptDemand(String(demand._id), String(accepter._id), { confirmed: true });
 
@@ -394,8 +514,15 @@ test('a day holding two shifts is flagged: planning, work check and later accept
   assert.equal(check.windows.find((w) => w.start === day(3))?.incomplete ?? false, false);
 
   // Le lendemain, une autre acceptation est signalée : les règles ne voient qu'une des deux vacations
-  const next = await createDemand({ posterId: (await holding('S'))._id, posterShift: { date: day(3) }, points: 0, acceptedSwitches: [] });
+  const next = await createDemand({
+    posterId: (await holding('S'))._id,
+    posterShift: { date: day(3) },
+    points: 0,
+    acceptedSwitches: [],
+  });
   const preview = await acceptDemand(String(next._id), String(accepter._id));
-  assert.ok(preview.warnings.some((warning) => warning.code === 'concurrentShiftsNearby'), preview.warnings.map((w) => w.code).join());
+  assert.ok(
+    preview.warnings.some((warning) => warning.code === 'concurrentShiftsNearby'),
+    preview.warnings.map((w) => w.code).join(),
+  );
 });
-

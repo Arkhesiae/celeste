@@ -20,7 +20,8 @@ const URI = process.env.TEST_ROTATION_UPDATE_MONGO_URI || 'mongodb://127.0.0.1:2
 let available = false;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_ROTATION_UPDATE_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_ROTATION_UPDATE_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -40,11 +41,26 @@ const variation = (name) => Variation.create({ name, ...hours, points: 1 });
 
 const setup = async () => {
   const [a, b, c] = await Promise.all(['A', 'B', 'C'].map(variation));
-  const shift = await Shift.create({ name: 'J1', order: 1, type: 'work', default: { ...hours, points: 1 }, variations: [a._id, b._id, c._id] });
+  const shift = await Shift.create({
+    name: 'J1',
+    order: 1,
+    type: 'work',
+    default: { ...hours, points: 1 },
+    variations: [a._id, b._id, c._id],
+  });
   const rotation = await Rotation.create({ name: 'R', centerId: new mongoose.Types.ObjectId(), days: [shift._id] });
   return { rotation, shift, a, b, c };
 };
-const day = (shift, extra) => ({ _id: String(shift._id), name: 'J1', order: 1, type: 'work', optional: false, default: { ...hours }, variations: [], ...extra });
+const day = (shift, extra) => ({
+  _id: String(shift._id),
+  name: 'J1',
+  order: 1,
+  type: 'work',
+  optional: false,
+  default: { ...hours },
+  variations: [],
+  ...extra,
+});
 const kept = (v, extra = {}) => ({ _id: String(v._id), name: v.name, ...hours, ...extra });
 
 test('a day can become a rest day', async (t) => {
@@ -87,7 +103,7 @@ test('removed variations are deleted unless something still points to them', asy
   assert.ok(await Variation.findById(c._id), 'used by a demand: kept');
 });
 
-test('another day\'s variation is not rewritten, and an invalid one changes nothing', async (t) => {
+test("another day's variation is not rewritten, and an invalid one changes nothing", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const { rotation, shift, a } = await setup();
   const foreign = await variation('Z');
@@ -95,7 +111,12 @@ test('another day\'s variation is not rewritten, and an invalid one changes noth
   assert.equal((await Variation.findById(foreign._id)).startTime, '07:00');
 
   const other = await setup();
-  await assert.rejects(updateDayInRotation(other.rotation._id,
-    day(other.shift, { variations: [kept(other.a, { startTime: '10:00' }), { name: 'X', startTime: '08:00' }] })), { status: 400 });
+  await assert.rejects(
+    updateDayInRotation(
+      other.rotation._id,
+      day(other.shift, { variations: [kept(other.a, { startTime: '10:00' }), { name: 'X', startTime: '08:00' }] }),
+    ),
+    { status: 400 },
+  );
   assert.equal((await Variation.findById(other.a._id)).startTime, '07:00');
 });

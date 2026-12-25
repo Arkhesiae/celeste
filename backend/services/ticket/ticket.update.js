@@ -21,7 +21,7 @@ export const markTicketAsRead = async (ticketId) => {
  */
 export const updateTicketStatus = async (ticketId, status) => {
   const ticket = await findTicketOrThrow(ticketId);
-  if (ticket.archived) throw new AppError('Impossible de modifier le statut d\'un ticket archivé', 400);
+  if (ticket.archived) throw new AppError("Impossible de modifier le statut d'un ticket archivé", 400);
   ticket.status = status;
   await ticket.save();
   return populateTicket(ticket._id);

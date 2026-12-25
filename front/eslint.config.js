@@ -29,11 +29,17 @@ export default typescriptEslint.config(
         computed: 'readonly',
         watch: 'readonly',
         watchEffect: 'readonly',
+        // Compiled away by vue-router's file-based routing
+        definePage: 'readonly',
       },
       parserOptions: {
         parser: typescriptEslint.parser,
       },
-    }
+    },
+    rules: {
+      // A name neither imported nor declared fails only at run time: the build says nothing
+      'no-undef': 'error',
+    },
   },
   
   {
@@ -42,6 +48,12 @@ export default typescriptEslint.config(
       // Composition API with <script setup> only (project rule)
       'vue/component-api-style': ['error', ['script-setup']],
       'vue/block-order': ['warn', { order: ['template', 'script', 'style'] }],
+      // Plain JavaScript, no `lang="ts"` (project rule)
+      'vue/block-lang': ['error', { script: { allowNoLang: true } }],
+      // An event is emitted in kebab-case, as it is listened to (`update:modelValue` is Vue's own)
+      'vue/custom-event-name-casing': ['error', 'kebab-case', { ignores: ['/^update:/'] }],
+      // Same for a name used in a template
+      'vue/no-undef-properties': 'error',
       // Layout of attributes belongs to Prettier
       'vue/first-attribute-linebreak': 'off',
       // Vuetify data tables name their slots `#item.<key>`

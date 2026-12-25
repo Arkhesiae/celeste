@@ -14,21 +14,21 @@ import * as rotationActivationService from './rotation.activation.js';
  * @param {boolean} confirmed
  * @returns {Promise<{ message: string, changes?: Array, needsApproval?: boolean }>}
  */
-export async function changeActivationDate (action, id, activationDate, confirmed) {
-    if (!activationDate) {
-        throw new AppError('Date d\'activation requise.', 400);
-    }
-    if (!isValidDate(activationDate)) {
-        throw new AppError('Date invalide.', 400);
-    }
-    if (!isValidId(id)) {
-        throw new AppError('ID de rotation invalide.', 400);
-    }
+export async function changeActivationDate(action, id, activationDate, confirmed) {
+  if (!activationDate) {
+    throw new AppError("Date d'activation requise.", 400);
+  }
+  if (!isValidDate(activationDate)) {
+    throw new AppError('Date invalide.', 400);
+  }
+  if (!isValidId(id)) {
+    throw new AppError('ID de rotation invalide.', 400);
+  }
 
-    const rotation = await Rotation.findById(id);
-    if (!rotation || rotation.deleted) {
-        throw new AppError('Rotation non trouvée ou supprimée.', 404);
-    }
+  const rotation = await Rotation.findById(id);
+  if (!rotation || rotation.deleted) {
+    throw new AppError('Rotation non trouvée ou supprimée.', 404);
+  }
 
-    return rotationActivationService.updateActivationDate(action, id, activationDate, confirmed);
+  return rotationActivationService.updateActivationDate(action, id, activationDate, confirmed);
 }

@@ -8,6 +8,7 @@ import { defineQuery, defineQueryOptions, useQuery } from '@pinia/colada';
 import { userService } from '@/services/userService';
 import { useAuthStore } from '@/stores/authStore';
 import { KEYS, listOf, PEOPLE_CHANGE, useWrite } from '@/queries/shared';
+import { sameId } from '@/utils/ids';
 
 /** @param scope - `'all'` (tous ceux que le serveur m'autorise à voir) ou l'id d'un centre */
 export const userListQuery = defineQueryOptions((scope) => ({
@@ -16,8 +17,8 @@ export const userListQuery = defineQueryOptions((scope) => ({
   enabled: !!scope,
 }));
 
-export const directoryScope = ({ isAdmin, adminType, centerId }) =>
-  isAdmin && adminType === 'master' ? 'all' : centerId;
+/** La portée de l'annuaire d'un compte (le store `auth`) */
+export const directoryScope = ({ isMaster, userData }) => (isMaster ? 'all' : userData.centerId);
 
 /** La liste de comptes qu'un écran affiche ; `scope` : valeur, ref ou fonction */
 export function useUserList(scope) {
@@ -27,9 +28,9 @@ export function useUserList(scope) {
 
 export const useDirectory = defineQuery(() => {
   const authStore = useAuthStore();
-  const { users, ...query } = useUserList(() => directoryScope(authStore.userData));
+  const { users, ...query } = useUserList(() => directoryScope(authStore));
   /** Un compte de l'annuaire */
-  const getUser = (userId) => users.value.find((user) => user._id === userId);
+  const getUser = (userId) => users.value.find((user) => sameId(user, userId));
   return { ...query, users, getUser };
 });
 

@@ -52,7 +52,14 @@
           <v-card-title class="d-flex align-center text-body-large">
             Agents test
             <v-spacer />
-            <v-btn icon="mdi-refresh" aria-label="Actualiser la liste" variant="text" size="small" :loading="loadingUsers" @click="fetchTeamUsers" />
+            <v-btn
+              icon="mdi-refresh"
+              aria-label="Actualiser la liste"
+              variant="text"
+              size="small"
+              :loading="loadingUsers"
+              @click="fetchTeamUsers"
+            />
           </v-card-title>
           <v-divider />
           <v-card-text class="pa-0">
@@ -121,10 +128,6 @@ const CREDENTIALS_BY_ROLE = {
 
 const TEST_USER_PASSWORD = import.meta.env.VITE_USER_PASS || 'user';
 
-const notifyError = (message) => snackbarStore.showError(message);
-
-const notifySuccess = (message) => snackbarStore.showNotification(message, 'onSuccess', 'mdi-check-circle');
-
 const performLogin = async (credentials, errorLabel) => {
   try {
     await authStore.logOut();
@@ -137,7 +140,7 @@ const performLogin = async (credentials, errorLabel) => {
     router.push({ path: '/dashboard', replace: true });
   } catch (error) {
     console.error(`Échec de la connexion (${errorLabel}):`, error);
-    notifyError(`Connexion ${errorLabel} échouée : ${error.message}`);
+    snackbarStore.showError(`Connexion ${errorLabel} échouée : ${error.message}`);
   }
 };
 
@@ -173,7 +176,7 @@ const fetchTeamUsers = async () => {
   } catch (error) {
     console.error('Erreur lors de la récupération des agents test:', error);
     teamUsers.value = [];
-    notifyError(`Impossible de charger les agents : ${error.message}`);
+    snackbarStore.showError(`Impossible de charger les agents : ${error.message}`);
   } finally {
     loadingUsers.value = false;
   }
@@ -200,11 +203,11 @@ const seedDefaultConfig = async () => {
       `${result.agents?.created ?? 0} agent(s)`,
       result.rotation?.created ? 'TDS Densifié Ete' : 'TDS (existant)',
     ].join(', ');
-    notifySuccess(`Seed OK : ${summary}`);
+    snackbarStore.showSuccess(`Seed OK : ${summary}`);
     await fetchTeamUsers();
   } catch (error) {
     console.error('Échec du seed LFBB:', error);
-    notifyError(`Seed échoué : ${error.message}`);
+    snackbarStore.showError(`Seed échoué : ${error.message}`);
   } finally {
     seeding.value = false;
   }

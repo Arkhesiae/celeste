@@ -24,7 +24,8 @@ const URI = process.env.TEST_CASCADE_MONGO_URI || 'mongodb://127.0.0.1:27017/cel
 let available = false;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_CASCADE_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_CASCADE_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -48,21 +49,38 @@ const id = () => new mongoose.Types.ObjectId();
  * Une demande acceptée, une qui en dépend (acceptée), une qui dépend de celle-là (ouverte), et une déjà terminée qui dépend de la
  * première.
  */
-async function chain () {
-  const insert = async (extra) => (await Demand.collection.insertOne({
-    posterId: id(), centerId: id(), type: 'substitution', status: 'open', deleted: false, dependsOn: [], acceptanceDependsOn: [], points: 0,
-    posterShift: { shift: id(), teamId: id(), day }, ...extra,
-  })).insertedId;
+async function chain() {
+  const insert = async (extra) =>
+    (
+      await Demand.collection.insertOne({
+        posterId: id(),
+        centerId: id(),
+        type: 'substitution',
+        status: 'open',
+        deleted: false,
+        dependsOn: [],
+        acceptanceDependsOn: [],
+        points: 0,
+        posterShift: { shift: id(), teamId: id(), day },
+        ...extra,
+      })
+    ).insertedId;
   const root = await insert({ status: 'accepted', accepterId: id() });
   const child = await insert({ status: 'accepted', accepterId: id(), dependsOn: [root] });
   const grandChild = await insert({ dependsOn: [child] });
   const finished = await insert({ status: 'completed', dependsOn: [root] });
-  const statuses = async () => Promise.all([root, child, grandChild, finished].map(async (demand) => (await Demand.findById(demand).lean()).status));
+  const statuses = async () =>
+    Promise.all(
+      [root, child, grandChild, finished].map(async (demand) => (await Demand.findById(demand).lean()).status),
+    );
   const stored = async () => Demand.findById(root).lean();
   return { root, statuses, stored };
 }
 
-for (const [reason, expected] of [['system-cancelled', 'system-cancelled'], [undefined, 'cancelled']]) {
+for (const [reason, expected] of [
+  ['system-cancelled', 'system-cancelled'],
+  [undefined, 'cancelled'],
+]) {
   test(`annulation (${expected}) : toute la chaîne prend ce statut, une demande terminée ne change pas`, async (t) => {
     if (!available) return t.skip('MongoDB indisponible');
     const s = await chain();
@@ -83,7 +101,12 @@ test('changement de planning (sanitizeUserPeriod) : system-cancelled, pour l’a
   if (!available) return t.skip('MongoDB indisponible');
   const asPoster = await chain();
   await sanitizeUserPeriod((await asPoster.stored()).posterId, { from: today.toString() });
-  assert.deepEqual(await asPoster.statuses(), ['system-cancelled', 'system-cancelled', 'system-cancelled', 'completed']);
+  assert.deepEqual(await asPoster.statuses(), [
+    'system-cancelled',
+    'system-cancelled',
+    'system-cancelled',
+    'completed',
+  ]);
 
   const asAccepter = await chain();
   await sanitizeUserPeriod((await asAccepter.stored()).accepterId, { from: today.toString() });

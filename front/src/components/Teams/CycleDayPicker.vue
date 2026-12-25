@@ -53,6 +53,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
+import { DEFAULT_TIME_ZONE } from '@/utils/dayFields';
 
 const props = defineProps({
   /** Jours du tour de service : [{ position (1..N), name, isRest, hours }] */
@@ -62,7 +63,7 @@ const props = defineProps({
   /** Position actuelle de l'équipe éditée, repérée par un badge */
   currentPosition: { type: Number, default: null },
   /** Fuseau horaire du centre : « aujourd'hui » de l'aperçu */
-  timeZone: { type: String, default: 'Europe/Paris' },
+  timeZone: { type: String, default: DEFAULT_TIME_ZONE },
 });
 
 const PREVIEW_DAYS = 7;

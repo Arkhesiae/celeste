@@ -15,44 +15,44 @@ import { sendApprovalEmail, sendRejectionEmail } from '../email/email.approval.j
  */
 
 /** Disponibilité d'une adresse e-mail (et existence d'un ancien compte du même e-mail) */
-export async function checkEmailAvailability (email) {
-    const existingUser = await User.findOne({ email });
-    const existingLegacyUser = await LegacyUser.findOne({ email });
-    return { available: !existingUser, legacy: !!existingLegacyUser };
+export async function checkEmailAvailability(email) {
+  const existingUser = await User.findOne({ email });
+  const existingLegacyUser = await LegacyUser.findOne({ email });
+  return { available: !existingUser, legacy: !!existingLegacyUser };
 }
 
 /** Approuve une inscription et prévient l'utilisateur par e-mail */
-export async function approveUser (id) {
-    const user = await User.findByIdAndUpdate(id, { registrationStatus: 'verified' }, { new: true });
-    if (!user) {
-        throw new AppError('Utilisateur non trouvé', 404);
-    }
+export async function approveUser(id) {
+  const user = await User.findByIdAndUpdate(id, { registrationStatus: 'verified' }, { new: true });
+  if (!user) {
+    throw new AppError('Utilisateur non trouvé', 404);
+  }
 
-    await sendApprovalEmail(user);
-    return user;
+  await sendApprovalEmail(user);
+  return user;
 }
 
 /** Rejette une inscription en attente : supprime le compte et prévient l'utilisateur par e-mail */
-export async function rejectPendingUser (id) {
-    const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
-    if (user.registrationStatus !== 'pending') {
-        throw new AppError('L\'utilisateur n\'est pas en attente d\'approbation', 400);
-    }
-    await User.findByIdAndDelete(id);
-    await sendRejectionEmail(user);
-    return user;
+export async function rejectPendingUser(id) {
+  const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
+  if (user.registrationStatus !== 'pending') {
+    throw new AppError("L'utilisateur n'est pas en attente d'approbation", 400);
+  }
+  await User.findByIdAndDelete(id);
+  await sendRejectionEmail(user);
+  return user;
 }
 
 /** Promeut un utilisateur administrateur local de son centre */
-export async function makeUserLocalAdmin (id) {
-    const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
-    if (!user.centerId) {
-        throw new AppError('Aucun centre trouvé pour cet utilisateur', 404);
-    }
+export async function makeUserLocalAdmin(id) {
+  const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
+  if (!user.centerId) {
+    throw new AppError('Aucun centre trouvé pour cet utilisateur', 404);
+  }
 
-    user.isAdmin = true;
-    user.adminType = "local";
-    await user.save();
+  user.isAdmin = true;
+  user.adminType = 'local';
+  await user.save();
 }
 
 /**
@@ -61,21 +61,21 @@ export async function makeUserLocalAdmin (id) {
  * `{ needsApproval: true, ... }`.
  * @param {{ confirmed?: boolean }} [opts]
  */
-export async function removeUserAdmin (id, { confirmed = false } = {}) {
-    const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
-    if (!confirmed && await isLastCenterAdmin(user)) {
-        return {
-            needsApproval: true,
-            message: 'C\'est le dernier administrateur de son centre : le centre n\'aura plus d\'administrateur.',
-            user: { _id: user._id, name: fullName(user), email: user.email },
-            isLastCenterAdmin: true,
-        };
-    }
+export async function removeUserAdmin(id, { confirmed = false } = {}) {
+  const user = await findOrThrow(User, id, { message: 'Utilisateur non trouvé' });
+  if (!confirmed && (await isLastCenterAdmin(user))) {
+    return {
+      needsApproval: true,
+      message: "C'est le dernier administrateur de son centre : le centre n'aura plus d'administrateur.",
+      user: { _id: user._id, name: fullName(user), email: user.email },
+      isLastCenterAdmin: true,
+    };
+  }
 
-    user.isAdmin = false;
-    user.adminType = null;
-    await user.save();
-    return {};
+  user.isAdmin = false;
+  user.adminType = null;
+  await user.save();
+  return {};
 }
 
 /**
@@ -85,34 +85,34 @@ export async function removeUserAdmin (id, { confirmed = false } = {}) {
  * son rôle d'administrateur local, rien n'est modifié et la fonction renvoie `{ needsApproval: true, ... }`.
  * @param {{ confirmed?: boolean, actorId?: string }} [opts] - `actorId` : n'est pas notifié par email
  */
-export async function assignUserToCenter (userId, centerId, { confirmed = false, actorId } = {}) {
-    const assertElsewhere = (user) => {
-        if (sameId(user.centerId, centerId)) throw new AppError('L\'utilisateur est déjà assigné à ce centre', 400);
-    };
+export async function assignUserToCenter(userId, centerId, { confirmed = false, actorId } = {}) {
+  const assertElsewhere = (user) => {
+    if (sameId(user.centerId, centerId)) throw new AppError("L'utilisateur est déjà assigné à ce centre", 400);
+  };
 
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
-    assertElsewhere(user);
-    await findLiveCenter(centerId);
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
+  assertElsewhere(user);
+  await findLiveCenter(centerId);
 
-    if (!confirmed) {
-        const impact = await previewLeavingCenter(user);
-        if (hasPeriodImpact(impact) || impact.losesAdminRole) {
-            return {
-                needsApproval: true,
-                message: 'Ce changement de centre demande une confirmation.',
-                user: { _id: user._id, name: fullName(user), email: user.email },
-                ...impact,
-            };
-        }
+  if (!confirmed) {
+    const impact = await previewLeavingCenter(user);
+    if (hasPeriodImpact(impact) || impact.losesAdminRole) {
+      return {
+        needsApproval: true,
+        message: 'Ce changement de centre demande une confirmation.',
+        user: { _id: user._id, name: fullName(user), email: user.email },
+        ...impact,
+      };
     }
+  }
 
-    const done = await inTransaction(async (session) => {
-        const current = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
-        assertElsewhere(current);
-        await findLiveCenter(centerId, { session });
-        return leaveCenter(current, { toCenterId: centerId, session });
-    });
-    await notifyLeftCenter(done, { actorId });
+  const done = await inTransaction(async (session) => {
+    const current = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
+    assertElsewhere(current);
+    await findLiveCenter(centerId, { session });
+    return leaveCenter(current, { toCenterId: centerId, session });
+  });
+  await notifyLeftCenter(done, { actorId });
 
-    return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
+  return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
 }

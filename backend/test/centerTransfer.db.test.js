@@ -31,7 +31,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_TRANSFER_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_TRANSFER_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -57,12 +58,22 @@ after(async () => {
 
 const makeUser = async (centerId, extra = {}) =>
   User.create({
-    name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
-    registrationStatus: 'verified', centerId, ...extra,
+    name: 'U',
+    lastName: 'V',
+    email: `${new mongoose.Types.ObjectId()}@x.fr`,
+    password: await bcrypt.hash('x', 4),
+    registrationStatus: 'verified',
+    centerId,
+    ...extra,
   });
 
 const call = async (user, method, path, body) => {
-  const token = generateAccessToken({ userId: user._id, isAdmin: !!user.isAdmin, adminType: user.adminType, centerId: user.centerId });
+  const token = generateAccessToken({
+    userId: user._id,
+    isAdmin: !!user.isAdmin,
+    adminType: user.adminType,
+    centerId: user.centerId,
+  });
   const response = await fetch(base + path, {
     method,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -73,23 +84,47 @@ const call = async (user, method, path, body) => {
 
 test('mutation de centre : demande, annulation, visibilité, acceptation et remise à zéro', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
-  const centerC = await Center.create({ name: 'C', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({
+    name: 'A',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
+  const centerB = await Center.create({
+    name: 'B',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
+  const centerC = await Center.create({
+    name: 'C',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
   const adminA = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });
   const adminB = await makeUser(centerB._id, { isAdmin: true, adminType: 'local' });
   const adminC = await makeUser(centerC._id, { isAdmin: true, adminType: 'local' });
-  const user = await makeUser(centerA._id, { points: -12, teams: [{ teamId: new mongoose.Types.ObjectId(), fromDay: '2020-01-01', toDay: null }] });
+  const user = await makeUser(centerA._id, {
+    points: -12,
+    teams: [{ teamId: new mongoose.Types.ObjectId(), fromDay: '2020-01-01', toDay: null }],
+  });
   const colleague = await makeUser(centerA._id);
 
   // à venir : une entrée de calendrier liée à une vacation et une demande de remplacement ouverte
   const day = '2099-03-10';
   const entry = await Assignment.create({
-    userId: user._id, centerId: centerA._id, date: day, subType: 'training',
+    userId: user._id,
+    centerId: centerA._id,
+    date: day,
+    subType: 'training',
     shiftData: { shift: new mongoose.Types.ObjectId(), team: new mongoose.Types.ObjectId() },
   });
   const demand = await Demand.create({
-    posterId: user._id, centerId: centerA._id, type: 'substitution', points: 5,
+    posterId: user._id,
+    centerId: centerA._id,
+    type: 'substitution',
+    points: 5,
     posterShift: { shift: new mongoose.Types.ObjectId(), teamId: new mongoose.Types.ObjectId(), day },
   });
 
@@ -104,10 +139,16 @@ test('mutation de centre : demande, annulation, visibilité, acceptation et remi
   assert.equal((await call(user, 'POST', '/center-transfer', { toCenterId: centerB._id })).status, 400);
   assert.equal((await call(user, 'POST', '/center-transfer', { toCenterId: 'nope', reason: 'x' })).status, 400);
   assert.equal((await call(user, 'POST', '/center-transfer', { toCenterId: centerA._id, reason: 'x' })).status, 400);
-  assert.equal((await call(user, 'POST', '/center-transfer', { toCenterId: new mongoose.Types.ObjectId(), reason: 'x' })).status, 404);
+  assert.equal(
+    (await call(user, 'POST', '/center-transfer', { toCenterId: new mongoose.Types.ObjectId(), reason: 'x' })).status,
+    404,
+  );
 
   // dépôt ; une seconde demande est refusée
-  assert.equal((await call(user, 'POST', '/center-transfer', { toCenterId: centerB._id, reason: 'Rapprochement' })).status, 201);
+  assert.equal(
+    (await call(user, 'POST', '/center-transfer', { toCenterId: centerB._id, reason: 'Rapprochement' })).status,
+    201,
+  );
   const second = await call(user, 'POST', '/center-transfer', { toCenterId: centerB._id, reason: 'Encore' });
   assert.equal(second.status, 400);
   assert.equal(second.body.code, 'CENTER_TRANSFER_ALREADY_PENDING');
@@ -143,7 +184,10 @@ test('mutation de centre : demande, annulation, visibilité, acceptation et remi
   assert.equal((await call(adminB, 'GET', '/center-transfer')).body.length, 0);
 
   // nouvelle demande, acceptée par l'administrateur du centre d'arrivée
-  assert.equal((await call(user, 'POST', '/center-transfer', { toCenterId: centerB._id, reason: 'Rapprochement' })).status, 201);
+  assert.equal(
+    (await call(user, 'POST', '/center-transfer', { toCenterId: centerB._id, reason: 'Rapprochement' })).status,
+    201,
+  );
   const accepted = await call(adminB, 'POST', `/center-transfer/${user._id}/accept`);
   assert.equal(accepted.status, 200);
   assert.equal(accepted.body.cancelled, 1);
@@ -151,7 +195,13 @@ test('mutation de centre : demande, annulation, visibilité, acceptation et remi
   const moved = await User.findById(user._id);
   assert.equal(String(moved.centerId), String(centerB._id));
   // les équipes passées restent, suivies de la marque « sans équipe » à partir d'aujourd'hui
-  assert.deepEqual(moved.teams.map((o) => [o.teamId === null, o.toDay]), [[false, null], [true, null]]);
+  assert.deepEqual(
+    moved.teams.map((o) => [o.teamId === null, o.toDay]),
+    [
+      [false, null],
+      [true, null],
+    ],
+  );
   assert.equal(moved.points, 0);
   assert.equal(moved.pendingCenterTransfer, null);
   assert.equal((await Assignment.findById(entry._id)).active, false);
@@ -159,7 +209,10 @@ test('mutation de centre : demande, annulation, visibilité, acceptation et remi
 
   // l'acceptation d'une demande qui n'existe plus échoue ; un administrateur local qui change de centre ne l'est plus
   assert.equal((await call(adminB, 'POST', `/center-transfer/${user._id}/accept`)).status, 404);
-  assert.equal((await call(adminA, 'POST', '/center-transfer', { toCenterId: centerC._id, reason: 'Mutation' })).status, 201);
+  assert.equal(
+    (await call(adminA, 'POST', '/center-transfer', { toCenterId: centerC._id, reason: 'Mutation' })).status,
+    201,
+  );
   assert.equal((await call(adminC, 'POST', `/center-transfer/${adminA._id}/accept`)).status, 200);
   const formerAdmin = await User.findById(adminA._id);
   assert.equal(formerAdmin.isAdmin, false);

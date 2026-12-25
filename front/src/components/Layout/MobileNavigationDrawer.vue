@@ -122,6 +122,7 @@ import { useDirectory } from '@/queries/users';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import { useOnboarding } from '@/onboarding/queries';
 import { useNavigationItems } from '@/composables/useNavigationItems.js';
+import { sameId } from '@/utils/ids';
 
 // Le tiroir ouvert ou fermé : le `v-model` du parent
 const open = defineModel({ type: Boolean, required: true });
@@ -143,7 +144,7 @@ const externalLinks = [
   { title: 'Olafatco', href: 'https://olafatco.dsna.aviation-civile.gouv.fr/gerer-la-licence' },
 ];
 
-const userInfo = computed(() => users.value.find((user) => user._id === authStore.userData.userId));
+const userInfo = computed(() => users.value.find((user) => sameId(user, authStore.userData.userId)));
 const firstName = computed(() => {
   const name = userInfo.value?.name ?? '';
   return name.charAt(0).toUpperCase() + name.slice(1);

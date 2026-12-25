@@ -77,53 +77,58 @@
   </v-dialog>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { useDisplay } from 'vuetify';
 
-const modelValue = defineModel<boolean>({ default: false });
+const modelValue = defineModel({ type: Boolean, default: false });
 
-withDefaults(
-  defineProps<{
-    title: string;
-    maxWidth?: string | number;
-    persistent?: boolean;
-    showCloseButton?: boolean;
-    /** Garde le focus clavier dans la fenêtre */
-    retainFocus?: boolean;
-  }>(),
-  {
-    maxWidth: '600px',
-    persistent: false,
-    showCloseButton: true,
-    retainFocus: false,
+defineProps({
+  title: {
+    type: String,
+    required: true,
   },
-);
+  maxWidth: {
+    type: [String, Number],
+    default: '600px',
+  },
+  persistent: {
+    type: Boolean,
+    default: false,
+  },
+  showCloseButton: {
+    type: Boolean,
+    default: true,
+  },
+  // Garde le focus clavier dans la fenêtre
+  retainFocus: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-const emit = defineEmits<{
-  close: [];
-}>();
+const emit = defineEmits(['close']);
 
 const { smAndDown } = useDisplay();
 
 const isScrolled = ref(false);
-const sentinel = ref<HTMLElement | null>(null);
-const headerRef = ref<HTMLElement | null>(null);
-const contentRef = ref<HTMLElement | null>(null);
+const sentinel = ref(null);
+const headerRef = ref(null);
+const contentRef = ref(null);
 
-let observer: IntersectionObserver | null = null;
+let observer = null;
 
-const handleClose = (): void => {
+const handleClose = () => {
   emit('close');
   modelValue.value = false;
 };
 
-const handleAfterEnter = (): void => {
+const handleAfterEnter = () => {
   if (sentinel.value) {
     observer?.observe(sentinel.value);
   }
 };
 
-const handleAfterLeave = (): void => {
+const handleAfterLeave = () => {
   if (sentinel.value) {
     observer?.unobserve(sentinel.value);
   }
@@ -131,8 +136,8 @@ const handleAfterLeave = (): void => {
 
 /** Pour une fenêtre à étapes : chaque étape s'ouvre en haut, quel que soit le défilement de la précédente */
 defineExpose({
-  scrollToTop: (): void => {
-    const area = (contentRef.value as unknown as { $el?: HTMLElement } | null)?.$el;
+  scrollToTop: () => {
+    const area = contentRef.value?.$el;
     if (area) area.scrollTop = 0;
   },
 });
@@ -155,7 +160,13 @@ onUnmounted(() => {
 
 <style scoped>
 .transition-all {
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    color 0.3s ease,
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 /* Un conteneur posé dans le slot (div d-flex...) occupe toute la largeur de la rangée d'actions */

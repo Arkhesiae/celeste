@@ -2,23 +2,12 @@
   <div>
     <div class="d-flex justify-space-between">
       <div class="d-flex align-center mr-3 ga-2">
-        <UserAvatar :size="16" :user="getUserById(demand?.posterId) ?? null" :ring="false" fallback="icon" />
-        <span class="text-truncate" style="font-weight: 800; font-size: 0.75rem">{{ posterName }}</span>
+        <UserAvatar :size="16" :user="poster" :ring="false" fallback="icon" />
+        <span class="text-truncate" style="font-weight: 800; font-size: 0.75rem">{{
+          fullName(poster) || 'Demandeur'
+        }}</span>
 
-        <div
-          style="
-            height: 14px;
-            width: 14px;
-            border-radius: 50%;
-            border: 1px solid rgba(var(--v-theme-primary), 0.02);
-            background-color: rgba(var(--v-theme-primary), 0.1);
-          "
-          class="d-flex align-center justify-center"
-        >
-          <span class="text-truncate font-weight-bold opacity-80" style="font-size: 0.625rem">{{
-            posterTeamName
-          }}</span>
-        </div>
+        <TeamBadge :name="teamNameOf(poster?.currentTeam?.teamId)" />
         <div class="dot dot--xs" />
         <span class="text-body-small font-weight-medium text-medium-emphasis">{{ dayLabel(posterDay(demand)) }}</span>
 
@@ -31,17 +20,15 @@
           aria-label="Liée à une autre demande"
         />
 
-        <v-icon class="opacity-80" v-if="demand?.comment" size="x-small" color="onBackground">
+        <v-icon v-if="demand?.comment" class="opacity-80" size="x-small" color="onBackground">
           mdi-comment-text-outline
         </v-icon>
 
-        <v-icon class="opacity-80" v-if="isInterested" size="x-small" color="primary"> mdi-heart </v-icon>
+        <v-icon v-if="isInterested" class="opacity-80" size="x-small" color="primary"> mdi-heart </v-icon>
       </div>
 
       <div class="d-flex align-center ga-2">
-        <v-chip class="text-medium-emphasis px-0" size="small" rounded="pill" variant="text">
-          {{ timeSinceCreation }}
-        </v-chip>
+        <v-chip class="text-medium-emphasis px-0" size="small" rounded="pill" variant="text"> Il y a {{ age }} </v-chip>
         <div v-if="demand.isNew" class="new-dot" />
       </div>
     </div>
@@ -59,41 +46,26 @@
         <div class="d-flex align-center flex-shrink-0 ga-3">
           <div class="pb-0 mb-0 d-flex align-center ga-2">
             <div class="d-flex align-center ga-2">
-              <div class="d-flex align-center position-relative" style="width: 20px">
-                <div v-if="demand?.type === 'switch'" class="d-flex align-center ga-2">
-                  <v-icon class="" style="top: 1px; font-size: 14px" icon="mdi-swap-horizontal" />
-                </div>
-                <div v-if="demand?.type === 'substitution'" class="d-flex align-center ga-2">
-                  <v-icon class="" style="top: 1px; font-size: 14px" icon="mdi-account-arrow-left-outline " />
-                </div>
-                <div v-if="demand?.type === 'hybrid'" class="d-flex align-center ga-2 position-relative">
-                  <v-icon class="ml-n1" style="top: 1px; font-size: 14px" icon="mdi-account-arrow-left-outline " />
-                  <v-icon
-                    class="ml-n2 position-absolute"
-                    style="top: 2px; font-size: 14px; left: 10px"
-                    icon="mdi-swap-horizontal"
-                  />
-                </div>
-              </div>
+              <DemandTypeIcon :type="demand.type" />
             </div>
             <div>
               <span class="position-relative" style="top: 1px; font-size: 1.2rem; font-weight: 600">{{
-                getShiftName
+                shiftName
               }}</span>
             </div>
           </div>
           <div class="d-flex align-start flex-column justify-space-between">
-            <HourRange :hours="getShiftHours" :ends-next-day="getShiftEndsNextDay" />
+            <HourRange :hours="shiftHours" :ends-next-day="shiftHours.endsNextDay" />
             <div class="py-0 text-body-small text-disabled" style="line-height: 1.2; font-size: 11px !important">
-              Dans équipe {{ teamName }}
+              Dans équipe {{ teamNameOf(demand.posterShift?.teamId) }}
             </div>
           </div>
           <v-chip variant="outlined" size="small" rounded="lg" class="font-weight-bold point-chip mr-2">
             <PointIcon :size="20" class="mr-1" />
             <span style="font-size: 0.875rem; font-weight: 600">{{ totalPoints }}</span>
             <v-icon
-              class="position-relative"
               v-if="hasVariablePoints"
+              class="position-relative"
               color="primary"
               style="top: 0px"
               icon="mdi-tune"
@@ -107,10 +79,10 @@
         <div v-else class="d-flex align-center ga-2">
           <div :class="canSwitch ? 'order-2' : 'order-1'">
             <v-tooltip location="top" text="Cet utilisateur n'accepte pas cette permutation" :disabled="canSwitch">
-              <template #activator="{ props }">
+              <template #activator="{ props: activatorProps }">
                 <v-btn
                   v-if="demand.type === 'hybrid' || demand.type === 'switch'"
-                  v-bind="props"
+                  v-bind="activatorProps"
                   icon
                   :class="{ disabled: !canSwitch, 'main-btn': canSwitch }"
                   flat
@@ -124,10 +96,10 @@
               </template>
             </v-tooltip>
           </div>
-          <div v-if="!isSwitch(demand)" :class="canSwitch ? 'order-1' : 'order-2'">
+          <div v-if="demand.type !== 'switch'" :class="canSwitch ? 'order-1' : 'order-2'">
             <v-btn
               icon
-              :class="replaceClasses(demand)"
+              :class="canSwitch ? 'secondary-btn' : 'main-btn'"
               flat
               variant="text"
               size="small"
@@ -159,188 +131,41 @@
 
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
-import { useDirectory } from '@/queries/users';
 import { useDayFormat } from '@/composables/useDayFormat.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useDemandActions } from '@/queries/demands';
 import { useAuthStore } from '@/stores/authStore';
-import { useMyCenterTeams } from '@/queries/teams';
 import { useDisplay } from 'vuetify';
-import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
+import { useDemandDisplay } from '@/composables/useDemandDisplay.js';
+import { fullName } from '@/utils/names';
+import { sameId } from '@/utils/ids';
 
 const props = defineProps({
   demand: {
     type: Object,
     required: true,
   },
-  small: {
-    type: Boolean,
-    default: false,
-  },
-  // Nom complet (prénom, puis NOM) ; sinon abrégé (prénom et initiales du nom). Toujours sur une seule ligne.
-  fullName: {
-    type: Boolean,
-    default: true,
-  },
 });
 
-const emit = defineEmits([
-  'accept',
-  'interest',
-  'update:demand',
-  'open-details',
-  'handle-replacement',
-  'handle-switch',
-]);
+const emit = defineEmits(['open-details', 'handle-replacement', 'handle-switch']);
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const { getUser: getUserById } = useDirectory();
 const snackbarStore = useSnackbarStore();
-const { getTeam: getTeamById } = useMyCenterTeams();
 const { markInterest: sendInterest } = useDemandActions();
 const { dayLabel } = useDayFormat();
-const loading = ref({
-  accept: false,
-  interest: false,
-});
+const { poster, teamNameOf, shiftName, shiftHours, hasVariablePoints, totalPoints, age } = useDemandDisplay(
+  () => props.demand,
+);
 
 const openDetails = () => {
   emit('open-details', props.demand);
 };
 
-const getShiftName = computed(() => {
-  const ps = props.demand?.posterShift;
-  return ps?.shift?.name || '';
-});
-
-const getShiftHours = computed(() => {
-  const ps = props.demand?.posterShift;
-  const effective = ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
-  return effective ? { startTime: effective.startTime, endTime: effective.endTime } : { startTime: '', endTime: '' };
-});
-
-const getShiftEndsNextDay = computed(() => {
-  const ps = props.demand?.posterShift;
-  const effective = ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
-  return effective?.endsNextDay ?? false;
-});
-
-const canSwitch = computed(() => {
-  return props.demand?.canSwitch;
-});
-
-const poster = computed(() => {
-  if (!props.demand?.posterId) return null;
-  if (typeof props.demand.posterId === 'object' && props.demand.posterId !== null) {
-    return props.demand.posterId;
-  }
-
-  return getUserById(props.demand.posterId);
-});
-
-const posterName = computed(() => {
-  const user = poster.value;
-  if (!user?.name) return 'Demandeur';
-  const lastName = user.lastName ?? '';
-  if (props.fullName) return [user.name, lastName.toUpperCase()].filter(Boolean).join(' ');
-  const initials = lastName
-    .split(' ')
-    .filter(Boolean)
-    .map((word) => `${word[0]}.`)
-    .join(' ');
-  return [user.name, initials].filter(Boolean).join(' ');
-});
-
-const posterTeamName = computed(() => {
-  const teamId = poster.value?.currentTeam?.teamId;
-  if (typeof teamId === 'object' && teamId !== null) {
-    return teamId.name;
-  }
-  return teamId ? getTeamById(teamId)?.name : 'N/A';
-});
-
-const teamName = computed(() => {
-  if (!props.demand?.posterShift?.teamId) return null;
-  if (typeof props.demand.posterShift.teamId === 'object' && props.demand.posterShift.teamId !== null) {
-    return props.demand.posterShift.teamId.name;
-  }
-
-  return getTeamById(props.demand.posterShift.teamId)?.name;
-});
-
-const replaceClasses = (demand) => {
-  return {
-    'secondary-btn': demand?.canSwitch,
-    'main-btn': !demand?.canSwitch,
-  };
-};
-
-let intervalId = null;
-
-const isSwitch = (demand) => demand?.type === 'switch';
-const isHybrid = (demand) => demand?.type === 'hybrid';
-
-const hasVariablePoints = computed(() => {
-  const demand = props.demand;
-  if (!demand) return false;
-
-  if (isSwitch(demand)) {
-    const points = demand.acceptedSwitches.map((s) => s.points);
-    return !points.every((p) => p === points[0]); // true if values differ
-  }
-
-  if (isHybrid(demand)) return true;
-
-  return false;
-});
-
-const totalPoints = computed(() => {
-  const demand = props.demand;
-  if (!demand) return 0;
-
-  if (isSwitch(demand)) {
-    return hasVariablePoints.value ? '' : '0';
-  }
-
-  if (isHybrid(demand)) return demand.points;
-
-  return demand.points || 0;
-});
-
-const timeSinceCreation = computed(() => {
-  if (!props.demand?.createdAt) return '';
-
-  const createdAt = new Date(props.demand.createdAt).getTime();
-  const diffInMinutes = Math.floor((now.value - createdAt) / 60000);
-
-  if (diffInMinutes < 60) {
-    return `Il y a ${diffInMinutes} min${diffInMinutes > 1 ? 's.' : '.'}`;
-  }
-
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) {
-    return `Il y a ${diffInHours} heure${diffInHours > 1 ? 's' : ''}`;
-  }
-
-  const diffInDays = Math.floor(diffInHours / 24);
-  return `Il y a ${diffInDays} jour${diffInDays > 1 ? 's' : ''}`;
-});
-
-const now = ref(Date.now());
-
-onMounted(() => {
-  intervalId = setInterval(() => {
-    now.value = Date.now();
-  }, 60000);
-});
-
-onUnmounted(() => {
-  if (intervalId) clearInterval(intervalId);
-});
+const canSwitch = computed(() => props.demand?.canSwitch);
 
 const isInterested = computed(() => {
-  return props.demand?.interested?.includes(authStore.userData.userId);
+  return Boolean(props.demand?.interested?.some((userId) => sameId(userId, authStore.userData.userId)));
 });
 
 // Menu de l'appui long : remplacer, permuter (selon le type et ce que la permutation permet) et marquer son intérêt
@@ -349,9 +174,10 @@ const menuTarget = ref(undefined);
 
 const menuItems = computed(() => {
   const items = [];
-  if (!isSwitch(props.demand))
+  if (props.demand.type !== 'switch') {
     items.push({ title: 'Remplacer', value: 'replace', icon: 'mdi-account-arrow-left-outline' });
-  if ((isSwitch(props.demand) || isHybrid(props.demand)) && canSwitch.value) {
+  }
+  if (props.demand.type !== 'substitution' && canSwitch.value) {
     items.push({ title: 'Permuter', value: 'switch', icon: 'mdi-swap-horizontal' });
   }
   if (!isInterested.value) items.push({ title: 'Marquer mon intérêt', value: 'interest', icon: 'mdi-heart-outline' });
@@ -371,21 +197,13 @@ const onMenuSelect = ({ value }) => {
 };
 
 const handleInterest = async () => {
-  loading.value.interest = true;
   try {
-    const response = await sendInterest(props.demand._id);
-    if (response.message === 'Interest added') {
-      snackbarStore.showNotification('Intérêt marqué', 'onPrimary', 'mdi-check');
-    }
+    const { demand } = await sendInterest(props.demand._id);
+    // Le serveur bascule l'intérêt : ce qu'il renvoie dit s'il est marqué ou retiré
+    const marked = demand.interested.some((userId) => sameId(userId, authStore.userData.userId));
+    snackbarStore.showSuccess(marked ? 'Intérêt marqué' : 'Intérêt retiré');
   } catch (error) {
-    snackbarStore.showNotification(
-      "Erreur lors du marquage de l'intérêt : " + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
-    console.error("Erreur lors du marquage de l'intérêt:", error);
-  } finally {
-    loading.value.interest = false;
+    snackbarStore.showError("Erreur lors du marquage de l'intérêt : " + error.message);
   }
 };
 

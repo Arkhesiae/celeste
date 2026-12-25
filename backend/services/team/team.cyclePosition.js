@@ -33,71 +33,67 @@ import { findLiveTeam } from './team.find.js';
  *   affectsExistingShifts: boolean }}
  */
 const planCycleMove = ({ team, siblings, anchorDay, total, day, when, swap }) => {
-    const anchor = anchorDay ? toPlainDate(anchorDay) : when;
-    const newOffset = mod(daysBetween(anchor, when) - (day - 1), total);
-    const previousOffset = effectiveOffset(team, anchor, total);
-    const conflict = siblings.find((sibling) => effectiveOffset(sibling, anchor, total) === newOffset) ?? null;
+  const anchor = anchorDay ? toPlainDate(anchorDay) : when;
+  const newOffset = mod(daysBetween(anchor, when) - (day - 1), total);
+  const previousOffset = effectiveOffset(team, anchor, total);
+  const conflict = siblings.find((sibling) => effectiveOffset(sibling, anchor, total) === newOffset) ?? null;
 
-    // Deux équipes ne peuvent pas être au même jour : sans `swap`, on refuse ; avec, l'autre équipe prend l'ancienne position
-    if (conflict && !swap) {
-        throw new AppError(`L'équipe ${conflict.name} est déjà à ce jour du cycle`, 400, 'CYCLE_POSITION_TAKEN');
-    }
-    if (conflict && previousOffset === null) {
-        throw new AppError("Échange impossible : l'équipe n'a pas encore de position dans le cycle", 400);
-    }
+  // Deux équipes ne peuvent pas être au même jour : sans `swap`, on refuse ; avec, l'autre équipe prend l'ancienne position
+  if (conflict && !swap) {
+    throw new AppError(`L'équipe ${conflict.name} est déjà à ce jour du cycle`, 400, 'CYCLE_POSITION_TAKEN');
+  }
+  if (conflict && previousOffset === null) {
+    throw new AppError("Échange impossible : l'équipe n'a pas encore de position dans le cycle", 400);
+  }
 
-    const positionOf = (movedTeam, offset) => ({
-        updateOne: {
-            filter: { _id: movedTeam._id },
-            update: { $set: { cycleOffset: offset, cycleStartDate: toMongoDate(anchor.add({ days: offset })) } },
-        },
-    });
+  const positionOf = (movedTeam, offset) => ({
+    updateOne: {
+      filter: { _id: movedTeam._id },
+      update: { $set: { cycleOffset: offset, cycleStartDate: toMongoDate(anchor.add({ days: offset })) } },
+    },
+  });
 
-    return {
-        anchor,
-        writes: [...(conflict ? [positionOf(conflict, previousOffset)] : []), positionOf(team, newOffset)],
-        teamsChanged: conflict ? [team, conflict] : [team],
-        swappedWith: conflict,
-        unchanged: previousOffset === newOffset && !conflict,
-        // Les vacations de base ne changent que si l'équipe avait déjà une position (sinon elles n'existaient pas)
-        affectsExistingShifts: previousOffset !== null,
-    };
+  return {
+    anchor,
+    writes: [...(conflict ? [positionOf(conflict, previousOffset)] : []), positionOf(team, newOffset)],
+    teamsChanged: conflict ? [team, conflict] : [team],
+    swappedWith: conflict,
+    unchanged: previousOffset === newOffset && !conflict,
+    // Les vacations de base ne changent que si l'équipe avait déjà une position (sinon elles n'existaient pas)
+    affectsExistingShifts: previousOffset !== null,
+  };
 };
 
 /** Membres des équipes (actuels, à venir et renforts) : ceux qui tiennent l'une d'elles à partir de `when` */
 const membersOfTeams = async (teams, when) => {
-    const ids = teams.map((t) => t._id);
-    const users = await User.find({
-        centerId: teams[0].center,
-        ...activeAccount(),
-        'teams.teamId': { $in: ids },
-    }).select('name lastName teams');
+  const ids = teams.map((t) => t._id);
+  const users = await User.find({
+    centerId: teams[0].center,
+    ...activeAccount(),
+    'teams.teamId': { $in: ids },
+  }).select('name lastName teams');
 
-    return users.filter((user) => holdsAnyTeamFrom(user.teams, ids, when.toString()));
+  return users.filter((user) => holdsAnyTeamFrom(user.teams, ids, when.toString()));
 };
 
 /** Pour chaque membre qui a quelque chose à perdre sur la période : ses demandes touchées et ses entrées désactivées (lecture seule) */
 const previewImpact = async (members, period) => {
-    const impact = [];
-    for (const member of members) {
-        const { demands, entries } = await previewUserPeriodImpact(member._id, period);
-        if (hasPeriodImpact({ demands, entries })) {
-            impact.push({ userId: member._id, name: fullName(member), demands, entries });
-        }
+  const impact = [];
+  for (const member of members) {
+    const { demands, entries } = await previewUserPeriodImpact(member._id, period);
+    if (hasPeriodImpact({ demands, entries })) {
+      impact.push({ userId: member._id, name: fullName(member), demands, entries });
     }
-    return impact;
+  }
+  return impact;
 };
 
 /** Écrit les positions et, au premier placement, l'ancre du centre */
 const savePositions = async (center, { writes, anchor }, session) => {
-    await Team.bulkWrite(writes, { session });
-    if (!center.cycleAnchorDay) {
-        await Center.updateOne(
-            { _id: center._id },
-            { $set: { cycleAnchorDay: anchor.toString() } },
-            { session },
-        );
-    }
+  await Team.bulkWrite(writes, { session });
+  if (!center.cycleAnchorDay) {
+    await Center.updateOne({ _id: center._id }, { $set: { cycleAnchorDay: anchor.toString() } }, { session });
+  }
 };
 
 /**
@@ -106,16 +102,19 @@ const savePositions = async (center, { writes, anchor }, session) => {
  * @returns {Promise<{ cancelled: string[], withdrawn: Array<{ demandId, accepterId }>, deactivated: number }>}
  */
 const applyCycleMove = async (center, plan, members, period) => {
-    if (!members.length) {
-        await savePositions(center, plan, null);
-        return { cancelled: [], withdrawn: [], deactivated: 0 };
-    }
+  if (!members.length) {
+    await savePositions(center, plan, null);
+    return { cancelled: [], withdrawn: [], deactivated: 0 };
+  }
 
-    return inTransaction(async (session) => {
-        const done = await sanitizeUserPeriods(members.map((member) => ({ userId: member._id, ...period })), { session });
-        await savePositions(center, plan, session);
-        return done;
-    });
+  return inTransaction(async (session) => {
+    const done = await sanitizeUserPeriods(
+      members.map((member) => ({ userId: member._id, ...period })),
+      { session },
+    );
+    await savePositions(center, plan, session);
+    return done;
+  });
 };
 
 /**
@@ -132,51 +131,51 @@ const applyCycleMove = async (center, plan, members, period) => {
  * @param {{ day: number, date: string, swap?: boolean, confirmed?: boolean, actorId?: string }} input
  *   `date` : YYYY-MM-DD (aujourd'hui dans le fuseau du centre) ; `actorId` : n'est pas notifié par email
  */
-export async function setTeamCyclePosition (teamId, { day, date, swap = false, confirmed = false, actorId }) {
-    if (!isValidDate(date)) throw new AppError('Date invalide (YYYY-MM-DD)', 400);
-    // Jour de référence (PlainDate) : les dates de calendrier ne passent par Date qu'aux frontières Mongo
-    const when = toPlainDate(date);
+export async function setTeamCyclePosition(teamId, { day, date, swap = false, confirmed = false, actorId }) {
+  if (!isValidDate(date)) throw new AppError('Date invalide (YYYY-MM-DD)', 400);
+  // Jour de référence (PlainDate) : les dates de calendrier ne passent par Date qu'aux frontières Mongo
+  const when = toPlainDate(date);
 
-    const team = await findLiveTeam(teamId);
-    const center = await findOrThrow(Center, team.center, { message: 'Centre non trouvé' });
-    const siblings = await Team.find({ center: center._id, deleted: false, _id: { $ne: team._id } });
+  const team = await findLiveTeam(teamId);
+  const center = await findOrThrow(Center, team.center, { message: 'Centre non trouvé' });
+  const siblings = await Team.find({ center: center._id, deleted: false, _id: { $ne: team._id } });
 
-    // Longueur du cycle : jours de la rotation active ; sans rotation, autant de jours que d'équipes (c'est la règle :
-    // une équipe par jour), ce qui permet de définir les positions avant même de créer le tour de service
-    const rotation = await findLatestRotation(center._id, when);
-    const total = rotation?.days?.length || siblings.length + 1;
-    if (!Number.isInteger(day) || day < 1 || day > total) {
-        throw new AppError(`Le jour doit être compris entre 1 et ${total}`, 400);
+  // Longueur du cycle : jours de la rotation active ; sans rotation, autant de jours que d'équipes (c'est la règle :
+  // une équipe par jour), ce qui permet de définir les positions avant même de créer le tour de service
+  const rotation = await findLatestRotation(center._id, when);
+  const total = rotation?.days?.length || siblings.length + 1;
+  if (!Number.isInteger(day) || day < 1 || day > total) {
+    throw new AppError(`Le jour doit être compris entre 1 et ${total}`, 400);
+  }
+
+  const plan = planCycleMove({ team, siblings, anchorDay: center.cycleAnchorDay, total, day, when, swap });
+  if (plan.unchanged) return { team, swappedWith: null, unchanged: true };
+
+  const members = plan.affectsExistingShifts ? await membersOfTeams(plan.teamsChanged, when) : [];
+  const period = { from: date }; // à partir d'aujourd'hui, sans date de fin
+
+  if (!confirmed) {
+    const impact = await previewImpact(members, period);
+    if (impact.length) {
+      return {
+        needsApproval: true,
+        message: `Ce changement annule ou retire des demandes de remplacement et désactive des entrées de calendrier de ${impact.length} membre(s) à partir d'aujourd'hui.`,
+        teams: plan.teamsChanged.map((t) => t.name),
+        members: impact,
+      };
     }
+  }
 
-    const plan = planCycleMove({ team, siblings, anchorDay: center.cycleAnchorDay, total, day, when, swap });
-    if (plan.unchanged) return { team, swappedWith: null, unchanged: true };
+  const { cancelled, withdrawn, deactivated } = await applyCycleMove(center, plan, members, period);
 
-    const members = plan.affectsExistingShifts ? await membersOfTeams(plan.teamsChanged, when) : [];
-    const period = { from: date };   // à partir d'aujourd'hui, sans date de fin
+  // Après le commit uniquement : un rollback n'envoie aucun email
+  if (cancelled.length || withdrawn.length) notifyDemandChanges({ cancelledIds: cancelled, withdrawn, actorId });
 
-    if (!confirmed) {
-        const impact = await previewImpact(members, period);
-        if (impact.length) {
-            return {
-                needsApproval: true,
-                message: `Ce changement annule ou retire des demandes de remplacement et désactive des entrées de calendrier de ${impact.length} membre(s) à partir d'aujourd'hui.`,
-                teams: plan.teamsChanged.map((t) => t.name),
-                members: impact,
-            };
-        }
-    }
-
-    const { cancelled, withdrawn, deactivated } = await applyCycleMove(center, plan, members, period);
-
-    // Après le commit uniquement : un rollback n'envoie aucun email
-    if (cancelled.length || withdrawn.length) notifyDemandChanges({ cancelledIds: cancelled, withdrawn, actorId });
-
-    return {
-        team: await Team.findById(team._id),
-        swappedWith: plan.swappedWith?.name ?? null,
-        cancelled: cancelled.length,
-        withdrawn: withdrawn.length,
-        deactivated,
-    };
+  return {
+    team: await Team.findById(team._id),
+    swappedWith: plan.swappedWith?.name ?? null,
+    cancelled: cancelled.length,
+    withdrawn: withdrawn.length,
+    deactivated,
+  };
 }

@@ -18,16 +18,18 @@ const MINUTES_PER_DAY = 1440;
 
 /** `'06:30'` -> 390 */
 const toMinutes = (time) => {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
 };
 
 /** 390 -> `'06:30'` ; au-delà d'un jour (ou en dessous de zéro), on repart de minuit */
 const toTime = (totalMinutes) => {
-    const minutesOfDay = ((totalMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-    const hours = Math.floor(minutesOfDay / 60).toString().padStart(2, '0');
-    const minutes = (minutesOfDay % 60).toString().padStart(2, '0');
-    return `${hours}:${minutes}`;
+  const minutesOfDay = ((totalMinutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const hours = Math.floor(minutesOfDay / 60)
+    .toString()
+    .padStart(2, '0');
+  const minutes = (minutesOfDay % 60).toString().padStart(2, '0');
+  return `${hours}:${minutes}`;
 };
 
 const addHours = (time, hoursToAdd) => toTime(toMinutes(time) + Math.round(hoursToAdd * 60));
@@ -39,7 +41,17 @@ const addHours = (time, hoursToAdd) => toTime(toMinutes(time) + Math.round(hours
  * `maternity_leave`) et la substitution ne comptent pas.
  */
 const ASSIGNMENT_WORK_SUBTYPES = new Set([
-    'manager', 'english_training', 'training', 'simulation', 'other', 'test', 'office', 'stage', 'instruc', 'custom', 'vis_med',
+  'manager',
+  'english_training',
+  'training',
+  'simulation',
+  'other',
+  'test',
+  'office',
+  'stage',
+  'instruc',
+  'custom',
+  'vis_med',
 ]);
 
 // ── Résultat d'un jour ────────────────────────────────────────────────
@@ -52,18 +64,18 @@ const ASSIGNMENT_WORK_SUBTYPES = new Set([
  * @param {Object} [overrides] - `baseShift` vaut par défaut la vacation tenue (jour sans entrée : c'est celle de la rotation)
  */
 const buildShiftResult = (dayKey, shift, team, overrides = {}) => ({
-    date: dayKey,
-    type: shift ? 'shift' : 'empty',
-    isBaseShift: true,
-    presence: 'present',
-    shiftData: { shift, selectedVariation: null, team },
-    startTime: shift?.default?.startTime,
-    endTime: shift?.default?.endTime,
-    baseShift: shift,
-    substitution: null,
-    comment: '',
-    concurrentShifts: [],
-    ...overrides,
+  date: dayKey,
+  type: shift ? 'shift' : 'empty',
+  isBaseShift: true,
+  presence: 'present',
+  shiftData: { shift, selectedVariation: null, team },
+  startTime: shift?.default?.startTime,
+  endTime: shift?.default?.endTime,
+  baseShift: shift,
+  substitution: null,
+  comment: '',
+  concurrentShifts: [],
+  ...overrides,
 });
 
 // ── Affectations ──────────────────────────────────────────────────────
@@ -77,20 +89,26 @@ const buildShiftResult = (dayKey, shift, team, overrides = {}) => ({
  *   cède celle de la rotation, exact hors chaîne.
  */
 const substitutionOf = (assignment, rotationDay) => {
-    if (assignment?.subType !== 'substitution') return null;
+  if (assignment?.subType !== 'substitution') return null;
 
-    const shiftTaken = assignment.shiftData?.shift ?? null;
-    const shiftGiven = assignment.substitution?.gave?.shift
-        ? assignment.substitution.gave
-        : (shiftTaken ? null : { shift: rotationDay?.shift ?? null, team: rotationDay?.team ?? null, selectedVariation: null });
+  const shiftTaken = assignment.shiftData?.shift ?? null;
+  const shiftGiven = assignment.substitution?.gave?.shift
+    ? assignment.substitution.gave
+    : shiftTaken
+      ? null
+      : { shift: rotationDay?.shift ?? null, team: rotationDay?.team ?? null, selectedVariation: null };
 
-    return {
-        kind: shiftTaken ? (shiftGiven ? 'exchanged' : 'replacing') : 'replaced',
-        demandId: assignment.substitution?.id ?? null,
-        gave: shiftGiven?.shift
-            ? { shift: shiftGiven.shift, team: shiftGiven.team ?? null, selectedVariation: shiftGiven.selectedVariation ?? null }
-            : null,
-    };
+  return {
+    kind: shiftTaken ? (shiftGiven ? 'exchanged' : 'replacing') : 'replaced',
+    demandId: assignment.substitution?.id ?? null,
+    gave: shiftGiven?.shift
+      ? {
+          shift: shiftGiven.shift,
+          team: shiftGiven.team ?? null,
+          selectedVariation: shiftGiven.selectedVariation ?? null,
+        }
+      : null,
+  };
 };
 
 /**
@@ -98,89 +116,89 @@ const substitutionOf = (assignment, rotationDay) => {
  * demande et ce qui a été cédé : dans une chaîne (A remplacé par B, B par C), le pas de B dit « repris de A » puis « cédé à C ».
  */
 const buildAssignmentHistory = (assignments, rotationDay) =>
-    assignments.map((assignment) => ({
-        type: assignment.subType,
-        shiftData: assignment.shiftData,
-        wasOverride: assignment.wasOverride,
-        comment: assignment.comment ?? '',
-        substitution: substitutionOf(assignment, rotationDay),
-    }));
+  assignments.map((assignment) => ({
+    type: assignment.subType,
+    shiftData: assignment.shiftData,
+    wasOverride: assignment.wasOverride,
+    comment: assignment.comment ?? '',
+    substitution: substitutionOf(assignment, rotationDay),
+  }));
 
 /**
  * La vacation du jour une fois la dernière affectation appliquée à celle de la rotation.
  * @param {{ shift: Object|null, team: Object|null }} rotationDay - ce que la rotation prévoit ce jour-là
  */
 export const resolveAssignment = (rotationDay, latestAssignment) => {
-    const rotationShift = rotationDay?.shift ?? null;
-    if (!latestAssignment) {
-        return buildShiftResult(null, rotationShift, rotationDay?.team ?? null);
-    }
+  const rotationShift = rotationDay?.shift ?? null;
+  if (!latestAssignment) {
+    return buildShiftResult(null, rotationShift, rotationDay?.team ?? null);
+  }
 
-    const substitution = substitutionOf(latestAssignment, rotationDay);
+  const substitution = substitutionOf(latestAssignment, rotationDay);
 
-    // Vacation concrète : accepteur d'un remplacement, permutation (chacun prend celle de l'autre), affectation à une vacation
-    if (latestAssignment.shiftData?.shift) {
-        return buildShiftResult(null, latestAssignment.shiftData.shift, latestAssignment.shiftData.team, {
-            isBaseShift: false,
-            shiftData: latestAssignment.shiftData,
-            baseShift: rotationShift,
-            comment: latestAssignment.comment ?? '',
-            substitution,
-        });
-    }
+  // Vacation concrète : accepteur d'un remplacement, permutation (chacun prend celle de l'autre), affectation à une vacation
+  if (latestAssignment.shiftData?.shift) {
+    return buildShiftResult(null, latestAssignment.shiftData.shift, latestAssignment.shiftData.team, {
+      isBaseShift: false,
+      shiftData: latestAssignment.shiftData,
+      baseShift: rotationShift,
+      comment: latestAssignment.comment ?? '',
+      substitution,
+    });
+  }
 
-    // Aucune vacation tenue : `shiftData.shift` est vide. Remplacé, l'agent a cédé la sienne (`substitution.gave`, ce qu'on barre à
-    // l'affichage) ; toute autre affectation (formation, congé, bureau...) n'est pas une vacation non plus, c'est un type à part.
-    // `isWorked` est calculé ensuite (computeIsWorked).
-    return {
-        type: latestAssignment.subType,
-        isBaseShift: false,
-        presence: substitution?.kind === 'replaced' ? 'replaced' : 'present',
-        shiftData: { shift: null, selectedVariation: null, team: rotationDay?.team ?? null },
-        startTime: latestAssignment.startTime ?? null,
-        endTime: latestAssignment.endTime ?? null,
-        baseShift: rotationShift,
-        comment: latestAssignment.comment ?? '',
-        concurrentShifts: [],
-        substitution,
-    };
+  // Aucune vacation tenue : `shiftData.shift` est vide. Remplacé, l'agent a cédé la sienne (`substitution.gave`, ce qu'on barre à
+  // l'affichage) ; toute autre affectation (formation, congé, bureau...) n'est pas une vacation non plus, c'est un type à part.
+  // `isWorked` est calculé ensuite (computeIsWorked).
+  return {
+    type: latestAssignment.subType,
+    isBaseShift: false,
+    presence: substitution?.kind === 'replaced' ? 'replaced' : 'present',
+    shiftData: { shift: null, selectedVariation: null, team: rotationDay?.team ?? null },
+    startTime: latestAssignment.startTime ?? null,
+    endTime: latestAssignment.endTime ?? null,
+    baseShift: rotationShift,
+    comment: latestAssignment.comment ?? '',
+    concurrentShifts: [],
+    substitution,
+  };
 };
 
 // ── Modifications et ajustements d'horaires ───────────────────────────
 
 /** Une modification porte sur la vacation tenue : la même que celle de la vacation déjà résolue (remplacé, l'agent n'en tient plus) */
 const isSameShift = (resolvedShift, modification) =>
-    resolvedShift?.shiftData?.shift?._id?.equals(modification?.shiftData?.shift?._id);
+  resolvedShift?.shiftData?.shift?._id?.equals(modification?.shiftData?.shift?._id);
 
 /** Ce que fait une modification (présent, dispo, VIC, variation) à la vacation tenue */
 const applyModification = (resolvedShift, modification) => {
-    const modificationShiftData = modification.shiftData;
+  const modificationShiftData = modification.shiftData;
 
-    // La vacation tenue avec une autre variation choisie (ou aucune), et l'équipe de la modification si elle en donne une
-    const withSelectedVariation = (selectedVariation, otherChanges = {}) => ({
-        ...resolvedShift,
-        ...otherChanges,
-        shiftData: {
-            ...resolvedShift.shiftData,
-            selectedVariation,
-            team: modificationShiftData.team ?? resolvedShift.shiftData.team,
-        },
-    });
+  // La vacation tenue avec une autre variation choisie (ou aucune), et l'équipe de la modification si elle en donne une
+  const withSelectedVariation = (selectedVariation, otherChanges = {}) => ({
+    ...resolvedShift,
+    ...otherChanges,
+    shiftData: {
+      ...resolvedShift.shiftData,
+      selectedVariation,
+      team: modificationShiftData.team ?? resolvedShift.shiftData.team,
+    },
+  });
 
-    switch (modification.subType) {
-        case 'variation': {
-            const variation = modificationShiftData.selectedVariation;
-            return withSelectedVariation(variation, { startTime: variation.startTime, endTime: variation.endTime });
-        }
-        case 'vic':
-            return withSelectedVariation('vic');
-        case 'disp':
-            return withSelectedVariation('disp', { presence: 'released' });
-        case 'pres':
-            return withSelectedVariation(null, { presence: 'present' });
-        default:
-            return resolvedShift;
+  switch (modification.subType) {
+    case 'variation': {
+      const variation = modificationShiftData.selectedVariation;
+      return withSelectedVariation(variation, { startTime: variation.startTime, endTime: variation.endTime });
     }
+    case 'vic':
+      return withSelectedVariation('vic');
+    case 'disp':
+      return withSelectedVariation('disp', { presence: 'released' });
+    case 'pres':
+      return withSelectedVariation(null, { presence: 'present' });
+    default:
+      return resolvedShift;
+  }
 };
 
 /**
@@ -189,33 +207,31 @@ const applyModification = (resolvedShift, modification) => {
  * horaires (jour devenu un repos), il n'y a rien à décaler.
  */
 const applyHourPatch = (resolvedShift, latestHourPatch) => {
-    if (!latestHourPatch || resolvedShift.presence !== 'present') return resolvedShift;
-    // La vacation de l'ajustement est un identifiant (ou un document, selon la lecture)
-    const patchedShift = latestHourPatch.shiftData?.shift;
-    if (!sameId(resolvedShift.shiftData?.shift?._id, patchedShift?._id ?? patchedShift)) return resolvedShift;
-    if (!resolvedShift.startTime || !resolvedShift.endTime) return resolvedShift;
-    return {
-        ...resolvedShift,
-        wasPatched: true,
-        startTime: addHours(resolvedShift.startTime, latestHourPatch.adjustedTime.adjustedStart),
-        endTime: addHours(resolvedShift.endTime, latestHourPatch.adjustedTime.adjustedEnd),
-    };
+  if (!latestHourPatch || resolvedShift.presence !== 'present') return resolvedShift;
+  // La vacation de l'ajustement est un identifiant (ou un document, selon la lecture)
+  const patchedShift = latestHourPatch.shiftData?.shift;
+  if (!sameId(resolvedShift.shiftData?.shift?._id, patchedShift?._id ?? patchedShift)) return resolvedShift;
+  if (!resolvedShift.startTime || !resolvedShift.endTime) return resolvedShift;
+  return {
+    ...resolvedShift,
+    wasPatched: true,
+    startTime: addHours(resolvedShift.startTime, latestHourPatch.adjustedTime.adjustedStart),
+    endTime: addHours(resolvedShift.endTime, latestHourPatch.adjustedTime.adjustedEnd),
+  };
 };
 
 /** Un ajustement d'horaires n'a pas de sens sur une vacation annulée par une absence */
 const checkHourPatchCoherence = (latestModification) => {
-    if (latestModification?.subType === 'absence') {
-        throw new Error('hourPatch incohérent : le shift est annulé (absence)');
-    }
+  if (latestModification?.subType === 'absence') {
+    throw new Error('hourPatch incohérent : le shift est annulé (absence)');
+  }
 };
 
 // ── Présence et travail ───────────────────────────────────────────────
 
 /** Jour facultatif de la rotation que rien n'a confirmé (ni affectation, ni modification) : l'agent n'y est pas */
 const isUnconfirmedOptional = (shift, { latestAssignment, latestModification } = {}) =>
-    Boolean(shift?.optional)
-    && !latestAssignment
-    && !['pres', 'variation', 'vic'].includes(latestModification?.subType);
+  Boolean(shift?.optional) && !latestAssignment && !['pres', 'variation', 'vic'].includes(latestModification?.subType);
 
 /**
  * `isWorked` : le jour compte comme TRAVAILLÉ pour les règles de repos et de charge (compatibilité, contrôle des 7 jours).
@@ -227,14 +243,17 @@ const isUnconfirmedOptional = (shift, { latestAssignment, latestModification } =
  * - tout le reste (repos, congé, arrêt maladie...) : non.
  */
 const computeIsWorked = (resolvedShift, { latestAssignment }) => {
-    if (resolvedShift.presence !== 'present') return false;
+  if (resolvedShift.presence !== 'present') return false;
 
-    const isAssignmentWithoutShift = latestAssignment && !latestAssignment.shiftData?.shift;
-    if (isAssignmentWithoutShift) {
-        return ASSIGNMENT_WORK_SUBTYPES.has(latestAssignment.subType) && Boolean(resolvedShift.startTime && resolvedShift.endTime);
-    }
+  const isAssignmentWithoutShift = latestAssignment && !latestAssignment.shiftData?.shift;
+  if (isAssignmentWithoutShift) {
+    return (
+      ASSIGNMENT_WORK_SUBTYPES.has(latestAssignment.subType) &&
+      Boolean(resolvedShift.startTime && resolvedShift.endTime)
+    );
+  }
 
-    return resolvedShift.shiftData?.shift?.type === 'work';
+  return resolvedShift.shiftData?.shift?.type === 'work';
 };
 
 // ── Vacations concurrentes ────────────────────────────────────────────
@@ -244,25 +263,32 @@ const computeIsWorked = (resolvedShift, { latestAssignment }) => {
  * @returns {Array} la vacation, avec la variation choisie le cas échéant, ou rien
  */
 const ownShiftHeld = (rotationDay, modifications) => {
-    const shift = rotationDay?.shift;
-    if (shift?.type !== 'work') return [];
-    const own = modifications.findLast((modification) => sameId(modification.shiftData?.shift?._id, shift._id));
-    if (own?.subType === 'disp') return [];
-    if (shift.optional && !['pres', 'variation', 'vic'].includes(own?.subType)) return [];
-    return [{ shift, team: rotationDay.team ?? null, variation: own?.subType === 'variation' ? own.shiftData.selectedVariation : null, demandId: null }];
+  const shift = rotationDay?.shift;
+  if (shift?.type !== 'work') return [];
+  const own = modifications.findLast((modification) => sameId(modification.shiftData?.shift?._id, shift._id));
+  if (own?.subType === 'disp') return [];
+  if (shift.optional && !['pres', 'variation', 'vic'].includes(own?.subType)) return [];
+  return [
+    {
+      shift,
+      team: rotationDay.team ?? null,
+      variation: own?.subType === 'variation' ? own.shiftData.selectedVariation : null,
+      demandId: null,
+    },
+  ];
 };
 
 const describeHeld = ({ shift, team, variation, demandId }) => {
-    const hours = variation?.startTime ? variation : shift.default;
-    return {
-        shift,
-        team,
-        variationName: variation?.name ?? null,
-        startTime: hours?.startTime ?? null,
-        endTime: hours?.endTime ?? null,
-        endsNextDay: hours?.endsNextDay ?? false,
-        demandId,
-    };
+  const hours = variation?.startTime ? variation : shift.default;
+  return {
+    shift,
+    team,
+    variationName: variation?.name ?? null,
+    startTime: hours?.startTime ?? null,
+    endTime: hours?.endTime ?? null,
+    endsNextDay: hours?.endsNextDay ?? false,
+    demandId,
+  };
 };
 
 /**
@@ -274,29 +300,29 @@ const describeHeld = ({ shift, team, variation, demandId }) => {
  * @returns {Array} les vacations tenues s'il y en a plusieurs, ou s'il en reste une alors que le jour se lit « remplacé » ; sinon []
  */
 export const findConcurrentShifts = (rotationDay, assignments, modifications, resolvedShift) => {
-    const substitutions = assignments.filter((assignment) => assignment.subType === 'substitution');
-    if (!substitutions.length) return [];
+  const substitutions = assignments.filter((assignment) => assignment.subType === 'substitution');
+  if (!substitutions.length) return [];
 
-    const held = ownShiftHeld(rotationDay, modifications);
-    for (const assignment of substitutions) {
-        const given = substitutionOf(assignment, rotationDay).gave?.shift;
-        if (given) {
-            const index = held.findIndex((item) => sameId(item.shift._id, given._id ?? given));
-            if (index !== -1) held.splice(index, 1);
-        }
-        const taken = assignment.shiftData?.shift;
-        if (taken) {
-            held.push({
-                shift: taken,
-                team: assignment.shiftData.team ?? null,
-                variation: assignment.shiftData.selectedVariation ?? null,
-                demandId: assignment.substitution?.id ?? null,
-            });
-        }
+  const held = ownShiftHeld(rotationDay, modifications);
+  for (const assignment of substitutions) {
+    const given = substitutionOf(assignment, rotationDay).gave?.shift;
+    if (given) {
+      const index = held.findIndex((item) => sameId(item.shift._id, given._id ?? given));
+      if (index !== -1) held.splice(index, 1);
     }
+    const taken = assignment.shiftData?.shift;
+    if (taken) {
+      held.push({
+        shift: taken,
+        team: assignment.shiftData.team ?? null,
+        variation: assignment.shiftData.selectedVariation ?? null,
+        demandId: assignment.substitution?.id ?? null,
+      });
+    }
+  }
 
-    const hidden = held.length > 1 || (held.length === 1 && resolvedShift.presence === 'replaced');
-    return hidden ? held.map(describeHeld) : [];
+  const hidden = held.length > 1 || (held.length === 1 && resolvedShift.presence === 'replaced');
+  return hidden ? held.map(describeHeld) : [];
 };
 
 // ── Un jour : la rotation, puis les entrées ───────────────────────────
@@ -310,32 +336,32 @@ export const findConcurrentShifts = (rotationDay, assignments, modifications, re
  * @param {Array} hourPatches - idem
  */
 export const applyEntries = (rotationDay, assignments, modifications, hourPatches) => {
-    const latestAssignment = assignments.at(-1) ?? null;
-    const latestModification = modifications.at(-1) ?? null;
-    const latestHourPatch = hourPatches.at(-1) ?? null;
+  const latestAssignment = assignments.at(-1) ?? null;
+  const latestModification = modifications.at(-1) ?? null;
+  const latestHourPatch = hourPatches.at(-1) ?? null;
 
-    let resolvedShift = resolveAssignment(rotationDay, latestAssignment);
+  let resolvedShift = resolveAssignment(rotationDay, latestAssignment);
 
-    // Une modification porte sur la vacation tenue ; remplacé, l'agent n'en tient plus (`shiftData.shift` vide) : rien à modifier
-    if (isSameShift(resolvedShift, latestModification)) {
-        resolvedShift = applyModification(resolvedShift, latestModification);
-    }
+  // Une modification porte sur la vacation tenue ; remplacé, l'agent n'en tient plus (`shiftData.shift` vide) : rien à modifier
+  if (isSameShift(resolvedShift, latestModification)) {
+    resolvedShift = applyModification(resolvedShift, latestModification);
+  }
 
-    const isUnconfirmed = isUnconfirmedOptional(resolvedShift.shiftData?.shift, { latestAssignment, latestModification });
-    if (resolvedShift.presence === 'present' && isUnconfirmed) {
-        resolvedShift = { ...resolvedShift, presence: 'unconfirmed' };
-    }
+  const isUnconfirmed = isUnconfirmedOptional(resolvedShift.shiftData?.shift, { latestAssignment, latestModification });
+  if (resolvedShift.presence === 'present' && isUnconfirmed) {
+    resolvedShift = { ...resolvedShift, presence: 'unconfirmed' };
+  }
 
-    if (resolvedShift.presence === 'present') checkHourPatchCoherence(latestModification);
-    resolvedShift = applyHourPatch(resolvedShift, latestHourPatch);
+  if (resolvedShift.presence === 'present') checkHourPatchCoherence(latestModification);
+  resolvedShift = applyHourPatch(resolvedShift, latestHourPatch);
 
-    resolvedShift = {
-        ...resolvedShift,
-        isWorked: computeIsWorked(resolvedShift, { latestAssignment }),
-        concurrentShifts: findConcurrentShifts(rotationDay, assignments, modifications, resolvedShift),
-    };
+  resolvedShift = {
+    ...resolvedShift,
+    isWorked: computeIsWorked(resolvedShift, { latestAssignment }),
+    concurrentShifts: findConcurrentShifts(rotationDay, assignments, modifications, resolvedShift),
+  };
 
-    return { resolvedShift, assignmentHistory: buildAssignmentHistory(assignments, rotationDay) };
+  return { resolvedShift, assignmentHistory: buildAssignmentHistory(assignments, rotationDay) };
 };
 
 // ── Chargement des entrées et des notes ───────────────────────────────
@@ -345,43 +371,47 @@ const dayKeyOfEntry = (entry) => (typeof entry.date === 'string' ? entry.date.sl
 
 /** Les notes de jour (`DayComment`) de l'utilisateur sur une plage de jours : jour -> commentaire */
 const getDayCommentsByDay = async (userId, dayKeys) => {
-    const notes = await DayComment.find({ userId, date: { $in: dayKeys } }).select('date comment').lean();
-    return new Map(notes.map((note) => [note.date, note.comment]));
+  const notes = await DayComment.find({ userId, date: { $in: dayKeys } })
+    .select('date comment')
+    .lean();
+  return new Map(notes.map((note) => [note.date, note.comment]));
 };
 
 /** Charge toutes les entrées actives de l'utilisateur sur une plage de jours, groupées par jour */
 const getActiveEntriesByDay = async (user, dayKeys) => {
-    const populateShiftData = (query) => query
-        .populate({ path: 'shiftData', populate: 'shift' })
-        .populate({ path: 'shiftData.shift', populate: 'variations' })
-        .populate({ path: 'shiftData.selectedVariation' })
-        .populate({ path: 'shiftData.team' });
+  const populateShiftData = (query) =>
+    query
+      .populate({ path: 'shiftData', populate: 'shift' })
+      .populate({ path: 'shiftData.shift', populate: 'variations' })
+      .populate({ path: 'shiftData.selectedVariation' })
+      .populate({ path: 'shiftData.team' });
 
-    const activeEntriesFilter = { userId: user._id, active: true, date: { $in: dayKeys } };
+  const activeEntriesFilter = { userId: user._id, active: true, date: { $in: dayKeys } };
 
-    const [assignments, modifications, hourPatches] = await Promise.all([
-        populateShiftData(Assignment.find(activeEntriesFilter))
-            .populate({ path: 'substitution.gave.shift', populate: 'variations' })
-            .populate({ path: 'substitution.gave.selectedVariation' })
-            .sort({ createdAt: 1 }).lean(),
-        populateShiftData(Modification.find(activeEntriesFilter)).sort({ createdAt: 1 }).lean(),
-        HourPatch.find(activeEntriesFilter).sort({ createdAt: 1 }).lean(),
-    ]);
+  const [assignments, modifications, hourPatches] = await Promise.all([
+    populateShiftData(Assignment.find(activeEntriesFilter))
+      .populate({ path: 'substitution.gave.shift', populate: 'variations' })
+      .populate({ path: 'substitution.gave.selectedVariation' })
+      .sort({ createdAt: 1 })
+      .lean(),
+    populateShiftData(Modification.find(activeEntriesFilter)).sort({ createdAt: 1 }).lean(),
+    HourPatch.find(activeEntriesFilter).sort({ createdAt: 1 }).lean(),
+  ]);
 
-    const entriesByDay = Object.fromEntries(
-        dayKeys.map((dayKey) => [dayKey, { assignments: [], modifications: [], hourPatches: [] }]),
-    );
+  const entriesByDay = Object.fromEntries(
+    dayKeys.map((dayKey) => [dayKey, { assignments: [], modifications: [], hourPatches: [] }]),
+  );
 
-    const groupByDay = (entries, listName) => {
-        for (const entry of entries) {
-            entriesByDay[dayKeyOfEntry(entry)]?.[listName].push(entry);
-        }
-    };
-    groupByDay(assignments, 'assignments');
-    groupByDay(modifications, 'modifications');
-    groupByDay(hourPatches, 'hourPatches');
+  const groupByDay = (entries, listName) => {
+    for (const entry of entries) {
+      entriesByDay[dayKeyOfEntry(entry)]?.[listName].push(entry);
+    }
+  };
+  groupByDay(assignments, 'assignments');
+  groupByDay(modifications, 'modifications');
+  groupByDay(hourPatches, 'hourPatches');
 
-    return entriesByDay;
+  return entriesByDay;
 };
 
 // ── Résultat de computeUserShifts ─────────────────────────────────────
@@ -391,11 +421,11 @@ const getActiveEntriesByDay = async (user, dayKeys) => {
  * (400) : un instant (`Date`, ISO avec heure) dépend d'un fuseau, c'est à l'appelant de le placer sur un jour (`toCalendarDay`).
  */
 const toDayKeys = (dayKeys) => {
-    const keys = Array.isArray(dayKeys) ? dayKeys : [dayKeys];
-    for (const dayKey of keys) {
-        if (!isValidDate(dayKey)) throw new AppError(`Date invalide: ${dayKey}`, 400);
-    }
-    return keys;
+  const keys = Array.isArray(dayKeys) ? dayKeys : [dayKeys];
+  for (const dayKey of keys) {
+    if (!isValidDate(dayKey)) throw new AppError(`Date invalide: ${dayKey}`, 400);
+  }
+  return keys;
 };
 
 /**
@@ -409,57 +439,62 @@ const toDayKeys = (dayKeys) => {
  * @returns {Promise<Array>} - Un tableau des shifts de l'utilisateur
  */
 const computeUserShifts = async (dayKeys, userId) => {
-    try {
-        const user = await User.findById(userId).populate([{ path: 'teams.teamId' }]);
-        if (!user) {
-            throw new AppError('Utilisateur non trouvé', 404);
-        }
-
-        const requestedDayKeys = toDayKeys(dayKeys);
-
-        const [dayComments, entriesByDay] = await Promise.all([
-            getDayCommentsByDay(userId, requestedDayKeys),
-            getActiveEntriesByDay(user, requestedDayKeys),
-        ]);
-        // Les équipes d'un utilisateur peuvent être de plusieurs centres (mutation) : le lecteur lit chacun d'eux au besoin
-        const readTeamShift = createTeamShiftReader();
-
-        const computeDay = async (dayKey) => {
-            const teamOccurrence = user.teams?.length ? getTeamAtDay(user.teams, dayKey) : null;
-            const team = teamOccurrence?.teamId ?? null;
-            const baseShift = team ? await readTeamShift(team, dayKey) : null;
-
-            const { assignments, modifications, hourPatches } =
-                entriesByDay[dayKey] ?? { assignments: [], modifications: [], hourPatches: [] };
-            const hasEntries = assignments.length || modifications.length || hourPatches.length;
-
-            // Sans rien d'explicite, un jour facultatif de la rotation n'est pas travaillé
-            if (!hasEntries) {
-                const isUnconfirmed = isUnconfirmedOptional(baseShift);
-                return buildShiftResult(dayKey, baseShift, team, {
-                    presence: isUnconfirmed ? 'unconfirmed' : 'present',
-                    isWorked: baseShift?.type === 'work' && !isUnconfirmed,
-                    history: [],
-                });
-            }
-
-            const { resolvedShift, assignmentHistory } = applyEntries(
-                { shift: baseShift, team },
-                assignments,
-                modifications,
-                hourPatches,
-            );
-            return { ...resolvedShift, date: dayKey, history: assignmentHistory };
-        };
-
-        const shifts = await Promise.all(requestedDayKeys.map(computeDay));
-
-        // La note du jour, indépendante de la vacation et des entrées, l'emporte sur le commentaire d'une affectation
-        return shifts.map((shift) => (dayComments.has(shift.date) ? { ...shift, comment: dayComments.get(shift.date) } : shift));
-    } catch (error) {
-        console.error('Erreur dans le calcul des vacations : ', error.message);
-        throw error;
+  try {
+    const user = await User.findById(userId).populate([{ path: 'teams.teamId' }]);
+    if (!user) {
+      throw new AppError('Utilisateur non trouvé', 404);
     }
+
+    const requestedDayKeys = toDayKeys(dayKeys);
+
+    const [dayComments, entriesByDay] = await Promise.all([
+      getDayCommentsByDay(userId, requestedDayKeys),
+      getActiveEntriesByDay(user, requestedDayKeys),
+    ]);
+    // Les équipes d'un utilisateur peuvent être de plusieurs centres (mutation) : le lecteur lit chacun d'eux au besoin
+    const readTeamShift = createTeamShiftReader();
+
+    const computeDay = async (dayKey) => {
+      const teamOccurrence = user.teams?.length ? getTeamAtDay(user.teams, dayKey) : null;
+      const team = teamOccurrence?.teamId ?? null;
+      const baseShift = team ? await readTeamShift(team, dayKey) : null;
+
+      const { assignments, modifications, hourPatches } = entriesByDay[dayKey] ?? {
+        assignments: [],
+        modifications: [],
+        hourPatches: [],
+      };
+      const hasEntries = assignments.length || modifications.length || hourPatches.length;
+
+      // Sans rien d'explicite, un jour facultatif de la rotation n'est pas travaillé
+      if (!hasEntries) {
+        const isUnconfirmed = isUnconfirmedOptional(baseShift);
+        return buildShiftResult(dayKey, baseShift, team, {
+          presence: isUnconfirmed ? 'unconfirmed' : 'present',
+          isWorked: baseShift?.type === 'work' && !isUnconfirmed,
+          history: [],
+        });
+      }
+
+      const { resolvedShift, assignmentHistory } = applyEntries(
+        { shift: baseShift, team },
+        assignments,
+        modifications,
+        hourPatches,
+      );
+      return { ...resolvedShift, date: dayKey, history: assignmentHistory };
+    };
+
+    const shifts = await Promise.all(requestedDayKeys.map(computeDay));
+
+    // La note du jour, indépendante de la vacation et des entrées, l'emporte sur le commentaire d'une affectation
+    return shifts.map((shift) =>
+      dayComments.has(shift.date) ? { ...shift, comment: dayComments.get(shift.date) } : shift,
+    );
+  } catch (error) {
+    console.error('Erreur dans le calcul des vacations : ', error.message);
+    throw error;
+  }
 };
 
 export { computeUserShifts };

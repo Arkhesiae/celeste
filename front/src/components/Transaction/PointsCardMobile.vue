@@ -1,12 +1,3 @@
-<script setup>
-import { useBalance, useTransactions } from '@/queries/points';
-
-const { points } = useBalance();
-const { pendingTransactions } = useTransactions();
-
-defineProps({});
-</script>
-
 <template>
   <v-card color="surfaceContainer" flat class="points-card" @click="$emit('click')">
     <div class="d-flex align-center pa-4 ga-4">
@@ -30,6 +21,15 @@ defineProps({});
     </div>
   </v-card>
 </template>
+
+<script setup>
+import { useBalance, useTransactions } from '@/queries/points';
+
+const { points } = useBalance();
+const { pendingTransactions } = useTransactions();
+
+defineEmits(['click']);
+</script>
 
 <style scoped>
 .points-card {

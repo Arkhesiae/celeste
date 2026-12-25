@@ -35,11 +35,7 @@ export function useDemandActions() {
       dialogText.value = 'Êtes-vous sûr de vouloir accepter ce remplacement ?';
       showConfirmationDialog.value = true;
     } catch (error) {
-      snackbarStore.showNotification(
-        'Erreur lors de la vérification des shifts',
-        'onError',
-        'mdi-alert-circle-outline',
-      );
+      snackbarStore.showError('Erreur lors de la vérification des shifts');
       console.error('Erreur lors de la vérification des shifts:', error);
     }
   };
@@ -52,12 +48,12 @@ export function useDemandActions() {
   const MODES = {
     replacement: {
       send: (id, options) => acceptDemand(id, options),
-      done: ['Remplacement accepté', 'onRemplacement', 'mdi-account-arrow-left-outline'],
+      done: 'Remplacement accepté',
       failed: "Erreur lors de l'acceptation du remplacement : ",
     },
     switch: {
       send: (id, options) => swapShifts(id, options),
-      done: ['Permutation acceptée', 'onRemplacement', 'mdi-swap-horizontal'],
+      done: 'Permutation acceptée',
       failed: "Erreur lors de l'échange des shifts : ",
     },
   };
@@ -74,7 +70,7 @@ export function useDemandActions() {
         dialogText.value = '';
         return;
       }
-      snackbarStore.showNotification(...MODES[mode].done);
+      snackbarStore.showSuccess(MODES[mode].done);
       showConfirmationDialog.value = false;
       showDemandDetailsModal.value = false;
     } catch (error) {
@@ -121,10 +117,10 @@ export function useDemandActions() {
     try {
       if (dialogOption.value === 'cancel') {
         await cancelDemand(selectedDemand.value._id);
-        snackbarStore.showNotification('Demande supprimée', 'success', 'mdi-delete');
+        snackbarStore.showSuccess('Demande supprimée');
       } else {
         await unacceptDemand(selectedDemand.value._id);
-        snackbarStore.showNotification('Désistement enregistré', 'success', 'mdi-account-minus');
+        snackbarStore.showSuccess('Désistement enregistré');
       }
       showConfirmationDialog.value = false;
       showDemandDetailsModal.value = false;

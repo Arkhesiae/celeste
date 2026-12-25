@@ -24,14 +24,20 @@ const URI = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/celeste_tes
 let available = false;
 
 /** Heure du centre lue comme une Date en UTC (« repère mural ») : l'oracle compte sans fuseau, valable hors changement d'heure */
-const wallDate = (date, time, endsNextDay = false) => new Date(Date.parse(`${date}T${time}:00Z`) + (endsNextDay ? 86400000 : 0));
-const toOracleEntry = (shift) => ({ date: shift.date, start: wallDate(shift.date, shift.startTime), end: wallDate(shift.date, shift.endTime, shift.endsNextDay) });
+const wallDate = (date, time, endsNextDay = false) =>
+  new Date(Date.parse(`${date}T${time}:00Z`) + (endsNextDay ? 86400000 : 0));
+const toOracleEntry = (shift) => ({
+  date: shift.date,
+  start: wallDate(shift.date, shift.startTime),
+  end: wallDate(shift.date, shift.endTime, shift.endsNextDay),
+});
 
 const addDays = (key, n) => new Date(Date.parse(`${key}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 before(async () => {
   // La base est supprimée avant et après : on refuse tout nom qui ne contienne pas « test »
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_MONGO_URI doit viser une base de test (nom contenant "test") : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_MONGO_URI doit viser une base de test (nom contenant "test") : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -49,23 +55,46 @@ after(async () => {
 /** Un centre, une équipe, un utilisateur et une rotation active dont les jours sont décrits par `pattern` */
 const setup = async (pattern, { tag, anchor = '2026-01-05', timeZone = 'Europe/Paris' }) => {
   const center = await Center.create({
-    name: `C-${tag}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone,
+    name: `C-${tag}`,
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone,
     cycleAnchorDay: anchor,
   });
-  const team = await Team.create({ name: '1', center: center._id, cycleOffset: 0, cycleStartDate: new Date(`${anchor}T00:00:00Z`) });
+  const team = await Team.create({
+    name: '1',
+    center: center._id,
+    cycleOffset: 0,
+    cycleStartDate: new Date(`${anchor}T00:00:00Z`),
+  });
   const shifts = [];
   for (let i = 0; i < pattern.length; i++) {
     const p = pattern[i];
-    shifts.push(await Shift.create(p
-      ? { name: p.name, order: i, type: 'work', default: { startTime: p.start, endTime: p.end, endsNextDay: !!p.next, points: 10 } }
-      : { name: 'R', order: i, type: 'rest', default: { startTime: null, endTime: null, points: 0 } }));
+    shifts.push(
+      await Shift.create(
+        p
+          ? {
+              name: p.name,
+              order: i,
+              type: 'work',
+              default: { startTime: p.start, endTime: p.end, endsNextDay: !!p.next, points: 10 },
+            }
+          : { name: 'R', order: i, type: 'rest', default: { startTime: null, endTime: null, points: 0 } },
+      ),
+    );
   }
   const rotation = await Rotation.create({
-    name: 'rot', centerId: center._id, days: shifts.map((s) => s._id),
+    name: 'rot',
+    centerId: center._id,
+    days: shifts.map((s) => s._id),
     activationDays: [anchor],
   });
   const user = await User.create({
-    name: 'Test', lastName: 'User', email: `u${tag}@example.com`, password: 'x', centerId: center._id,
+    name: 'Test',
+    lastName: 'User',
+    email: `u${tag}@example.com`,
+    password: 'x',
+    centerId: center._id,
     teams: [{ teamId: team._id, fromDay: '2025-12-01', toDay: null }],
   });
   return { center, team, shifts, rotation, user, anchor };
@@ -85,13 +114,28 @@ const oracleOk = (entries, targetDate) => {
   const reasons = [];
   for (const e of entries) {
     if (e === target) continue;
-    if (minutes(e.end) > minutes(target.start) - 660 && minutes(e.start) < minutes(target.end) + 660) { reasons.push('insufficientRest'); break; }
+    if (minutes(e.end) > minutes(target.start) - 660 && minutes(e.start) < minutes(target.end) + 660) {
+      reasons.push('insufficientRest');
+      break;
+    }
   }
-  let rest35 = true; let work48 = true;
+  let rest35 = true;
+  let work48 = true;
   for (let i = 0; i < 13; i++) {
-    const ws = T0 + (i - 6) * 1440 - from; const we = ws + 7 * 1440;
-    let longest = 0; let run = 0; let worked = 0;
-    for (let m = ws; m < we; m++) { if (busy[m]) { worked++; run = 0; } else { run++; longest = Math.max(longest, run); } }
+    const ws = T0 + (i - 6) * 1440 - from;
+    const we = ws + 7 * 1440;
+    let longest = 0;
+    let run = 0;
+    let worked = 0;
+    for (let m = ws; m < we; m++) {
+      if (busy[m]) {
+        worked++;
+        run = 0;
+      } else {
+        run++;
+        longest = Math.max(longest, run);
+      }
+    }
     if (longest < 2100) rest35 = false;
     if (worked > 2880) work48 = false;
   }
@@ -119,12 +163,21 @@ const oracleOk = (entries, targetDate) => {
     return n;
   };
   if (streakLength(days) > 5) reasons.push('consecutiveDaysLimit');
-  const restAfter = (i) => (i >= 0 && i + 1 < byStart.length ? minutes(byStart[i + 1].start) - minutes(byStart[i].end) : Infinity);
-  if ([at - 1, at].some((i) => i >= 0 && isNight(byStart[i]) && restAfter(i) < 720)) reasons.push('nightControlRestLimit');
+  const restAfter = (i) =>
+    i >= 0 && i + 1 < byStart.length ? minutes(byStart[i + 1].start) - minutes(byStart[i].end) : Infinity;
+  if ([at - 1, at].some((i) => i >= 0 && isNight(byStart[i]) && restAfter(i) < 720))
+    reasons.push('nightControlRestLimit');
   if (nights.has(targetDate) && streakLength(nights) > 2) reasons.push('consecutiveNightLimit');
   for (let i = 0; i + 2 < byStart.length; i++) {
     const [a, b] = [byStart[i], byStart[i + 1]];
-    if (isNight(a) && isNight(b) && dayNumber(b.date) === dayNumber(a.date) + 1 && at >= i && at <= i + 2 && restAfter(i + 1) < 2880) {
+    if (
+      isNight(a) &&
+      isNight(b) &&
+      dayNumber(b.date) === dayNumber(a.date) + 1 &&
+      at >= i &&
+      at <= i + 2 &&
+      restAfter(i + 1) < 2880
+    ) {
       reasons.push('restAfterTwoNightsLimit');
       break;
     }
@@ -136,11 +189,27 @@ const patterns = {
   // 5 jours 07-15 puis 2 repos
   semaine52: [...Array(5).fill({ name: 'M', start: '07:00', end: '15:00' }), null, null],
   // matin, soir, nuit, 3 repos
-  matinSoirNuit: [{ name: 'M', start: '06:00', end: '14:00' }, { name: 'S', start: '14:00', end: '22:00' }, { name: 'N', start: '22:00', end: '06:00', next: true }, null, null, null],
+  matinSoirNuit: [
+    { name: 'M', start: '06:00', end: '14:00' },
+    { name: 'S', start: '14:00', end: '22:00' },
+    { name: 'N', start: '22:00', end: '06:00', next: true },
+    null,
+    null,
+    null,
+  ],
   // 4 jours de 10h puis 3 repos
   quatreDix: [...Array(4).fill({ name: 'L', start: '07:00', end: '17:00' }), null, null, null],
   // rotation avec deux horaires différents : le candidat peut être un autre horaire que celui du jour
-  mixte: [{ name: 'A', start: '05:00', end: '13:00' }, { name: 'B', start: '13:00', end: '21:00' }, { name: 'C', start: '20:00', end: '04:00', next: true }, { name: 'D', start: '08:00', end: '16:00' }, null, null, null, null],
+  mixte: [
+    { name: 'A', start: '05:00', end: '13:00' },
+    { name: 'B', start: '13:00', end: '21:00' },
+    { name: 'C', start: '20:00', end: '04:00', next: true },
+    { name: 'D', start: '08:00', end: '16:00' },
+    null,
+    null,
+    null,
+    null,
+  ],
 };
 
 for (const [label, pattern] of Object.entries(patterns)) {
@@ -163,11 +232,24 @@ for (const [label, pattern] of Object.entries(patterns)) {
         assert.equal(r.endTime, day.default.endTime);
         // Oracle : le planning réel de l'utilisateur, avec la vacation candidate à la date demandée
         const entries = [...userMap.values()].filter((e) => e.date !== date).map(toOracleEntry);
-        entries.push(toOracleEntry({ date, startTime: day.default.startTime, endTime: day.default.endTime, endsNextDay: day.default.endsNextDay }));
+        entries.push(
+          toOracleEntry({
+            date,
+            startTime: day.default.startTime,
+            endTime: day.default.endTime,
+            endsNextDay: day.default.endsNextDay,
+          }),
+        );
         const expected = oracleOk(entries, date);
         compared++;
         const got = [...r.limit].sort().join(',');
-        if (got !== [...expected].sort().join(',')) mismatches.push({ date, candidate: `${day.name} ${day.default.startTime}-${day.default.endTime}`, got, expected: expected.join(',') });
+        if (got !== [...expected].sort().join(','))
+          mismatches.push({
+            date,
+            candidate: `${day.name} ${day.default.startTime}-${day.default.endTime}`,
+            got,
+            expected: expected.join(','),
+          });
         assert.equal(r.compatible, expected.length === 0);
       }
     }
@@ -184,10 +266,21 @@ test('getCompatibleSwitches : refuse un utilisateur sans rotation active', async
 
 // Soir (14-22) puis matin (09-17) : le matin a trois variantes, dont une trop tôt après le soir de la veille
 const withVariations = async (tag) => {
-  const ctx = await setup([{ name: 'S', start: '14:00', end: '22:00' }, { name: 'M', start: '09:00', end: '17:00' }, null, null, null, null], { tag });
-  const make = (name, startTime, endTime, endsNextDay = false) => Variation.create({ name, startTime, endTime, endsNextDay, points: 10 });
-  const variations = { tot: await make('tot', '07:00', '15:00'), tard: await make('tard', '12:00', '20:00'), nuit: await make('nuit', '22:00', '06:00', true) };
-  await Shift.updateOne({ _id: ctx.shifts[1]._id }, { $set: { variations: Object.values(variations).map((v) => v._id) } });
+  const ctx = await setup(
+    [{ name: 'S', start: '14:00', end: '22:00' }, { name: 'M', start: '09:00', end: '17:00' }, null, null, null, null],
+    { tag },
+  );
+  const make = (name, startTime, endTime, endsNextDay = false) =>
+    Variation.create({ name, startTime, endTime, endsNextDay, points: 10 });
+  const variations = {
+    tot: await make('tot', '07:00', '15:00'),
+    tard: await make('tard', '12:00', '20:00'),
+    nuit: await make('nuit', '22:00', '06:00', true),
+  };
+  await Shift.updateOne(
+    { _id: ctx.shifts[1]._id },
+    { $set: { variations: Object.values(variations).map((v) => v._id) } },
+  );
   // Le jour 7 est le jour 1 de la rotation (le matin), le jour 6 le soir : la veille du jour évalué
   return { ...ctx, variations, date: addDays(ctx.anchor, 7) };
 };
@@ -206,7 +299,14 @@ test('getCompatibleSwitches : chaque variante est évaluée sur ses propres hora
   for (const variation of morning.variations) {
     // Oracle : le planning réel de l'utilisateur, avec la variante comme vacation candidate à la date demandée
     const entries = [...userMap.values()].filter((e) => e.date !== ctx.date).map(toOracleEntry);
-    entries.push(toOracleEntry({ date: ctx.date, startTime: variation.startTime, endTime: variation.endTime, endsNextDay: variation.endsNextDay }));
+    entries.push(
+      toOracleEntry({
+        date: ctx.date,
+        startTime: variation.startTime,
+        endTime: variation.endTime,
+        endsNextDay: variation.endsNextDay,
+      }),
+    );
     const expected = oracleOk(entries, ctx.date);
     assert.equal([...variation.limit].sort().join(','), [...expected].sort().join(','), variation.name);
     assert.equal(variation.compatible, expected.length === 0, variation.name);
@@ -226,7 +326,10 @@ test('getCompatibleSwitches : la variante choisie par l\u2019utilisateur pour la
 
   // L'utilisateur a choisi la variante « tôt » pour son matin de ce jour (celui qu'il cède) : la candidate la remplace, rien ne change
   await Modification.create({
-    userId: ctx.user._id, centerId: ctx.center._id, date: ctx.date, subType: 'variation',
+    userId: ctx.user._id,
+    centerId: ctx.center._id,
+    date: ctx.date,
+    subType: 'variation',
     shiftData: { shift: ctx.shifts[1]._id, selectedVariation: ctx.variations.tot._id, team: ctx.team._id },
   });
   const after = JSON.parse(JSON.stringify(await getCompatibleSwitches(ctx.date, ctx.user._id)));
@@ -237,10 +340,26 @@ test('getCompatibleSwitches : les vacations sont placées dans le fuseau du cent
   if (!available) return t.skip('MongoDB indisponible');
   // 28 mars : soir 14:00-22:00 ; 29 mars (passage à l'heure d'été à 02:00) : matin 09:00-17:00 possible
   // anchor + 24 jours = 28 mars, jour 0 de la rotation de 6 jours
-  const pattern = [{ name: 'S', start: '14:00', end: '22:00' }, { name: 'M', start: '09:00', end: '17:00' }, null, null, null, null];
-  const paris = await setup(pattern, { tag: 'par' + Math.floor(Math.random() * 90), anchor: '2026-03-04', timeZone: 'Europe/Paris' });
-  const utc = await setup(pattern, { tag: 'utc' + Math.floor(Math.random() * 90), anchor: '2026-03-04', timeZone: 'UTC' });
-  const morningIn = async (ctx) => (await getCompatibleSwitches('2026-03-29', ctx.user._id)).find((r) => r.name === 'M');
+  const pattern = [
+    { name: 'S', start: '14:00', end: '22:00' },
+    { name: 'M', start: '09:00', end: '17:00' },
+    null,
+    null,
+    null,
+    null,
+  ];
+  const paris = await setup(pattern, {
+    tag: 'par' + Math.floor(Math.random() * 90),
+    anchor: '2026-03-04',
+    timeZone: 'Europe/Paris',
+  });
+  const utc = await setup(pattern, {
+    tag: 'utc' + Math.floor(Math.random() * 90),
+    anchor: '2026-03-04',
+    timeZone: 'UTC',
+  });
+  const morningIn = async (ctx) =>
+    (await getCompatibleSwitches('2026-03-29', ctx.user._id)).find((r) => r.name === 'M');
   // 22:00 le 28 -> 09:00 le 29 : 11h d'horloge, 10h réelles à Paris (le 29 mars la nuit dure 7h)
   assert.deepEqual((await morningIn(paris)).limit, ['insufficientRest']);
   assert.deepEqual((await morningIn(utc)).limit, []);
@@ -249,10 +368,17 @@ test('getCompatibleSwitches : les vacations sont placées dans le fuseau du cent
 test('GET /demand/compatible-switches/:date : une date qui n’est pas AAAA-MM-JJ est refusée par le contrôleur (400)', async () => {
   // Le service ne convertit rien : c'est le contrôleur qui contrôle le format
   const { getCompatibleSwitches: handler } = await import('../controllers/demand.controller.js');
-  const res = { status () { return this; }, json () {} };
+  const res = {
+    status() {
+      return this;
+    },
+    json() {},
+  };
   for (const date of ['2026-02-30', '2026-03-04T10:00:00Z', 'demain', '04/03/2026', '']) {
     let error = null;
-    await handler({ params: { date }, user: { userId: 'x' } }, res, (e) => { error = e; });
+    await handler({ params: { date }, user: { userId: 'x' } }, res, (e) => {
+      error = e;
+    });
     assert.equal(error?.status, 400, `${JSON.stringify(date)} refusée`);
   }
 });

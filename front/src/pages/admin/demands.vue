@@ -2,26 +2,7 @@
   <v-container class="mb-16">
     <MainTitle title="Demandes du centre" subtitle="Consulter et gérer toutes les demandes du centre">
       <template #actions>
-        <v-select
-          v-if="authStore.userData.adminType === 'master'"
-          v-model="selectedCenterId"
-          :items="centers"
-          :item-props="
-            (center) => ({
-              title: center.name,
-              subtitle: center.oaci,
-            })
-          "
-          item-value="_id"
-          label="Sélectionner un centre"
-          variant="solo-filled"
-          rounded="xl"
-          class=""
-          flat
-          min-width="200px"
-          max-width="300px"
-          @update:model-value="handleCenterChange"
-        />
+        <CenterPicker v-model="selectedCenterId" @update:model-value="handleCenterChange" />
       </template>
     </MainTitle>
 
@@ -58,7 +39,7 @@ defineOptions({
   },
 });
 
-const { centers, refresh: refreshCenters } = useCenters();
+const { refresh: refreshCenters } = useCenters();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 
@@ -86,7 +67,7 @@ const fetchCenterDemands = async (centerId) => {
     const response = await demandService.fetchAllCenterDemands(centerId);
     demands.value = response;
 
-    snackbarStore.showNotification('Demandes chargées avec succès', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Demandes chargées avec succès');
   } catch (error) {
     console.error('Erreur lors du chargement des demandes:', error);
     snackbarStore.showError('Erreur lors du chargement des demandes');
@@ -101,7 +82,7 @@ onMounted(async () => {
     await refreshCenters(true);
 
     // Charger les demandes en fonction du type d'admin
-    if (authStore.userData.adminType === 'master') {
+    if (authStore.isMaster) {
       selectedCenterId.value = null;
     } else {
       await fetchCenterDemands(authStore.userData.centerId);

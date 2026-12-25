@@ -8,8 +8,8 @@ import { AppError } from '../../error/AppError.js';
  * @param {string} centerId
  * @param {{ session?: ClientSession, message?: string }} [opts]
  */
-export async function findLiveCenter (centerId, { session = null, message = 'Centre non trouvé' } = {}) {
-    const center = await findOrThrow(Center, centerId, { message, session });
-    if (center.deleted) throw new AppError(message, 404);
-    return center;
+export async function findLiveCenter(centerId, { session = null, message = 'Centre non trouvé' } = {}) {
+  const center = await findOrThrow(Center, centerId, { message, session });
+  if (center.deleted) throw new AppError(message, 404);
+  return center;
 }

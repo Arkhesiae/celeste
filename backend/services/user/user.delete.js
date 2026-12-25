@@ -45,27 +45,27 @@ const sameAddress = (email) => new RegExp(`^${escapeRegExp(email.trim())}$`, 'i'
 
 /** Ce qui appartient au compte, à supprimer : un modèle et son filtre par collection */
 const ownedBy = (user) => {
-    const email = user.email ? sameAddress(user.email) : null;
-    const byAddress = (field) => (email ? [{ [field]: email }] : []);
-    return [
-        [CalendarEntry, { userId: user._id }],
-        [DayComment, { userId: user._id }],
-        [DemandMail, { userId: user._id }],
-        [Demand, { posterId: user._id }],
-        [PointTransfer, { $or: [{ sender: user._id }, { receiver: user._id }] }],
-        [Ticket, { $or: [{ senderId: user._id }, ...byAddress('senderEmail')] }],
-        [Message, { $or: [{ senderId: user._id }, { receiverId: user._id }, ...byAddress('senderEmail')] }],
-        // l'ancien compte (nom, téléphone, mot de passe de l'ancien site) et les codes envoyés à son adresse
-        [LegacyUser, email ? { email } : { _id: null }],
-        [Otp, email ? { email } : { _id: null }],
-    ];
+  const email = user.email ? sameAddress(user.email) : null;
+  const byAddress = (field) => (email ? [{ [field]: email }] : []);
+  return [
+    [CalendarEntry, { userId: user._id }],
+    [DayComment, { userId: user._id }],
+    [DemandMail, { userId: user._id }],
+    [Demand, { posterId: user._id }],
+    [PointTransfer, { $or: [{ sender: user._id }, { receiver: user._id }] }],
+    [Ticket, { $or: [{ senderId: user._id }, ...byAddress('senderEmail')] }],
+    [Message, { $or: [{ senderId: user._id }, { receiverId: user._id }, ...byAddress('senderEmail')] }],
+    // l'ancien compte (nom, téléphone, mot de passe de l'ancien site) et les codes envoyés à son adresse
+    [LegacyUser, email ? { email } : { _id: null }],
+    [Otp, email ? { email } : { _id: null }],
+  ];
 };
 
 /** Un administrateur ne se supprime pas lui-même (il resterait au moins lui : le dernier administrateur principal est protégé) */
 const assertDeletable = (userId, actorId) => {
-    if (sameId(userId, actorId)) {
-        throw new AppError('Vous ne pouvez pas supprimer votre propre compte', 400, 'CANNOT_DELETE_SELF');
-    }
+  if (sameId(userId, actorId)) {
+    throw new AppError('Vous ne pouvez pas supprimer votre propre compte', 400, 'CANNOT_DELETE_SELF');
+  }
 };
 
 const upcomingPeriodOf = async (user) => ({ from: todayIn(await getCenterTimeZone(user.centerId)).toString() });
@@ -75,82 +75,90 @@ const upcomingPeriodOf = async (user) => ({ from: todayIn(await getCenterTimeZon
  * @returns {Promise<{ user: Object, from: string, demands: Array, pendingTransfers: Array, isLastCenterAdmin: boolean }>}
  *   `pendingTransfers` : les transferts en attente qui n'auront pas lieu et qu'aucune demande listée ne porte déjà
  */
-export async function previewUserDeletion (userId, { actorId } = {}) {
-    assertDeletable(userId, actorId);
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
-    const period = await upcomingPeriodOf(user);
-    const { demands } = await previewUserPeriodImpact(user._id, period);
-    const listed = new Set(demands.flatMap((demand) => demand.transfers.map((transfer) => transfer.id)));
-    const pendingTransfers = (await describePendingTransfers({ $or: [{ sender: user._id }, { receiver: user._id }] }))
-        .filter((transfer) => !listed.has(transfer.id));
+export async function previewUserDeletion(userId, { actorId } = {}) {
+  assertDeletable(userId, actorId);
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé' });
+  const period = await upcomingPeriodOf(user);
+  const { demands } = await previewUserPeriodImpact(user._id, period);
+  const listed = new Set(demands.flatMap((demand) => demand.transfers.map((transfer) => transfer.id)));
+  const pendingTransfers = (
+    await describePendingTransfers({ $or: [{ sender: user._id }, { receiver: user._id }] })
+  ).filter((transfer) => !listed.has(transfer.id));
 
-    return {
-        user: { _id: user._id, name: fullName(user), email: user.email },
-        from: period.from,
-        demands,
-        pendingTransfers,
-        isLastCenterAdmin: await isLastCenterAdmin(user),
-    };
+  return {
+    user: { _id: user._id, name: fullName(user), email: user.email },
+    from: period.from,
+    demands,
+    pendingTransfers,
+    isLastCenterAdmin: await isLastCenterAdmin(user),
+  };
 }
 
 const updateMany = (filter, update) => ({ updateMany: { filter, update } });
 
 /** Les écritures qui retirent le compte des demandes des autres, pour un `bulkWrite` */
 const otherDemandsWrites = async (userId, session) => {
-    const ownIds = (await Demand.find({ posterId: userId }, '_id').session(session)).map((demand) => demand._id);
-    const viewerLists = ['seenBy', 'consultedBy', 'interested', 'withdrawnBy'];
+  const ownIds = (await Demand.find({ posterId: userId }, '_id').session(session)).map((demand) => demand._id);
+  const viewerLists = ['seenBy', 'consultedBy', 'interested', 'withdrawnBy'];
 
-    return [
-        // les demandes passées qu'il avait acceptées (à venir, il en est déjà retiré)
-        updateMany({ accepterId: userId }, { $set: { accepterId: null, accepterShift: null } }),
-        updateMany(
-            { $or: viewerLists.map((field) => ({ [field]: userId })) },
-            { $pull: Object.fromEntries(viewerLists.map((field) => [field, userId])) },
-        ),
-        updateMany({ dependsOn: { $in: ownIds } }, { $pull: { dependsOn: { $in: ownIds } } }),
-        updateMany({ acceptanceDependsOn: { $in: ownIds } }, { $pull: { acceptanceDependsOn: { $in: ownIds } } }),
-    ];
+  return [
+    // les demandes passées qu'il avait acceptées (à venir, il en est déjà retiré)
+    updateMany({ accepterId: userId }, { $set: { accepterId: null, accepterShift: null } }),
+    updateMany(
+      { $or: viewerLists.map((field) => ({ [field]: userId })) },
+      { $pull: Object.fromEntries(viewerLists.map((field) => [field, userId])) },
+    ),
+    updateMany({ dependsOn: { $in: ownIds } }, { $pull: { dependsOn: { $in: ownIds } } }),
+    updateMany({ acceptanceDependsOn: { $in: ownIds } }, { $pull: { acceptanceDependsOn: { $in: ownIds } } }),
+  ];
 };
 
 /** Ses lectures de bannières disparaissent ; les bannières qu'il a écrites restent, sans auteur */
 const bannerWrites = (userId) => [
-    updateMany({ 'acknowledgedBy.userId': userId }, { $pull: { acknowledgedBy: { userId } } }),
-    updateMany({ createdBy: userId }, { $set: { createdBy: null } }),
+  updateMany({ 'acknowledgedBy.userId': userId }, { $pull: { acknowledgedBy: { userId } } }),
+  updateMany({ createdBy: userId }, { $set: { createdBy: null } }),
 ];
 
 /** Tout ce qui est écrit, dans la session fournie. L'ordre compte : ce que les mails doivent lire est lu avant d'être effacé */
 const purge = async (userId, session) => {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', session });
 
-    // 1. à venir : annulations, désistements, restauration des plannings des collègues (la même opération qu'un changement d'équipe)
-    const { cancelled, withdrawn } = await sanitizeUserPeriod(user._id, await upcomingPeriodOf(user), { session });
+  // 1. à venir : annulations, désistements, restauration des plannings des collègues (la même opération qu'un changement d'équipe)
+  const { cancelled, withdrawn } = await sanitizeUserPeriod(user._id, await upcomingPeriodOf(user), { session });
 
-    // 2. ce que les mails liront après la validation, tant que tout existe encore
-    const mailData = {
-        demands: await Demand.find({ _id: { $in: [...cancelled, ...withdrawn] } })
-            .populate([{ path: 'posterId', select: PERSON_FIELDS }, { path: 'accepterId', select: PERSON_FIELDS }])
-            .session(session),
-        accepters: [await User.findById(user._id).select(PERSON_FIELDS).session(session)],
-        excludedUserIds: [String(user._id)],
-    };
+  // 2. ce que les mails liront après la validation, tant que tout existe encore
+  const mailData = {
+    demands: await Demand.find({ _id: { $in: [...cancelled, ...withdrawn] } })
+      .populate([
+        { path: 'posterId', select: PERSON_FIELDS },
+        { path: 'accepterId', select: PERSON_FIELDS },
+      ])
+      .session(session),
+    accepters: [await User.findById(user._id).select(PERSON_FIELDS).session(session)],
+    excludedUserIds: [String(user._id)],
+  };
 
-    // 3. les demandes des autres : il n'y figure plus
-    await Demand.bulkWrite(await otherDemandsWrites(user._id, session), { session });
+  // 3. les demandes des autres : il n'y figure plus
+  await Demand.bulkWrite(await otherDemandsWrites(user._id, session), { session });
 
-    // 4. sa trace dans ce qui appartient à d'autres
-    await Banner.bulkWrite(bannerWrites(user._id), { session });
-    if (user.email) {
-        const address = sameAddress(user.email);
-        await Announcement.updateMany({ 'results.errors.email': address }, { $pull: { 'results.errors': { email: address } } }, { session });
-    }
+  // 4. sa trace dans ce qui appartient à d'autres
+  await Banner.bulkWrite(bannerWrites(user._id), { session });
+  if (user.email) {
+    const address = sameAddress(user.email);
+    await Announcement.updateMany(
+      { 'results.errors.email': address },
+      { $pull: { 'results.errors': { email: address } } },
+      { session },
+    );
+  }
 
-    // 5. ce qui est à lui, puis le compte
-    for (const [Model, filter] of ownedBy(user)) {
-        await Model.deleteMany(filter, { session });
-    }
-    await User.deleteOne({ _id: user._id }, { session });
+  // 5. ce qui est à lui, puis le compte
+  for (const [Model, filter] of ownedBy(user)) {
+    await Model.deleteMany(filter, { session });
+  }
+  await User.deleteOne({ _id: user._id }, { session });
 
-    return { cancelled, withdrawn, mailData, avatar: user.avatar };
+  return { cancelled, withdrawn, mailData, avatar: user.avatar };
 };
 
 /**
@@ -159,19 +167,19 @@ const purge = async (userId, session) => {
  * @param {{ actorId?: string }} [opts] - l'administrateur qui supprime : ne peut pas se supprimer, et n'est pas notifié
  * @returns {Promise<{ cancelled: number, withdrawn: number }>}
  */
-export async function deleteUserCompletely (userId, { actorId } = {}) {
-    assertDeletable(userId, actorId);
+export async function deleteUserCompletely(userId, { actorId } = {}) {
+  assertDeletable(userId, actorId);
 
-    const done = await inTransaction((session) => purge(userId, session));
+  const done = await inTransaction((session) => purge(userId, session));
 
-    // Après la validation uniquement : une suppression annulée n'envoie rien et ne touche à aucun fichier
-    notifyDemandChanges({
-        cancelledIds: done.cancelled,
-        withdrawn: done.withdrawn.map((demandId) => ({ demandId, accepterId: userId })),
-        actorId,
-        loaded: done.mailData,
-    });
-    await removeAvatarFile(done.avatar);
+  // Après la validation uniquement : une suppression annulée n'envoie rien et ne touche à aucun fichier
+  notifyDemandChanges({
+    cancelledIds: done.cancelled,
+    withdrawn: done.withdrawn.map((demandId) => ({ demandId, accepterId: userId })),
+    actorId,
+    loaded: done.mailData,
+  });
+  await removeAvatarFile(done.avatar);
 
-    return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
+  return { cancelled: done.cancelled.length, withdrawn: done.withdrawn.length };
 }

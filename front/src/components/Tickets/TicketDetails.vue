@@ -5,7 +5,7 @@
         <div class="d-flex align-start mb-4">
           <div class="d-flex flex-column justify-start align-start min-width-0">
             <div class="d-flex align-center flex-wrap ga-1">
-              <v-icon :icon="getTicketIcon(ticket.type)" :color="getTicketColor(ticket.type)" size="small" />
+              <v-icon :icon="ticketIcon(ticket.type)" :color="getTicketColor(ticket.type)" size="small" />
 
               <span class="text-title-large title">{{ ticket.title }}</span>
               <v-chip v-if="ticket.centerId?.name" size="x-small" rounded="lg" color="onBackground">
@@ -30,7 +30,7 @@
             </v-chip>
 
             <div class="flex-0-0">
-              <TicketStatus :ticket-id="ticket._id" :status="ticket.status" size="small" :prepend-icon="true" />
+              <TicketStatus :ticket-id="ticket._id" :status="ticket.status" />
             </div>
           </div>
         </div>
@@ -142,6 +142,8 @@
 <script setup>
 import { formatDateTime as formatDate } from '@/utils/formatDate';
 import { useTickets } from '@/queries/tickets';
+import { sameId } from '@/utils/ids';
+import { ticketIcon } from '@/utils/ticketLabels';
 
 const { tickets } = useTickets();
 // const snackbarStore = useSnackbarStore();
@@ -156,7 +158,7 @@ const props = defineProps({
 });
 
 const ticket = computed(() => {
-  return tickets.value.find((ticket) => ticket._id === props.ticketId);
+  return tickets.value.find((ticket) => sameId(ticket, props.ticketId));
 });
 
 const modelValue = defineModel({ type: Boolean, default: false });
@@ -168,17 +170,6 @@ const ticketTypes = [
   { title: 'Signaler un bug', value: 'review' },
   { title: 'Autre', value: 'other' },
 ];
-
-const getTicketIcon = (type) => {
-  switch (type) {
-    case 'assistance':
-      return 'mdi-help-circle';
-    case 'review':
-      return 'mdi-bug';
-    default:
-      return 'mdi-email';
-  }
-};
 
 const getTicketColor = (type) => {
   switch (type) {

@@ -1,111 +1,3 @@
-<script setup>
-import { useDisplay } from 'vuetify';
-
-const modelValue = defineModel({ type: Boolean, required: true });
-
-const emit = defineEmits(['rotationSubmit', 'close']);
-
-const { smAndDown } = useDisplay();
-
-const newRotation = ref({
-  name: '',
-  centerId: null,
-  days: [],
-});
-
-const currentWindow = ref(0);
-
-const nameRules = [(v) => !!v || 'Le nom est requis'];
-
-const isNextButtonDisabled = computed(() => {
-  return !newRotation.value.name;
-});
-
-// const variants = ref(['A', 'B', 'C']);
-const showAddDayDialog = ref(false);
-const isSummaryExpanded = ref(true);
-const dayToEdit = ref(null);
-const dayToEditIndex = ref(null);
-
-const handleEditDay = (day) => {
-  dayToEditIndex.value = newRotation.value.days.indexOf(day);
-  dayToEdit.value = { ...day }; // Créer une copie du jour à éditer
-  showAddDayDialog.value = true;
-};
-
-const handleSubmitDay = (day) => {
-  if (dayToEdit.value) {
-    if (dayToEditIndex.value !== -1) {
-      newRotation.value.days[dayToEditIndex.value] = day;
-    }
-    dayToEdit.value = null; // Réinitialiser après l'édition
-  } else {
-    newRotation.value.days.push(day);
-  }
-  updateRestDayNames();
-  updateOrder();
-};
-
-const updateOrder = () => {
-  newRotation.value.days.forEach((day, index) => {
-    day.order = index + 1;
-  });
-};
-
-const handleAddRestDay = () => {
-  newRotation.value.days.push({
-    name: '', // Le nom sera calculé dynamiquement par la computed property
-    type: 'rest',
-    default: {
-      points: 0,
-      startTime: null,
-      endTime: null,
-      endsNextDay: false,
-    },
-  });
-  updateRestDayNames();
-  updateOrder();
-};
-
-const handleRemoveDay = (index) => {
-  newRotation.value.days.splice(index, 1);
-  updateRestDayNames(); // Recalculer les noms des jours de repos
-  updateOrder();
-};
-
-// Nouvelle fonction pour mettre à jour les noms des jours de repos
-const updateRestDayNames = () => {
-  newRotation.value.days
-    .filter((day) => day.type === 'rest')
-    .forEach((day, index) => {
-      if (day.type === 'rest') {
-        day.name = `R${index + 1}`; // Mettre à jour le nom avec l'index correct
-      }
-    });
-};
-
-const addDay = () => {
-  if (dayToEdit.value) {
-    dayToEdit.value = null;
-  }
-  showAddDayDialog.value = true;
-};
-
-const submit = () => {
-  emit('rotationSubmit', {
-    name: newRotation.value.name,
-    centerId: null,
-    days: newRotation.value.days,
-  });
-  modelValue.value = false;
-};
-
-const close = () => {
-  emit('close');
-  modelValue.value = false;
-};
-</script>
-
 <template>
   <GenericDialog v-model="modelValue" title="Ajouter un nouveau TDS" max-width="900" @close="close">
     <template #content>
@@ -231,6 +123,114 @@ const close = () => {
     @on-submit="handleSubmitDay"
   />
 </template>
+
+<script setup>
+import { useDisplay } from 'vuetify';
+
+const modelValue = defineModel({ type: Boolean, required: true });
+
+const emit = defineEmits(['rotation-submit', 'close']);
+
+const { smAndDown } = useDisplay();
+
+const newRotation = ref({
+  name: '',
+  centerId: null,
+  days: [],
+});
+
+const currentWindow = ref(0);
+
+const nameRules = [(v) => !!v || 'Le nom est requis'];
+
+const isNextButtonDisabled = computed(() => {
+  return !newRotation.value.name;
+});
+
+// const variants = ref(['A', 'B', 'C']);
+const showAddDayDialog = ref(false);
+const isSummaryExpanded = ref(true);
+const dayToEdit = ref(null);
+const dayToEditIndex = ref(null);
+
+const handleEditDay = (day) => {
+  dayToEditIndex.value = newRotation.value.days.indexOf(day);
+  dayToEdit.value = { ...day }; // Créer une copie du jour à éditer
+  showAddDayDialog.value = true;
+};
+
+const handleSubmitDay = (day) => {
+  if (dayToEdit.value) {
+    if (dayToEditIndex.value !== -1) {
+      newRotation.value.days[dayToEditIndex.value] = day;
+    }
+    dayToEdit.value = null; // Réinitialiser après l'édition
+  } else {
+    newRotation.value.days.push(day);
+  }
+  updateRestDayNames();
+  updateOrder();
+};
+
+const updateOrder = () => {
+  newRotation.value.days.forEach((day, index) => {
+    day.order = index + 1;
+  });
+};
+
+const handleAddRestDay = () => {
+  newRotation.value.days.push({
+    name: '', // Le nom sera calculé dynamiquement par la computed property
+    type: 'rest',
+    default: {
+      points: 0,
+      startTime: null,
+      endTime: null,
+      endsNextDay: false,
+    },
+  });
+  updateRestDayNames();
+  updateOrder();
+};
+
+const handleRemoveDay = (index) => {
+  newRotation.value.days.splice(index, 1);
+  updateRestDayNames(); // Recalculer les noms des jours de repos
+  updateOrder();
+};
+
+// Nouvelle fonction pour mettre à jour les noms des jours de repos
+const updateRestDayNames = () => {
+  newRotation.value.days
+    .filter((day) => day.type === 'rest')
+    .forEach((day, index) => {
+      if (day.type === 'rest') {
+        day.name = `R${index + 1}`; // Mettre à jour le nom avec l'index correct
+      }
+    });
+};
+
+const addDay = () => {
+  if (dayToEdit.value) {
+    dayToEdit.value = null;
+  }
+  showAddDayDialog.value = true;
+};
+
+const submit = () => {
+  emit('rotation-submit', {
+    name: newRotation.value.name,
+    centerId: null,
+    days: newRotation.value.days,
+  });
+  modelValue.value = false;
+};
+
+const close = () => {
+  emit('close');
+  modelValue.value = false;
+};
+</script>
 
 <style scoped>
 .v-card {

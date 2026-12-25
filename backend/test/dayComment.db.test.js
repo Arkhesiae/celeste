@@ -40,7 +40,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_DAYCOMMENT_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_DAYCOMMENT_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -70,9 +71,25 @@ async function setup() {
   const day = today.toString();
   const otherDay = today.add({ days: 1 }).toString();
   const anchor = new Date(`${today}T00:00:00Z`);
-  const center = await Center.create({ name: 'DC', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day });
-  const J = await Shift.create({ name: 'J', order: 0, type: 'work', default: { startTime: '06:00', endTime: '18:00', points: 10 } });
-  const R = await Shift.create({ name: 'R', order: 1, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
+  const center = await Center.create({
+    name: 'DC',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+    cycleAnchorDay: day,
+  });
+  const J = await Shift.create({
+    name: 'J',
+    order: 0,
+    type: 'work',
+    default: { startTime: '06:00', endTime: '18:00', points: 10 },
+  });
+  const R = await Shift.create({
+    name: 'R',
+    order: 1,
+    type: 'rest',
+    default: { startTime: null, endTime: null, points: 0 },
+  });
   await Rotation.create({ name: 'rot', centerId: center._id, days: [J._id, R._id], activationDays: [day] });
   const team = await Team.create({ name: 'T0', center: center._id, cycleOffset: 0, cycleStartDate: anchor });
   const makeUser = (name) =>
@@ -243,7 +260,10 @@ test('computeUserShifts : une clé de jour ou un tableau de clés, jamais un ins
   const isBadRequest = (error) => (error.status ?? error.statusCode) === 400;
 
   assert.equal((await computeUserShifts(day, A._id)).length, 1); // une clé
-  assert.deepEqual((await computeUserShifts([otherDay, day], A._id)).map((result) => result.date), [otherDay, day]); // un tableau, dans l'ordre
+  assert.deepEqual(
+    (await computeUserShifts([otherDay, day], A._id)).map((result) => result.date),
+    [otherDay, day],
+  ); // un tableau, dans l'ordre
 
   await assert.rejects(() => computeUserShifts(new Date(`${day}T00:00:00Z`), A._id), isBadRequest);
   await assert.rejects(() => computeUserShifts([`${day}T10:00:00Z`], A._id), isBadRequest);

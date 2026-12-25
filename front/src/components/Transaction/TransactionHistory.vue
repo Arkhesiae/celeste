@@ -69,22 +69,8 @@ const filteredTransactions = computed(() => {
       ? transactions.value
       : transactions.value.filter((t) => t.flow === selectedTransactionType.value);
 
-  // Une copie : `sort` modifierait la liste lue par la requête
-  const sorted = filtered.toSorted((b, a) => {
-    const dateA = a.effectiveDate;
-    const dateB = b.effectiveDate;
-
-    // Conversion du format dd/mm/yyyy en Date
-    const [dayA, monthA, yearA] = dateA.split('/');
-    const [dayB, monthB, yearB] = dateB.split('/');
-
-    const dateObjA = new Date(yearA, monthA - 1, dayA);
-    const dateObjB = new Date(yearB, monthB - 1, dayB);
-
-    return dateObjA - dateObjB;
-  });
-
-  return sorted;
+  // Une copie : `sort` modifierait la liste lue par la requête. La plus récente d'abord
+  return filtered.toSorted((a, b) => new Date(b.effectiveAt) - new Date(a.effectiveAt));
 });
 </script>
 

@@ -4,7 +4,12 @@ import fs from 'fs';
 import { AVATARS_DIRECTORY } from '../config/paths.js';
 import { AVATAR_MAX_BYTES } from '../config/limits.js';
 import { verifyToken, isAdmin, isMasterAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenter, authorizeSelfOrCenterAdmin, authorizeTargetUserCenter, resolveCenterId } from '../middleware/centerAuth.js';
+import {
+  authorizeCenter,
+  authorizeSelfOrCenterAdmin,
+  authorizeTargetUserCenter,
+  resolveCenterId,
+} from '../middleware/centerAuth.js';
 import { hasNoPendingCenterTransfer } from '../middleware/userStatus.js';
 import * as userController from '../controllers/user.controller.js';
 
@@ -14,20 +19,20 @@ const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     // Dossier non suivi par git : multer ne le crée pas quand la destination est une fonction
     fs.mkdirSync(AVATARS_DIRECTORY, { recursive: true });
-    cb(null, AVATARS_DIRECTORY)
+    cb(null, AVATARS_DIRECTORY);
   },
   filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9)
-    cb(null, file.fieldname + '-' + uniqueSuffix + ".png")
-  }
-})
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + '.png');
+  },
+});
 
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: AVATAR_MAX_BYTES
-  }
-})
+    fileSize: AVATAR_MAX_BYTES,
+  },
+});
 
 // Routes publiques (aucune authentification requise) : inscription et connexion en ont besoin avant qu'un compte existe
 router.post('/create', userController.createUser);
@@ -39,8 +44,8 @@ router.get('/devlist', userController.getDevListUsers);
 router.use(verifyToken);
 
 // Le nom du paramètre dit qui a accès (voir middleware/centerAuth.js) ; ces gardes passent après les gardes de rôle `router.use`
-router.param('id', authorizeSelfOrCenterAdmin('id'));               // un compte : lui-même ou l'administrateur de son centre
-router.param('memberId', authorizeTargetUserCenter('memberId'));    // ce que les collègues voient d'un compte
+router.param('id', authorizeSelfOrCenterAdmin('id')); // un compte : lui-même ou l'administrateur de son centre
+router.param('memberId', authorizeTargetUserCenter('memberId')); // ce que les collègues voient d'un compte
 router.param('centerId', authorizeCenter);
 
 // Routes pour les équipes (groupées par fonctionnalité)
@@ -56,7 +61,7 @@ router.post('/:id/assign-team', hasNoPendingCenterTransfer, userController.assig
 router.post('/:id/leave-team', hasNoPendingCenterTransfer, userController.leaveTeam);
 
 // Routes pour les shifts
-router.get('/:id/get-shifts-with-substitutions', userController.getUserShiftsWithSubstitutions);   // ?startDate=&endDate=
+router.get('/:id/get-shifts-with-substitutions', userController.getUserShiftsWithSubstitutions); // ?startDate=&endDate=
 
 // Routes pour les points et transactions
 router.get('/:id/points', userController.getPointsById);

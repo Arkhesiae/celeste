@@ -57,7 +57,8 @@ const mails = [];
 const realLog = console.log;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_USER_DELETION_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_USER_DELETION_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -105,35 +106,74 @@ const dumpDatabase = async () => {
 /** Les documents, toutes collections confondues, qui contiennent l'une de ces chaînes */
 const tracesOf = async (...needles) => {
   const dump = await dumpDatabase();
-  return Object.entries(dump).flatMap(([name, documents]) => documents
-    .filter((document) => needles.some((needle) => document.toLowerCase().includes(needle.toLowerCase())))
-    .map((document) => `${name}: ${document.slice(0, 300)}`));
+  return Object.entries(dump).flatMap(([name, documents]) =>
+    documents
+      .filter((document) => needles.some((needle) => document.toLowerCase().includes(needle.toLowerCase())))
+      .map((document) => `${name}: ${document.slice(0, 300)}`),
+  );
 };
 
-const planningOf = async (user, keys) => (await computeUserShifts(keys, user._id)).map((r) => [
-  r.date, r.type, r.presence, r.shiftData?.shift?.name ?? null, r.substitution?.kind ?? null, r.substitution?.gave?.shift?.name ?? null, r.isWorked,
-].join(' '));
+const planningOf = async (user, keys) =>
+  (await computeUserShifts(keys, user._id)).map((r) =>
+    [
+      r.date,
+      r.type,
+      r.presence,
+      r.shiftData?.shift?.name ?? null,
+      r.substitution?.kind ?? null,
+      r.substitution?.gave?.shift?.name ?? null,
+      r.isWorked,
+    ].join(' '),
+  );
 
 /**
  * Cinq agents sur cinq équipes (rotation J K L M repos, en place depuis 30 jours). `gone` sera supprimé. Il a : une demande passée
  * acceptée par `colleague`, une demande passée de `colleague` qu'il avait acceptée, une demande à venir acceptée par `colleague`,
  * une demande à venir de `colleague` qu'il a acceptée, une demande ouverte, et de tout ce qui peut le concerner ailleurs.
  */
-async function setup () {
+async function setup() {
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
-  const center = await Center.create({ name: 'DEL', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: day(-30) });
-  const work = (name, order) => Shift.create({ name, order, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 10 } });
-  const shifts = [await work('J', 0), await work('K', 1), await work('L', 2), await work('M', 3),
-    await Shift.create({ name: 'R', order: 4, type: 'rest', default: { startTime: null, endTime: null, points: 0 } })];
-  await Rotation.create({ name: 'rot', centerId: center._id, days: shifts.map((s) => s._id), activationDays: [day(-30)] });
-  const teams = [];
-  for (let i = 0; i < 5; i++) teams.push(await Team.create({ name: `T${i}`, center: center._id, cycleOffset: i, cycleStartDate: utc(day(-30 + i)) }));
-
-  const make = (name, team, extra = {}) => User.create({
-    name, lastName: `Nom${name}`, email: `${name.toLowerCase()}@del.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId: center._id,
-    teams: team ? [{ teamId: team._id, fromDay: '2020-01-01' }] : [], points: 100, ...extra,
+  const center = await Center.create({
+    name: 'DEL',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+    cycleAnchorDay: day(-30),
   });
+  const work = (name, order) =>
+    Shift.create({ name, order, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 10 } });
+  const shifts = [
+    await work('J', 0),
+    await work('K', 1),
+    await work('L', 2),
+    await work('M', 3),
+    await Shift.create({ name: 'R', order: 4, type: 'rest', default: { startTime: null, endTime: null, points: 0 } }),
+  ];
+  await Rotation.create({
+    name: 'rot',
+    centerId: center._id,
+    days: shifts.map((s) => s._id),
+    activationDays: [day(-30)],
+  });
+  const teams = [];
+  for (let i = 0; i < 5; i++)
+    teams.push(
+      await Team.create({ name: `T${i}`, center: center._id, cycleOffset: i, cycleStartDate: utc(day(-30 + i)) }),
+    );
+
+  const make = (name, team, extra = {}) =>
+    User.create({
+      name,
+      lastName: `Nom${name}`,
+      email: `${name.toLowerCase()}@del.fr`,
+      password: 'x'.repeat(20),
+      registrationStatus: 'verified',
+      centerId: center._id,
+      teams: team ? [{ teamId: team._id, fromDay: '2020-01-01' }] : [],
+      points: 100,
+      ...extra,
+    });
   const master = await make('Master', null, { isAdmin: true, adminType: 'master' });
   const admin = await make('Admin', teams[4], { isAdmin: true, adminType: 'local' });
   const gone = await make('Gone', teams[0], { avatar: '/avatars/gone-test-avatar.png' });
@@ -142,10 +182,13 @@ async function setup () {
 
   // les jours où `gone` (équipe 0) et `colleague` (équipe 1) travaillent, l'autre ne travaillant pas la même vacation
   const worksOn = async (user, n) => (await computeUserShifts([day(n)], user._id))[0].isWorked;
-  const used = new Set();  // un jour par demande, sauf pour les chaînes voulues
+  const used = new Set(); // un jour par demande, sauf pour les chaînes voulues
   const pick = async (user, other, candidates) => {
     for (const n of candidates) {
-      if (!used.has(n) && await worksOn(user, n) && !(await worksOn(other, n))) { used.add(n); return n; }
+      if (!used.has(n) && (await worksOn(user, n)) && !(await worksOn(other, n))) {
+        used.add(n);
+        return n;
+      }
     }
     throw new Error('aucun jour disponible');
   };
@@ -157,10 +200,18 @@ async function setup () {
     await stored.save();
     await addSubstitutionEntries(stored);
     if (stored.points > 0) {
-      await createScheduledTransaction({ sender: stored.posterId, receiver: accepter._id, amount: stored.points, type: 'replacement', request: stored._id, scheduledDate: utc(stored.posterShift.day) });
+      await createScheduledTransaction({
+        sender: stored.posterId,
+        receiver: accepter._id,
+        amount: stored.points,
+        type: 'replacement',
+        request: stored._id,
+        scheduledDate: utc(stored.posterShift.day),
+      });
     }
   };
-  const publish = (user, n, extra = {}) => createDemand({ posterId: user._id, posterShift: { date: day(n) }, points: 0, acceptedSwitches: [], ...extra });
+  const publish = (user, n, extra = {}) =>
+    createDemand({ posterId: user._id, posterShift: { date: day(n) }, points: 0, acceptedSwitches: [], ...extra });
   // Un jour passé ne se publie pas non plus : publiée 100 jours plus tard (un multiple du cycle de 5 jours, donc la même vacation
   // et la même équipe), puis ramenée à son jour
   const post = async (user, n, extra) => {
@@ -187,20 +238,59 @@ async function setup () {
     colleagueReplaced: await replaced(colleague, gone, range(3, 20)),
   };
   let openDay;
-  for (const n of range(21, 40)) if (!used.has(n) && await worksOn(gone, n)) { openDay = n; break; }
+  for (const n of range(21, 40))
+    if (!used.has(n) && (await worksOn(gone, n))) {
+      openDay = n;
+      break;
+    }
   const open = await post(gone, openDay, { points: 3 });
   // les autres se sont intéressés à ses demandes et lui aux leurs
   let otherDay;
-  for (const n of range(21, 40)) if (await worksOn(bystander, n)) { otherDay = n; break; }
+  for (const n of range(21, 40))
+    if (await worksOn(bystander, n)) {
+      otherDay = n;
+      break;
+    }
   const others = await post(bystander, otherDay);
-  await Demand.updateOne({ _id: others._id }, { $addToSet: { seenBy: gone._id, consultedBy: gone._id, interested: gone._id } });
+  await Demand.updateOne(
+    { _id: others._id },
+    { $addToSet: { seenBy: gone._id, consultedBy: gone._id, interested: gone._id } },
+  );
 
-  await Assignment.create({ userId: gone._id, centerId: center._id, date: day(45), subType: 'training', startTime: '09:00', endTime: '17:00' });
+  await Assignment.create({
+    userId: gone._id,
+    centerId: center._id,
+    date: day(45),
+    subType: 'training',
+    startTime: '09:00',
+    endTime: '17:00',
+  });
   await DayComment.create({ userId: gone._id, date: day(2), comment: 'note' });
   await DayComment.create({ userId: bystander._id, date: day(2), comment: 'note of someone else' });
-  await PointTransfer.create({ sender: gone._id, receiver: colleague._id, amount: 4, type: 'transfer', status: 'completed', effectiveDate: utc(day(-5)) });
-  await PointTransfer.create({ sender: colleague._id, receiver: gone._id, amount: 7, type: 'transfer', status: 'pending', effectiveDate: utc(day(9)) });
-  await PointTransfer.create({ sender: colleague._id, receiver: bystander._id, amount: 1, type: 'transfer', status: 'completed', effectiveDate: utc(day(-5)) });
+  await PointTransfer.create({
+    sender: gone._id,
+    receiver: colleague._id,
+    amount: 4,
+    type: 'transfer',
+    status: 'completed',
+    effectiveDate: utc(day(-5)),
+  });
+  await PointTransfer.create({
+    sender: colleague._id,
+    receiver: gone._id,
+    amount: 7,
+    type: 'transfer',
+    status: 'pending',
+    effectiveDate: utc(day(9)),
+  });
+  await PointTransfer.create({
+    sender: colleague._id,
+    receiver: bystander._id,
+    amount: 1,
+    type: 'transfer',
+    status: 'completed',
+    effectiveDate: utc(day(-5)),
+  });
   const ticket = { content: 'c', type: 'assistance', adminType: 'master' };
   await Ticket.create({ ...ticket, title: 'by id', senderEmail: 'other-address@del.fr', senderId: gone._id });
   await Ticket.create({ ...ticket, title: 'by address, other case', senderEmail: 'GONE@del.fr' });
@@ -211,22 +301,77 @@ async function setup () {
   await Message.create({ ...message, senderId: bystander._id, receiverId: master._id });
   await Otp.create({ email: 'gone@del.fr', code: '1', expiresAt: utc(day(2)) });
   await Otp.create({ email: 'bystander@del.fr', code: '2', expiresAt: utc(day(2)) });
-  const legacy = (id, email) => ({ _id: new mongoose.Types.ObjectId(), ID: id, nom: 'n', prenom: 'p', login: `l${id}`, pass: 'p', email, centre: 'x' });
+  const legacy = (id, email) => ({
+    _id: new mongoose.Types.ObjectId(),
+    ID: id,
+    nom: 'n',
+    prenom: 'p',
+    login: `l${id}`,
+    pass: 'p',
+    email,
+    centre: 'x',
+  });
   await LegacyUser.create(legacy(1, 'gone@del.fr'));
   await LegacyUser.create(legacy(2, 'bystander@del.fr'));
-  const written = await Banner.create({ title: 'written by gone', message: 'm', createdBy: gone._id, centerId: center._id, isPermanent: false });
-  const read = await Banner.create({ title: 'read by gone', message: 'm', createdBy: master._id, centerId: center._id, isPermanent: false, acknowledgedBy: [{ userId: gone._id }, { userId: bystander._id }] });
-  await Announcement.collection.insertOne({ title: 't', message: 'm', results: { total: 2, sent: 0, failed: 2, errors: [{ email: 'gone@del.fr', error: 'e' }, { email: 'bystander@del.fr', error: 'e' }] } });
+  const written = await Banner.create({
+    title: 'written by gone',
+    message: 'm',
+    createdBy: gone._id,
+    centerId: center._id,
+    isPermanent: false,
+  });
+  const read = await Banner.create({
+    title: 'read by gone',
+    message: 'm',
+    createdBy: master._id,
+    centerId: center._id,
+    isPermanent: false,
+    acknowledgedBy: [{ userId: gone._id }, { userId: bystander._id }],
+  });
+  await Announcement.collection.insertOne({
+    title: 't',
+    message: 'm',
+    results: {
+      total: 2,
+      sent: 0,
+      failed: 2,
+      errors: [
+        { email: 'gone@del.fr', error: 'e' },
+        { email: 'bystander@del.fr', error: 'e' },
+      ],
+    },
+  });
   fs.mkdirSync(AVATARS_DIRECTORY, { recursive: true });
   const avatarFile = path.join(AVATARS_DIRECTORY, 'gone-test-avatar.png');
   fs.writeFileSync(avatarFile, 'x');
   await settle(); // les mails de la mise en place
   mails.length = 0;
-  return { center, teams, shifts, master, admin, gone, colleague, bystander, past, future, open, others, written, read, avatarFile };
+  return {
+    center,
+    teams,
+    shifts,
+    master,
+    admin,
+    gone,
+    colleague,
+    bystander,
+    past,
+    future,
+    open,
+    others,
+    written,
+    read,
+    avatarFile,
+  };
 }
 
 const call = async (user, method, url) => {
-  const token = generateAccessToken({ userId: user._id, isAdmin: !!user.isAdmin, adminType: user.adminType, centerId: user.centerId });
+  const token = generateAccessToken({
+    userId: user._id,
+    isAdmin: !!user.isAdmin,
+    adminType: user.adminType,
+    centerId: user.centerId,
+  });
   const response = await fetch(base + url, { method, headers: { Authorization: `Bearer ${token}` } });
   return { status: response.status, body: await response.json().catch(() => null) };
 };
@@ -238,7 +383,11 @@ test('only the master admin may delete, never themselves, and without confirmati
 
   for (const caller of [s.colleague, s.admin, s.gone]) {
     for (const suffix of ['', '?confirmed=true']) {
-      assert.equal((await call(caller, 'DELETE', `/user/${s.gone._id}${suffix}`)).status, 403, `${caller.name}${suffix}`);
+      assert.equal(
+        (await call(caller, 'DELETE', `/user/${s.gone._id}${suffix}`)).status,
+        403,
+        `${caller.name}${suffix}`,
+      );
     }
   }
   for (const suffix of ['', '?confirmed=true']) {
@@ -259,7 +408,10 @@ test('only the master admin may delete, never themselves, and without confirmati
   assert.deepEqual(impact.demands.map((d) => d.action).sort(), ['cancel', 'cancel', 'withdraw']);
   assert.deepEqual(Object.keys(impact).sort(), ['demands', 'from', 'isLastCenterAdmin', 'pendingTransfers', 'user']);
   assert.equal(impact.isLastCenterAdmin, false);
-  assert.equal((await previewUserDeletion(String(s.admin._id), { actorId: String(s.master._id) })).isLastCenterAdmin, true);
+  assert.equal(
+    (await previewUserDeletion(String(s.admin._id), { actorId: String(s.master._id) })).isLastCenterAdmin,
+    true,
+  );
 
   await settle();
   assert.deepEqual(await dumpDatabase(), before_, 'not a byte changed');
@@ -274,9 +426,14 @@ test('a confirmed deletion leaves no trace of the account, keeps the past of col
   const pastBefore = { colleague: await planningOf(s.colleague, PAST), bystander: await planningOf(s.bystander, PAST) };
   const wide = Array.from({ length: 50 }, (_, i) => day(i));
   const bystanderBefore = await planningOf(s.bystander, wide);
-  const points = async () => Object.fromEntries((await User.find({ _id: { $ne: s.gone._id } })).map((u) => [u.name, u.points]));
+  const points = async () =>
+    Object.fromEntries((await User.find({ _id: { $ne: s.gone._id } })).map((u) => [u.name, u.points]));
   const pointsBefore = await points();
-  assert.ok(pastBefore.colleague.some((row) => row.includes('replacing')) && pastBefore.colleague.some((row) => row.includes('replaced')), 'the colleague has a past with the account');
+  assert.ok(
+    pastBefore.colleague.some((row) => row.includes('replacing')) &&
+      pastBefore.colleague.some((row) => row.includes('replaced')),
+    'the colleague has a past with the account',
+  );
   assert.ok((await tracesOf(String(s.gone._id), 'gone@del.fr')).length > 10);
 
   const response = await call(s.master, 'DELETE', `/user/${s.gone._id}?confirmed=true`);
@@ -284,7 +441,9 @@ test('a confirmed deletion leaves no trace of the account, keeps the past of col
   await settle();
 
   // no record anywhere still names the account (the unrelated look-alike address aside)
-  const traces = (await tracesOf(String(s.gone._id), '"gone@del.fr"', 'GONE@del.fr"')).filter((trace) => !trace.includes('xgone@del.fr'));
+  const traces = (await tracesOf(String(s.gone._id), '"gone@del.fr"', 'GONE@del.fr"')).filter(
+    (trace) => !trace.includes('xgone@del.fr'),
+  );
   assert.deepEqual(traces, []);
   assert.equal(await User.countDocuments({ _id: s.gone._id }), 0);
   assert.equal(await CalendarEntry.countDocuments({ userId: s.gone._id }), 0);
@@ -303,7 +462,10 @@ test('a confirmed deletion leaves no trace of the account, keeps the past of col
   assert.deepEqual([reopened.status, reopened.accepterId ?? null], ['open', null]);
 
   // past demands: theirs are gone, the colleague's stays without accepter, and the expiry job closes it like any past one
-  assert.equal(await Demand.countDocuments({ _id: { $in: [s.past.goneReplaced.id, s.future.goneReplaced.id, s.open._id] } }), 0);
+  assert.equal(
+    await Demand.countDocuments({ _id: { $in: [s.past.goneReplaced.id, s.future.goneReplaced.id, s.open._id] } }),
+    0,
+  );
   const keptState = async () => {
     const kept = await Demand.findById(s.past.colleagueReplaced.id);
     return [String(kept.posterId), kept.accepterId ?? null, kept.status, kept.deleted];
@@ -316,14 +478,26 @@ test('a confirmed deletion leaves no trace of the account, keeps the past of col
   assert.deepEqual([others.status, others.seenBy.length, others.interested.length], ['open', 0, 0]);
 
   // what belongs to others is still there
-  assert.deepEqual((await Ticket.find()).map((x) => x.title), ['not theirs']);
+  assert.deepEqual(
+    (await Ticket.find()).map((x) => x.title),
+    ['not theirs'],
+  );
   assert.equal(await Message.countDocuments(), 1);
-  assert.deepEqual((await Otp.find()).map((x) => x.email), ['bystander@del.fr']);
-  assert.deepEqual((await LegacyUser.find()).map((x) => x.email), ['bystander@del.fr']);
+  assert.deepEqual(
+    (await Otp.find()).map((x) => x.email),
+    ['bystander@del.fr'],
+  );
+  assert.deepEqual(
+    (await LegacyUser.find()).map((x) => x.email),
+    ['bystander@del.fr'],
+  );
   assert.equal(await DayComment.countDocuments(), 1);
   assert.equal(await PointTransfer.countDocuments({ sender: s.colleague._id, receiver: s.bystander._id }), 1);
   const announcement = await Announcement.collection.findOne();
-  assert.deepEqual(announcement.results.errors.map((e) => e.email), ['bystander@del.fr']);
+  assert.deepEqual(
+    announcement.results.errors.map((e) => e.email),
+    ['bystander@del.fr'],
+  );
 
   // banners stay, and one without an author can still be saved (reading it saves it again)
   const written = await Banner.findById(s.written._id);
@@ -332,8 +506,14 @@ test('a confirmed deletion leaves no trace of the account, keeps the past of col
   assert.equal((await Banner.findById(s.read._id)).acknowledgedBy.length, 1);
 
   // mails: the colleague is told (cancelled, withdrawn), the deleted account receives nothing
-  assert.ok(mails.some((m) => m.includes('colleague@del.fr') && /annulée/i.test(m)), mails.join('\n'));
-  assert.ok(mails.some((m) => m.includes('colleague@del.fr') && /désist/i.test(m)), mails.join('\n'));
+  assert.ok(
+    mails.some((m) => m.includes('colleague@del.fr') && /annulée/i.test(m)),
+    mails.join('\n'),
+  );
+  assert.ok(
+    mails.some((m) => m.includes('colleague@del.fr') && /désist/i.test(m)),
+    mails.join('\n'),
+  );
   assert.ok(!mails.some((m) => m.includes('à gone@del.fr')), mails.join('\n'));
 
   assert.equal((await call(s.master, 'DELETE', `/user/${s.gone._id}?confirmed=true`)).status, 404, 'already gone');
@@ -343,10 +523,18 @@ test('a failure anywhere leaves the database, the mails and the avatar untouched
   if (!available) return t.skip('MongoDB indisponible');
   const s = await setup();
   const before_ = await dumpDatabase();
-  const failures = [[Demand, 'bulkWrite'], [Banner, 'bulkWrite'], [PointTransfer, 'deleteMany'], [LegacyUser, 'deleteMany'], [User, 'deleteOne']];
+  const failures = [
+    [Demand, 'bulkWrite'],
+    [Banner, 'bulkWrite'],
+    [PointTransfer, 'deleteMany'],
+    [LegacyUser, 'deleteMany'],
+    [User, 'deleteOne'],
+  ];
   for (const [model, method] of failures) {
     const real = model[method];
-    model[method] = () => { throw new Error(`failure on ${model.modelName}.${method}`); };
+    model[method] = () => {
+      throw new Error(`failure on ${model.modelName}.${method}`);
+    };
     try {
       await assert.rejects(deleteUserCompletely(String(s.gone._id), { actorId: String(s.master._id) }), /failure on/);
     } finally {
@@ -365,10 +553,19 @@ test('a failure anywhere leaves the database, the mails and the avatar untouched
 test('an account with nothing, without center or team, whose avatar file is already missing', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const s = await setup();
-  const lonely = await User.create({ name: 'Lonely', lastName: 'L', email: 'lonely@del.fr', password: 'x'.repeat(20), avatar: '/avatars/lonely-missing.png' });
+  const lonely = await User.create({
+    name: 'Lonely',
+    lastName: 'L',
+    email: 'lonely@del.fr',
+    password: 'x'.repeat(20),
+    avatar: '/avatars/lonely-missing.png',
+  });
   const lonelyDay = await computeUserShifts([day(1)], lonely._id);
   assert.equal(lonelyDay[0].baseShift, null);
-  assert.deepEqual(await deleteUserCompletely(String(lonely._id), { actorId: String(s.master._id) }), { cancelled: 0, withdrawn: 0 });
+  assert.deepEqual(await deleteUserCompletely(String(lonely._id), { actorId: String(s.master._id) }), {
+    cancelled: 0,
+    withdrawn: 0,
+  });
   assert.ok(fs.existsSync(s.avatarFile), "another account's file stays");
   assert.equal(await User.countDocuments({ _id: lonely._id }), 0);
   fs.rmSync(s.avatarFile, { force: true });
@@ -379,14 +576,22 @@ test("a demand of someone else that depended on one of the account's is cancelle
   const s = await setup();
   // une chaîne à venir : colleague a repris une vacation de gone, puis la republie, et bystander la reprend
   const chainDay = day(s.future.goneReplaced.n);
-  const child = await createDemand({ posterId: s.colleague._id, posterShift: { date: chainDay }, points: 0, acceptedSwitches: [] });
+  const child = await createDemand({
+    posterId: s.colleague._id,
+    posterShift: { date: chainDay },
+    points: 0,
+    acceptedSwitches: [],
+  });
   assert.deepEqual((await Demand.findById(child._id)).dependsOn.map(String), [String(s.future.goneReplaced.id)]);
   await acceptDemand(child._id, s.bystander._id, { confirmed: true });
   await settle();
   mails.length = 0;
 
   const impact = await previewUserDeletion(String(s.gone._id), { actorId: String(s.master._id) });
-  assert.ok(impact.demands.some((d) => d.id === String(child._id) && d.cascade && d.action === 'cancel'), 'announced before deleting');
+  assert.ok(
+    impact.demands.some((d) => d.id === String(child._id) && d.cascade && d.action === 'cancel'),
+    'announced before deleting',
+  );
 
   await deleteUserCompletely(String(s.gone._id), { actorId: String(s.master._id) });
   await settle();
@@ -397,8 +602,10 @@ test("a demand of someone else that depended on one of the account's is cancelle
     const [row] = await planningOf(user, [chainDay]);
     assert.ok(!row.includes('replac'), row);
   }
-  assert.ok(mails.some((m) => m.includes('bystander@del.fr') && /annulée/i.test(m)), mails.join(' | '));
-  assert.deepEqual((await tracesOf(String(s.gone._id))), []);
+  assert.ok(
+    mails.some((m) => m.includes('bystander@del.fr') && /annulée/i.test(m)),
+    mails.join(' | '),
+  );
+  assert.deepEqual(await tracesOf(String(s.gone._id)), []);
   fs.rmSync(s.avatarFile, { force: true });
 });
-

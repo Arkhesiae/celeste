@@ -219,6 +219,7 @@ import { sameDateKey, pickerDayKey } from '@/utils/dateKey';
 import { occurrenceDays } from '@/utils/dayFields.js';
 import { useDate } from 'vuetify';
 import { useMyCenterTeams, useMyTeamOccurrences } from '@/queries/teams';
+import { sameId } from '@/utils/ids';
 
 const props = defineProps({
   dialogMode: {
@@ -228,7 +229,7 @@ const props = defineProps({
 });
 
 const modelValue = defineModel({ type: Boolean, required: true });
-const emit = defineEmits(['onClose', 'onSubmit', 'update:dialogMode']);
+const emit = defineEmits(['on-close', 'on-submit', 'update:dialogMode']);
 
 const date = useDate();
 const { teams } = useMyCenterTeams();
@@ -244,7 +245,7 @@ const formattedDate = ref('');
 const formValid = ref(false);
 
 const selectedTeamName = computed(() => {
-  const team = teams.value.find((t) => t._id === selectedTeam.value);
+  const team = teams.value.find((t) => sameId(t, selectedTeam.value));
   return team ? team.name : '';
 });
 
@@ -381,7 +382,7 @@ const handleSubmit = () => {
 
 const submit = (teamData, conflictToReplace) => {
   if (formValid.value) {
-    emit('onSubmit', teamData, conflictToReplace);
+    emit('on-submit', teamData, conflictToReplace);
   }
   resetForm();
 };

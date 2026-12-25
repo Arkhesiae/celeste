@@ -16,19 +16,16 @@ async function createAdmin() {
     email: process.env.ADMIN_EMAIL,
     points: Number.MAX_SAFE_INTEGER,
     password: hashedPassword,
-
   };
 
   if (existingAdmin) {
     // Mettre à jour l'administrateur existant
     Object.assign(existingAdmin, adminData);
     await existingAdmin.save();
-    
   } else {
     // Créer un nouvel administrateur
     const admin = new User(adminData);
     await admin.save();
-    
   }
   console.log('🔄 Admin account updated');
 }
@@ -66,19 +63,14 @@ async function createLocalAdmin() {
       // Mettre à jour l'administrateur existant, sans écraser son mot de passe
       Object.assign(existingAdmin, adminData);
       await existingAdmin.save();
-      
     } else {
       // Créer un nouvel administrateur
       const admin = new User({ ...adminData, password: await bcrypt.hash(ADMIN_PASSWORD, 10) });
       await admin.save();
       console.log('🚀 Local Admin account created:', admin.email);
     }
-
-
   }
   console.log('🔄 Local admin accounts updated');
 }
-
-
 
 export { createAdmin, createLocalAdmin };

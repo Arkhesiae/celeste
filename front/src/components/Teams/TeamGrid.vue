@@ -120,6 +120,7 @@ import 'swiper/css';
 import { entryTypes } from '@/utils/entryIcons';
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { dayKindClass, dayKindOf, dayPresenceClasses } from '@/utils/dayStyle';
+import { sameId } from '@/utils/ids';
 
 const props = defineProps({
   /** Membres renvoyés par GET /teams/:id/grid (période précédente + courante + suivante) */
@@ -259,7 +260,7 @@ const rows = computed(() => {
       const inTeam = new Set(member.inTeamDates);
       return {
         ...member,
-        isMe: String(member.userId) === String(authStore.userData.userId),
+        isMe: sameId(member.userId, authStore.userData.userId),
         // Nom de famille seul, en majuscules (le prénom reste dans l'infobulle)
         displayName: (member.lastName || member.name || '').toUpperCase(),
         // inTeam : le membre fait partie de l'équipe ce jour-là ; sinon la cellule reste vide et sans fond

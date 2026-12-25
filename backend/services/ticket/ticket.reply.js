@@ -15,9 +15,7 @@ export const sendTicketReply = async (ticketId, content, adminUser) => {
   const ticket = await findTicketOrThrow(ticketId);
   if (!isValidEmail(ticket.senderEmail)) throw new AppError('Email invalide', 400);
 
-  const adminName = adminUser.name && adminUser.lastName
-    ? fullName(adminUser)
-    : 'Support';
+  const adminName = adminUser.name && adminUser.lastName ? fullName(adminUser) : 'Support';
 
   ticket.shortId = ticket._id.toString().slice(-6);
   const { sent } = await sendTicketReplyEmail(ticket, content);

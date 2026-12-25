@@ -29,7 +29,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_BANNER_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_BANNER_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -55,12 +56,22 @@ after(async () => {
 
 const makeUser = async (centerId, extra = {}) =>
   User.create({
-    name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
-    registrationStatus: 'verified', centerId, ...extra,
+    name: 'U',
+    lastName: 'V',
+    email: `${new mongoose.Types.ObjectId()}@x.fr`,
+    password: await bcrypt.hash('x', 4),
+    registrationStatus: 'verified',
+    centerId,
+    ...extra,
   });
 
 const tokenOf = (user) =>
-  generateAccessToken({ userId: user._id, isAdmin: !!user.isAdmin, adminType: user.adminType, centerId: user.centerId });
+  generateAccessToken({
+    userId: user._id,
+    isAdmin: !!user.isAdmin,
+    adminType: user.adminType,
+    centerId: user.centerId,
+  });
 
 const call = async (user, method, path, body) => {
   const response = await fetch(base + path, {
@@ -73,34 +84,60 @@ const call = async (user, method, path, body) => {
 
 test('bannières : portée, expiration, acquittement et gestion par centre', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({
+    name: 'A',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
+  const centerB = await Center.create({
+    name: 'B',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
   const master = await makeUser(centerA._id, { isAdmin: true, adminType: 'master' });
   const localAdmin = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });
   const userA = await makeUser(centerA._id);
   const userB = await makeUser(centerB._id);
 
   // création : le master publie une bannière globale, une permanente, une pour le centre B, une expirée, une inactive
-  const global = (await call(master, 'POST', '/banner', { title: 'Globale', message: 'm', isGlobal: true })).body.banner;
-  const permanent = (await call(master, 'POST', '/banner', { title: 'Permanente', message: 'm', isGlobal: true, isPermanent: true })).body.banner;
-  const forB = (await call(master, 'POST', '/banner', { title: 'Pour B', message: 'm', isGlobal: false, centerId: centerB._id })).body.banner;
+  const global = (await call(master, 'POST', '/banner', { title: 'Globale', message: 'm', isGlobal: true })).body
+    .banner;
+  const permanent = (
+    await call(master, 'POST', '/banner', { title: 'Permanente', message: 'm', isGlobal: true, isPermanent: true })
+  ).body.banner;
+  const forB = (
+    await call(master, 'POST', '/banner', { title: 'Pour B', message: 'm', isGlobal: false, centerId: centerB._id })
+  ).body.banner;
   await call(master, 'POST', '/banner', {
-    title: 'Expirée', message: 'm', isGlobal: true, expiresAt: new Date(Date.now() - 3600_000).toISOString(),
+    title: 'Expirée',
+    message: 'm',
+    isGlobal: true,
+    expiresAt: new Date(Date.now() - 3600_000).toISOString(),
   });
   await call(master, 'POST', '/banner', { title: 'Inactive', message: 'm', isGlobal: true, isActive: false });
   assert.ok(global?._id && permanent?._id && forB?._id, 'les bannières sont créées');
 
   // un administrateur local ne peut créer que pour son centre, même s'il demande le contraire
-  const local = (await call(localAdmin, 'POST', '/banner', {
-    title: 'Locale', message: 'm', isGlobal: true, centerId: centerB._id,
-  })).body.banner;
+  const local = (
+    await call(localAdmin, 'POST', '/banner', {
+      title: 'Locale',
+      message: 'm',
+      isGlobal: true,
+      centerId: centerB._id,
+    })
+  ).body.banner;
   assert.equal(local.isGlobal, false);
   assert.equal(String(local.centerId), String(centerA._id));
 
   // lecture par un utilisateur du centre A : globale + locale, permanente à part ; ni le centre B, ni l'expirée, ni l'inactive
   const active = (await call(userA, 'GET', '/banner/active')).body;
   assert.deepEqual(active.nonPermanentBanners.map((b) => b.title).sort(), ['Globale', 'Locale']);
-  assert.deepEqual(active.permanentBanners.map((b) => b.title), ['Permanente']);
+  assert.deepEqual(
+    active.permanentBanners.map((b) => b.title),
+    ['Permanente'],
+  );
 
   // le centre B voit la sienne
   const activeB = (await call(userB, 'GET', '/banner/active')).body;
@@ -109,8 +146,14 @@ test('bannières : portée, expiration, acquittement et gestion par centre', asy
   // acquittement : la bannière disparaît pour cet utilisateur seulement ; la permanente reste
   assert.equal((await call(userA, 'POST', `/banner/${global._id}/acknowledge`)).status, 200);
   const after = (await call(userA, 'GET', '/banner/active')).body;
-  assert.deepEqual(after.nonPermanentBanners.map((b) => b.title), ['Locale']);
-  assert.deepEqual(after.permanentBanners.map((b) => b.title), ['Permanente']);
+  assert.deepEqual(
+    after.nonPermanentBanners.map((b) => b.title),
+    ['Locale'],
+  );
+  assert.deepEqual(
+    after.permanentBanners.map((b) => b.title),
+    ['Permanente'],
+  );
   assert.equal((await call(userB, 'GET', '/banner/active')).body.nonPermanentBanners.length, 2);
 
   // un utilisateur simple ne gère rien
@@ -125,7 +168,10 @@ test('bannières : portée, expiration, acquittement et gestion par centre', asy
   // ... et ne modifie que son centre
   assert.equal((await call(localAdmin, 'PUT', `/banner/${global._id}`, { title: 'X' })).status, 403);
   assert.equal((await call(localAdmin, 'PUT', `/banner/${forB._id}`, { title: 'X' })).status, 403);
-  assert.equal((await call(localAdmin, 'PUT', `/banner/${local._id}`, { title: 'Locale 2' })).body.banner.title, 'Locale 2');
+  assert.equal(
+    (await call(localAdmin, 'PUT', `/banner/${local._id}`, { title: 'Locale 2' })).body.banner.title,
+    'Locale 2',
+  );
   assert.equal((await call(localAdmin, 'DELETE', `/banner/${local._id}`)).status, 200);
   assert.equal((await call(master, 'DELETE', `/banner/${forB._id}`)).status, 200);
 

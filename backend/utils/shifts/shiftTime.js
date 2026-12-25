@@ -28,15 +28,15 @@ import { Temporal } from '@js-temporal/polyfill';
  * @returns {{ start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime }}
  */
 const zonedBoundsOf = (shift, timeZone) => {
-    const [startHour, startMinute] = shift.startTime.split(':').map(Number);
-    const [endHour, endMinute] = shift.endTime.split(':').map(Number);
-    const startDay = Temporal.PlainDate.from(shift.date);
-    const endDay = shift.endsNextDay ? startDay.add({ days: 1 }) : startDay;
-    const disambiguation = { disambiguation: 'compatible' };
-    return {
-        start: startDay.toPlainDateTime({ hour: startHour, minute: startMinute }).toZonedDateTime(timeZone, disambiguation),
-        end: endDay.toPlainDateTime({ hour: endHour, minute: endMinute }).toZonedDateTime(timeZone, disambiguation),
-    };
+  const [startHour, startMinute] = shift.startTime.split(':').map(Number);
+  const [endHour, endMinute] = shift.endTime.split(':').map(Number);
+  const startDay = Temporal.PlainDate.from(shift.date);
+  const endDay = shift.endsNextDay ? startDay.add({ days: 1 }) : startDay;
+  const disambiguation = { disambiguation: 'compatible' };
+  return {
+    start: startDay.toPlainDateTime({ hour: startHour, minute: startMinute }).toZonedDateTime(timeZone, disambiguation),
+    end: endDay.toPlainDateTime({ hour: endHour, minute: endMinute }).toZonedDateTime(timeZone, disambiguation),
+  };
 };
 
 /**
@@ -47,7 +47,7 @@ const zonedBoundsOf = (shift, timeZone) => {
  * @returns {Array} les mêmes vacations avec `start` et `end`
  */
 export const withZonedBounds = (shifts, timeZone) =>
-    shifts.map(shift => ({ ...shift, ...zonedBoundsOf(shift, timeZone) }));
+  shifts.map((shift) => ({ ...shift, ...zonedBoundsOf(shift, timeZone) }));
 
 /**
  * Heure murale d'un instant, au format que lit le front : l'heure locale du centre écrite avec un `Z`
@@ -57,4 +57,4 @@ export const withZonedBounds = (shifts, timeZone) =>
  * @returns {string}
  */
 export const wallClockIso = (zonedDateTime) =>
-    `${zonedDateTime.toPlainDateTime().toString({ fractionalSecondDigits: 3 })}Z`;
+  `${zonedDateTime.toPlainDateTime().toString({ fractionalSecondDigits: 3 })}Z`;

@@ -27,13 +27,10 @@ const SEED_COMMENT_PREFIX = '[seed]';
  * la catégorisation côté agent9-1 (mix compatible / incompatible selon son planning).
  * Équipes 1–12 sauf 9 ; agents 1 et 2 ; une demande par jour de travail (sans variante).
  */
-export default async function seedTeamDemands ({
-  replacePrevious = true,
-  target = TARGET_DEMANDS,
-} = {}) {
+export default async function seedTeamDemands({ replacePrevious = true, target = TARGET_DEMANDS } = {}) {
   const center = await Center.findOne({ OACI: 'LFBB' });
   if (!center) {
-    throw new Error('Centre LFBB introuvable — lance d\'abord seed-default-config');
+    throw new Error("Centre LFBB introuvable — lance d'abord seed-default-config");
   }
 
   if (replacePrevious) {
@@ -130,10 +127,7 @@ export default async function seedTeamDemands ({
     skippedCount: skipped.length,
     byShift,
     byTeam: Object.fromEntries(
-      [...new Set(created.map((c) => c.team))].map((t) => [
-        t,
-        created.filter((c) => c.team === t).length,
-      ])
+      [...new Set(created.map((c) => c.team))].map((t) => [t, created.filter((c) => c.team === t).length]),
     ),
     skipped: skipped.slice(0, 30),
   };
@@ -146,14 +140,14 @@ const SWITCH_COMMENT_MARKER = `${SEED_COMMENT_PREFIX} switch`;
  * Demandes de permutation (type switch / hybrid) dont acceptedSwitches
  * contient la vacation de agent9-1 le même jour → canSwitch côté observateur.
  */
-export async function seedSwitchDemands ({
+export async function seedSwitchDemands({
   replacePrevious = true,
   target = TARGET_SWITCHES,
   observerEmail = 'agent9-1@lfbb.com',
 } = {}) {
   const center = await Center.findOne({ OACI: 'LFBB' });
   if (!center) {
-    throw new Error('Centre LFBB introuvable — lance d\'abord seed-default-config');
+    throw new Error("Centre LFBB introuvable — lance d'abord seed-default-config");
   }
 
   const observer = await User.findOne({ email: observerEmail, centerId: center._id });
@@ -223,9 +217,7 @@ export async function seedSwitchDemands ({
             },
             comment: asHybrid ? `${SWITCH_COMMENT_MARKER} hybrid` : SWITCH_COMMENT_MARKER,
             points: 0,
-            acceptedSwitches: [
-              { shift: observerShift._id, points: 0 },
-            ],
+            acceptedSwitches: [{ shift: observerShift._id, points: 0 }],
             isTrueSwitch: !asHybrid,
           });
 
@@ -273,12 +265,13 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '
   try {
     await mongoose.connect(process.env.MONGO_URI);
     const mode = process.argv[2];
-    const result = mode === 'switches-only'
-      ? await seedSwitchDemands()
-      : {
-          remplas: await seedTeamDemands(),
-          switches: await seedSwitchDemands({ replacePrevious: true }),
-        };
+    const result =
+      mode === 'switches-only'
+        ? await seedSwitchDemands()
+        : {
+            remplas: await seedTeamDemands(),
+            switches: await seedSwitchDemands({ replacePrevious: true }),
+          };
     console.log(JSON.stringify(result, null, 2));
     await mongoose.disconnect();
     process.exit(0);

@@ -32,13 +32,22 @@ let base;
 let center;
 let tokens;
 
-const account = (email, extra) => User.create({
-  name: 'U', lastName: 'V', email, password: bcrypt.hashSync('x', 4), registrationStatus: 'verified', centerId: center._id, ...extra,
-});
-const tokenOf = ({ _id, isAdmin, adminType, centerId, email }) => generateAccessToken({ userId: _id, isAdmin, adminType, centerId, email });
+const account = (email, extra) =>
+  User.create({
+    name: 'U',
+    lastName: 'V',
+    email,
+    password: bcrypt.hashSync('x', 4),
+    registrationStatus: 'verified',
+    centerId: center._id,
+    ...extra,
+  });
+const tokenOf = ({ _id, isAdmin, adminType, centerId, email }) =>
+  generateAccessToken({ userId: _id, isAdmin, adminType, centerId, email });
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_TICKETS_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_TICKETS_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -47,7 +56,12 @@ before(async () => {
     available = false;
     return;
   }
-  center = await Center.create({ name: 'T', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  center = await Center.create({
+    name: 'T',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
   tokens = {
     master: tokenOf(await account('master@x.fr', { isAdmin: true, adminType: 'master' })),
     local: tokenOf(await account('local@x.fr', { isAdmin: true, adminType: 'local' })),
@@ -77,8 +91,22 @@ const call = async (method, path, { body, as } = {}) => {
   return { status: response.status, body: await response.json().catch(() => null) };
 };
 
-const form = () => ({ type: 'assistance', subject: 'S', email: 'someone@x.fr', message: 'M', centerId: String(center._id) });
-const makeTicket = (extra) => Ticket.create({ title: 'T', content: 'C', type: 'assistance', centerId: center._id, senderEmail: 'someone@x.fr', ...extra });
+const form = () => ({
+  type: 'assistance',
+  subject: 'S',
+  email: 'someone@x.fr',
+  message: 'M',
+  centerId: String(center._id),
+});
+const makeTicket = (extra) =>
+  Ticket.create({
+    title: 'T',
+    content: 'C',
+    type: 'assistance',
+    centerId: center._id,
+    senderEmail: 'someone@x.fr',
+    ...extra,
+  });
 
 test('a ticket is created without an account, and a malformed one is refused before any write', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
@@ -112,10 +140,17 @@ test('the administrator of the center reads, answers, closes, archives and resto
   const replied = await call('POST', `/${id}/reply`, { as, body: { content: ' Bonjour ' } });
   assert.equal(replied.status, 200);
   assert.equal(replied.body.replySent, true);
-  assert.deepEqual(replied.body.replies.map((reply) => reply.content), ['Bonjour']);
+  assert.deepEqual(
+    replied.body.replies.map((reply) => reply.content),
+    ['Bonjour'],
+  );
 
   for (const ticketStatus of [undefined, 'unknown', { $ne: null }]) {
-    assert.equal((await call('POST', `/status/${id}`, { as, body: { ticketStatus } })).status, 400, JSON.stringify(ticketStatus));
+    assert.equal(
+      (await call('POST', `/status/${id}`, { as, body: { ticketStatus } })).status,
+      400,
+      JSON.stringify(ticketStatus),
+    );
   }
   assert.equal((await call('PUT', `/${id}/archive`, { as })).status, 400, 'only a closed ticket is archived');
   assert.equal((await call('POST', `/status/${id}`, { as, body: { ticketStatus: 'closed' } })).body.status, 'closed');

@@ -19,30 +19,30 @@ import { upcomingDemandFilter } from './demand.past.js';
 
 /** Ce qu'une demande peut coûter à son auteur : son option la plus chère (remplacement ou permutation) */
 export const demandCost = (points, acceptedSwitches = []) =>
-    acceptedSwitches.reduce((highest, { points: option }) => (option > highest ? option : highest), points);
+  acceptedSwitches.reduce((highest, { points: option }) => (option > highest ? option : highest), points);
 
 export const exceedsBalance = (balance, cost) => balance - cost < MIN_POINTS_BALANCE;
 
 /** Le solde au jour `day` (inclus) avec les seuls transferts en attente, des engagements fermes. Pure. */
 export const balanceAt = (balance, movements, day) =>
-    movements.reduce((sum, movement) => (movement.day <= day ? sum + movement.delta : sum), balance);
+  movements.reduce((sum, movement) => (movement.day <= day ? sum + movement.delta : sum), balance);
 
 /**
  * Les transferts en attente de l'utilisateur, en mouvements datés (un transfert échu qui attend encore la tâche compte à partir
  * d'aujourd'hui) et en totaux.
  */
 async function pendingMovements(userId, today) {
-    const transfers = await PointTransfer.find({ status: 'pending', $or: [{ sender: userId }, { receiver: userId }] })
-        .select('sender amount effectiveDate')
-        .lean();
-    const pending = { sent: 0, received: 0 };
-    const movements = transfers.map(({ sender, amount, effectiveDate }) => {
-        const sent = sameId(sender, userId);
-        pending[sent ? 'sent' : 'received'] += amount;
-        const due = effectiveDate ? toPlainDate(effectiveDate).toString() : today;
-        return { day: due > today ? due : today, delta: sent ? -amount : amount };
-    });
-    return { movements, pending };
+  const transfers = await PointTransfer.find({ status: 'pending', $or: [{ sender: userId }, { receiver: userId }] })
+    .select('sender amount effectiveDate')
+    .lean();
+  const pending = { sent: 0, received: 0 };
+  const movements = transfers.map(({ sender, amount, effectiveDate }) => {
+    const sent = sameId(sender, userId);
+    pending[sent ? 'sent' : 'received'] += amount;
+    const due = effectiveDate ? toPlainDate(effectiveDate).toString() : today;
+    return { day: due > today ? due : today, delta: sent ? -amount : amount };
+  });
+  return { movements, pending };
 }
 
 /**
@@ -53,11 +53,11 @@ async function pendingMovements(userId, today) {
  * @param {number} cost - `demandCost`
  */
 export async function assertCanAffordDemand(user, day, cost) {
-    const today = todayIn(await getCenterTimeZone(user.centerId)).toString();
-    const { movements } = await pendingMovements(user._id, today);
-    if (exceedsBalance(balanceAt(user.points, movements, day), cost)) {
-        throw new AppError("Vous ne pouvez pas poster cette demande, vous n'avez pas assez de points", 400);
-    }
+  const today = todayIn(await getCenterTimeZone(user.centerId)).toString();
+  const { movements } = await pendingMovements(user._id, today);
+  if (exceedsBalance(balanceAt(user.points, movements, day), cost)) {
+    throw new AppError("Vous ne pouvez pas poster cette demande, vous n'avez pas assez de points", 400);
+  }
 }
 
 /**
@@ -70,17 +70,17 @@ export async function assertCanAffordDemand(user, day, cost) {
  * @returns {{ lowest: number, atRisk: boolean }} une demande gratuite ne met rien en risque
  */
 export function forecastDemand(balance, movements, { day, cost }) {
-    const added = { day, delta: -cost, isNew: true };
-    const timeline = [...movements, added].sort((a, b) => a.day.localeCompare(b.day) || a.delta - b.delta);
-    let running = balance;
-    let lowest = Infinity;
-    let reached = false;
-    for (const movement of timeline) {
-        running += movement.delta;
-        reached ||= Boolean(movement.isNew);
-        if (reached) lowest = Math.min(lowest, running);
-    }
-    return { lowest, atRisk: cost > 0 && lowest < MIN_POINTS_BALANCE };
+  const added = { day, delta: -cost, isNew: true };
+  const timeline = [...movements, added].sort((a, b) => a.day.localeCompare(b.day) || a.delta - b.delta);
+  let running = balance;
+  let lowest = Infinity;
+  let reached = false;
+  for (const movement of timeline) {
+    running += movement.delta;
+    reached ||= Boolean(movement.isNew);
+    if (reached) lowest = Math.min(lowest, running);
+  }
+  return { lowest, atRisk: cost > 0 && lowest < MIN_POINTS_BALANCE };
 }
 
 /**
@@ -91,34 +91,34 @@ export function forecastDemand(balance, movements, { day, cost }) {
  *   openDemands: { count: number, points: number }, pending: { sent: number, received: number } }>}
  */
 export async function getPointsForecast(userId, { day, cost }) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'points centerId' });
-    const today = todayIn(await getCenterTimeZone(user.centerId)).toString();
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'points centerId' });
+  const today = todayIn(await getCenterTimeZone(user.centerId)).toString();
 
-    const [{ movements, pending }, demands] = await Promise.all([
-        pendingMovements(userId, today),
-        // Les demandes passées ne peuvent plus être acceptées, que la tâche d'expiration les ait closes ou non
-        Demand.find({ posterId: userId, status: 'open', deleted: false, ...upcomingDemandFilter(today) })
-            .select('points acceptedSwitches posterShift')
-            .lean(),
-    ]);
+  const [{ movements, pending }, demands] = await Promise.all([
+    pendingMovements(userId, today),
+    // Les demandes passées ne peuvent plus être acceptées, que la tâche d'expiration les ait closes ou non
+    Demand.find({ posterId: userId, status: 'open', deleted: false, ...upcomingDemandFilter(today) })
+      .select('points acceptedSwitches posterShift')
+      .lean(),
+  ]);
 
-    const openDemands = { count: 0, points: 0 };
-    for (const demand of demands) {
-        const highest = demandCost(demand.points, demand.acceptedSwitches);
-        if (!(highest > 0)) continue;
-        openDemands.count += 1;
-        openDemands.points += highest;
-        movements.push({ day: demand.posterShift.day, delta: -highest });
-    }
+  const openDemands = { count: 0, points: 0 };
+  for (const demand of demands) {
+    const highest = demandCost(demand.points, demand.acceptedSwitches);
+    if (!(highest > 0)) continue;
+    openDemands.count += 1;
+    openDemands.points += highest;
+    movements.push({ day: demand.posterShift.day, delta: -highest });
+  }
 
-    return {
-        balance: user.points,
-        // Le solde au jour de la vacation, avec les transferts en attente seuls
-        balanceOnDay: balanceAt(user.points, movements, day),
-        minimum: MIN_POINTS_BALANCE,
-        refused: exceedsBalance(balanceAt(user.points, movements, day), cost),
-        ...forecastDemand(user.points, movements, { day, cost }),
-        openDemands,
-        pending,
-    };
+  return {
+    balance: user.points,
+    // Le solde au jour de la vacation, avec les transferts en attente seuls
+    balanceOnDay: balanceAt(user.points, movements, day),
+    minimum: MIN_POINTS_BALANCE,
+    refused: exceedsBalance(balanceAt(user.points, movements, day), cost),
+    ...forecastDemand(user.points, movements, { day, cost }),
+    openDemands,
+    pending,
+  };
 }

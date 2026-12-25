@@ -3,7 +3,7 @@
     <MainTitle
       :title="centerName"
       subtitle="Liste des équipes et leurs membres"
-      :back-button="authStore.userData.adminType === 'master'"
+      :back-button="authStore.isMaster"
       back-to="/center/centers"
     >
       <template #actions>
@@ -298,6 +298,7 @@ import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { Temporal } from 'temporal-polyfill';
 import { toDateKey } from '@/utils/dateKey';
+import { sameId } from '@/utils/ids';
 
 const router = useRouter();
 const route = useRoute();
@@ -388,16 +389,15 @@ const filteredAndSortedTeams = computed(() => {
 });
 
 const teamMembers = computed(() => (teamId) => {
-  return usersGroupedByTeam.value.find((team) => team.teamId === teamId)?.users || [];
+  return usersGroupedByTeam.value.find((team) => sameId(team.teamId, teamId))?.users || [];
 });
 
 // Frise des équipes (membres passés, actuels et à venir sur ~1 an) ; null tant que non chargée
 const timelineWindow = computed(() => teamsTimeline.value?.window ?? null);
-const timelineOfTeam = (teamId) =>
-  teamsTimeline.value?.teams?.find((team) => String(team.teamId) === String(teamId)) ?? null;
+const timelineOfTeam = (teamId) => teamsTimeline.value?.teams?.find((team) => sameId(team.teamId, teamId)) ?? null;
 
 const teamRenforts = computed(() => (teamId) => {
-  return usersGroupedByTeam.value.find((team) => team.teamId === teamId)?.renforts || [];
+  return usersGroupedByTeam.value.find((team) => sameId(team.teamId, teamId))?.renforts || [];
 });
 
 const openAddTeamDialog = () => {
@@ -410,7 +410,7 @@ const addNewTeam = async () => {
 
   try {
     await addTeam(centerId, newTeamName.value);
-    snackbarStore.showNotification('Equipe ajoutée', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Equipe ajoutée');
     addTeamDialog.value = false;
     newTeamName.value = '';
   } catch (error) {
@@ -447,7 +447,7 @@ const confirmTeamDeletion = async () => {
       acknowledgeShortage: Boolean(deletionImpact.value.shortage),
     });
     deletionDialog.value = false;
-    snackbarStore.showNotification('Équipe supprimée', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Équipe supprimée');
   } catch (error) {
     notifyDeletionError(error);
   } finally {
@@ -474,7 +474,7 @@ const cycleDays = computed(() => {
 const cycleOccupants = computed(() => {
   const occupants = {};
   for (const team of teams.value) {
-    if (team._id === selectedTeam.value?._id) continue;
+    if (sameId(team, selectedTeam.value)) continue;
     const position = getCurrentCycleDay(team)?.position;
     if (position) occupants[position] = team.name;
   }
@@ -521,21 +521,15 @@ const saveCyclePosition = async (swap, confirmed = false) => {
     }
 
     cycleImpactDialog.value = false;
-    snackbarStore.showNotification(
+    snackbarStore.showSuccess(
       result.cancelled || result.withdrawn || result.deactivated
         ? `Position mise à jour : ${result.cancelled} demande(s) annulée(s), ${result.withdrawn} retrait(s), ${result.deactivated} entrée(s) désactivée(s)`
         : 'Position dans le cycle mise à jour',
-      'onPrimary',
-      'mdi-check',
     );
     cycleDialog.value = false;
     selectedTeam.value = null;
   } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la mise à jour de la position : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Erreur lors de la mise à jour de la position : ' + error.message);
   } finally {
     cycleSaving.value = false;
   }
@@ -552,7 +546,7 @@ const renameTeam = async () => {
 
   try {
     await saveTeamName(selectedTeamForEdit.value._id, editedTeamName.value);
-    snackbarStore.showNotification("Nom de l'équipe mis à jour", 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess("Nom de l'équipe mis à jour");
     editTeamNameDialog.value = false;
   } catch (error) {
     console.error("Erreur lors de la mise à jour du nom de l'équipe:", error);
@@ -563,7 +557,7 @@ const renameTeam = async () => {
 const onDragEnd = async () => {
   try {
     await updateTeamsOrder(orderedTeams.value.map((team) => team._id));
-    snackbarStore.showNotification('Ordre des équipes mis à jour', 'onPrimary', 'mdi-sort');
+    snackbarStore.showSuccess('Ordre des équipes mis à jour');
   } catch (error) {
     console.error("Erreur lors de la mise à jour de l'ordre des équipes:", error);
     snackbarStore.showError("Erreur lors de la mise à jour de l'ordre des équipes");

@@ -18,23 +18,20 @@ import { getCenterTimeZone } from './center.timezone.js';
  * étape peut être rejouée). Ne pas remonter cette écriture.
  * @param {string} id - centre ; 404 s'il n'existe pas
  */
-export async function deleteCenter (id) {
-    const center = await findOrThrow(Center, id, { message: 'Centre non trouvé' });
+export async function deleteCenter(id) {
+  const center = await findOrThrow(Center, id, { message: 'Centre non trouvé' });
 
-    const today = todayIn(await getCenterTimeZone(id)).toString();
-    for (const member of await User.find({ centerId: id }).select('teams isAdmin adminType')) {
-        // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma ne doit pas bloquer la suppression
-        await User.updateOne(
-            { _id: member._id },
-            { $unset: { centerId: "" }, $set: fieldsOnLeavingCenter(member, today) }
-        );
-    }
-    // Les demandes de mutation vers ce centre ne pourraient plus jamais être acceptées : leurs auteurs seraient bloqués
-    await User.updateMany({ 'pendingCenterTransfer.toCenterId': id }, { $set: { pendingCenterTransfer: null } });
+  const today = todayIn(await getCenterTimeZone(id)).toString();
+  for (const member of await User.find({ centerId: id }).select('teams isAdmin adminType')) {
+    // updateOne et non save : un ancien compte qui ne passe plus la validation du schéma ne doit pas bloquer la suppression
+    await User.updateOne({ _id: member._id }, { $unset: { centerId: '' }, $set: fieldsOnLeavingCenter(member, today) });
+  }
+  // Les demandes de mutation vers ce centre ne pourraient plus jamais être acceptées : leurs auteurs seraient bloqués
+  await User.updateMany({ 'pendingCenterTransfer.toCenterId': id }, { $set: { pendingCenterTransfer: null } });
 
-    await Rotation.updateMany({ centerId: id }, { $set: { deleted: true } });
-    await Team.updateMany({ center: id }, { $set: { deleted: true } });
+  await Rotation.updateMany({ centerId: id }, { $set: { deleted: true } });
+  await Team.updateMany({ center: id }, { $set: { deleted: true } });
 
-    center.deleted = true;
-    await center.save();
+  center.deleted = true;
+  await center.save();
 }

@@ -92,52 +92,53 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { sameId } from '@/utils/ids';
-interface Variation {
-  _id: string;
-  name: string;
-  startTime: string;
-  endTime: string;
-}
 
-interface Props {
-  isRestDay: boolean;
-  inPast?: boolean;
-  isShift?: boolean;
-  /** present, released (dispo), unconfirmed (jour facultatif non confirmé) ou replaced (a cédé sa vacation) */
-  presence?: 'present' | 'released' | 'unconfirmed' | 'replaced';
-  hasNoDemand?: boolean;
-  status?: string;
-  variations?: Variation[];
-  selectedVariation?: Variation | null | string;
-  /** Le bouton dont l'écriture est en cours (`variation:<id>`, `vic`, `absence`) : il charge, les autres sont inactifs */
-  pending?: string | null;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  inPast: false,
-  isShift: false,
-  presence: 'present',
-  hasNoDemand: false,
-  status: '',
-  variations: () => [],
-  selectedVariation: null,
-  pending: null,
+const props = defineProps({
+  isRestDay: {
+    type: Boolean,
+    required: true,
+  },
+  inPast: {
+    type: Boolean,
+    default: false,
+  },
+  isShift: {
+    type: Boolean,
+    default: false,
+  },
+  // present, released (dispo), unconfirmed (jour facultatif non confirmé) ou replaced (a cédé sa vacation)
+  presence: {
+    type: String,
+    default: 'present',
+  },
+  hasNoDemand: {
+    type: Boolean,
+    default: false,
+  },
+  status: {
+    type: String,
+    default: '',
+  },
+  variations: {
+    type: Array,
+    default: () => [],
+  },
+  selectedVariation: {
+    type: [Object, String],
+    default: null,
+  },
+  // Le bouton dont l'écriture est en cours (`variation:<id>`, `vic`, `absence`) : il charge, les autres sont inactifs
+  pending: {
+    type: String,
+    default: null,
+  },
 });
 
-const emit = defineEmits<{
-  'register-mdda': [];
-  'patch-hours': [];
-  'select-variation': [variation: Variation];
-  'register-vic': [];
-  'register-absence': [];
-}>();
+const emit = defineEmits(['register-mdda', 'patch-hours', 'select-variation', 'register-vic', 'register-absence']);
 
-
-function isVariationSelected(v: Variation): boolean {
-  return sameId(props.selectedVariation, v);
-}
+const isVariationSelected = (variation) => sameId(props.selectedVariation, variation);
 </script>
 
 <style scoped>

@@ -88,7 +88,7 @@ const query = useOnboardingStatistics();
 const statistics = computed(() => query.data.value ?? null);
 
 const subtitle = computed(() => {
-  const scope = authStore.userData.adminType === 'master' ? 'Tous les centres' : 'Mon centre';
+  const scope = authStore.isMaster ? 'Tous les centres' : 'Mon centre';
   if (!statistics.value) return scope;
   const { users, badges } = statistics.value;
   return `${scope} · ${users} comptes · ${badges} badge${badges > 1 ? 's' : ''}`;

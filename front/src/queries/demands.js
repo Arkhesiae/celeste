@@ -51,13 +51,9 @@ export const useDemands = defineQuery(() => {
   const acceptedDemands = computed(() => demands.value.filter((demand) => demand.status === 'accepted'));
 
   const openOfType = (list, type) => list.filter((demand) => demand.type === type);
+  /** Les miennes, en attente */
   const ownOpenDemands = computed(() => openDemands.value.filter(isOwn));
   const otherOpenDemands = computed(() => openDemands.value.filter((demand) => !isOwn(demand)));
-
-  // ----- Les miennes, en attente -----
-  const ownPendingTrueSwitches = computed(() => openOfType(ownOpenDemands.value, 'switch'));
-  const ownPendingTrueSubstitutions = computed(() => openOfType(ownOpenDemands.value, 'substitution'));
-  const ownPendingHybridSubstitutions = computed(() => openOfType(ownOpenDemands.value, 'hybrid'));
 
   // ----- Celles que je peux prendre -----
   const canTakeAsSwitch = (demand) => demand.canSwitch && demand.limit?.length === 1;
@@ -84,6 +80,14 @@ export const useDemands = defineQuery(() => {
     acceptedDemands.value.filter((demand) => !isOwn(demand) && sameId(demand.accepterId, userId.value)),
   );
 
+  // Ce que j'ai à faire : mes permutations et les demandes que j'ai prises, par jour ; et les jours où l'on me remplace
+  const ownUpcomingDemands = computed(() =>
+    [...acceptedAsPoster.value.filter((demand) => demand.accepterShift), ...acceptedAsAccepter.value].sort((a, b) =>
+      (posterDay(a) ?? '').localeCompare(posterDay(b) ?? ''),
+    ),
+  );
+  const ownReplacedDemands = computed(() => acceptedAsPoster.value.filter((demand) => !demand.accepterShift));
+
   const hasDemandOn = (list, date) => Boolean(date) && list.some((demand) => sameDateKey(posterDay(demand), date));
   const hasOwnPendingDemand = (date) => hasDemandOn(ownOpenDemands.value, date);
   const hasAcceptedAsPoster = (date) => hasDemandOn(acceptedAsPoster.value, date);
@@ -93,14 +97,14 @@ export const useDemands = defineQuery(() => {
     loading: firstLoad(query),
     demands,
     showPeriod,
-    ownPendingTrueSwitches,
-    ownPendingTrueSubstitutions,
-    ownPendingHybridSubstitutions,
+    ownOpenDemands,
     availableSwitches,
     availableSubstitutions,
     otherDemands,
     acceptedAsPoster,
     acceptedAsAccepter,
+    ownUpcomingDemands,
+    ownReplacedDemands,
     hasOwnPendingDemand,
     hasAcceptedAsPoster,
   };
@@ -165,11 +169,11 @@ export function useDemandActions() {
     async consultDemand(demandId) {
       await demandService.consultDemand(demandId);
       queryCache.setQueriesData({ key: [...KEYS.demands, 'list'], status: 'success' }, (list) =>
-        list.map((demand) => (demand._id === demandId ? { ...demand, isNew: false } : demand)),
+        list.map((demand) => (sameId(demand, demandId) ? { ...demand, isNew: false } : demand)),
       );
     },
     /** Une demande (par exemple celle dont une autre dépend) : celle de la liste, sinon (terminée, hors période...) le serveur */
     fetchDemand: async (demandId) =>
-      demands.value.find((demand) => demand._id === demandId) ?? (await demandService.getDemand(demandId)),
+      demands.value.find((demand) => sameId(demand, demandId)) ?? (await demandService.getDemand(demandId)),
   };
 }

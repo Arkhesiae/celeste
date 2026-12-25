@@ -375,7 +375,7 @@ const shareVersion = () => {
   } else {
     // Fallback pour les navigateurs qui ne supportent pas l'API Share
     navigator.clipboard.writeText(window.location.href);
-    snackbarStore.showNotification('Lien copié dans le presse-papiers', 'success');
+    snackbarStore.showSuccess('Lien copié dans le presse-papiers');
   }
 };
 

@@ -27,12 +27,7 @@
     />
   </div>
 
-  <v-bottom-sheet
-    :model-value="showBottomSheet"
-    inset
-    scrim="true"
-    @update:model-value="onBottomSheetClose"
-  >
+  <v-bottom-sheet :model-value="showBottomSheet" inset scrim="true" @update:model-value="onBottomSheetClose">
     <CalendarPanel
       v-if="selectedDate"
       :selected-date="selectedDate"

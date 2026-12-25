@@ -58,12 +58,7 @@
         </div>
       </v-col>
 
-      <v-bottom-sheet
-        v-if="mdAndDown"
-        :model-value="showBottomSheet"
-        inset
-        @update:model-value="onBottomSheetClose"
-      >
+      <v-bottom-sheet v-if="mdAndDown" :model-value="showBottomSheet" inset @update:model-value="onBottomSheetClose">
         <div class="d-flex flex-column ga-4">
           <CalendarPanel
             v-if="selectedDate && selectionMode === 'day'"

@@ -223,7 +223,6 @@
                       Se connecter
                     </v-btn>
                   </ShapeBurst>
-
                 </div>
               </v-card-actions>
             </v-col>
@@ -427,9 +426,6 @@ const handleLogin = async () => {
 
     saveRememberedEmail();
     router.push({ path: '/dashboard', replace: true });
-
-
-
   } catch (error) {
     if (error.code === 'ACCOUNT_INACTIVE') {
       // La fenêtre « compte désactivé » est déjà ouverte (apiFetch)
@@ -449,7 +445,7 @@ const openForgotPasswordDialog = () => {
 };
 
 const handlePasswordResetSuccess = (message) => {
-  snackbarStore.showNotification(message, 'onPrimary', 'mdi-check');
+  snackbarStore.showSuccess(message);
 };
 
 const handlePasswordResetError = (message) => {

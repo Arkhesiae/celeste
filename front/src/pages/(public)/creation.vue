@@ -120,8 +120,8 @@
                         type="password"
                         rounded="xl"
                         variant="outlined"
-                        hint="Le mot de passe doit contenir 8 caractères au minimum"
-                        :rules="[rules.min(8)]"
+                        :hint="`Le mot de passe doit contenir ${MIN_PASSWORD_LENGTH} caractères au minimum`"
+                        :rules="[rules.min(MIN_PASSWORD_LENGTH)]"
                         @update:model-value="validateStep(3)"
                       />
                       <v-text-field
@@ -390,6 +390,7 @@ import { usePublicTeams } from '@/queries/teams';
 import { accountCreationService } from '@/services/accountCreationService.js';
 import { useDisplay } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
+import { MIN_PASSWORD_LENGTH } from '@/config/limits';
 
 const router = useRouter();
 const assistance = useAssistanceStore();
@@ -490,7 +491,7 @@ const handleCreateAccount = async () => {
       step.value = 8;
     }, 1000);
   } catch (error) {
-    snackbarStore.showNotification('Erreur lors de la création du compte', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors de la création du compte');
     console.error('Erreur lors de la création du compte:', error);
     stepErrors.value[7] = 'Erreur lors de la création du compte';
   } finally {
@@ -557,14 +558,14 @@ const validateStep = async (stepNum) => {
 
     case 3: {
       // Mot de passe
-      const passwordValid = rules.min(8)(user.value.password) === true;
+      const passwordValid = rules.min(MIN_PASSWORD_LENGTH)(user.value.password) === true;
       const passwordMatch =
         user.value.password && user.value.confirmPassword && rules.matchPassword(user.value.confirmPassword) === true;
 
       isValid = passwordValid && passwordMatch;
 
       if (!passwordValid) {
-        stepErrors.value[3] = 'Le mot de passe doit contenir au moins 8 caractères';
+        stepErrors.value[3] = `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères`;
       } else if (!passwordMatch) {
         stepErrors.value[3] = 'Les mots de passe ne correspondent pas';
       } else {

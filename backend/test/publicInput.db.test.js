@@ -34,7 +34,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_PUBLIC_INPUT_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_PUBLIC_INPUT_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -59,27 +60,57 @@ after(async () => {
 });
 
 const post = async (path, body) => {
-  const response = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const response = await fetch(base + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   return { status: response.status, body: await response.json().catch(() => null) };
 };
 
-const makeCenter = () => Center.create({ name: 'P', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+const makeCenter = () =>
+  Center.create({
+    name: 'P',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
 
 test('a password is reset with the token of the mail only, never with a query operator', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const { _id: centerId } = await makeCenter();
   const user = await User.create({
-    name: 'U', lastName: 'V', email: 'victim@x.fr', password: await bcrypt.hash('secret-123', 4), registrationStatus: 'verified', centerId,
-    resetPasswordToken: 'the-real-token', resetPasswordExpires: new Date(Date.now() + 3600_000),
+    name: 'U',
+    lastName: 'V',
+    email: 'victim@x.fr',
+    password: await bcrypt.hash('secret-123', 4),
+    registrationStatus: 'verified',
+    centerId,
+    resetPasswordToken: 'the-real-token',
+    resetPasswordExpires: new Date(Date.now() + 3600_000),
   });
 
   for (const token of [ANYTHING, { $regex: '.' }, ['the-real-token'], null, undefined, '']) {
-    assert.equal((await post('/auth/reset-password', { token, newPassword: 'stolen-123' })).status, 400, JSON.stringify(token));
+    assert.equal(
+      (await post('/auth/reset-password', { token, newPassword: 'stolen-123' })).status,
+      400,
+      JSON.stringify(token),
+    );
   }
-  assert.ok(await bcrypt.compare('secret-123', (await User.findById(user._id)).password), 'the password did not change');
+  assert.ok(
+    await bcrypt.compare('secret-123', (await User.findById(user._id)).password),
+    'the password did not change',
+  );
 
-  assert.equal((await post('/auth/reset-password', { token: 'the-real-token', newPassword: 'chosen-123' })).status, 200);
-  assert.equal((await post('/auth/login', { email: ' Victim@x.fr ', password: 'chosen-123' })).status, 200, 'spaces and capitals are still accepted');
+  assert.equal(
+    (await post('/auth/reset-password', { token: 'the-real-token', newPassword: 'chosen-123' })).status,
+    200,
+  );
+  assert.equal(
+    (await post('/auth/login', { email: ' Victim@x.fr ', password: 'chosen-123' })).status,
+    200,
+    'spaces and capitals are still accepted',
+  );
 });
 
 test('the other public account routes refuse an object in place of a text', async (t) => {
@@ -88,7 +119,15 @@ test('the other public account routes refuse an object in place of a text', asyn
   await Team.create({ name: '3', center, order: 1 });
   await LegacyUser.collection.insertOne({ login: 'old', email: 'old@x.fr', compte: '12' });
   await Otp.create({ email: 'otp@x.fr', code: '123456', expiresAt: new Date(Date.now() + 60_000) });
-  const recovery = { login: 'old', center: String(center), email: 'new@x.fr', password: 'secret-123', firstName: 'A', lastName: 'B', equipe: 3 };
+  const recovery = {
+    login: 'old',
+    center: String(center),
+    email: 'new@x.fr',
+    password: 'secret-123',
+    firstName: 'A',
+    lastName: 'B',
+    equipe: 3,
+  };
 
   const refused = [
     ['/auth/login', { email: ANYTHING, password: 'x' }],
@@ -100,7 +139,8 @@ test('the other public account routes refuse an object in place of a text', asyn
     ['/account-recovery/recover', { ...recovery, center: ANYTHING }],
     ['/account-recovery/recover', { ...recovery, equipe: ANYTHING }],
   ];
-  for (const [path, body] of refused) assert.equal((await post(path, body)).status, 400, `${path} ${JSON.stringify(body)}`);
+  for (const [path, body] of refused)
+    assert.equal((await post(path, body)).status, 400, `${path} ${JSON.stringify(body)}`);
 
   // les mêmes routes, avec ce que les pages envoient
   assert.equal((await post('/otp/verify', { email: 'otp@x.fr', otp: '123456' })).status, 200);
@@ -110,17 +150,31 @@ test('the other public account routes refuse an object in place of a text', asyn
 test('the lookup of a legacy account returns what the page shows, nothing else', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const center = await Center.create({ name: 'L', OACI: 'LEGA', type: 'app', timeZone: 'Europe/Paris' });
-  await LegacyUser.collection.insertOne({ login: 'lookup', pass: 'old-secret', email: 'l@x.fr', tel: '0600000000', nom: 'N', prenom: 'P', centre: 'lega', equipe: 3, compte: 12 });
+  await LegacyUser.collection.insertOne({
+    login: 'lookup',
+    pass: 'old-secret',
+    email: 'l@x.fr',
+    tel: '0600000000',
+    nom: 'N',
+    prenom: 'P',
+    centre: 'lega',
+    equipe: 3,
+    compte: 12,
+  });
   const response = await fetch(`${base}/account-recovery/legacy-user?login=lookup&center=LEGA`);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { user: { prenom: 'P', nom: 'N', email: 'l@x.fr', compte: 12, equipe: 3 }, newCenter: String(center._id) });
+  assert.deepEqual(await response.json(), {
+    user: { prenom: 'P', nom: 'N', email: 'l@x.fr', compte: 12, equipe: 3 },
+    newCenter: String(center._id),
+  });
 });
 
 test('a sign-up accepts every address the form accepts, and a hostile one answers at once', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const { _id: centerId } = await makeCenter();
   const { _id: team } = await Team.create({ name: '1', center: centerId, order: 1 });
-  const signUp = (email) => post('/user/create', { name: 'A', lastName: 'B', password: 'secret-123', centerId, team, email });
+  const signUp = (email) =>
+    post('/user/create', { name: 'A', lastName: 'B', password: 'secret-123', centerId, team, email });
 
   for (const email of ['jean+test@gmail.com', 'jean@celeste.info', 'jean.dupont@aviation-civile.gouv.fr']) {
     assert.equal((await signUp(email)).status, 200, email);
@@ -133,7 +187,15 @@ test('a sign-up accepts every address the form accepts, and a hostile one answer
 });
 
 test('the controllers and the model share one email rule', () => {
-  for (const email of ['jean+test@gmail.com', 'jean@celeste.info', 'a@b.fr', 'sans-arobase', 'a@b', 'a b@c.fr', `${'a'.repeat(300)}@b.co`]) {
+  for (const email of [
+    'jean+test@gmail.com',
+    'jean@celeste.info',
+    'a@b.fr',
+    'sans-arobase',
+    'a@b',
+    'a b@c.fr',
+    `${'a'.repeat(300)}@b.co`,
+  ]) {
     const refused = Boolean(new User({ email }).validateSync(['email'])?.errors.email);
     assert.equal(refused, !isValidEmail(email), email);
   }

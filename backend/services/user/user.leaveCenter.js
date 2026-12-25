@@ -21,22 +21,22 @@ const losesAdminRole = (user) => user.adminType === 'local';
 
 /** Les champs du compte une fois le centre quitté (sans lecture ni écriture) */
 export const fieldsOnLeavingCenter = (user, today) => ({
-    teams: endTeamMembership(user.teams, today),
-    pendingCenterTransfer: null,
-    ...(losesAdminRole(user) ? { isAdmin: false, adminType: null } : {}),
+  teams: endTeamMembership(user.teams, today),
+  pendingCenterTransfer: null,
+  ...(losesAdminRole(user) ? { isAdmin: false, adminType: null } : {}),
 });
 
 /** Ce que quitter son centre ferait à ce compte, sans rien modifier */
-export async function previewLeavingCenter (user) {
-    const from = await todayOf(user.centerId);
-    const { demands, entries } = await previewUserPeriodImpact(user._id, { from });
-    return {
-        from,
-        demands,
-        entries,
-        losesAdminRole: losesAdminRole(user),
-        isLastCenterAdmin: await isLastCenterAdmin(user),
-    };
+export async function previewLeavingCenter(user) {
+  const from = await todayOf(user.centerId);
+  const { demands, entries } = await previewUserPeriodImpact(user._id, { from });
+  return {
+    from,
+    demands,
+    entries,
+    losesAdminRole: losesAdminRole(user),
+    isLastCenterAdmin: await isLastCenterAdmin(user),
+  };
 }
 
 /**
@@ -46,17 +46,17 @@ export async function previewLeavingCenter (user) {
  * @param {{ toCenterId: string, session: ClientSession }} options - le centre d'arrivée doit avoir été contrôlé (`findLiveCenter`)
  * @returns {Promise<{ cancelled: string[], withdrawn: Array }>}
  */
-export async function leaveCenter (user, { toCenterId, session }) {
-    const today = await todayOf(user.centerId);
-    const { cancelled, withdrawn } = await sanitizeUserPeriods([{ userId: user._id, from: today }], { session });
+export async function leaveCenter(user, { toCenterId, session }) {
+  const today = await todayOf(user.centerId);
+  const { cancelled, withdrawn } = await sanitizeUserPeriods([{ userId: user._id, from: today }], { session });
 
-    user.set({ ...fieldsOnLeavingCenter(user, today), centerId: toCenterId });
-    await user.save({ session });
+  user.set({ ...fieldsOnLeavingCenter(user, today), centerId: toCenterId });
+  await user.save({ session });
 
-    return { cancelled, withdrawn };
+  return { cancelled, withdrawn };
 }
 
 /** Après la validation : les tiers touchés par les demandes annulées ou rouvertes sont prévenus. Ne lève jamais. */
-export async function notifyLeftCenter ({ cancelled, withdrawn }, { actorId } = {}) {
-    notifyDemandChanges({ cancelledIds: cancelled, withdrawn, actorId });
+export async function notifyLeftCenter({ cancelled, withdrawn }, { actorId } = {}) {
+  notifyDemandChanges({ cancelledIds: cancelled, withdrawn, actorId });
 }

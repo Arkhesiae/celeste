@@ -30,15 +30,30 @@ for (const [key, { data }] of Object.entries(MAIL_SAMPLES)) {
 }
 
 test('free text is escaped and keeps its line breaks', async () => {
-  const html = await renderMail('ticketReply', { ticketId: '1', title: 't', replyContent: '<script>alert(1)</script>\nsuite' });
+  const html = await renderMail('ticketReply', {
+    ticketId: '1',
+    title: 't',
+    replyContent: '<script>alert(1)</script>\nsuite',
+  });
   assert.doesNotMatch(html, /<script>alert/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;<br>suite/);
 });
 
 test('every demand mail links to Celeste', async () => {
-  const demandMails = ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'replacementReminder'];
+  const demandMails = [
+    'availableDemand',
+    'acceptedDemand',
+    'withdrawal',
+    'cancelledDemand',
+    'systemCancel',
+    'replacementReminder',
+  ];
   for (const key of Object.keys(MAIL_SAMPLES).filter((k) => demandMails.includes(sampleTemplate(k)))) {
-    assert.match(await renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data), /<a\s[^>]*href="https:\/\/celeste-app\.fr"/, key);
+    assert.match(
+      await renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data),
+      /<a\s[^>]*href="https:\/\/celeste-app\.fr"/,
+      key,
+    );
   }
 });
 
@@ -68,7 +83,15 @@ test('points mails say what they should for each recipient and reason', async ()
 
 test('demand mails give the contact details of the other person, the phone only when known', async () => {
   const html = (key) => renderMail(sampleTemplate(key), MAIL_SAMPLES[key].data);
-  for (const key of ['availableDemand', 'acceptedDemand', 'withdrawal', 'cancelledDemand', 'systemCancel', 'systemCancelPoster', 'replacementReminder']) {
+  for (const key of [
+    'availableDemand',
+    'acceptedDemand',
+    'withdrawal',
+    'cancelledDemand',
+    'systemCancel',
+    'systemCancelPoster',
+    'replacementReminder',
+  ]) {
     assert.match(await html(key), /href="mailto:[^"]+@example\.com"/, key);
   }
   assert.match(await html('availableDemand'), /href="tel:06 12 34 56 78"/);

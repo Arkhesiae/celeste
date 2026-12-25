@@ -12,34 +12,7 @@
             <v-window v-model="step">
               <v-window-item :value="1">
                 <v-form ref="form" v-model="valid" @submit.prevent="submit">
-                  <v-text-field
-                    v-model="password"
-                    :rules="passwordRules"
-                    label="Nouveau mot de passe"
-                    type="password"
-                    autocomplete="new-password"
-                    variant="solo-filled"
-                    flat
-                    color="primary"
-                    rounded="xl"
-                    bg-color="surface"
-                    hide-details="auto"
-                    class="mb-4"
-                  />
-
-                  <v-text-field
-                    v-model="confirmPassword"
-                    :rules="confirmPasswordRules"
-                    label="Confirmer le mot de passe"
-                    type="password"
-                    autocomplete="new-password"
-                    variant="solo-filled"
-                    flat
-                    color="primary"
-                    rounded="xl"
-                    bg-color="surface"
-                    hide-details="auto"
-                  />
+                  <NewPasswordFields v-model:password="password" v-model:confirmation="confirmPassword" />
                 </v-form>
               </v-window-item>
 
@@ -95,19 +68,9 @@ const password = ref('');
 const confirmPassword = ref('');
 const step = ref(1);
 
-const passwordRules = [
-  (v) => !!v || 'Le mot de passe est requis',
-  (v) => v.length >= 8 || 'Le mot de passe doit contenir au moins 8 caractères',
-];
-
-const confirmPasswordRules = [
-  (v) => !!v || 'La confirmation du mot de passe est requise',
-  (v) => v === password.value || 'Les mots de passe ne correspondent pas',
-];
-
 onMounted(() => {
   if (!route.query.token) {
-    snackbarStore.showNotification('Token de réinitialisation manquant', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Token de réinitialisation manquant');
   }
 });
 
@@ -119,11 +82,7 @@ const submit = async () => {
     await authService.resetPassword(route.query.token, password.value);
     step.value = 2;
   } catch (error) {
-    snackbarStore.showNotification(
-      error.message || 'Une erreur est survenue lors de la réinitialisation',
-      'error',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError(error.message || 'Une erreur est survenue lors de la réinitialisation');
   } finally {
     loading.value = false;
   }

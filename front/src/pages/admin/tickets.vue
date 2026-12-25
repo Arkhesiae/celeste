@@ -27,7 +27,6 @@
               Archivés
             </v-btn>
           </div>
-
         </div>
       </template>
     </MainTitle>
@@ -48,11 +47,11 @@
           </div>
 
           <!-- Router view pour les sous-pages avec transition -->
-          <router-view v-slot="{ Component, route }">
-            <transition :name="route.meta.transition || 'fade'" mode="out-in">
+          <router-view v-slot="{ Component, route: section }">
+            <transition :name="section.meta.transition || 'fade'" mode="out-in">
               <component
                 :is="Component"
-                :key="route.path"
+                :key="section.path"
                 :filters="filters"
                 :loading="loading"
                 @open-ticket="openTicketDetails"
@@ -106,7 +105,6 @@ const router = useRouter();
 const route = useRoute();
 const snackbarStore = useSnackbarStore();
 
-
 // États
 const ticketDialog = ref(false);
 const deleteDialog = ref(false);
@@ -154,7 +152,7 @@ const markAsRead = async (ticketId) => {
   try {
     await markTicketAsRead(ticketId);
   } catch {
-    snackbarStore.showNotification('Erreur lors du marquage du ticket', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du marquage du ticket');
   }
 };
 
@@ -170,10 +168,10 @@ const confirmDeleteAction = async () => {
   deleting.value = true;
   try {
     await deleteTicket(ticketToDelete.value._id);
-    snackbarStore.showNotification('Ticket supprimé', 'onPrimary', 'mdi-delete');
+    snackbarStore.showSuccess('Ticket supprimé');
     deleteDialog.value = false;
   } catch {
-    snackbarStore.showNotification('Erreur lors de la suppression du ticket', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors de la suppression du ticket');
   } finally {
     deleting.value = false;
     ticketToDelete.value = null;
@@ -183,28 +181,20 @@ const confirmDeleteAction = async () => {
 const handleArchive = async (ticket) => {
   try {
     await archiveTicket(ticket._id);
-    snackbarStore.showNotification('Ticket archivé', 'success', 'mdi-archive');
+    snackbarStore.showSuccess('Ticket archivé');
     ticketDialog.value = false;
   } catch (error) {
-    snackbarStore.showNotification(
-      error.message || "Erreur lors de l'archivage du ticket",
-      'error',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError(error.message || "Erreur lors de l'archivage du ticket");
   }
 };
 
 const handleRestore = async (ticket) => {
   try {
     await restoreTicket(ticket._id);
-    snackbarStore.showNotification('Ticket restauré', 'success', 'mdi-archive-arrow-up');
+    snackbarStore.showSuccess('Ticket restauré');
     ticketDialog.value = false;
   } catch (error) {
-    snackbarStore.showNotification(
-      error.message || 'Erreur lors de la restauration du ticket',
-      'error',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError(error.message || 'Erreur lors de la restauration du ticket');
   }
 };
 
@@ -231,7 +221,7 @@ onMounted(async () => {
   try {
     await refreshTickets(true);
   } catch {
-    snackbarStore.showNotification('Erreur lors du chargement des tickets', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du chargement des tickets');
   }
 });
 </script>

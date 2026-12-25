@@ -34,7 +34,8 @@ const [realLog, realError] = [console.log, console.error];
 let logged = [];
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_ROTATION_CASCADE_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_ROTATION_CASCADE_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -59,12 +60,15 @@ const utc = (key) => new Date(`${key}T00:00:00Z`);
 const mailsSettle = () => new Promise((resolve) => setTimeout(resolve, 1500));
 
 /** Les mails simulés : « destinataire : sujet », sans l'annonce générale du nouveau tour */
-const demandMails = () => logged.flatMap((line) => {
-  const found = line.match(/^📪 Mail simulé[^:]*: à (.+?) — (.+)$/);
-  if (!found || found[2].startsWith('Nouveau tour de service')) return [];
-  const subject = /désisté/.test(found[2]) ? 'désistement' : /annulée/.test(found[2]) ? 'annulation' : found[2];
-  return found[1].split(', ').map((address) => `${address.split('@')[0]} : ${subject}`);
-}).sort();
+const demandMails = () =>
+  logged
+    .flatMap((line) => {
+      const found = line.match(/^📪 Mail simulé[^:]*: à (.+?) — (.+)$/);
+      if (!found || found[2].startsWith('Nouveau tour de service')) return [];
+      const subject = /désisté/.test(found[2]) ? 'désistement' : /annulée/.test(found[2]) ? 'annulation' : found[2];
+      return found[1].split(', ').map((address) => `${address.split('@')[0]} : ${subject}`);
+    })
+    .sort();
 
 /**
  * Trois vacations J, S, N ; amy tient J, ben S, cleo N le jour des demandes. Un second tour, de même longueur, transforme en repos
@@ -72,29 +76,54 @@ const demandMails = () => logged.flatMap((line) => {
  *  - `first` publiée avant : amy repropose la S reçue, cleo la prend (dépendance posée à la publication) ;
  *  - sinon cleo avait publié N avant, et amy l'accepte en cédant la S reçue (dépendance posée à l'acceptation).
  */
-async function setupWorld (rests) {
+async function setupWorld(rests) {
   await mongoose.connection.dropDatabase();
   await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
   const center = await Center.create({
-    name: 'RC', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris',
+    name: 'RC',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
     cycleAnchorDay: day(-10),
   });
-  const worked = (name, order) => Shift.create({ name, order, type: 'work', default: { startTime: '08:00', endTime: '16:00', points: 0 } });
-  const rest = (name, order) => Shift.create({ name, order, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
+  const worked = (name, order) =>
+    Shift.create({ name, order, type: 'work', default: { startTime: '08:00', endTime: '16:00', points: 0 } });
+  const rest = (name, order) =>
+    Shift.create({ name, order, type: 'rest', default: { startTime: null, endTime: null, points: 0 } });
   const [J, S, N] = [await worked('J', 0), await worked('S', 1), await worked('N', 2)];
   await Rotation.create({ name: 'old', centerId: center._id, days: [J._id, S._id, N._id], activationDays: [day(-10)] });
   const next = [];
-  for (const [order, name] of ['J', 'S', 'N'].entries()) next.push(await (rests.includes(name) ? rest : worked)(`${name}2`, order));
-  const newRotation = await Rotation.create({ name: 'new', centerId: center._id, days: next.map((shift) => shift._id), activationDays: [] });
+  for (const [order, name] of ['J', 'S', 'N'].entries())
+    next.push(await (rests.includes(name) ? rest : worked)(`${name}2`, order));
+  const newRotation = await Rotation.create({
+    name: 'new',
+    centerId: center._id,
+    days: next.map((shift) => shift._id),
+    activationDays: [],
+  });
 
   const teams = [];
   for (let offset = 0; offset < 3; offset++) {
-    teams.push(await Team.create({ name: `T${offset}`, center: center._id, cycleOffset: offset, cycleStartDate: utc(day(-10 + offset)) }));
+    teams.push(
+      await Team.create({
+        name: `T${offset}`,
+        center: center._id,
+        cycleOffset: offset,
+        cycleStartDate: utc(day(-10 + offset)),
+      }),
+    );
   }
-  const make = (name, team) => User.create({
-    name, lastName: 'T', email: `${name}@chain.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId: center._id, points: 100,
-    teams: [{ teamId: team._id, fromDay: day(-100), toDay: null }],
-  });
+  const make = (name, team) =>
+    User.create({
+      name,
+      lastName: 'T',
+      email: `${name}@chain.fr`,
+      password: 'x'.repeat(20),
+      registrationStatus: 'verified',
+      centerId: center._id,
+      points: 100,
+      teams: [{ teamId: team._id, fromDay: day(-100), toDay: null }],
+    });
   const teamOn = {};
   for (const team of teams) {
     const probe = await make(`probe${team.name}`, team);
@@ -105,12 +134,17 @@ async function setupWorld (rests) {
   return { center, J, S, N, rest, worked, newRotation, amy, ben, cleo };
 }
 
-async function chain (rests, { parentPublishedFirst = true } = {}) {
+async function chain(rests, { parentPublishedFirst = true } = {}) {
   const { J, S, N, newRotation, amy, ben, cleo } = await setupWorld(rests);
 
-  const publish = (poster, wanted) => createDemand({
-    posterId: poster._id, posterShift: { date: day(2) }, points: 0, isTrueSwitch: false, acceptedSwitches: [{ shift: wanted._id, points: 0 }],
-  });
+  const publish = (poster, wanted) =>
+    createDemand({
+      posterId: poster._id,
+      posterShift: { date: day(2) },
+      points: 0,
+      isTrueSwitch: false,
+      acceptedSwitches: [{ shift: wanted._id, points: 0 }],
+    });
   const swap = (demand, user) => swapShifts(String(demand._id), String(user._id), { confirmed: true });
   let parent, child;
   if (parentPublishedFirst) {
@@ -138,7 +172,8 @@ async function chain (rests, { parentPublishedFirst = true } = {}) {
   return { change, apply, statuses };
 }
 
-const childCancelledWith = (counterpart) => [`amy : annulation`, `${counterpart} : annulation`, 'ben : désistement'].sort();
+const childCancelledWith = (counterpart) =>
+  [`amy : annulation`, `${counterpart} : annulation`, 'ben : désistement'].sort();
 
 for (const [title, parentPublishedFirst, counterpart] of [
   ['the dependency was set at publication', true, 'cleo'],
@@ -149,7 +184,10 @@ for (const [title, parentPublishedFirst, counterpart] of [
     const world = await chain(['J'], { parentPublishedFirst });
     const preview = await world.change(false);
     assert.equal(preview.message, 'Cette activation affectera 2 demande(s), dont 1 seront annulée(s) automatiquement');
-    assert.deepEqual(preview.changes[0].impact.map((item) => item.action), ['cancel', 'withdraw']);
+    assert.deepEqual(
+      preview.changes[0].impact.map((item) => item.action),
+      ['cancel', 'withdraw'],
+    );
 
     const result = await world.apply();
     assert.equal(result.message, "Date d'activation ajoutée - 1 demandes converties - 1 demandes annulées");
@@ -179,27 +217,45 @@ test('a cancelled demand cancels an older dependent one without reopening it fir
 
 // ── Les vacations acceptées en échange suivent le nouveau tour ───────────────
 
-const acceptedOf = async (demand) => (await Demand.findById(demand._id).lean()).acceptedSwitches.map((offer) => String(offer.shift));
+const acceptedOf = async (demand) =>
+  (await Demand.findById(demand._id).lean()).acceptedSwitches.map((offer) => String(offer.shift));
 const activate = (rotation, offset) => updateActivationDate('add', String(rotation._id), day(offset), true);
 /** ben (S) cherche à échanger contre J ou N */
-const benOffers = ({ J, N, ben }, { hybrid = false } = {}) => createDemand({
-  posterId: ben._id, posterShift: { date: day(2) }, points: 0, isTrueSwitch: !hybrid,
-  acceptedSwitches: [{ shift: J._id, points: 1 }, { shift: N._id, points: 2 }],
-});
+const benOffers = ({ J, N, ben }, { hybrid = false } = {}) =>
+  createDemand({
+    posterId: ben._id,
+    posterShift: { date: day(2) },
+    points: 0,
+    isTrueSwitch: !hybrid,
+    acceptedSwitches: [
+      { shift: J._id, points: 1 },
+      { shift: N._id, points: 2 },
+    ],
+  });
 
-for (const [kind, hybrid] of [['switch', false], ['hybrid', true]]) {
+for (const [kind, hybrid] of [
+  ['switch', false],
+  ['hybrid', true],
+]) {
   test(`every shift stays worked: the accepted shifts of a ${kind} move to the new rotation and the exchange still works`, async (t) => {
     if (!available) return t.skip('MongoDB indisponible');
     const world = await setupWorld([]);
     const [newJ, , newN] = world.newRotation.days.map(String);
     const demand = await benOffers(world, { hybrid });
     const preview = await updateActivationDate('add', String(world.newRotation._id), day(1), false);
-    assert.deepEqual(preview.changes[0].impact.map((item) => item.action), ['convert']);
+    assert.deepEqual(
+      preview.changes[0].impact.map((item) => item.action),
+      ['convert'],
+    );
 
     await activate(world.newRotation, 1);
     assert.deepEqual(await acceptedOf(demand), [newJ, newN]);
     const stored = await Demand.findById(demand._id).lean();
-    assert.deepEqual([stored.type, stored.acceptedSwitches.map((offer) => offer.points)], [kind, [1, 2]], 'same kind, same points');
+    assert.deepEqual(
+      [stored.type, stored.acceptedSwitches.map((offer) => offer.points)],
+      [kind, [1, 2]],
+      'same kind, same points',
+    );
 
     await swapShifts(String(demand._id), String(world.amy._id), { confirmed: true });
     assert.equal((await Demand.findById(demand._id)).status, 'accepted');
@@ -214,7 +270,10 @@ test('a second rotation change still follows the accepted shifts: the swap is ke
   const third = [];
   for (const [order, name] of ['J3', 'S3', 'N3'].entries()) third.push(await world.worked(name, order));
   const thirdRotation = await Rotation.create({
-    name: 'third', centerId: world.center._id, days: third.map((shift) => shift._id), activationDays: [],
+    name: 'third',
+    centerId: world.center._id,
+    days: third.map((shift) => shift._id),
+    activationDays: [],
   });
 
   await activate(world.newRotation, 1);
@@ -243,7 +302,10 @@ test('the read-only check finds a demand left with the old shifts, names their s
   assert.deepEqual(await findStaleAcceptedSwitches(), [], 'a converted demand is not flagged');
 
   // L'état que laissait l'ancien code : la vacation proposée convertie, les acceptées avec les anciens ids
-  await Demand.updateOne({ _id: demand._id }, { 'acceptedSwitches.0.shift': world.J._id, 'acceptedSwitches.1.shift': world.N._id });
+  await Demand.updateOne(
+    { _id: demand._id },
+    { 'acceptedSwitches.0.shift': world.J._id, 'acceptedSwitches.1.shift': world.N._id },
+  );
   const stored = await Demand.collection.findOne({ _id: demand._id });
   const [row, ...others] = await findStaleAcceptedSwitches();
   assert.deepEqual([others.length, row.demandId, row.type, row.status], [0, String(demand._id), 'switch', 'open']);
@@ -257,8 +319,16 @@ test('the read-only check finds a demand left with the old shifts, names their s
 
 // ── L'aperçu dit, demande par demande, ce que le changement fera ─────────────
 
-const previewImpact = async (world) => (await updateActivationDate('add', String(world.newRotation._id), day(1), false)).changes[0].impact;
-const summary = (item) => [item.action, item.cascade, item.reason, item.poster, item.accepter, item.transfers.map((transfer) => transfer.amount)];
+const previewImpact = async (world) =>
+  (await updateActivationDate('add', String(world.newRotation._id), day(1), false)).changes[0].impact;
+const summary = (item) => [
+  item.action,
+  item.cascade,
+  item.reason,
+  item.poster,
+  item.accepter,
+  item.transfers.map((transfer) => transfer.amount),
+];
 
 test('the preview names every impacted demand: reopened, then the dependent one cancelled by cascade', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
@@ -268,15 +338,28 @@ test('the preview names every impacted demand: reopened, then the dependent one 
     ['cancel', true, 'depends_on_cancelled_demand', 'amy T', 'cleo T', []],
     ['withdraw', false, 'accepter_shift_became_rest', 'ben T', 'amy T', []],
   ]);
-  assert.deepEqual(change.impact.map((item) => [item.date, item.status]), [[day(2), 'accepted'], [day(2), 'accepted']]);
+  assert.deepEqual(
+    change.impact.map((item) => [item.date, item.status]),
+    [
+      [day(2), 'accepted'],
+      [day(2), 'accepted'],
+    ],
+  );
 });
 
 test('the preview shows a cancelled demand with why, and the point transfer cancelled with it', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const world = await setupWorld(['S']);   // la vacation proposée par ben devient un repos
-  const demand = await createDemand({ posterId: world.ben._id, posterShift: { date: day(2) }, points: 5, acceptedSwitches: [] });
+  const world = await setupWorld(['S']); // la vacation proposée par ben devient un repos
+  const demand = await createDemand({
+    posterId: world.ben._id,
+    posterShift: { date: day(2) },
+    points: 5,
+    acceptedSwitches: [],
+  });
   await acceptDemand(String(demand._id), String(world.amy._id), { confirmed: true });
-  assert.deepEqual((await previewImpact(world)).map(summary), [['cancel', false, 'poster_shift_became_rest', 'ben T', 'amy T', [5]]]);
+  assert.deepEqual((await previewImpact(world)).map(summary), [
+    ['cancel', false, 'poster_shift_became_rest', 'ben T', 'amy T', [5]],
+  ]);
   assert.equal((await Demand.findById(demand._id)).status, 'accepted', 'a preview writes nothing');
   await mailsSettle();
 });
@@ -286,7 +369,10 @@ test('the preview shows converted demands, the exchange options they lose and a 
   const some = await setupWorld(['N']);
   await benOffers(some);
   const [kept] = await previewImpact(some);
-  assert.deepEqual([kept.action, kept.reason, kept.lostSwitches, kept.becomesSubstitution], ['convert', null, 1, undefined]);
+  assert.deepEqual(
+    [kept.action, kept.reason, kept.lostSwitches, kept.becomesSubstitution],
+    ['convert', null, 1, undefined],
+  );
 
   const all = await setupWorld(['J', 'N']);
   await benOffers(all, { hybrid: true });
@@ -296,6 +382,9 @@ test('the preview shows converted demands, the exchange options they lose and a 
   const unchanged = await setupWorld([]);
   await benOffers(unchanged);
   const [converted] = await previewImpact(unchanged);
-  assert.deepEqual([converted.action, converted.lostSwitches, converted.poster, converted.accepter], ['convert', undefined, 'ben T', null]);
+  assert.deepEqual(
+    [converted.action, converted.lostSwitches, converted.poster, converted.accepter],
+    ['convert', undefined, 'ben T', null],
+  );
   await mailsSettle();
 });

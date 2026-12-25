@@ -18,7 +18,6 @@
     <v-main>
       <router-view v-slot="{ Component }">
         <transition :name="'fade'" mode="out-in" @enter="scroll">
-
           <component :is="Component" />
         </transition>
       </router-view>
@@ -61,13 +60,7 @@ const toggleDrawer = () => {
   navExpanded.value = !navExpanded.value;
 };
 
-
-
 //   el.style.width = `calc(100% - ${paddingLeft + paddingRight}px)`;
-
-
-
-
 
 // const beforeEnter = (el) => {
 //   // Important: utiliser setProperty pour "!important"
@@ -77,7 +70,6 @@ const toggleDrawer = () => {
 //   // récupérer la variable layout-left
 //   const vLayoutLeftVar = getComputedStyle(document.querySelector('.v-main'))
 //     .getPropertyValue('--v-layout-left')
-
 
 // const onEnter = (el, done) => {
 
@@ -90,7 +82,6 @@ const toggleDrawer = () => {
 //   setTimeout(done, 500) // même durée que la transition
 // }
 
-
 // const beforeLeave = (el) => {
 
 //   fixPosition(el)
@@ -98,10 +89,8 @@ const toggleDrawer = () => {
 
 // const onLeave = (el, done) => {
 
-
 //   setTimeout(done, 500) // aligné avec la durée CSS
 // }
-
 </script>
 
 <style scoped>

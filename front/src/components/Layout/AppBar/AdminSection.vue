@@ -22,8 +22,8 @@
       </template>
       <v-btn icon color="onBackground" size="small" class="text-body-medium" @click="navigateToAdminPanel">
         <div class="d-flex align-center btn-admin">
-          <v-icon size="x-small" :color="authStore.userData.adminType === 'master' ? 'primary' : 'secondary'">
-            {{ authStore.userData.adminType === 'master' ? 'mdi-star-four-points' : 'mdi-shield-crown-outline' }}
+          <v-icon size="x-small" :color="authStore.isMaster ? 'primary' : 'secondary'">
+            {{ authStore.isMaster ? 'mdi-star-four-points' : 'mdi-shield-crown-outline' }}
           </v-icon>
         </div>
       </v-btn>
@@ -71,7 +71,6 @@ defineProps({
     default: 0,
   },
 });
-
 
 const pendingUsersCount = computed(() => {
   return users.value.filter((user) => user.registrationStatus === 'pending').length;

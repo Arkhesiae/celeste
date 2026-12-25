@@ -23,9 +23,9 @@ const createMessage = async (req, res, next) => {
     const { adminId, type, subject, email, message } = req.body;
 
     // Trouver l'administrateur destinataire
-    const receiver = await User.findOne({ 
+    const receiver = await User.findOne({
       isAdmin: true,
-      adminType: adminId === 'master' ? 'master' : 'local'
+      adminType: adminId === 'master' ? 'master' : 'local',
     });
 
     if (!receiver) {
@@ -39,11 +39,11 @@ const createMessage = async (req, res, next) => {
       senderEmail: email,
       senderId: req.user?._id || null, // Peut être null si l'utilisateur n'est pas connecté
       receiverId: receiver._id,
-      isRead: false
+      isRead: false,
     });
 
     await newMessage.save();
-    
+
     const populatedMessage = await Message.findById(newMessage._id)
       .populate('senderId', 'name email')
       .populate('receiverId', 'name email');

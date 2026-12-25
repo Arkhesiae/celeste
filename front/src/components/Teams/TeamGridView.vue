@@ -71,6 +71,7 @@ import { KEYS } from '@/queries/shared';
 import { useCenterTeams, useMyTeam } from '@/queries/teams';
 import { teamService } from '@/services/teamService';
 import { useCenters } from '@/queries/centers';
+import { sameId } from '@/utils/ids';
 
 // Grille d'une équipe (membres × jours) : la page /planning/grid et la fenêtre de la page des équipes l'utilisent toutes deux.
 // Le composant ne touche pas à l'adresse : il signale ses choix par `change`, la page décide de les garder dans la requête.
@@ -114,7 +115,7 @@ watch(smAndDown, (mobile) => {
 
 const gridRef = ref(null);
 const selectedTeamId = ref(props.teamId);
-const team = computed(() => teams.value.find((t) => t._id === selectedTeamId.value) ?? null);
+const team = computed(() => teams.value.find((t) => sameId(t, selectedTeamId.value)) ?? null);
 
 // Dates en chaînes YYYY-MM-DD : le jour courant est celui du fuseau du centre
 const today = ref(null);
@@ -174,7 +175,7 @@ const gridQuery = useQuery(() => {
     query: () => teamService.getTeamGrid(teamId, first, last),
     enabled: !!teamId && !!from,
     // La grille précédente reste pendant la lecture, sauf celle d'une autre équipe
-    placeholderData: (previous) => (previous?.team?._id === teamId ? previous : undefined),
+    placeholderData: (previous) => (sameId(previous?.team, teamId) ? previous : undefined),
   };
 });
 const grid = computed(() => gridQuery.data.value ?? null);
@@ -197,7 +198,7 @@ onMounted(async () => {
   await Promise.all([refreshTeams(), refreshCenters()]);
   if (!team.value) {
     const own = await ownTeamId();
-    selectedTeamId.value = teams.value.some((t) => t._id === own) ? own : (teams.value[0]?._id ?? null);
+    selectedTeamId.value = teams.value.some((t) => sameId(t, own)) ? own : (teams.value[0]?._id ?? null);
   }
   goToToday();
   timer = setInterval(() => {

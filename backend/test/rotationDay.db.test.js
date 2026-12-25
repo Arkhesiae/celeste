@@ -23,7 +23,8 @@ const URI = process.env.TEST_ROTATIONDAY_MONGO_URI || 'mongodb://127.0.0.1:27017
 let available = false;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_ROTATIONDAY_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_ROTATIONDAY_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -38,13 +39,17 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-const makeCenter = (timeZone) => Center.create({ name: timeZone, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone });
-const makeRotation = (centerId, name, days) => Rotation.create({
-  name, centerId, days: [],
-  activationDays: days,
-});
+const makeCenter = (timeZone) =>
+  Center.create({ name: timeZone, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone });
+const makeRotation = (centerId, name, days) =>
+  Rotation.create({
+    name,
+    centerId,
+    days: [],
+    activationDays: days,
+  });
 
-test("statut des tours de service : le jour courant du centre, pas le jour UTC", async (t) => {
+test('statut des tours de service : le jour courant du centre, pas le jour UTC', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   // 23:30 UTC le 19 novembre : le 20 à Paris (UTC+1), toujours le 19 à Lisbonne en hiver (UTC)
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-19T23:30:00Z') });
@@ -64,7 +69,8 @@ test("statut des tours de service : le jour courant du centre, pas le jour UTC",
   assert.deepEqual(await statusOf(lisbon), { Ancien: 'active', Nouveau: 'toBeActive' });
 
   // la lecture du tour actif utilise le même jour
-  const activeOf = async (center) => (await findLatestRotation(center._id, todayIn(await getCenterTimeZone(center._id)).toString())).name;
+  const activeOf = async (center) =>
+    (await findLatestRotation(center._id, todayIn(await getCenterTimeZone(center._id)).toString())).name;
   assert.equal(await activeOf(paris), 'Nouveau');
   assert.equal(await activeOf(lisbon), 'Ancien');
 });
@@ -75,7 +81,10 @@ test('statut des tours de service : la dernière période reste active sans fin,
   const center = await makeCenter('Europe/Paris');
   await makeRotation(center._id, 'A', ['2026-01-01', '2026-06-01']);
   const { sortedRotations } = await listRotationsWithStatus(center._id);
-  assert.deepEqual(sortedRotations.map((r) => r.status), ['past', 'active']);
+  assert.deepEqual(
+    sortedRotations.map((r) => r.status),
+    ['past', 'active'],
+  );
   assert.equal(sortedRotations[0].endDate.toISOString(), '2026-06-01T00:00:00.000Z');
-  assert.ok(Number.isNaN(sortedRotations[1].endDate.getTime()));   // pas de fin : date invalide comme avant (JSON null)
+  assert.ok(Number.isNaN(sortedRotations[1].endDate.getTime())); // pas de fin : date invalide comme avant (JSON null)
 });

@@ -21,85 +21,87 @@ import { CHART_MONTHS, FILLED, PERIOD_MONTHS, UNFILLED, increment, isSwap, mostR
  *   `done` : les demandes des autres qu'il a prises ; `asked` : les siennes, au format des totaux du centre
  */
 export async function getMyStats(userId) {
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'centerId points' });
-    if (!user.centerId) throw new AppError("Vous n'appartenez à aucun centre", 400);
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'centerId points' });
+  if (!user.centerId) throw new AppError("Vous n'appartenez à aucun centre", 400);
 
-    const today = todayIn(await getCenterTimeZone(user.centerId));
-    const todayKey = today.toString();
-    const from = today.subtract({ months: PERIOD_MONTHS }).toString();
+  const today = todayIn(await getCenterTimeZone(user.centerId));
+  const todayKey = today.toString();
+  const from = today.subtract({ months: PERIOD_MONTHS }).toString();
 
-    const [demands, members, transfers] = await Promise.all([
-        Demand.find({
-            centerId: user.centerId,
-            status: { $in: [...FILLED, ...UNFILLED] },
-            'posterShift.day': { $gte: from },
-        })
-            .select('status deleted posterId accepterId posterShift.day posterShift.shift accepterShift.shift')
-            .lean(),
-        // Le rang se mesure entre personnes : ni comptes de service, ni comptes désactivés
-        User.find({ centerId: user.centerId, registrationStatus: 'verified', ...activeAccount(), ...personAccount() }).select('_id').lean(),
-        PointTransfer.find({ status: 'completed', $or: [{ sender: userId }, { receiver: userId }] })
-            .select('sender amount')
-            .lean(),
-    ]);
+  const [demands, members, transfers] = await Promise.all([
+    Demand.find({
+      centerId: user.centerId,
+      status: { $in: [...FILLED, ...UNFILLED] },
+      'posterShift.day': { $gte: from },
+    })
+      .select('status deleted posterId accepterId posterShift.day posterShift.shift accepterShift.shift')
+      .lean(),
+    // Le rang se mesure entre personnes : ni comptes de service, ni comptes désactivés
+    User.find({ centerId: user.centerId, registrationStatus: 'verified', ...activeAccount(), ...personAccount() })
+      .select('_id')
+      .lean(),
+    PointTransfer.find({ status: 'completed', $or: [{ sender: userId }, { receiver: userId }] })
+      .select('sender amount')
+      .lean(),
+  ]);
 
-    const done = { replacements: 0, swaps: 0 };
-    const asked = { replacements: 0, swaps: 0, unfilled: 0, upcomingOpen: 0, successRate: null };
-    const months = new Map();
-    for (let back = CHART_MONTHS - 1; back >= 0; back--) {
-        const month = today.subtract({ months: back }).toString().slice(0, 7);
-        months.set(month, { month, replacements: 0, swaps: 0 });
-    }
-    const weekdays = new Map();
-    const shiftCounts = new Map();
-    const replacementsBy = new Map();
+  const done = { replacements: 0, swaps: 0 };
+  const asked = { replacements: 0, swaps: 0, unfilled: 0, upcomingOpen: 0, successRate: null };
+  const months = new Map();
+  for (let back = CHART_MONTHS - 1; back >= 0; back--) {
+    const month = today.subtract({ months: back }).toString().slice(0, 7);
+    months.set(month, { month, replacements: 0, swaps: 0 });
+  }
+  const weekdays = new Map();
+  const shiftCounts = new Map();
+  const replacementsBy = new Map();
 
-    for (const demand of demands) {
-        const day = demand.posterShift.day;
-        const mine = sameId(demand.posterId, userId);
-        if (!isPastDemand(demand, todayKey)) {
-            if (mine && demand.status === 'open' && !demand.deleted) asked.upcomingOpen++;
-            continue;
-        }
-
-        const filled = FILLED.includes(demand.status);
-        const kind = isSwap(demand) ? 'swaps' : 'replacements';
-        // `accepterId` est vide quand le compte de l'accepteur a été supprimé : la demande reste pourvue
-        if (filled && demand.accepterId) {
-            if (kind === 'replacements') increment(replacementsBy, String(demand.accepterId));
-            if (sameId(demand.accepterId, userId)) {
-                done[kind]++;
-                const month = months.get(day.slice(0, 7));
-                if (month) month[kind]++;
-            }
-        }
-
-        if (!mine) continue;
-        increment(weekdays, toPlainDate(day).dayOfWeek);
-        if (demand.posterShift.shift) increment(shiftCounts, String(demand.posterShift.shift));
-        if (filled) asked[kind]++;
-        else asked.unfilled++;
+  for (const demand of demands) {
+    const day = demand.posterShift.day;
+    const mine = sameId(demand.posterId, userId);
+    if (!isPastDemand(demand, todayKey)) {
+      if (mine && demand.status === 'open' && !demand.deleted) asked.upcomingOpen++;
+      continue;
     }
 
-    const answered = asked.replacements + asked.swaps;
-    if (answered + asked.unfilled > 0) asked.successRate = Math.round((answered / (answered + asked.unfilled)) * 100);
+    const filled = FILLED.includes(demand.status);
+    const kind = isSwap(demand) ? 'swaps' : 'replacements';
+    // `accepterId` est vide quand le compte de l'accepteur a été supprimé : la demande reste pourvue
+    if (filled && demand.accepterId) {
+      if (kind === 'replacements') increment(replacementsBy, String(demand.accepterId));
+      if (sameId(demand.accepterId, userId)) {
+        done[kind]++;
+        const month = months.get(day.slice(0, 7));
+        if (month) month[kind]++;
+      }
+    }
 
-    const myCount = replacementsBy.get(String(userId)) ?? 0;
-    const replacers = members.filter((member) => replacementsBy.get(String(member._id))).length;
-    const position = myCount
-        ? 1 + members.filter((member) => (replacementsBy.get(String(member._id)) ?? 0) > myCount).length
-        : null;
+    if (!mine) continue;
+    increment(weekdays, toPlainDate(day).dayOfWeek);
+    if (demand.posterShift.shift) increment(shiftCounts, String(demand.posterShift.shift));
+    if (filled) asked[kind]++;
+    else asked.unfilled++;
+  }
 
-    const points = { earned: 0, spent: 0, balance: user.points };
-    for (const { sender, amount } of transfers) points[sameId(sender, userId) ? 'spent' : 'earned'] += amount;
+  const answered = asked.replacements + asked.swaps;
+  if (answered + asked.unfilled > 0) asked.successRate = Math.round((answered / (answered + asked.unfilled)) * 100);
 
-    return {
-        done,
-        months: [...months.values()],
-        asked,
-        weekdays: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, count: weekdays.get(weekday) ?? 0 })),
-        topShift: await mostRequestedShift(shiftCounts),
-        rank: { position, replacers },
-        points,
-    };
+  const myCount = replacementsBy.get(String(userId)) ?? 0;
+  const replacers = members.filter((member) => replacementsBy.get(String(member._id))).length;
+  const position = myCount
+    ? 1 + members.filter((member) => (replacementsBy.get(String(member._id)) ?? 0) > myCount).length
+    : null;
+
+  const points = { earned: 0, spent: 0, balance: user.points };
+  for (const { sender, amount } of transfers) points[sameId(sender, userId) ? 'spent' : 'earned'] += amount;
+
+  return {
+    done,
+    months: [...months.values()],
+    asked,
+    weekdays: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, count: weekdays.get(weekday) ?? 0 })),
+    topShift: await mostRequestedShift(shiftCounts),
+    rank: { position, replacers },
+    points,
+  };
 }

@@ -13,7 +13,7 @@
           <Logo width="26" height="26" />
         </v-icon>
       </v-btn>
-    
+
       <span v-if="isDev" class="text-label-medium version-text text-medium-emphasis ml-2">
         {{ userName }}
       </span>

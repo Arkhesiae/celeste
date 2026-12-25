@@ -1,6 +1,10 @@
 import Center from '../../models/Center.js';
 
-import { GEOCODER_PAUSE_MS as PAUSE_BETWEEN_LOOKUPS_MS, GEOCODER_TIMEOUT_MS as REQUEST_TIMEOUT_MS, GEOCODER_RETRY_AFTER_DAYS as RETRY_AFTER_DAYS } from '../../config/geocoding.js';
+import {
+  GEOCODER_PAUSE_MS as PAUSE_BETWEEN_LOOKUPS_MS,
+  GEOCODER_TIMEOUT_MS as REQUEST_TIMEOUT_MS,
+  GEOCODER_RETRY_AFTER_DAYS as RETRY_AFTER_DAYS,
+} from '../../config/geocoding.js';
 /**
  * Position géographique d'un centre, trouvée à partir de son NOM.
  *
@@ -26,25 +30,25 @@ const queriesFor = (name) => [name, `aéroport ${name}`];
  * @param {{ fetchFn?: typeof fetch }} [options] - `fetchFn` : pour les tests
  * @returns {Promise<{ latitude: number, longitude: number, displayName: string }|null>} null si rien n'est trouvé
  */
-export async function geocodeName (name, { fetchFn = fetch } = {}) {
-    for (const query of queriesFor(String(name).trim())) {
-        const url = new URL(GEOCODER_URL());
-        url.search = new URLSearchParams({ q: query, format: 'jsonv2', limit: '1' }).toString();
+export async function geocodeName(name, { fetchFn = fetch } = {}) {
+  for (const query of queriesFor(String(name).trim())) {
+    const url = new URL(GEOCODER_URL());
+    url.search = new URLSearchParams({ q: query, format: 'jsonv2', limit: '1' }).toString();
 
-        const response = await fetchFn(url, {
-            headers: { 'User-Agent': USER_AGENT(), Accept: 'application/json' },
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-        if (!response.ok) throw new Error(`Géocodeur : HTTP ${response.status}`);
+    const response = await fetchFn(url, {
+      headers: { 'User-Agent': USER_AGENT(), Accept: 'application/json' },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`Géocodeur : HTTP ${response.status}`);
 
-        const [best] = await response.json();
-        const latitude = Number(best?.lat);
-        const longitude = Number(best?.lon);
-        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-            return { latitude, longitude, displayName: best.display_name ?? query };
-        }
+    const [best] = await response.json();
+    const latitude = Number(best?.lat);
+    const longitude = Number(best?.lon);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      return { latitude, longitude, displayName: best.display_name ?? query };
     }
-    return null;
+  }
+  return null;
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -59,41 +63,41 @@ let lookupInProgress = null;
  * @param {{ fetchFn?: typeof fetch, pauseMs?: number }} [options] - pour les tests
  * @returns {Promise<number>} nombre de centres localisés pendant cet appel
  */
-export function ensureCenterLocations ({ fetchFn = fetch, pauseMs = PAUSE_BETWEEN_LOOKUPS_MS } = {}) {
-    if (lookupInProgress) return lookupInProgress;
+export function ensureCenterLocations({ fetchFn = fetch, pauseMs = PAUSE_BETWEEN_LOOKUPS_MS } = {}) {
+  if (lookupInProgress) return lookupInProgress;
 
-    lookupInProgress = (async () => {
-        let located = 0;
+  lookupInProgress = (async () => {
+    let located = 0;
+    try {
+      const centers = await Center.find({
+        deleted: false,
+        'location.latitude': { $exists: false },
+        $or: [{ locationLookupFailedAt: { $exists: false } }, { locationLookupFailedAt: { $lt: retryLimit() } }],
+      }).select('name');
+
+      for (const [index, center] of centers.entries()) {
+        if (index > 0) await wait(pauseMs);
         try {
-            const centers = await Center.find({
-                deleted: false,
-                'location.latitude': { $exists: false },
-                $or: [{ locationLookupFailedAt: { $exists: false } }, { locationLookupFailedAt: { $lt: retryLimit() } }],
-            }).select('name');
-
-            for (const [index, center] of centers.entries()) {
-                if (index > 0) await wait(pauseMs);
-                try {
-                    const found = await geocodeName(center.name, { fetchFn });
-                    await Center.updateOne(
-                        { _id: center._id },
-                        found
-                            ? { $set: { location: { ...found, geocodedAt: new Date() } }, $unset: { locationLookupFailedAt: '' } }
-                            : { $set: { locationLookupFailedAt: new Date() } }
-                    );
-                    if (found) located++;
-                } catch (error) {
-                    // Erreur réseau ou du géocodeur : on réessaiera à la prochaine ouverture de la carte
-                    console.error(`Géocodage du centre « ${center.name} » impossible :`, error.message);
-                }
-            }
+          const found = await geocodeName(center.name, { fetchFn });
+          await Center.updateOne(
+            { _id: center._id },
+            found
+              ? { $set: { location: { ...found, geocodedAt: new Date() } }, $unset: { locationLookupFailedAt: '' } }
+              : { $set: { locationLookupFailedAt: new Date() } },
+          );
+          if (found) located++;
         } catch (error) {
-            console.error('Recherche de la position des centres impossible :', error.message);
-        } finally {
-            lookupInProgress = null;
+          // Erreur réseau ou du géocodeur : on réessaiera à la prochaine ouverture de la carte
+          console.error(`Géocodage du centre « ${center.name} » impossible :`, error.message);
         }
-        return located;
-    })();
+      }
+    } catch (error) {
+      console.error('Recherche de la position des centres impossible :', error.message);
+    } finally {
+      lookupInProgress = null;
+    }
+    return located;
+  })();
 
-    return lookupInProgress;
+  return lookupInProgress;
 }

@@ -8,7 +8,7 @@
               <div class="d-flex align-center w-100 flex-wrap ga-1">
                 <div class="d-flex align-center w-100 ga-1">
                   <div class="d-flex align-center ga-1 icon-container">
-                    <v-icon size="12" :icon="getTicketIcon(ticket.type)" color="primary" />
+                    <v-icon size="12" :icon="ticketIcon(ticket.type)" color="primary" />
                   </div>
                   <span class="title text-body-large">{{ ticket.title }}</span>
 
@@ -41,7 +41,7 @@
             class="d-flex align-end justify-space-between flex-0-0 h-100 flex-column ga-1"
             :class="smAndDown ? 'mr-2' : ''"
           >
-            <TicketStatus v-if="!smAndDown" :ticket-id="ticket._id" :status="ticket.status" :prepend-icon="true" />
+            <TicketStatus v-if="!smAndDown" :ticket-id="ticket._id" :status="ticket.status" />
 
             <MobileStatusChip v-if="smAndDown" :status="ticket.status" @click.stop="openSelector(ticket._id)" />
 
@@ -54,7 +54,7 @@
                 :prepend-icon="xs ? undefined : 'mdi-clock-outline'"
                 rounded="lg"
               >
-                {{ xs ? formatDateExtraShort(ticket.createdAt) : formatDateShort(ticket.createdAt) }}
+                {{ xs ? formatDayMonth(ticket.createdAt) : formatDateTime(ticket.createdAt) }}
               </v-chip>
             </div>
           </div>
@@ -75,7 +75,7 @@
     <EntitySelector
       v-model="selectedTicketStatus"
       title="Mettre à jour le statut"
-      :items="statusOptions"
+      :items="TICKET_STATUSES"
       item-subtitle="subtitle"
       item-key="value"
       item-title="label"
@@ -89,6 +89,9 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useTickets, useTicketActions } from '@/queries/tickets';
+import { formatDateTime, formatDayMonth } from '@/utils/formatDate';
+import { sameId } from '@/utils/ids';
+import { TICKET_STATUSES, ticketIcon } from '@/utils/ticketLabels';
 const { smAndDown, xs } = useDisplay();
 
 const { tickets: allTickets } = useTickets();
@@ -114,14 +117,8 @@ const showSelector = ref(false);
 const openSelector = (ticketId) => {
   selectedTicket.value = ticketId;
   showSelector.value = true;
-  selectedTicketStatus.value = { value: allTickets.value.find((ticket) => ticket._id === ticketId).status };
+  selectedTicketStatus.value = { value: allTickets.value.find((ticket) => sameId(ticket, ticketId)).status };
 };
-
-const statusOptions = [
-  { value: 'new', label: 'A traiter', subtitle: 'Nouveau ticket' },
-  { value: 'in_progress', label: 'En cours', subtitle: 'En cours de traitement' },
-  { value: 'closed', label: 'Fermé', subtitle: 'Fermé' },
-];
 
 const updateStatus = async (newStatus) => {
   try {
@@ -131,33 +128,6 @@ const updateStatus = async (newStatus) => {
   } catch (error) {
     console.error('Erreur lors de la mise à jour du statut : ' + error);
   }
-};
-
-const getTicketIcon = (type) => {
-  switch (type) {
-    case 'assistance':
-      return 'mdi-help-circle';
-    case 'review':
-      return 'mdi-bug';
-    default:
-      return 'mdi-email';
-  }
-};
-
-const formatDateShort = (date) => {
-  return new Date(date).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const formatDateExtraShort = (date) => {
-  return new Date(date).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-  });
 };
 </script>
 

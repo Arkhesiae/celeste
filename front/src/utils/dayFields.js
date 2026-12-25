@@ -5,6 +5,9 @@ import { toDateKey } from './dateKey.js';
  * Jours reçus de l'API : des clés `YYYY-MM-DD`, qui se comparent entre elles, jamais des `Date` ni des chaînes ISO.
  */
 
+/** Fuseau d'un centre tant qu'il n'est pas connu (comme `DEFAULT_TIME_ZONE` du backend) */
+export const DEFAULT_TIME_ZONE = 'Europe/Paris';
+
 /** Jour de la vacation proposée par une demande */
 export const posterDay = (demand) => demand?.posterShift?.day ?? null;
 

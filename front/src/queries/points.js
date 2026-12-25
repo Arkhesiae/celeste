@@ -6,10 +6,11 @@ import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, useWrite } from '@/queries/shared';
 import formatDate from '@/utils/formatDate';
 import { applyPendingTransfers } from '@/utils/pointsTrack';
+import { sameId } from '@/utils/ids';
 
 /** Une transaction du serveur, vue de l'utilisateur `userId` */
 const toOwnTransaction = (transaction, userId) => {
-  const sent = transaction.sender?._id === userId;
+  const sent = sameId(transaction.sender, userId);
   const other = sent ? transaction.receiver : transaction.sender;
   return {
     id: transaction._id,
@@ -20,7 +21,7 @@ const toOwnTransaction = (transaction, userId) => {
     description: transaction.description || (transaction.type === 'transfer' ? 'Transfert de points' : 'Remplacement'),
     date: formatDate(transaction.createdAt),
     effectiveDate: formatDate(transaction.effectiveDate),
-    // L’instant tel quel, pour la courbe des points
+    // L’instant tel quel, pour trier et pour la courbe des points
     effectiveAt: transaction.effectiveDate ?? transaction.createdAt,
     userId: other?._id,
     // Le compte de l’autre personne peut avoir été supprimé

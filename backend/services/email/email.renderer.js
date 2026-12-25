@@ -1,8 +1,8 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-import Handlebars from "handlebars";
-import mjml2html from "mjml";
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import Handlebars from 'handlebars';
+import mjml2html from 'mjml';
 
 // Les modèles de mail sont à côté de ce fichier (services/email/templates), quel que soit le dossier de lancement :
 //   base.mjml            l'enveloppe (en-tête, pied, styles) : `{{{body}}}` y reçoit le contenu
@@ -10,49 +10,46 @@ import mjml2html from "mjml";
 //   partials/<nom>.mjml  les morceaux partagés (`{{> hello }}`, `{{> button href=... label=... }}`, `{{> demand }}`...)
 // La fabrication se fait en deux temps : Handlebars remplit les données (et échappe le HTML), puis MJML produit le HTML
 // des clients de messagerie (tables, styles en ligne, Outlook). Le décor (PNG) est servi par `/api/mail-assets`.
-const templatesRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "templates");
-const contentDir = path.join(templatesRoot, "content");
-const partialsDir = path.join(templatesRoot, "partials");
+const templatesRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), 'templates');
+const contentDir = path.join(templatesRoot, 'content');
+const partialsDir = path.join(templatesRoot, 'partials');
 
 /** Adresse du site, cible des boutons « Se connecter à Céleste » */
-export const SITE_URL = "https://celeste-app.fr";
+export const SITE_URL = 'https://celeste-app.fr';
 
 // En production les modèles ne changent pas : on garde les modèles compilés. Ailleurs on relit les fichiers à chaque
 // rendu, pour voir une modification en rechargeant la page d'aperçu.
-const useCache = process.env.NODE_ENV === "production";
+const useCache = process.env.NODE_ENV === 'production';
 const compiledCache = new Map();
 
 const handlebars = Handlebars.create();
 
-handlebars.registerHelper("ifEquals", function (arg1, arg2, options) {
+handlebars.registerHelper('ifEquals', function (arg1, arg2, options) {
   return arg1 === arg2 ? options.fn(this) : options.inverse(this);
 });
 
-handlebars.registerHelper("ifNotEquals", function (arg1, arg2, options) {
+handlebars.registerHelper('ifNotEquals', function (arg1, arg2, options) {
   return arg1 !== arg2 ? options.fn(this) : options.inverse(this);
 });
 
 // Le nombre 0 est une valeur à afficher : `{{#if (isNumber balance)}}` ne confond pas « solde nul » et « solde inconnu »
-handlebars.registerHelper("isNumber", (value) => typeof value === "number");
+handlebars.registerHelper('isNumber', (value) => typeof value === 'number');
 
 // Un texte selon le destinataire d'un mail de points : `(byRole role "pour le receveur" "pour l'expéditeur")`
-handlebars.registerHelper("byRole", (role, forReceiver, forSender) => (role === "receiver" ? forReceiver : forSender));
+handlebars.registerHelper('byRole', (role, forReceiver, forSender) => (role === 'receiver' ? forReceiver : forSender));
 
 // Texte libre de l'utilisateur : HTML échappé, retours à la ligne en <br>, tabulations en espaces
-handlebars.registerHelper("formatText", function (text) {
-  if (!text) return "";
+handlebars.registerHelper('formatText', function (text) {
+  if (!text) return '';
   return new handlebars.SafeString(
-    handlebars
-      .escapeExpression(String(text))
-      .replace(/\r?\n/g, "<br>")
-      .replace(/\t/g, "&nbsp;&nbsp;&nbsp;&nbsp;"),
+    handlebars.escapeExpression(String(text)).replace(/\r?\n/g, '<br>').replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;'),
   );
 });
 
 function registerPartials() {
   for (const file of fs.readdirSync(partialsDir)) {
-    if (file.endsWith(".mjml")) {
-      handlebars.registerPartial(path.basename(file, ".mjml"), fs.readFileSync(path.join(partialsDir, file), "utf8"));
+    if (file.endsWith('.mjml')) {
+      handlebars.registerPartial(path.basename(file, '.mjml'), fs.readFileSync(path.join(partialsDir, file), 'utf8'));
     }
   }
 }
@@ -63,23 +60,23 @@ function compileTemplate(templateName) {
     throw new Error(`Template ${templateName} not found`);
   }
   registerPartials();
-  const base = fs.readFileSync(path.join(templatesRoot, "base.mjml"), "utf8");
-  const content = fs.readFileSync(templatePath, "utf8");
-  return handlebars.compile(base.replace("{{{body}}}", () => content));
+  const base = fs.readFileSync(path.join(templatesRoot, 'base.mjml'), 'utf8');
+  const content = fs.readFileSync(templatePath, 'utf8');
+  return handlebars.compile(base.replace('{{{body}}}', () => content));
 }
 
 /** Noms des modèles disponibles (les fichiers de `templates/content`), dans l'ordre alphabétique */
 export function listTemplates() {
   return fs
     .readdirSync(contentDir)
-    .filter((file) => file.endsWith(".mjml"))
-    .map((file) => path.basename(file, ".mjml"))
+    .filter((file) => file.endsWith('.mjml'))
+    .map((file) => path.basename(file, '.mjml'))
     .sort();
 }
 
 /** Adresse publique d'où les clients de messagerie chargent le décor des mails */
 export function defaultAssetsUrl() {
-  const front = (process.env.FRONT_URL || process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  const front = (process.env.FRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
   return process.env.MAIL_ASSETS_URL || `${front}/api/mail-assets`;
 }
 
@@ -89,7 +86,7 @@ export function defaultAssetsUrl() {
  * leur en-tête ni leur pied illustrés, et rien ne le signale.
  */
 export function checkMailAssetsUrl() {
-  if (process.env.NODE_ENV === "production" && !/^https?:\/\//.test(defaultAssetsUrl())) {
+  if (process.env.NODE_ENV === 'production' && !/^https?:\/\//.test(defaultAssetsUrl())) {
     console.warn(
       `⚠️ Mails : l'adresse du décor (${defaultAssetsUrl()}) n'est pas absolue. Définissez MAIL_ASSETS_URL (ou FRONT_URL) pour que les images des mails s'affichent.`,
     );
@@ -116,9 +113,9 @@ export async function renderMail(templateName, data = {}) {
     year: new Date().getFullYear(),
   });
 
-  const { html, errors } = await mjml2html(mjmlSource, { validationLevel: "soft" });
+  const { html, errors } = await mjml2html(mjmlSource, { validationLevel: 'soft' });
   if (errors?.length) {
-    console.error(`[mail] ${templateName} : ${errors.map((e) => `${e.message} (ligne ${e.line})`).join("; ")}`);
+    console.error(`[mail] ${templateName} : ${errors.map((e) => `${e.message} (ligne ${e.line})`).join('; ')}`);
   }
   return html;
 }

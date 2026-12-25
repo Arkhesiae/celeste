@@ -1,55 +1,19 @@
 <template>
   <div class="d-flex align-center ga-1">
-    <v-icon v-if="prependIcon" size="small" class=""> mdi-chevron-down </v-icon>
-    <span :style="'color :' + getStatusColor(status) + ' !important'" class="text-title-small id font-weight-medium">{{
-      getStatusLabel(status)
-    }}</span>
+    <v-icon size="small"> mdi-chevron-down </v-icon>
+    <span :class="`text-${current.color}`" class="text-title-small font-weight-medium">{{ current.label }}</span>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { ticketStatus } from '@/utils/ticketLabels';
+
+const props = defineProps({
   status: {
     type: String,
     required: true,
   },
-  size: {
-    type: String,
-    default: 'small',
-  },
-  prependIcon: {
-    type: Boolean,
-    default: true,
-  },
 });
 
-defineEmits(['status-updated']);
-
-const getStatusColor = (status) => {
-  switch (status) {
-    case 'new':
-      return 'rgba(var(--v-theme-primary),1)';
-    case 'in_progress':
-      return 'rgba(var(--v-theme-secondary),1)';
-    case 'done':
-      return 'rgba(var(--v-theme-done),1)';
-    case 'closed':
-      return 'rgba(100,100,100,1)';
-    default:
-      return 'rgba(100,100,100,1)';
-  }
-};
-
-const getStatusLabel = (status) => {
-  switch (status) {
-    case 'new':
-      return 'A traiter';
-    case 'in_progress':
-      return 'En cours';
-    case 'done':
-      return 'Traité';
-    case 'closed':
-      return 'Fermé';
-  }
-};
+const current = computed(() => ticketStatus(props.status));
 </script>

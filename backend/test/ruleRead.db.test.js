@@ -58,25 +58,45 @@ after(async () => {
 
 const makeUser = async (centerId, extra = {}) =>
   User.create({
-    name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
-    registrationStatus: 'verified', centerId, ...extra,
+    name: 'U',
+    lastName: 'V',
+    email: `${new mongoose.Types.ObjectId()}@x.fr`,
+    password: await bcrypt.hash('x', 4),
+    registrationStatus: 'verified',
+    centerId,
+    ...extra,
   });
 
 const send = async (method, path, user, body) => {
   const headers = { 'Content-Type': 'application/json' };
-  if (user) headers.Authorization = `Bearer ${generateAccessToken({ userId: user._id, isAdmin: !!user.isAdmin, adminType: user.adminType, centerId: user.centerId })}`;
+  if (user)
+    headers.Authorization = `Bearer ${generateAccessToken({ userId: user._id, isAdmin: !!user.isAdmin, adminType: user.adminType, centerId: user.centerId })}`;
   const response = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
   return { status: response.status, body: await response.json().catch(() => null) };
 };
 const get = (path, user) => send('GET', path, user);
 
-test('rules are read for the caller\'s center only, and only the master sees every center', async (t) => {
+test("rules are read for the caller's center only, and only the master sees every center", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({
+    name: 'A',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
+  const centerB = await Center.create({
+    name: 'B',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
   await Rule.create({
-    name: 'Points', defaultValue: 10,
-    adminValues: [{ centerId: centerA._id, value: 20 }, { centerId: centerB._id, value: 30 }],
+    name: 'Points',
+    defaultValue: 10,
+    adminValues: [
+      { centerId: centerA._id, value: 20 },
+      { centerId: centerB._id, value: 30 },
+    ],
   });
   const userA = await makeUser(centerA._id);
   const adminA = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });
@@ -109,8 +129,16 @@ test('rules are read for the caller\'s center only, and only the master sees eve
 
 test('only an administrator of the center, or the master, changes the rules of a center', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const [centerA, centerB] = await Promise.all(['C', 'D'].map((name) =>
-    Center.create({ name, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' })));
+  const [centerA, centerB] = await Promise.all(
+    ['C', 'D'].map((name) =>
+      Center.create({
+        name,
+        OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+        type: 'app',
+        timeZone: 'Europe/Paris',
+      }),
+    ),
+  );
   await Rule.create({ name: 'Mailing test', defaultValue: 1, adminValues: [{ centerId: centerA._id, value: 2 }] });
   const member = await makeUser(centerA._id);
   const admin = await makeUser(centerA._id, { isAdmin: true, adminType: 'local' });

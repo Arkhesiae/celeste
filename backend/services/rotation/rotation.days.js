@@ -20,30 +20,30 @@ const isShiftPoints = (value) => Number.isInteger(value) && value >= 0 && value 
  * @param {string} [label] - nom du jour dans le message d'erreur
  */
 export const assertRotationDay = (day, label = 'Jour') => {
-    const refuse = (message) => {
-        throw new AppError(`${label} : ${message}`, 400);
-    };
+  const refuse = (message) => {
+    throw new AppError(`${label} : ${message}`, 400);
+  };
 
-    if (!isObject(day)) refuse('données invalides');
-    if (!isFilledText(day.name)) refuse('le nom est requis');
-    if (day.type !== 'work' && day.type !== 'rest') refuse('type inconnu (travail ou repos attendu)');
-    if (!isOptionalBoolean(day.optional)) refuse('le caractère optionnel est invalide');
-    if (day.order !== undefined && day.order !== null && !(Number.isInteger(day.order) && day.order > 0)) {
-        refuse('la position est invalide');
-    }
-    if (day.type === 'rest') return;
+  if (!isObject(day)) refuse('données invalides');
+  if (!isFilledText(day.name)) refuse('le nom est requis');
+  if (day.type !== 'work' && day.type !== 'rest') refuse('type inconnu (travail ou repos attendu)');
+  if (!isOptionalBoolean(day.optional)) refuse('le caractère optionnel est invalide');
+  if (day.order !== undefined && day.order !== null && !(Number.isInteger(day.order) && day.order > 0)) {
+    refuse('la position est invalide');
+  }
+  if (day.type === 'rest') return;
 
-    if (!hasHours(day.default)) refuse('un jour de travail doit avoir un début et une fin au format HH:MM');
-    if (!isOptionalBoolean(day.default.endsNextDay)) refuse('la fin le lendemain est invalide');
-    if (day.default.points !== undefined && day.default.points !== null && !isShiftPoints(day.default.points)) {
-        refuse(`les points doivent être un nombre entier de 0 à ${MAX_SHIFT_POINTS}`);
-    }
+  if (!hasHours(day.default)) refuse('un jour de travail doit avoir un début et une fin au format HH:MM');
+  if (!isOptionalBoolean(day.default.endsNextDay)) refuse('la fin le lendemain est invalide');
+  if (day.default.points !== undefined && day.default.points !== null && !isShiftPoints(day.default.points)) {
+    refuse(`les points doivent être un nombre entier de 0 à ${MAX_SHIFT_POINTS}`);
+  }
 
-    const variations = day.variations ?? [];
-    if (!Array.isArray(variations)) refuse('les variantes sont invalides');
-    for (const variation of variations) {
-        if (!isFilledText(variation?.name)) refuse('chaque variante doit avoir un nom');
-        if (!hasHours(variation)) refuse('chaque variante doit avoir un début et une fin au format HH:MM');
-        if (!isOptionalBoolean(variation.endsNextDay)) refuse("la fin le lendemain d'une variante est invalide");
-    }
+  const variations = day.variations ?? [];
+  if (!Array.isArray(variations)) refuse('les variantes sont invalides');
+  for (const variation of variations) {
+    if (!isFilledText(variation?.name)) refuse('chaque variante doit avoir un nom');
+    if (!hasHours(variation)) refuse('chaque variante doit avoir un début et une fin au format HH:MM');
+    if (!isOptionalBoolean(variation.endsNextDay)) refuse("la fin le lendemain d'une variante est invalide");
+  }
 };

@@ -16,10 +16,10 @@ const getUserCount = async (req, res, next) => {
 
     if (user.adminType === 'master') {
       const userCount = await User.countDocuments();
-      res.json({ success: true, count: userCount });
+      res.json({ count: userCount });
     } else {
       const userCount = await User.countDocuments({ centerId: user.centerId });
-      res.json({ success: true, count: userCount });
+      res.json({ count: userCount });
     }
   } catch (error) {
     next(error);
@@ -29,7 +29,7 @@ const getUserCount = async (req, res, next) => {
 /** Les destinataires d'une annonce, `[{ email, name? }]` ; sans `centerId`, ceux de tous les centres */
 const getRecipients = async (testMode, centerId) => {
   if (testMode) {
-    return ["nicolas.m.gardet@gmail.com", "cress1@atcat.fr"].map((email) => ({ email }));
+    return ['nicolas.m.gardet@gmail.com', 'cress1@atcat.fr'].map((email) => ({ email }));
   }
 
   const users = await User.find({
@@ -37,8 +37,10 @@ const getRecipients = async (testMode, centerId) => {
     email: { $exists: true, $ne: '' },
     'preferences.emails.all': { $ne: false },
     'preferences.emails.categories.announcements': { $ne: false },
-    ...activeAccount()
-  }).select('email name').lean();
+    ...activeAccount(),
+  })
+    .select('email name')
+    .lean();
   return users.map(({ email, name }) => ({ email, name }));
 };
 
@@ -60,7 +62,7 @@ const sendAnnouncement = async (req, res, next) => {
     const recipients = await getRecipients(testMode, centerId);
 
     if (recipients.length === 0) {
-      throw new AppError('Aucun utilisateur trouvé pour l\'envoi', 404);
+      throw new AppError("Aucun utilisateur trouvé pour l'envoi", 404);
     }
 
     const center = centerId ? await Center.findById(centerId) : null;
@@ -88,9 +90,9 @@ const sendAnnouncement = async (req, res, next) => {
         total: results.total,
         sent: results.sent,
         failed: results.failed,
-        errors: results.errors
+        errors: results.errors,
       },
-      testMode
+      testMode,
     });
 
     await announcement.save();
@@ -103,17 +105,13 @@ const sendAnnouncement = async (req, res, next) => {
       totalRecipients: results.total,
       sent: results.sent,
       failed: results.failed,
-      testMode
+      testMode,
     });
 
     res.json({
-      success: true,
-      message: testMode
-        ? 'Email de test envoyé avec succès'
-        : `Annonce envoyée à ${results.sent} utilisateurs`,
-      results
+      message: testMode ? 'Email de test envoyé avec succès' : `Annonce envoyée à ${results.sent} utilisateurs`,
+      results,
     });
-
   } catch (error) {
     next(error);
   }
@@ -145,31 +143,22 @@ const getHistory = async (req, res, next) => {
 
     const visible = announcementsVisibleTo(req.user);
     const [announcements, total] = await Promise.all([
-      Announcement.find(visible)
-        .sort(sort)
-        .skip(skip)
-        .limit(parseInt(limit))
-        .lean(),
-      Announcement.countDocuments(visible)
+      Announcement.find(visible).sort(sort).skip(skip).limit(parseInt(limit)).lean(),
+      Announcement.countDocuments(visible),
     ]);
 
     res.json({
-      success: true,
       history: hideOtherCentersAddresses(announcements, req.user),
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
         total,
-        pages: Math.ceil(total / limit)
-      }
+        pages: Math.ceil(total / limit),
+      },
     });
   } catch (error) {
     next(error);
   }
 };
 
-export {
-  getUserCount,
-  sendAnnouncement,
-  getHistory
-}; 
+export { getUserCount, sendAnnouncement, getHistory };

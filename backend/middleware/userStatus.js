@@ -21,29 +21,39 @@ import { isActiveAccount } from '../utils/accounts.js';
 
 /** Refuse un compte désactivé. `user` : document ou objet simple avec `isActive` ; un compte introuvable est refusé aussi. */
 export const assertUserActive = (user) => {
-    if (!isActiveAccount(user)) {
-        throw new AppError('Ce compte est désactivé. Contactez un administrateur de votre centre.', 403, 'ACCOUNT_INACTIVE');
-    }
+  if (!isActiveAccount(user)) {
+    throw new AppError(
+      'Ce compte est désactivé. Contactez un administrateur de votre centre.',
+      403,
+      'ACCOUNT_INACTIVE',
+    );
+  }
 };
 
 export const verifyUserActive = async (req, res, next) => {
-    try {
-        const user = await User.findById(req.user?.userId).select('isActive pendingCenterTransfer').lean();
-        assertUserActive(user);
-        req.accountStatus = user;
-        next();
-    } catch (err) {
-        next(err);
-    }
+  try {
+    const user = await User.findById(req.user?.userId).select('isActive pendingCenterTransfer').lean();
+    assertUserActive(user);
+    req.accountStatus = user;
+    next();
+  } catch (err) {
+    next(err);
+  }
 };
 
 /** À poser sur les routes qui modifient des données : refuse un utilisateur dont la mutation vers un autre centre est en attente. */
 export const hasNoPendingCenterTransfer = (req, res, next) => {
-    if (!req.accountStatus) {
-        return next(new AppError('Etat du compte non chargé : verifyToken doit précéder.', 500));
-    }
-    if (req.accountStatus.pendingCenterTransfer) {
-        return next(new AppError('Votre demande de mutation est en attente : vous pouvez consulter vos données mais pas les modifier.', 403, 'CENTER_TRANSFER_PENDING'));
-    }
-    next();
+  if (!req.accountStatus) {
+    return next(new AppError('Etat du compte non chargé : verifyToken doit précéder.', 500));
+  }
+  if (req.accountStatus.pendingCenterTransfer) {
+    return next(
+      new AppError(
+        'Votre demande de mutation est en attente : vous pouvez consulter vos données mais pas les modifier.',
+        403,
+        'CENTER_TRANSFER_PENDING',
+      ),
+    );
+  }
+  next();
 };

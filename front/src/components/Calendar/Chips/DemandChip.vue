@@ -1,26 +1,3 @@
-<script setup>
-import { getDemandIcon } from '@/utils/demandToIcon';
-import { useAuthStore } from '@/stores/authStore';
-import { useDirectory } from '@/queries/users';
-
-const authStore = useAuthStore();
-const { getUser } = useDirectory();
-const props = defineProps({
-  demand: { type: Object, required: true },
-  text: { type: String },
-
-  order: { type: Number, required: true },
-});
-
-const acceptedAsPoster = computed(() => {
-  return props.demand.status === 'accepted' && props.demand.posterId === authStore.userData.userId;
-});
-
-const accepterUser = computed(() => {
-  return getUser(props.demand.accepterId);
-});
-</script>
-
 <template>
   <div
     :style="`z-index: ${props.order}; transform: translateY(${(props.order - 1) * -5}px); box-shadow: 0 2px 1px 0px rgba(0,0,0, 0.2);`"
@@ -40,3 +17,26 @@ const accepterUser = computed(() => {
     </div>
   </div>
 </template>
+
+<script setup>
+import { getDemandIcon } from '@/utils/demandToIcon';
+import { useAuthStore } from '@/stores/authStore';
+import { useDirectory } from '@/queries/users';
+import { sameId } from '@/utils/ids';
+
+const authStore = useAuthStore();
+const { getUser } = useDirectory();
+const props = defineProps({
+  demand: { type: Object, required: true },
+  text: { type: String, default: '' },
+  order: { type: Number, required: true },
+});
+
+const acceptedAsPoster = computed(() => {
+  return props.demand.status === 'accepted' && sameId(props.demand.posterId, authStore.userData.userId);
+});
+
+const accepterUser = computed(() => {
+  return getUser(props.demand.accepterId);
+});
+</script>

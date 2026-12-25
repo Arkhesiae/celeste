@@ -41,10 +41,9 @@ export function pointsDistribution(distribution) {
 
   const curve = Array.from({ length: CURVE_POINTS + 1 }, (_, index) => {
     const x = from + ((to - from) * index) / CURVE_POINTS;
-    const density = distribution.reduce(
-      (sum, { value, count }) => sum + count * Math.exp(-0.5 * ((x - value) / bandwidth) ** 2),
-      0,
-    ) / (total * bandwidth * Math.sqrt(2 * Math.PI));
+    const density =
+      distribution.reduce((sum, { value, count }) => sum + count * Math.exp(-0.5 * ((x - value) / bandwidth) ** 2), 0) /
+      (total * bandwidth * Math.sqrt(2 * Math.PI));
     return [x, density * width];
   });
 

@@ -107,7 +107,7 @@ const DENSIFIE_ETE_DAYS = [
   restDay('R6'),
 ];
 
-async function upsertCenter () {
+async function upsertCenter() {
   let center = await Center.findOne({ OACI: CENTER.OACI });
   let created = false;
   let renamedFrom = null;
@@ -145,7 +145,7 @@ async function upsertCenter () {
   return { center, created, renamedFrom, restored };
 }
 
-async function ensureTeams (center, activationDay) {
+async function ensureTeams(center, activationDay) {
   const existing = await Team.find({ center: center._id, deleted: false });
   const byName = new Map(existing.map((t) => [t.name, t]));
   const teams = [];
@@ -176,7 +176,7 @@ async function ensureTeams (center, activationDay) {
   return { teams, created };
 }
 
-async function ensureAgents (center, teams) {
+async function ensureAgents(center, teams) {
   const passwordHash = await bcrypt.hash('user', 10);
   let created = 0;
   let repaired = 0;
@@ -185,7 +185,7 @@ async function ensureAgents (center, teams) {
     // fromDay = début de cycle (pas "aujourd'hui") : sinon J1/J2 avant une N
     // récente sont absents de la map et le contrôle 35h devient un faux compatible.
     const desiredFrom = toPlainDate(
-      team.cycleStartDate || team.startDate || todayIn().subtract({ days: 90 })
+      team.cycleStartDate || team.startDate || todayIn().subtract({ days: 90 }),
     ).toString();
 
     for (let n = 1; n <= AGENTS_PER_TEAM; n++) {
@@ -242,7 +242,7 @@ async function ensureAgents (center, teams) {
   return { created, repaired };
 }
 
-async function createShiftWithVariations (dayDef, order) {
+async function createShiftWithVariations(dayDef, order) {
   const isRest = dayDef.type === 'rest';
   const shift = await Shift.create({
     name: dayDef.name,
@@ -276,7 +276,7 @@ async function createShiftWithVariations (dayDef, order) {
   return shift;
 }
 
-async function ensureRotation (center, activationDay) {
+async function ensureRotation(center, activationDay) {
   let rotation = await Rotation.findOne({
     centerId: center._id,
     name: ROTATION_NAME,
@@ -310,7 +310,7 @@ async function ensureRotation (center, activationDay) {
 /**
  * Seed idempotent : centre LFBB (Bordeaux), équipes 1–12, agents, TDS Densifié Ete.
  */
-export async function seedDefaultConfig () {
+export async function seedDefaultConfig() {
   // Activation antérieure à "aujourd'hui" : sinon findLatestRotation renvoie null
   // pour J1/J2 avant une N du jour, et le 35h devient un faux compatible.
   const activationDay = todayIn().subtract({ days: 60 });
@@ -352,9 +352,9 @@ export async function seedDefaultConfig () {
     // LOCAL_ADMIN_PASSWORD (le secret n'est pas renvoyé). Sans cette variable, aucun compte n'est créé.
     localAdmin: process.env.LOCAL_ADMIN_PASSWORD
       ? {
-        email: `admin-${center.OACI.toLowerCase()}@celeste-app.fr`,
-        password: `<LOCAL_ADMIN_PASSWORD>-${center.OACI.toLowerCase()}`,
-      }
+          email: `admin-${center.OACI.toLowerCase()}@celeste-app.fr`,
+          password: `<LOCAL_ADMIN_PASSWORD>-${center.OACI.toLowerCase()}`,
+        }
       : { error: 'LOCAL_ADMIN_PASSWORD non défini : aucun administrateur local créé' },
   };
 }

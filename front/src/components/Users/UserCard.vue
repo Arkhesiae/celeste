@@ -12,7 +12,7 @@
           <UserAvatar :size="40" :user="user" :letter-count="2" :ring="false" color="primary" class="mr-2" />
           <div class="min-width-0">
             <div class="d-flex align-center ga-2 text-body-large">
-              {{ user.name }} {{ user.lastName.toUpperCase() }}
+              {{ fullName(user) }}
             </div>
             <div class="text-body-small text-medium-emphasis">
               {{ user.email }}
@@ -66,6 +66,8 @@ import { useAuthStore } from '@/stores/authStore';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import { useCenters } from '@/queries/centers';
 import { useAllTeams, useMyCenterTeams } from '@/queries/teams';
+import { sameId } from '@/utils/ids';
+import { fullName } from '@/utils/names';
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
@@ -80,15 +82,12 @@ defineProps({
   },
 });
 
-defineEmits(['click', 'approve', 'makeAdmin', 'removeAdmin', 'assignCenter', 'delete']);
-
-const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
-// const isLocalAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'local');
+defineEmits(['click']);
 
 const getTeamName = (team) => {
   if (!team) return 'Aucune équipe';
-  const known = isMasterAdmin.value ? allTeams.value : myTeams.value;
-  return 'Equipe ' + (known.find((t) => t._id === team)?.name ?? team);
+  const known = authStore.isMaster ? allTeams.value : myTeams.value;
+  return 'Equipe ' + (known.find((t) => sameId(t, team))?.name ?? team);
 };
 </script>
 

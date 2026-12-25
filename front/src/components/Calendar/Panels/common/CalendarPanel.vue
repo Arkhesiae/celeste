@@ -9,9 +9,9 @@
       <div class="d-flex align-center ga-1">
         <div v-for="(entry, index) in substitutionsDemands" :key="index" class="position-relative">
           <v-menu min-width="200" offset="10">
-            <template #activator="{ props }">
+            <template #activator="{ props: activatorProps }">
               <v-btn
-                v-bind="props"
+                v-bind="activatorProps"
                 color="primary"
                 icon
                 size="x-small"
@@ -116,7 +116,7 @@
             width-variant="narrow"
             :class="{ 'opacity-10': disabled }"
             flat
-            @click="$emit('openRemplaDialog', 'switch')"
+            @click="$emit('open-rempla-dialog', 'switch')"
           >
             <v-icon>mdi-swap-horizontal-hidden</v-icon>
           </v-icon-btn>
@@ -138,7 +138,7 @@
             width-variant="wide"
             rounded="xl"
             :class="{ 'opacity-10': disabled }"
-            @click="$emit('openRemplaDialog', 'substitution')"
+            @click="$emit('open-rempla-dialog', 'substitution')"
           >
             <v-icon>mdi-account-arrow-left-outline</v-icon>
           </v-icon-btn>
@@ -194,7 +194,7 @@
       color="background"
       append-icon="mdi-chevron-right"
       class="justify-space-between d-flex align-center text-title-small"
-      @click="$emit('openDrawer', 'substitutions')"
+      @click="$emit('open-drawer', 'substitutions')"
     >
       <span v-if="availableSubstitutions.length > 0 || availableSwitches.length > 0 || otherDemands.length > 0">
         Voir les demandes disponibles
@@ -228,9 +228,7 @@ import { sameDateKey, toDateKey } from '@/utils/dateKey';
 const {
   hasOwnPendingDemand,
   hasAcceptedAsPoster,
-  ownPendingHybridSubstitutions,
-  ownPendingTrueSubstitutions,
-  ownPendingTrueSwitches,
+  ownOpenDemands,
   acceptedAsAccepter: allAcceptedAsAccepter,
   acceptedAsPoster: allAcceptedAsPoster,
   availableSubstitutions: allSubstitutions,
@@ -266,7 +264,7 @@ const { fullDay } = useDayFormat();
 const formattedDate = computed(() => fullDay(props.selectedDate));
 
 const entries = ref([]);
-const emit = defineEmits(['openRemplaDialog', 'openDrawer', 'cancel', 'openAbsenceDialog', 'withdraw']);
+const emit = defineEmits(['open-rempla-dialog', 'open-drawer', 'cancel', 'open-absence-dialog', 'withdraw']);
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -370,11 +368,7 @@ const cancelEntry = () => {
 
 // ─── Demand state ───────────────────────────────────────────────────────
 
-const pendingDemand = computed(() =>
-  [...ownPendingHybridSubstitutions.value, ...ownPendingTrueSubstitutions.value, ...ownPendingTrueSwitches.value].find(
-    (d) => sameDateKey(posterDay(d), props.selectedDate),
-  ),
-);
+const pendingDemand = computed(() => ownOpenDemands.value.find((d) => sameDateKey(posterDay(d), props.selectedDate)));
 
 const acceptedAsAccepter = computed(() => {
   if (!props.selectedDate) return null;
@@ -439,12 +433,17 @@ watch(
   font-weight: bold;
   font-size: 0.75rem;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .fade-expand-enter-active,
 .fade-expand-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .fade-expand-enter-from,

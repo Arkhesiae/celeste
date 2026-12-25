@@ -130,7 +130,7 @@
           />
 
           <!-- Portée d'envoi -->
-          <v-row v-if="isMasterAdmin" class="mb-4" align="center">
+          <v-row v-if="authStore.isMaster" class="mb-4" align="center">
             <v-col cols="12" md="5">
               <v-btn
                 color="surfaceContainerHigh"
@@ -234,7 +234,6 @@ const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
-const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
 // États
 const announcementDialog = ref(false);
 const confirmDialog = ref(false);
@@ -277,7 +276,7 @@ const sendTest = () => {
     formData.value.testMode = true;
     confirmSend();
   } else {
-    snackbarStore.showNotification('Veuillez remplir tous les champs', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Veuillez remplir tous les champs');
   }
 };
 
@@ -297,7 +296,7 @@ const sendAnnouncement = () => {
     formData.value.testMode = false;
     confirmSend();
   } else {
-    snackbarStore.showNotification('Veuillez remplir tous les champs', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Veuillez remplir tous les champs');
   }
 };
 
@@ -307,11 +306,7 @@ const confirmSend = async () => {
     await announcements.sendAnnouncement(formData.value);
     announcementDialog.value = false;
   } catch (error) {
-    snackbarStore.showNotification(
-      "Erreur lors de l'envoi de l'annonce : " + error.message,
-      'error',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError("Erreur lors de l'envoi de l'annonce : " + error.message);
     console.error(error);
   }
 };
@@ -319,7 +314,7 @@ const confirmSend = async () => {
 // Lifecycle
 onMounted(async () => {
   await announcements.load();
-  if (!isMasterAdmin.value) formData.value.centerId = authStore.userData.centerId || '';
+  if (!authStore.isMaster) formData.value.centerId = authStore.userData.centerId || '';
 });
 </script>
 

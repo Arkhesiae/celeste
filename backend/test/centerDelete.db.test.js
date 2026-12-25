@@ -22,7 +22,8 @@ const URI = process.env.TEST_CENTER_DELETE_MONGO_URI || 'mongodb://127.0.0.1:270
 let available = false;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_CENTER_DELETE_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_CENTER_DELETE_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -37,7 +38,13 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-const makeCenter = (name) => Center.create({ name, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+const makeCenter = (name) =>
+  Center.create({
+    name,
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
 
 test('deleting a center deletes its rotations and teams and detaches its users, and leaves another center alone', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
@@ -48,7 +55,14 @@ test('deleting a center deletes its rotations and teams and detaches its users, 
   const teamOfDoomed = await Team.create({ name: '1', center: doomed._id });
   const teamOfKept = await Team.create({ name: '1', center: kept._id });
   const makeUser = async (centerId, label) =>
-    User.create({ name: label, lastName: 'T', email: `${label}@x.fr`, password: await bcrypt.hash('x', 4), registrationStatus: 'verified', centerId });
+    User.create({
+      name: label,
+      lastName: 'T',
+      email: `${label}@x.fr`,
+      password: await bcrypt.hash('x', 4),
+      registrationStatus: 'verified',
+      centerId,
+    });
   const userOfDoomed = await makeUser(doomed._id, 'a');
   const userOfKept = await makeUser(kept._id, 'b');
 
@@ -57,7 +71,11 @@ test('deleting a center deletes its rotations and teams and detaches its users, 
   assert.equal(failure, undefined);
 
   assert.equal((await Center.findById(doomed._id)).deleted, true);
-  assert.equal((await Rotation.findById(rotationOfDoomed._id)).deleted, true, "the center's rotation is deleted (it was matched on the wrong field before)");
+  assert.equal(
+    (await Rotation.findById(rotationOfDoomed._id)).deleted,
+    true,
+    "the center's rotation is deleted (it was matched on the wrong field before)",
+  );
   assert.equal((await Team.findById(teamOfDoomed._id)).deleted, true);
   assert.equal((await User.findById(userOfDoomed._id)).centerId, undefined);
 
@@ -82,14 +100,23 @@ test('a deletion that fails on the way leaves the center in place, and running i
     const team = await Team.create({ name: '1', center: center._id });
     const members = [];
     for (const who of ['a', 'b']) {
-      members.push(await User.create({
-        name: who, lastName: 'T', email: `${who}${index}@fail.fr`, password: await bcrypt.hash('x', 4), registrationStatus: 'verified',
-        centerId: center._id, teams: [{ teamId: team._id, fromDay: '2020-01-01' }],
-      }));
+      members.push(
+        await User.create({
+          name: who,
+          lastName: 'T',
+          email: `${who}${index}@fail.fr`,
+          password: await bcrypt.hash('x', 4),
+          registrationStatus: 'verified',
+          centerId: center._id,
+          teams: [{ teamId: team._id, fromDay: '2020-01-01' }],
+        }),
+      );
     }
 
     const real = target[method];
-    target[method] = async () => { throw new Error(`failure on ${label}`); };
+    target[method] = async () => {
+      throw new Error(`failure on ${label}`);
+    };
     try {
       await assert.rejects(centerService.deleteCenter(String(center._id)), new RegExp(`failure on ${label}`), label);
     } finally {
@@ -104,7 +131,14 @@ test('a deletion that fails on the way leaves the center in place, and running i
     for (const member of members) {
       const after = await User.findById(member._id);
       assert.equal(after.centerId, undefined, label);
-      assert.deepEqual(after.teams.map((o) => [o.teamId === null, o.fromDay <= today || o.teamId === null]), [[false, true], [true, true]], `${label}: past team kept, one marker`);
+      assert.deepEqual(
+        after.teams.map((o) => [o.teamId === null, o.fromDay <= today || o.teamId === null]),
+        [
+          [false, true],
+          [true, true],
+        ],
+        `${label}: past team kept, one marker`,
+      );
     }
   }
 });

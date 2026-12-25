@@ -54,26 +54,7 @@
       <!-- Timeline -->
       <v-col cols="12" md="4">
         <div v-if="!smAndDown" :style="{ top: embedded ? '0px' : '150px', position: 'sticky' }">
-          <v-select
-            v-if="authStore.userData.adminType === 'master' && !centerId"
-            v-model="selectedCenterId"
-            :items="centers"
-            :item-props="
-              (center) => ({
-                title: center.name,
-                subtitle: center.oaci,
-              })
-            "
-            item-value="_id"
-            label="Sélectionner un centre"
-            variant="solo-filled"
-            rounded="xl"
-            class="mt-4"
-            flat
-            min-width="200px"
-            max-width="300px"
-            @update:model-value="handleCenterChange"
-          />
+          <CenterPicker v-if="!centerId" v-model="selectedCenterId" class="mt-4" />
           <v-btn
             v-if="isAdmin"
             class="mb-8"
@@ -178,7 +159,7 @@
 
     <ActivateRotationDialog
       v-model="showActivateDialog"
-      :rotationId="activateParams.rotationId"
+      :rotation-id="activateParams.rotationId"
       :time-zone="activateTimeZone"
       @on-submit="setActivationDate"
     />
@@ -202,6 +183,7 @@ import { useCenterTeams } from '@/queries/teams';
 
 import { useDisplay } from 'vuetify';
 import { pickerDayKey } from '@/utils/dateKey';
+import { sameId } from '@/utils/ids';
 
 // Page des tours de service, ou fenêtre de la page d'un centre (`centerId` : ce centre, sans choix ni titre ; `embedded` : pas de
 // boutons flottants, qui appartiennent à la page)
@@ -218,7 +200,7 @@ const props = defineProps({
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const { centers, timeZoneOf } = useCenters();
+const { timeZoneOf } = useCenters();
 const {
   saveRotation: createRotation,
   deleteRotation: removeRotation,
@@ -245,17 +227,13 @@ watch(
   error,
   (failure) => {
     if (!failure) return;
-    snackbarStore.showNotification(
-      'Erreur lors de la récupération des tours de service : ' + failure.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Erreur lors de la récupération des tours de service : ' + failure.message);
   },
   { immediate: true },
 );
 
 const isRotationActive = (rotation) => {
-  return currentActive.value && currentActive.value._id === rotation._id;
+  return currentActive.value && sameId(currentActive.value, rotation);
 };
 
 const activateParams = ref({});
@@ -280,14 +258,10 @@ const saveRotation = async (newRotation) => {
   try {
     newRotation.centerId = selectedCenterId.value;
     await createRotation(newRotation);
-    snackbarStore.showNotification('Tour de service créé', 'onPrimary', 'mdi-file-check-outline');
+    snackbarStore.showSuccess('Tour de service créé');
     closeAddDialog();
   } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la création du tour de service : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Erreur lors de la création du tour de service : ' + error.message);
   }
 };
 
@@ -310,7 +284,7 @@ const deleteRotation = async (rotationId) => {
 const confirmDelete = async () => {
   try {
     await removeRotation(rotationToDelete.value);
-    snackbarStore.showNotification('Tour de service supprimé', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Tour de service supprimé');
     showConfirmationDialog.value = false;
     rotationToDelete.value = null;
   } catch (error) {
@@ -322,11 +296,7 @@ const confirmDelete = async () => {
 const setActivationDate = async (startDate) => {
   const { rotationId } = activateParams.value;
   if (!rotationId || !startDate) {
-    snackbarStore.showNotification(
-      'Aucun tour de service ou aucune date sélectionnée',
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Aucun tour de service ou aucune date sélectionnée');
     return;
   }
   try {
@@ -346,11 +316,7 @@ const setActivationDate = async (startDate) => {
     }
     onActivationSuccess(result);
   } catch (error) {
-    snackbarStore.showNotification(
-      "Erreur lors de l'ajout de la date d'activation : " + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError("Erreur lors de l'ajout de la date d'activation : " + error.message);
   }
 };
 
@@ -377,11 +343,7 @@ const removeActivationDate = async () => {
     }
     onActivationSuccess(result);
   } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la suppression de la date : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Erreur lors de la suppression de la date : ' + error.message);
   }
 };
 
@@ -393,11 +355,7 @@ const confirmChange = async () => {
 
     onActivationSuccess(result);
   } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la confirmation du changement : ' + error.message,
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Erreur lors de la confirmation du changement : ' + error.message);
   }
 };
 
@@ -407,9 +365,9 @@ const cancelActivation = () => {
 };
 
 const onActivationSuccess = (result) => {
-  snackbarStore.showNotification(result.message, 'onSuccess', 'mdi-check');
+  snackbarStore.showSuccess(result.message);
   for (const change of result.changes) {
-    snackbarStore.showNotification(buildChangeMessage(change), 'onSuccess', 'mdi-check');
+    snackbarStore.showSuccess(buildChangeMessage(change));
   }
 };
 
@@ -430,10 +388,6 @@ const buildChangeMessage = (change) => {
 
 const closeAddDialog = () => {
   showAddDialog.value = false;
-};
-
-const handleCenterChange = (centerId) => {
-  selectedCenterId.value = centerId;
 };
 </script>
 

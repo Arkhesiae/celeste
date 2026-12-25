@@ -1,22 +1,22 @@
 <template>
   <v-menu>
-    <template #activator="{ props }">
+    <template #activator="{ props: activatorProps }">
       <v-chip
-        v-bind="props"
+        v-bind="activatorProps"
         size="x-small"
         :variant="isDarkTheme ? 'outlined' : 'tonal'"
         rounded="lg"
-        :color="getStatusColor(status)"
+        :color="current.color"
         class="cursor-pointer"
         @click.stop
       >
         <v-icon v-if="prependIcon" size="small" class="mr-1"> mdi-chevron-down </v-icon>
-        {{ getStatusLabel(status) }}
+        {{ current.label }}
       </v-chip>
     </template>
     <v-list>
       <v-list-item
-        v-for="statusOption in statusOptions"
+        v-for="statusOption in TICKET_STATUSES"
         :key="statusOption.value"
         @click="updateStatus(statusOption.value)"
       >
@@ -29,6 +29,7 @@
 <script setup>
 import { useTicketActions } from '@/queries/tickets';
 import { useSnackbarStore } from '@/stores/snackbarStore';
+import { TICKET_STATUSES, ticketStatus } from '@/utils/ticketLabels';
 import { useTheme } from 'vuetify';
 
 const { updateTicketStatus } = useTicketActions();
@@ -46,10 +47,6 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  size: {
-    type: String,
-    default: 'small',
-  },
   prependIcon: {
     type: Boolean,
     default: true,
@@ -58,35 +55,7 @@ const props = defineProps({
 
 const emit = defineEmits(['status-updated']);
 
-const statusOptions = [
-  { value: 'new', label: 'A traiter' },
-  { value: 'in_progress', label: 'En cours' },
-  { value: 'closed', label: 'Fermé' },
-];
-
-const getStatusColor = (status) => {
-  switch (status) {
-    case 'new':
-      return 'rgba(var(--v-theme-primary),1)';
-    case 'in_progress':
-      return 'rgba(var(--v-theme-secondary),1)';
-    case 'closed':
-      return 'rgba(100,100,100,1)';
-    default:
-      return 'rgba(100,100,100,1)';
-  }
-};
-
-const getStatusLabel = (status) => {
-  switch (status) {
-    case 'new':
-      return 'A traiter';
-    case 'in_progress':
-      return 'En cours';
-    case 'closed':
-      return 'Fermé';
-  }
-};
+const current = computed(() => ticketStatus(props.status));
 
 const updateStatus = async (newStatus) => {
   try {
@@ -94,17 +63,7 @@ const updateStatus = async (newStatus) => {
 
     emit('status-updated', newStatus);
   } catch (error) {
-    snackbarStore.showNotification(
-      'Erreur lors de la mise à jour du statut : ' + error.message,
-      'onError',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError('Erreur lors de la mise à jour du statut : ' + error.message);
   }
 };
 </script>
-
-<style scoped>
-.cursor-pointer {
-  cursor: pointer;
-}
-</style>

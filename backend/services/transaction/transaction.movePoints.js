@@ -12,19 +12,19 @@ import { AppError } from '../../error/AppError.js';
  * @throws {AppError} `INSUFFICIENT_BALANCE` (400) ou `USER_NOT_FOUND` (404)
  */
 export const movePoints = async ({ senderId, receiverId, amount }, { session }) => {
-    if (!session) throw new Error('movePoints doit être appelé dans une transaction');
-    const missingUser = () => new AppError('Utilisateur non trouvé', 404, 'USER_NOT_FOUND');
+  if (!session) throw new Error('movePoints doit être appelé dans une transaction');
+  const missingUser = () => new AppError('Utilisateur non trouvé', 404, 'USER_NOT_FOUND');
 
-    const debit = await User.updateOne(
-        { _id: senderId, points: { $gte: MIN_POINTS_BALANCE + amount } },
-        { $inc: { points: -amount } },
-        { session },
-    );
-    if (!debit.matchedCount) {
-        if (!await User.exists({ _id: senderId }).session(session)) throw missingUser();
-        throw new AppError('Solde insuffisant', 400, 'INSUFFICIENT_BALANCE');
-    }
+  const debit = await User.updateOne(
+    { _id: senderId, points: { $gte: MIN_POINTS_BALANCE + amount } },
+    { $inc: { points: -amount } },
+    { session },
+  );
+  if (!debit.matchedCount) {
+    if (!(await User.exists({ _id: senderId }).session(session))) throw missingUser();
+    throw new AppError('Solde insuffisant', 400, 'INSUFFICIENT_BALANCE');
+  }
 
-    const credit = await User.updateOne({ _id: receiverId }, { $inc: { points: amount } }, { session });
-    if (!credit.matchedCount) throw missingUser();
+  const credit = await User.updateOne({ _id: receiverId }, { $inc: { points: amount } }, { session });
+  if (!credit.matchedCount) throw missingUser();
 };

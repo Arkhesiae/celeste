@@ -5,10 +5,9 @@ export const getActiveBanners = async (req, res, next) => {
   try {
     const { userId, centerId } = req.user;
 
-    const { permanentBanners, nonPermanentBanners } =
-      await bannerService.getActiveBanners(userId, centerId ?? null);
+    const { permanentBanners, nonPermanentBanners } = await bannerService.getActiveBanners(userId, centerId ?? null);
 
-    res.json({ success: true, permanentBanners, nonPermanentBanners });
+    res.json({ permanentBanners, nonPermanentBanners });
   } catch (err) {
     next(err);
   }
@@ -17,7 +16,7 @@ export const getActiveBanners = async (req, res, next) => {
 export const acknowledgeBanner = async (req, res, next) => {
   try {
     await bannerService.acknowledgeBanner(req.params.id, req.user.userId);
-    res.json({ success: true, message: 'Bannière acquittée' });
+    res.json({ message: 'Bannière acquittée' });
   } catch (err) {
     next(err);
   }
@@ -32,7 +31,7 @@ export const getAllBanners = async (req, res, next) => {
 
     const result = await bannerService.getAllBanners({ page, limit, sortBy, sortOrder, centerId });
 
-    res.json({ success: true, ...result });
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -55,10 +54,10 @@ export const createBanner = async (req, res, next) => {
 
     const banner = await bannerService.createBanner(
       { title, message, type, isPermanent, isActive, isGlobal, centerId, expiresAt },
-      req.user.userId
+      req.user.userId,
     );
 
-    res.status(201).json({ success: true, banner });
+    res.status(201).json({ message: 'Bannière créée', banner });
   } catch (err) {
     next(err);
   }
@@ -74,10 +73,17 @@ export const updateBanner = async (req, res, next) => {
     }
 
     const banner = await bannerService.updateBanner(req.params.id, {
-      title, message, type, isPermanent, isActive, isGlobal, centerId, expiresAt,
+      title,
+      message,
+      type,
+      isPermanent,
+      isActive,
+      isGlobal,
+      centerId,
+      expiresAt,
     });
 
-    res.json({ success: true, banner });
+    res.json({ message: 'Bannière mise à jour', banner });
   } catch (err) {
     next(err);
   }
@@ -86,7 +92,7 @@ export const updateBanner = async (req, res, next) => {
 export const deleteBanner = async (req, res, next) => {
   try {
     await bannerService.deleteBanner(req.params.id);
-    res.json({ success: true, message: 'Bannière supprimée' });
+    res.json({ message: 'Bannière supprimée' });
   } catch (err) {
     next(err);
   }

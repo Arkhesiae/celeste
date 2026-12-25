@@ -22,7 +22,8 @@ const URI = process.env.TEST_POINTS_MONGO_URI || 'mongodb://127.0.0.1:27017/cele
 let available = false;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_POINTS_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_POINTS_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -39,8 +40,13 @@ after(async () => {
 
 const makeUser = async (name, points) =>
   User.create({
-    name, lastName: 'Test', email: `${name.toLowerCase()}-${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
-    registrationStatus: 'verified', centerId: new mongoose.Types.ObjectId(), points,
+    name,
+    lastName: 'Test',
+    email: `${name.toLowerCase()}-${new mongoose.Types.ObjectId()}@x.fr`,
+    password: await bcrypt.hash('x', 4),
+    registrationStatus: 'verified',
+    centerId: new mongoose.Types.ObjectId(),
+    points,
   });
 
 /** Exécute `action` et rend les adresses auxquelles un mail est parti (traces « Email envoyé à » du transporteur console) */
@@ -64,7 +70,14 @@ test('transfert différé manuel exécuté : les points bougent, le receveur est
   if (!available) return t.skip('MongoDB indisponible');
   const sender = await makeUser('Alex', 20);
   const receiver = await makeUser('Camille', 0);
-  await PointTransfer.create({ sender: sender._id, receiver: receiver._id, amount: 5, type: 'transfer', status: 'pending', effectiveDate: yesterday() });
+  await PointTransfer.create({
+    sender: sender._id,
+    receiver: receiver._id,
+    amount: 5,
+    type: 'transfer',
+    status: 'pending',
+    effectiveDate: yesterday(),
+  });
 
   const mailed = await mailedDuring(() => processPendingTransactions());
 
@@ -73,12 +86,18 @@ test('transfert différé manuel exécuté : les points bougent, le receveur est
   assert.equal((await User.findById(receiver._id)).points, 5);
 });
 
-test('transfert différé lié à une demande qui n\'est plus acceptée : annulé, les deux sont prévenus', async (t) => {
+test("transfert différé lié à une demande qui n'est plus acceptée : annulé, les deux sont prévenus", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const sender = await makeUser('Alex2', 20);
   const receiver = await makeUser('Camille2', 0);
   const transfer = await PointTransfer.create({
-    sender: sender._id, receiver: receiver._id, amount: 5, type: 'replacement', request: new mongoose.Types.ObjectId(), status: 'pending', effectiveDate: yesterday(),
+    sender: sender._id,
+    receiver: receiver._id,
+    amount: 5,
+    type: 'replacement',
+    request: new mongoose.Types.ObjectId(),
+    status: 'pending',
+    effectiveDate: yesterday(),
   });
 
   const mailed = await mailedDuring(() => processPendingTransactions());
@@ -88,11 +107,18 @@ test('transfert différé lié à une demande qui n\'est plus acceptée : annul�
   assert.equal((await User.findById(sender._id)).points, 20);
 });
 
-test('transfert différé dont l\'expéditeur n\'a plus le solde : annulé, les deux sont prévenus', async (t) => {
+test("transfert différé dont l'expéditeur n'a plus le solde : annulé, les deux sont prévenus", async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
   const sender = await makeUser('Alex3', -39);
   const receiver = await makeUser('Camille3', 0);
-  const transfer = await PointTransfer.create({ sender: sender._id, receiver: receiver._id, amount: 5, type: 'transfer', status: 'pending', effectiveDate: yesterday() });
+  const transfer = await PointTransfer.create({
+    sender: sender._id,
+    receiver: receiver._id,
+    amount: 5,
+    type: 'transfer',
+    status: 'pending',
+    effectiveDate: yesterday(),
+  });
 
   const mailed = await mailedDuring(() => processPendingTransactions());
 
@@ -106,7 +132,12 @@ test('transfert immédiat : seul le receveur est prévenu', async (t) => {
   const receiver = await makeUser('Camille4', 0);
 
   const mailed = await mailedDuring(async () => {
-    await transferPoints({ fromUserId: sender._id.toString(), toUserId: receiver._id.toString(), amount: 4, description: 'Merci' });
+    await transferPoints({
+      fromUserId: sender._id.toString(),
+      toUserId: receiver._id.toString(),
+      amount: 4,
+      description: 'Merci',
+    });
     await new Promise((resolve) => setTimeout(resolve, 300)); // l'envoi n'est pas attendu par le service
   });
 
@@ -123,8 +154,14 @@ test('un virement saisi est toujours immédiat et de type « transfer » : date 
     let sent = null;
     await userController.transferPoints(
       { body: { toUserId: receiver._id.toString(), amount: 4, ...body }, user: { userId: sender._id.toString() } },
-      { json: (value) => { sent = value; } },
-      (value) => { error = value; },
+      {
+        json: (value) => {
+          sent = value;
+        },
+      },
+      (value) => {
+        error = value;
+      },
     );
     await new Promise((resolve) => setTimeout(resolve, 300)); // l'envoi du mail n'est pas attendu
     return { error, sent };
@@ -144,8 +181,16 @@ test('un virement saisi est toujours immédiat et de type « transfer » : date 
 
 const balancesOf = async (...users) => Promise.all(users.map(async (user) => (await User.findById(user._id)).points));
 const dueTransfer = (sender, receiver, amount) =>
-  PointTransfer.create({ sender: sender._id, receiver: receiver._id, amount, type: 'transfer', status: 'pending', effectiveDate: yesterday() });
-const send = (sender, receiver, amount) => transferPoints({ fromUserId: String(sender._id), toUserId: String(receiver._id), amount });
+  PointTransfer.create({
+    sender: sender._id,
+    receiver: receiver._id,
+    amount,
+    type: 'transfer',
+    status: 'pending',
+    effectiveDate: yesterday(),
+  });
+const send = (sender, receiver, amount) =>
+  transferPoints({ fromUserId: String(sender._id), toUserId: String(receiver._id), amount });
 const quietly = async (action) => {
   const [log, error] = [console.log, console.error];
   console.log = () => {};
@@ -218,7 +263,8 @@ test('a transfer that fails half-way moves nothing; a due one stays pending and 
   const [a, b] = [await makeUser('FailA', 100), await makeUser('Refused', 0)];
   const transfer = await dueTransfer(a, b, 10);
   // La base refuse d'écrire le receveur : l'échec arrive après le débit de l'expéditeur
-  const validate = (validator) => mongoose.connection.db.command({ collMod: User.collection.collectionName, validator });
+  const validate = (validator) =>
+    mongoose.connection.db.command({ collMod: User.collection.collectionName, validator });
   await validate({ name: { $ne: 'Refused' } });
   let mailed;
   try {
@@ -237,7 +283,11 @@ test('a transfer that fails half-way moves nothing; a due one stays pending and 
   }
   assert.deepEqual(await balancesOf(a, b), [100, 0]);
   assert.equal((await PointTransfer.findById(transfer._id)).status, 'pending');
-  assert.equal(await PointTransfer.countDocuments({ sender: a._id }), 1, 'the failed transfer of the user is not recorded');
+  assert.equal(
+    await PointTransfer.countDocuments({ sender: a._id }),
+    1,
+    'the failed transfer of the user is not recorded',
+  );
   assert.deepEqual(mailed, [], 'nothing happened, nobody is told');
 
   await quietly(() => processPendingTransactions());

@@ -14,19 +14,19 @@ import { activationAt, activationTimelineOf } from '../rotation/rotation.timelin
  * @param {string} today - YYYY-MM-DD, jour du centre
  * @param {{ session?: ClientSession }} [opts]
  */
-export async function requiredTeamCount (centerId, today, { session = null } = {}) {
-    const rotations = await Rotation.find({ centerId }).select('activationDays days').session(session).lean();
-    const timeline = activationTimelineOf(rotations);
-    const applicable = [activationAt(timeline, today), ...timeline.filter((activation) => activation.day > today)];
-    return Math.max(0, ...applicable.filter(Boolean).map((activation) => activation.rotation.days?.length ?? 0));
+export async function requiredTeamCount(centerId, today, { session = null } = {}) {
+  const rotations = await Rotation.find({ centerId }).select('activationDays days').session(session).lean();
+  const timeline = activationTimelineOf(rotations);
+  const applicable = [activationAt(timeline, today), ...timeline.filter((activation) => activation.day > today)];
+  return Math.max(0, ...applicable.filter(Boolean).map((activation) => activation.rotation.days?.length ?? 0));
 }
 
 /**
  * Le manque d'équipes qu'aurait le centre avec `removed` équipes de moins.
  * @returns {Promise<{ teamsAfter: number, requiredTeams: number }|null>} `null` s'il en resterait assez
  */
-export async function teamShortageAfterRemoval (centerId, today, { removed = 1, session = null } = {}) {
-    const requiredTeams = await requiredTeamCount(centerId, today, { session });
-    const teamsAfter = await Team.countDocuments({ center: centerId, deleted: false }).session(session) - removed;
-    return teamsAfter < requiredTeams ? { teamsAfter, requiredTeams } : null;
+export async function teamShortageAfterRemoval(centerId, today, { removed = 1, session = null } = {}) {
+  const requiredTeams = await requiredTeamCount(centerId, today, { session });
+  const teamsAfter = (await Team.countDocuments({ center: centerId, deleted: false }).session(session)) - removed;
+  return teamsAfter < requiredTeams ? { teamsAfter, requiredTeams } : null;
 }

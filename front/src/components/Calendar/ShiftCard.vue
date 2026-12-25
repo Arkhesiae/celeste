@@ -163,13 +163,7 @@ const emit = defineEmits(['open-entry-dialog', 'entry-registered']);
 
 const snackbarStore = useSnackbarStore();
 const { shiftsByDay } = useShifts();
-const {
-  acceptedAsAccepter: myAcceptedAsAccepter,
-  acceptedAsPoster: myAcceptedAsPoster,
-  ownPendingHybridSubstitutions,
-  ownPendingTrueSubstitutions,
-  ownPendingTrueSwitches,
-} = useDemands();
+const { acceptedAsAccepter: myAcceptedAsAccepter, acceptedAsPoster: myAcceptedAsPoster, ownOpenDemands } = useDemands();
 const {
   deleteAssignment: sendAssignmentDeletion,
   restoreInitialShift: sendRestoration,
@@ -262,11 +256,7 @@ const dayType = computed(() => {
 const hasNoDemand = computed(() => {
   const acceptedAsAccepter = myAcceptedAsAccepter.value.filter((d) => sameDateKey(posterDay(d), props.date));
   const acceptedAsPoster = myAcceptedAsPoster.value.filter((d) => sameDateKey(posterDay(d), props.date));
-  const pendingDemand = [
-    ...ownPendingHybridSubstitutions.value,
-    ...ownPendingTrueSubstitutions.value,
-    ...ownPendingTrueSwitches.value,
-  ].find((d) => sameDateKey(posterDay(d), props.date));
+  const pendingDemand = ownOpenDemands.value.find((d) => sameDateKey(posterDay(d), props.date));
   return !pendingDemand && !acceptedAsPoster?.length && !acceptedAsAccepter?.length;
 });
 
@@ -377,11 +367,7 @@ const mddaLoading = ref(false);
 const openMddaDialog = () => {
   const shiftId = vacation.value?.shiftData?.shift?._id;
   if (!dateKey.value || !shiftId) {
-    snackbarStore.showNotification(
-      'Impossible de créer la MDDA : vacation introuvable',
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Impossible de créer la MDDA : vacation introuvable');
     return;
   }
   showMddaDialog.value = true;
@@ -392,11 +378,7 @@ const confirmMdda = async ({ startTime, endTime }) => {
   const teamId = resolveTeamId(vacation.value?.shiftData?.team);
 
   if (!dateKey.value || !shiftId) {
-    snackbarStore.showNotification(
-      'Impossible de créer la MDDA : vacation introuvable',
-      'onError',
-      'mdi-alert-circle-outline',
-    );
+    snackbarStore.showError('Impossible de créer la MDDA : vacation introuvable');
     return;
   }
 

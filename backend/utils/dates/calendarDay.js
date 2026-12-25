@@ -4,10 +4,10 @@ import { DAY_MS, DEFAULT_TIME_ZONE } from './constants.js';
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 const fromInstant = (epochMs, timeZone) => {
-    if (epochMs % DAY_MS === 0) {
-        return Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO('UTC').toPlainDate();
-    }
-    return Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timeZone).toPlainDate();
+  if (epochMs % DAY_MS === 0) {
+    return Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO('UTC').toPlainDate();
+  }
+  return Temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timeZone).toPlainDate();
 };
 
 /**
@@ -31,19 +31,20 @@ const fromInstant = (epochMs, timeZone) => {
  * @returns {Temporal.PlainDate|null} null si la valeur n'est pas une date valide
  */
 export const toCalendarDay = (value, timeZone = DEFAULT_TIME_ZONE) => {
-    try {
-        if (value instanceof Temporal.PlainDate) return value;
-        if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : fromInstant(value.getTime(), timeZone);
+  try {
+    if (value instanceof Temporal.PlainDate) return value;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : fromInstant(value.getTime(), timeZone);
 
-        if (typeof value === 'string') {
-            const text = value.trim();
-            if (DAY_ONLY.test(text)) return Temporal.PlainDate.from(text);
-            // Avec décalage ou Z : un instant. Sans : une date-heure locale, dont on garde le jour écrit.
-            if (/(Z|[+-]\d{2}:?\d{2})$/i.test(text)) return fromInstant(Temporal.Instant.from(text).epochMilliseconds, timeZone);
-            return Temporal.PlainDateTime.from(text).toPlainDate();
-        }
-    } catch {
-        return null;
+    if (typeof value === 'string') {
+      const text = value.trim();
+      if (DAY_ONLY.test(text)) return Temporal.PlainDate.from(text);
+      // Avec décalage ou Z : un instant. Sans : une date-heure locale, dont on garde le jour écrit.
+      if (/(Z|[+-]\d{2}:?\d{2})$/i.test(text))
+        return fromInstant(Temporal.Instant.from(text).epochMilliseconds, timeZone);
+      return Temporal.PlainDateTime.from(text).toPlainDate();
     }
+  } catch {
     return null;
+  }
+  return null;
 };

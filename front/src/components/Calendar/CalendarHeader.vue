@@ -13,28 +13,28 @@
       </div>
 
       <v-slide-x-reverse-transition>
-        <v-btn v-if="!isCurrentMonthAndYear" icon variant="text" class="ml-2" @click="emit('goToToday')">
+        <v-btn v-if="!isCurrentMonthAndYear" icon variant="text" class="ml-2" @click="emit('go-to-today')">
           <v-icon>mdi-undo</v-icon>
         </v-btn>
       </v-slide-x-reverse-transition>
     </div>
 
     <div class="d-flex align-center">
-      <v-btn icon variant="text" class="mx-2" @click="emit('navigateMonth', -1)">
+      <v-btn icon variant="text" class="mx-2" @click="emit('navigate-month', -1)">
         <v-icon>mdi-chevron-left</v-icon>
       </v-btn>
-      <v-btn icon variant="text" @click="emit('navigateMonth', 1)">
+      <v-btn icon variant="text" @click="emit('navigate-month', 1)">
         <v-icon>mdi-chevron-right</v-icon>
       </v-btn>
     </div>
   </div>
   <!-- Indicateurs de navigation -->
   <div v-else class="calendar-indicators mx-auto mb-8" :style="smAndDown ? 'max-width : 600px' : ''">
-    <v-btn icon="mdi-chevron-left" variant="text" size="small" @click="emit('navigateMonth', -1)" />
+    <v-btn icon="mdi-chevron-left" variant="text" size="small" @click="emit('navigate-month', -1)" />
     <div class="month-indicator">
       {{ selectedMonthName }} <span v-if="!isCurrentYear">{{ selectedYear }}</span>
     </div>
-    <v-btn icon="mdi-chevron-right" variant="text" size="small" @click="emit('navigateMonth', 1)" />
+    <v-btn icon="mdi-chevron-right" variant="text" size="small" @click="emit('navigate-month', 1)" />
   </div>
 </template>
 
@@ -54,7 +54,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['navigateMonth', 'goToToday']);
+const emit = defineEmits(['navigate-month', 'go-to-today']);
 
 const { smAndDown } = useDisplay();
 

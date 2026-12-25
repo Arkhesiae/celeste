@@ -252,7 +252,7 @@
             </v-col>
 
             <!-- Global / Local toggle (master admin only) -->
-            <v-col v-if="isMasterAdmin" cols="12" sm="6">
+            <v-col v-if="authStore.isMaster" cols="12" sm="6">
               <v-card color="surfaceContainer" flat class="pa-4">
                 <div class="d-flex align-center justify-space-between">
                   <div>
@@ -267,7 +267,7 @@
 
           <!-- Center picker (local mode) -->
           <v-select
-            v-if="isMasterAdmin && !form.isGlobal"
+            v-if="authStore.isMaster && !form.isGlobal"
             v-model="form.centerId"
             :items="centers"
             item-title="name"
@@ -336,21 +336,19 @@ const { centers } = useCenters();
 const snackbarStore = useSnackbarStore();
 
 /** Une action sur les bannières : son message de réussite, ou celui de l'échec ; renvoie `true` si elle a réussi */
-const runBannerAction = async (action, successMessage, failureMessage, successIcon = 'mdi-check-circle') => {
+const runBannerAction = async (action, successMessage, failureMessage) => {
   saving.value = true;
   try {
     await action();
-    if (successMessage) snackbarStore.showNotification(successMessage, 'success', successIcon);
+    if (successMessage) snackbarStore.showSuccess(successMessage);
     return true;
   } catch (error) {
-    snackbarStore.showNotification(`${failureMessage} : ${error.message}`, 'error', 'mdi-alert-circle');
+    snackbarStore.showError(`${failureMessage} : ${error.message}`);
     return false;
   } finally {
     saving.value = false;
   }
 };
-
-const isMasterAdmin = computed(() => authStore.userData.adminType === 'master');
 
 // ── Computed lists ────────────────────────────────────────────────────────
 const activeAnnouncements = computed(() => allBanners.value.filter((a) => a.isActive));
@@ -452,12 +450,7 @@ const submitForm = async () => {
         'Bannière mise à jour',
         'Erreur lors de la mise à jour',
       )
-    : await runBannerAction(
-        () => create(payload),
-        'Bannière créée avec succès',
-        'Erreur lors de la création',
-        'mdi-bullhorn',
-      );
+    : await runBannerAction(() => create(payload), 'Bannière créée avec succès', 'Erreur lors de la création');
   if (done) closeDialog();
 };
 
@@ -480,7 +473,6 @@ const executeDelete = async () => {
     () => remove(deletingAnnouncement.value._id),
     'Bannière supprimée',
     'Erreur lors de la suppression',
-    'mdi-trash-can',
   );
   if (!done) return;
   deleteDialog.value = false;

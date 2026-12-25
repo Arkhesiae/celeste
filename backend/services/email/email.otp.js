@@ -9,14 +9,19 @@ import { SENDERS, buildMail, plainText } from './email.compose.js';
  * @param {string} otp
  */
 async function sendOtpEmail(toEmail, otp) {
-  const result = await emailService.sendEmail(await buildMail({
-    from: SENDERS.otp,
-    to: toEmail,
-    subject: 'Votre code de vérification',
-    template: 'otp',
-    data: { otpCode: otp, validityMinutes: OTP_VALIDITY_MINUTES },
-    text: plainText(null, `Voici votre code de vérification : ${otp}\nIl est valable ${OTP_VALIDITY_MINUTES} minutes.`),
-  }));
+  const result = await emailService.sendEmail(
+    await buildMail({
+      from: SENDERS.otp,
+      to: toEmail,
+      subject: 'Votre code de vérification',
+      template: 'otp',
+      data: { otpCode: otp, validityMinutes: OTP_VALIDITY_MINUTES },
+      text: plainText(
+        null,
+        `Voici votre code de vérification : ${otp}\nIl est valable ${OTP_VALIDITY_MINUTES} minutes.`,
+      ),
+    }),
+  );
   // `sendEmail` ne lève jamais : un échec d'envoi se lit dans `sent`
   if (!result.sent) {
     throw new AppError("Impossible d'envoyer le code pour le moment, réessayez dans quelques instants", 502);

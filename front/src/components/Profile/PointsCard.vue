@@ -98,6 +98,8 @@ import { useBalance, useTransactions } from '@/queries/points';
 import { useDisplay } from 'vuetify';
 import { UNLIMITED_POINTS_THRESHOLD } from '@/config/limits';
 
+defineEmits(['transfer', 'show-history']);
+
 const { points } = useBalance();
 const { transactions, pendingTransactions, processedTransactions, loading: isLoading, isPending } = useTransactions();
 const { smAndDown } = useDisplay();

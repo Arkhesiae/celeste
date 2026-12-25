@@ -46,7 +46,7 @@ onMounted(async () => {
   try {
     await messageService.fetchMessages();
   } catch {
-    snackbarStore.showNotification('Erreur lors du chargement des messages', 'error', 'mdi-alert-circle');
+    snackbarStore.showError('Erreur lors du chargement des messages');
   }
 });
 </script>

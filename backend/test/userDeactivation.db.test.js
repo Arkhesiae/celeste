@@ -38,11 +38,14 @@ const mails = [];
 const realLog = console.log;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_USER_DEACTIVATION_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_USER_DEACTIVATION_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
-    await Promise.all(Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})));
+    await Promise.all(
+      Object.values(mongoose.connection.models).map((model) => model.createCollection().catch(() => {})),
+    );
     available = true;
   } catch {
     available = false;
@@ -92,42 +95,93 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   let n = 0;
   const mk = (extra = {}) => {
     n += 1;
-    return User.create({ name: `U${n}`, lastName: 'Test', email: `u${n}@deact.fr`, password, centerId: center._id, registrationStatus: 'verified', points: 100, ...extra });
+    return User.create({
+      name: `U${n}`,
+      lastName: 'Test',
+      email: `u${n}@deact.fr`,
+      password,
+      centerId: center._id,
+      registrationStatus: 'verified',
+      points: 100,
+      ...extra,
+    });
   };
   const master = await mk({ isAdmin: true, adminType: 'master' });
   const admin = await mk({ isAdmin: true, adminType: 'local' });
   const otherAdmin = await mk({ isAdmin: true, adminType: 'local' });
   const foreignAdmin = await mk({ isAdmin: true, adminType: 'local', centerId: elsewhere._id });
   const plain = await mk();
-  const [permanent, reinforced, later] = await Team.create(['A', 'B', 'C'].map((name) => ({ name, center: center._id })));
-  const occurrence = (team, from, to = null) => ({ teamId: team._id, fromDay: day(from), toDay: to === null ? null : day(to) });
+  const [permanent, reinforced, later] = await Team.create(
+    ['A', 'B', 'C'].map((name) => ({ name, center: center._id })),
+  );
+  const occurrence = (team, from, to = null) => ({
+    teamId: team._id,
+    fromDay: day(from),
+    toDay: to === null ? null : day(to),
+  });
   // Équipe permanente, renfort en cours et changement à venir
   const gone = await mk({ teams: [occurrence(permanent, -30), occurrence(reinforced, -2, 3), occurrence(later, 20)] });
   const colleague = await mk();
 
-  const demand = (posterId, offset, extra = {}) => Demand.collection.insertOne({
-    posterId, centerId: center._id, type: 'substitution', status: 'open', deleted: false, dependsOn: [], points: 10,
-    posterShift: { day: day(offset) }, ...extra,
-  }).then((result) => result.insertedId);
+  const demand = (posterId, offset, extra = {}) =>
+    Demand.collection
+      .insertOne({
+        posterId,
+        centerId: center._id,
+        type: 'substitution',
+        status: 'open',
+        deleted: false,
+        dependsOn: [],
+        points: 10,
+        posterShift: { day: day(offset) },
+        ...extra,
+      })
+      .then((result) => result.insertedId);
   const upcomingOwn = await demand(gone._id, 5);
   const pastOwn = await demand(gone._id, -5);
   const acceptedByGone = await demand(colleague._id, 6, {
-    status: 'accepted', accepterId: gone._id, accepterShift: { day: day(6) },
+    status: 'accepted',
+    accepterId: gone._id,
+    accepterShift: { day: day(6) },
   });
 
-  const earned = await PointTransfer.create({ sender: colleague._id, receiver: gone._id, amount: 7, type: 'transfer', status: 'pending', effectiveDate: utc(day(10)), request: pastOwn });
+  const earned = await PointTransfer.create({
+    sender: colleague._id,
+    receiver: gone._id,
+    amount: 7,
+    type: 'transfer',
+    status: 'pending',
+    effectiveDate: utc(day(10)),
+    request: pastOwn,
+  });
 
   // Entrées de calendrier : seules celles liées à une vacation, à venir, sont désactivées
-  const entry = (offset, shift) => CalendarEntry.collection.insertOne({
-    userId: gone._id, date: day(offset), active: true, type: 'assignment', subType: 'training', shiftData: { shift },
-  }).then((result) => result.insertedId);
+  const entry = (offset, shift) =>
+    CalendarEntry.collection
+      .insertOne({
+        userId: gone._id,
+        date: day(offset),
+        active: true,
+        type: 'assignment',
+        subType: 'training',
+        shiftData: { shift },
+      })
+      .then((result) => result.insertedId);
   const upcomingShiftEntry = await entry(8, new mongoose.Types.ObjectId());
   const pastShiftEntry = await entry(-8, new mongoose.Types.ObjectId());
   const freeEntry = await entry(9, null);
   const isActiveEntry = async (id) => (await CalendarEntry.collection.findOne({ _id: id })).active;
 
   // Le transfert lié à une demande à venir est montré avec elle ; une demande dépendante déjà terminée n'est pas annoncée
-  const tied = await PointTransfer.create({ sender: colleague._id, receiver: gone._id, amount: 3, type: 'replacement', status: 'pending', effectiveDate: utc(day(6)), request: acceptedByGone });
+  const tied = await PointTransfer.create({
+    sender: colleague._id,
+    receiver: gone._id,
+    amount: 3,
+    type: 'replacement',
+    status: 'pending',
+    effectiveDate: utc(day(6)),
+    request: acceptedByGone,
+  });
   await demand(colleague._id, 7, { status: 'completed', dependsOn: [upcomingOwn] });
 
   const path = (user) => `/user/${user._id}/deactivate`;
@@ -147,11 +201,18 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
     const preview = await call(admin, 'POST', path(gone), body);
     assert.equal(preview.status, 409);
     assert.equal(preview.body.needsApproval, true);
-    assert.deepEqual(preview.body.impact.demands.map((d) => `${d.id} ${d.action}`).sort(),
-      [`${upcomingOwn} cancel`, `${acceptedByGone} withdraw`].sort());
-    assert.deepEqual(preview.body.impact.demands.flatMap((d) => d.transfers.map((t) => `${d.id} ${t.id} ${t.amount}`)),
-      [`${acceptedByGone} ${tied._id} 3`]);
-    assert.deepEqual(preview.body.impact.entries.map((e) => e.id), [String(upcomingShiftEntry)]);
+    assert.deepEqual(
+      preview.body.impact.demands.map((d) => `${d.id} ${d.action}`).sort(),
+      [`${upcomingOwn} cancel`, `${acceptedByGone} withdraw`].sort(),
+    );
+    assert.deepEqual(
+      preview.body.impact.demands.flatMap((d) => d.transfers.map((t) => `${d.id} ${t.id} ${t.amount}`)),
+      [`${acceptedByGone} ${tied._id} 3`],
+    );
+    assert.deepEqual(
+      preview.body.impact.entries.map((e) => e.id),
+      [String(upcomingShiftEntry)],
+    );
   }
   assert.equal((await User.findById(gone._id)).isActive, true);
   assert.equal((await Demand.findById(upcomingOwn).lean()).status, 'open');
@@ -170,10 +231,25 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   assert.equal(after_.refreshTokens.length, 0);
   assert.equal(after_.points, 100);
   const teamOn = (offset) => String(getTeamAtDay(after_.teams, day(offset))?.teamId ?? null);
-  assert.deepEqual([-10, -1, 0, 2, 25].map(teamOn), [String(permanent._id), String(reinforced._id), 'null', 'null', 'null']);
-  const assign = () => call(master, 'POST', `/user/${gone._id}/assign-team`, { teamId: String(permanent._id), fromDate: day(1), confirmed: true });
+  assert.deepEqual([-10, -1, 0, 2, 25].map(teamOn), [
+    String(permanent._id),
+    String(reinforced._id),
+    'null',
+    'null',
+    'null',
+  ]);
+  const assign = () =>
+    call(master, 'POST', `/user/${gone._id}/assign-team`, {
+      teamId: String(permanent._id),
+      fromDate: day(1),
+      confirmed: true,
+    });
   assert.equal((await assign()).body.code, 'TARGET_ACCOUNT_INACTIVE');
-  assert.deepEqual(await Promise.all([upcomingShiftEntry, pastShiftEntry, freeEntry].map(isActiveEntry)), [false, true, true]);
+  assert.deepEqual(await Promise.all([upcomingShiftEntry, pastShiftEntry, freeEntry].map(isActiveEntry)), [
+    false,
+    true,
+    true,
+  ]);
   assert.notEqual((await Demand.findById(upcomingOwn).lean()).status, 'open', 'upcoming own demand is cancelled');
   assert.equal((await Demand.findById(pastOwn).lean()).status, 'open', 'the past is left alone');
   const reopened = await Demand.findById(acceptedByGone).lean();
@@ -181,17 +257,26 @@ test('désactivation : droits, aperçu, effets, connexion refusée, réactivatio
   assert.equal(reopened.accepterId ?? null, null);
   assert.equal((await PointTransfer.findById(earned._id)).status, 'pending');
   assert.equal((await PointTransfer.findById(tied._id)).status, 'cancelled', 'cancelled with its demand, as previewed');
-  assert.ok(mails.some((line) => line.includes(gone.email)), 'the deactivated person is told');
+  assert.ok(
+    mails.some((line) => line.includes(gone.email)),
+    'the deactivated person is told',
+  );
 
   // Plus de connexion ni de requête ; un mauvais mot de passe ne révèle rien
   const refused = await call(null, 'POST', '/auth/login', { email: gone.email, password: 'secret123' });
   assert.equal(refused.status, 403);
   assert.equal(refused.body.code, 'ACCOUNT_INACTIVE');
-  assert.equal((await call(null, 'POST', '/auth/login', { email: gone.email, password: 'wrong-one' })).body.code, 'INVALID_PASSWORD');
+  assert.equal(
+    (await call(null, 'POST', '/auth/login', { email: gone.email, password: 'wrong-one' })).body.code,
+    'INVALID_PASSWORD',
+  );
   assert.equal((await call(gone, 'GET', `/user/${gone._id}`)).body.code, 'ACCOUNT_INACTIVE');
 
   assert.equal((await call(admin, 'POST', path(gone), confirmed)).body.code, 'ACCOUNT_ALREADY_INACTIVE');
-  assert.equal((await call(colleague, 'POST', '/user/points/transfer', { toUserId: String(gone._id), amount: 1 })).status, 400);
+  assert.equal(
+    (await call(colleague, 'POST', '/user/points/transfer', { toUserId: String(gone._id), amount: 1 })).status,
+    400,
+  );
 
   // Un administrateur désactivé ne compte plus comme administrateur du centre
   assert.equal((await call(master, 'POST', path(otherAdmin), confirmed)).status, 200);

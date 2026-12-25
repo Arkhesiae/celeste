@@ -39,7 +39,8 @@ const day = (offset) => today.add({ days: offset }).toString();
 const occurrence = (teamId, from, to = null) => ({ teamId, fromDay: day(from), toDay: to === null ? null : day(to) });
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_TEAM_SERVICES_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_TEAM_SERVICES_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -57,9 +58,23 @@ after(async () => {
 let counter = 0;
 const makeUser = (centerId, label, teams) => {
   counter += 1;
-  return User.create({ name: label, lastName: 'T', email: `s${counter}@x.fr`, password: 'x'.repeat(20), registrationStatus: 'verified', centerId, teams });
+  return User.create({
+    name: label,
+    lastName: 'T',
+    email: `s${counter}@x.fr`,
+    password: 'x'.repeat(20),
+    registrationStatus: 'verified',
+    centerId,
+    teams,
+  });
 };
-const makeCenter = () => Center.create({ name: `S${(counter += 1)}`, OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+const makeCenter = () =>
+  Center.create({
+    name: `S${(counter += 1)}`,
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
 
 test('holdsAnyTeamFrom: what counts is the team one actually holds, not an occurrence without an end', () => {
   const [a, b] = ['a'.repeat(24), 'b'.repeat(24)];
@@ -82,7 +97,10 @@ test('a deleted team cannot be joined, by a team change or at sign-up', async (t
   const user = await makeUser(center._id, 'u', [occurrence(live._id, -10)]);
 
   for (const confirmed of [false, true]) {
-    await assert.rejects(assignTeamToUser(String(user._id), { teamId: String(gone._id), fromDate: day(1) }, { confirmed }), { status: 404 });
+    await assert.rejects(
+      assignTeamToUser(String(user._id), { teamId: String(gone._id), fromDate: day(1) }, { confirmed }),
+      { status: 404 },
+    );
   }
   assert.equal((await User.findById(user._id)).teams.length, 1);
 
@@ -111,7 +129,10 @@ test('moving a team cleans its current and future members, never its former ones
   for (const [label, history] of Object.entries(histories)) {
     const user = await makeUser(center._id, label, history);
     entries[label] = await Assignment.create({
-      userId: user._id, centerId: center._id, date: day(20), subType: 'training',
+      userId: user._id,
+      centerId: center._id,
+      date: day(20),
+      subType: 'training',
       shiftData: { shift: new mongoose.Types.ObjectId(), team: t1._id },
     });
   }
@@ -131,7 +152,8 @@ test('the grid refuses an invalid or too long period before building it', async 
   if (!available) return t.skip('MongoDB indisponible');
   const center = await makeCenter();
   const team = await Team.create({ name: '1', center: center._id });
-  const refused = (from, to) => assert.rejects(getTeamGrid(String(team._id), from, to), { status: 400 }, `${from} → ${to}`);
+  const refused = (from, to) =>
+    assert.rejects(getTeamGrid(String(team._id), from, to), { status: 400 }, `${from} → ${to}`);
   await refused('2026-02-30', '2026-03-02');
   await refused('2026-03-02', '2026-03-01');
   await refused('nope', '2026-03-01');
@@ -149,8 +171,13 @@ test('a day with only a comment gets a grid cell that carries it', async (t) => 
   const member = await makeUser(center._id, 'noted', [occurrence(team._id, -5)]);
   await DayComment.create({ userId: member._id, date: day(1), comment: 'rendez-vous' });
 
-  const { members: [row] } = await getTeamGrid(String(team._id), day(0), day(2));
-  assert.deepEqual(row.days.map((cell) => [cell.date, cell.comment, cell.commentOnly]), [[day(1), 'rendez-vous', true]]);
+  const {
+    members: [row],
+  } = await getTeamGrid(String(team._id), day(0), day(2));
+  assert.deepEqual(
+    row.days.map((cell) => [cell.date, cell.comment, cell.commentOnly]),
+    [[day(1), 'rendez-vous', true]],
+  );
 });
 
 test('the rotation in force: the latest activation on or before the day, the last one of a shared day', () => {
@@ -161,16 +188,37 @@ test('the rotation in force: the latest activation on or before the day, the las
   ];
   const timeline = activationTimelineOf([first, second, third]);
   const nameAt = (key) => activationAt(timeline, key)?.rotation.name ?? null;
-  assert.deepEqual(['2025-12-31', '2026-01-01', '2026-01-31', '2026-02-01', '2026-02-28', '2026-03-01'].map(nameAt),
-    [null, 'a', 'a', 'c', 'c', 'a']);
+  assert.deepEqual(['2025-12-31', '2026-01-01', '2026-01-31', '2026-02-01', '2026-02-28', '2026-03-01'].map(nameAt), [
+    null,
+    'a',
+    'a',
+    'c',
+    'c',
+    'a',
+  ]);
 });
 
 test('the team shift reader serves many days, together and one after the other, and agrees with the active rotation', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const center = await Center.create({ name: 'R', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris', cycleAnchorDay: '2026-01-01' });
+  const center = await Center.create({
+    name: 'R',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+    cycleAnchorDay: '2026-01-01',
+  });
   const shifts = [];
   for (const name of ['J1', 'J2', 'N1', 'N2']) {
-    shifts.push((await Shift.create({ name, order: shifts.length + 1, type: 'work', default: { startTime: '07:00', endTime: '15:00', points: 1 } }))._id);
+    shifts.push(
+      (
+        await Shift.create({
+          name,
+          order: shifts.length + 1,
+          type: 'work',
+          default: { startTime: '07:00', endTime: '15:00', points: 1 },
+        })
+      )._id,
+    );
   }
   const rotation = (name, days, from) => Rotation.create({ name, centerId: center._id, days, activationDays: [from] });
   await rotation('first', shifts.slice(0, 2), '2026-01-01');
@@ -186,7 +234,11 @@ test('the team shift reader serves many days, together and one after the other, 
   const oneByOne = [];
   for (const key of keys) oneByOne.push(await read(team, key)); // the cached reads are awaited again
   assert.deepEqual(names(oneByOne), expected, 'one after the other');
-  assert.equal((await findLatestRotation(center._id, '2026-01-04')).name, 'shared day', 'the same pick as the planning');
+  assert.equal(
+    (await findLatestRotation(center._id, '2026-01-04')).name,
+    'shared day',
+    'the same pick as the planning',
+  );
   assert.equal(await read({ ...team, cycleOffset: undefined }, '2026-01-02'), null, 'a team without a position');
   assert.equal(await read({ _id: team._id }, '2026-01-02'), null, 'a team without a center');
 });
@@ -197,8 +249,10 @@ test('cycle moves: first positions, taken day, swap, nothing to do, and a failed
   const teams = [];
   for (const name of ['1', '2', '3']) teams.push(await Team.create({ name, center: center._id }));
   const [a, b, c] = teams.map((team) => String(team._id));
-  const offsets = async () => (await Team.find({ center: center._id }).sort({ name: 1 })).map((team) => team.cycleOffset ?? null);
-  const move = (teamId, position, extra = {}) => setTeamCyclePosition(teamId, { day: position, date: day(0), ...extra });
+  const offsets = async () =>
+    (await Team.find({ center: center._id }).sort({ name: 1 })).map((team) => team.cycleOffset ?? null);
+  const move = (teamId, position, extra = {}) =>
+    setTeamCyclePosition(teamId, { day: position, date: day(0), ...extra });
 
   await move(a, 1);
   assert.equal((await Center.findById(center._id)).cycleAnchorDay, day(0), 'the first position creates the anchor');
@@ -210,10 +264,18 @@ test('cycle moves: first positions, taken day, swap, nothing to do, and a failed
   await assert.rejects(move(c, 4), { status: 400 }, 'three teams: three days');
 
   const member = await makeUser(center._id, 'member', [occurrence(teams[0]._id, -30)]);
-  const entry = await Assignment.create({ userId: member._id, centerId: center._id, date: day(5), subType: 'training', shiftData: { shift: new mongoose.Types.ObjectId(), team: teams[0]._id } });
+  const entry = await Assignment.create({
+    userId: member._id,
+    centerId: center._id,
+    date: day(5),
+    subType: 'training',
+    shiftData: { shift: new mongoose.Types.ObjectId(), team: teams[0]._id },
+  });
 
   const realBulkWrite = Team.bulkWrite;
-  Team.bulkWrite = async () => { throw new Error('forced failure'); };
+  Team.bulkWrite = async () => {
+    throw new Error('forced failure');
+  };
   try {
     await assert.rejects(move(a, 2, { swap: true, confirmed: true }), /forced failure/);
   } finally {
@@ -246,7 +308,10 @@ test('the current teams of the profile follow the same rule as the planning', as
   };
 
   const simple = await read([occurrence(a._id, -60), occurrence(b._id, -3, 4), occurrence(c._id, 10)]);
-  assert.deepEqual([simple.permanent, simple.reinforcement, simple.next, simple.all], ['a', 'b', ['c'], ['a', 'b', 'c']]);
+  assert.deepEqual(
+    [simple.permanent, simple.reinforcement, simple.next, simple.all],
+    ['a', 'b', ['c'], ['a', 'b', 'c']],
+  );
 
   // two periods of a kind start the same day: the first of the list, as in the planning
   const permanentTie = await read([occurrence(a._id, -60), occurrence(b._id, -5), occurrence(c._id, -5)]);
@@ -272,17 +337,34 @@ test('a new team from a day that already has one of the same kind replaces it', 
   const center = await makeCenter();
   const [a, b, c, d] = await Promise.all(['a', 'b', 'c', 'd'].map((name) => Team.create({ name, center: center._id })));
   const user = await makeUser(center._id, 'same', [occurrence(a._id, -60)]);
-  const assign = (team, from, to, options = {}) => assignTeamToUser(String(user._id),
-    { teamId: String(team._id), fromDate: day(from), ...(to === undefined ? {} : { toDate: day(to) }) }, { confirmed: true, ...options });
-  const stored = async () => (await User.findById(user._id)).teams.map((o) => [String(o.teamId ?? 'none'), o.fromDay, o.toDay ?? null]);
+  const assign = (team, from, to, options = {}) =>
+    assignTeamToUser(
+      String(user._id),
+      { teamId: String(team._id), fromDate: day(from), ...(to === undefined ? {} : { toDate: day(to) }) },
+      { confirmed: true, ...options },
+    );
+  const stored = async () =>
+    (await User.findById(user._id)).teams.map((o) => [String(o.teamId ?? 'none'), o.fromDay, o.toDay ?? null]);
   const id = (team) => String(team._id);
-  const ownerOn = async (offset) => getTeamAtDay((await User.findById(user._id)).teams, day(offset))?.teamId.toString() ?? null;
+  const ownerOn = async (offset) =>
+    getTeamAtDay((await User.findById(user._id)).teams, day(offset))?.teamId.toString() ?? null;
 
   await assign(b, 0);
   const second = await assign(c, 0);
-  assert.deepEqual(second.changes.map((x) => [x.from, x.to, x.oldTeam, x.newTeam]), [[day(0), null, id(b), id(c)]], 'the change is reported');
+  assert.deepEqual(
+    second.changes.map((x) => [x.from, x.to, x.oldTeam, x.newTeam]),
+    [[day(0), null, id(b), id(c)]],
+    'the change is reported',
+  );
   assert.equal(await ownerOn(0), id(c));
-  assert.deepEqual(await stored(), [[id(a), day(-60), null], [id(c), day(0), null]], 'the replaced one is gone, the past one stays');
+  assert.deepEqual(
+    await stored(),
+    [
+      [id(a), day(-60), null],
+      [id(c), day(0), null],
+    ],
+    'the replaced one is gone, the past one stays',
+  );
 
   // same team again: nothing changes and nothing piles up
   assert.deepEqual((await assign(c, 0)).changes, []);
@@ -290,40 +372,84 @@ test('a new team from a day that already has one of the same kind replaces it', 
 
   // a reinforcement does not replace the permanent team of that day, nor the other way round
   await assign(b, 0, 6);
-  assert.deepEqual((await stored()).slice(1), [[id(c), day(0), null], [id(b), day(0), day(6)]]);
+  assert.deepEqual((await stored()).slice(1), [
+    [id(c), day(0), null],
+    [id(b), day(0), day(6)],
+  ]);
   await assign(d, 0, 2);
-  assert.deepEqual((await stored()).slice(1), [[id(c), day(0), null], [id(d), day(0), day(2)]], 'one reinforcement from that day: the new one, with its own end');
+  assert.deepEqual(
+    (await stored()).slice(1),
+    [
+      [id(c), day(0), null],
+      [id(d), day(0), day(2)],
+    ],
+    'one reinforcement from that day: the new one, with its own end',
+  );
   assert.deepEqual([await ownerOn(0), await ownerOn(3)], [id(d), id(c)]);
   await assign(a, 0);
-  assert.deepEqual((await stored()).map((o) => o[0]), [id(a), id(d), id(a)], 'the reinforcement survives a permanent change');
+  assert.deepEqual(
+    (await stored()).map((o) => o[0]),
+    [id(a), id(d), id(a)],
+    'the reinforcement survives a permanent change',
+  );
 
   // pairs already stored are cleaned up by the next assignment from that day
-  await User.updateOne({ _id: user._id }, { teams: [occurrence(a._id, -60), occurrence(b._id, 5), occurrence(c._id, 5), occurrence(d._id, 9)] });
+  await User.updateOne(
+    { _id: user._id },
+    { teams: [occurrence(a._id, -60), occurrence(b._id, 5), occurrence(c._id, 5), occurrence(d._id, 9)] },
+  );
   await assign(d, 5);
-  assert.deepEqual(await stored(), [[id(a), day(-60), null], [id(d), day(9), null], [id(d), day(5), null]], 'other start days are left alone');
+  assert.deepEqual(
+    await stored(),
+    [
+      [id(a), day(-60), null],
+      [id(d), day(9), null],
+      [id(d), day(5), null],
+    ],
+    'other start days are left alone',
+  );
 
   // the "no team" marker is not an assignment: it stays, and the team of the same day wins over it
   await User.updateOne({ _id: user._id }, { teams: [occurrence(a._id, -60), occurrence(null, 0)] });
   await assign(b, 0);
   await assign(c, 0);
-  assert.deepEqual(await stored(), [[id(a), day(-60), null], ['none', day(0), null], [id(c), day(0), null]]);
+  assert.deepEqual(await stored(), [
+    [id(a), day(-60), null],
+    ['none', day(0), null],
+    [id(c), day(0), null],
+  ]);
   assert.equal(await ownerOn(0), id(c));
 
   // together with an explicit replacement of another occurrence
-  await User.updateOne({ _id: user._id }, { teams: [occurrence(a._id, -60), occurrence(b._id, 4), occurrence(c._id, 8)] });
+  await User.updateOne(
+    { _id: user._id },
+    { teams: [occurrence(a._id, -60), occurrence(b._id, 4), occurrence(c._id, 8)] },
+  );
   const planned = (await User.findById(user._id)).teams.find((o) => o.fromDay === day(8));
   await assign(d, 4, undefined, { replaceOccurrenceId: String(planned._id) });
-  assert.deepEqual(await stored(), [[id(a), day(-60), null], [id(d), day(4), null]]);
+  assert.deepEqual(await stored(), [
+    [id(a), day(-60), null],
+    [id(d), day(4), null],
+  ]);
 
   // the past stays protected: a start day in the past cannot be used to replace what was in force then
   await User.updateOne({ _id: user._id }, { teams: [occurrence(a._id, -60), occurrence(b._id, -10)] });
   await assert.rejects(assign(c, -10), { status: 400, code: 'TEAM_CHANGE_PAST' });
-  assert.deepEqual(await stored(), [[id(a), day(-60), null], [id(b), day(-10), null]]);
+  assert.deepEqual(await stored(), [
+    [id(a), day(-60), null],
+    [id(b), day(-10), null],
+  ]);
   // ... but a running reinforcement can be given a new end from its own start day, when no past day changes
   await User.updateOne({ _id: user._id }, { teams: [occurrence(a._id, -60), occurrence(b._id, -3, 2)] });
   const extended = await assign(b, -3, 7);
-  assert.deepEqual(extended.changes.map((x) => [x.from, x.to]), [[day(3), day(7)]]);
-  assert.deepEqual(await stored(), [[id(a), day(-60), null], [id(b), day(-3), day(7)]]);
+  assert.deepEqual(
+    extended.changes.map((x) => [x.from, x.to]),
+    [[day(3), day(7)]],
+  );
+  assert.deepEqual(await stored(), [
+    [id(a), day(-60), null],
+    [id(b), day(-3), day(7)],
+  ]);
 });
 
 test('replacing a team of the same day asks for confirmation when something would be cancelled, and writes nothing before it', async (t) => {
@@ -331,13 +457,22 @@ test('replacing a team of the same day asks for confirmation when something woul
   const center = await makeCenter();
   const [a, b, c] = await Promise.all(['a', 'b', 'c'].map((name) => Team.create({ name, center: center._id })));
   const user = await makeUser(center._id, 'preview', [occurrence(a._id, -60), occurrence(b._id, 2)]);
-  const entry = await Assignment.create({ userId: user._id, centerId: center._id, date: day(5), subType: 'training', shiftData: { shift: new mongoose.Types.ObjectId(), team: b._id } });
+  const entry = await Assignment.create({
+    userId: user._id,
+    centerId: center._id,
+    date: day(5),
+    subType: 'training',
+    shiftData: { shift: new mongoose.Types.ObjectId(), team: b._id },
+  });
   const before_ = JSON.stringify((await User.findById(user._id)).teams);
   const change = { teamId: String(c._id), fromDate: day(2) };
 
   const preview = await assignTeamToUser(String(user._id), change);
   assert.equal(preview.needsApproval, true);
-  assert.deepEqual([preview.changes[0].oldTeam, preview.changes[0].newTeam, preview.changes[0].entries.length], [String(b._id), String(c._id), 1]);
+  assert.deepEqual(
+    [preview.changes[0].oldTeam, preview.changes[0].newTeam, preview.changes[0].entries.length],
+    [String(b._id), String(c._id), 1],
+  );
   assert.equal(JSON.stringify((await User.findById(user._id)).teams), before_);
   assert.equal((await Assignment.findById(entry._id)).active, true);
 
@@ -351,21 +486,32 @@ test('after any sequence of assignments the latest one is in force, with one occ
   const center = await makeCenter();
   const teams = await Promise.all(['a', 'b', 'c'].map((name) => Team.create({ name, center: center._id })));
   let seed = 4242;
-  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+  const rnd = (n) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor(seed / 65536) % n;
+  };
   let checked = 0;
   for (let history = 0; history < 25; history++) {
     const user = await makeUser(center._id, `r${history}`, [occurrence(teams[0]._id, -60)]);
     for (let step = 0; step < 14; step++) {
       const team = teams[rnd(3)];
-      const from = rnd(4) * 2;                         // few start days: many collisions
+      const from = rnd(4) * 2; // few start days: many collisions
       const bounded = rnd(2) === 0;
-      await assignTeamToUser(String(user._id), { teamId: String(team._id), fromDate: day(from), ...(bounded ? { toDate: day(from + rnd(6)) } : {}) }, { confirmed: true });
+      await assignTeamToUser(
+        String(user._id),
+        { teamId: String(team._id), fromDate: day(from), ...(bounded ? { toDate: day(from + rnd(6)) } : {}) },
+        { confirmed: true },
+      );
       const occurrences = (await User.findById(user._id)).teams;
       const keys = occurrences.map((o) => `${o.fromDay}|${o.toDay ? 'reinforcement' : 'permanent'}`);
       assert.equal(new Set(keys).size, keys.length, `history ${history} step ${step}: ${keys.join(', ')}`);
       const reinforced = occurrences.some((o) => o.toDay && o.fromDay <= day(from) && o.toDay >= day(from));
       if (bounded || !reinforced) {
-        assert.equal(getTeamAtDay(occurrences, day(from))?.teamId.toString(), String(team._id), `history ${history} step ${step}: the assignment is in force on its first day`);
+        assert.equal(
+          getTeamAtDay(occurrences, day(from))?.teamId.toString(),
+          String(team._id),
+          `history ${history} step ${step}: the assignment is in force on its first day`,
+        );
         checked++;
       }
     }
@@ -392,20 +538,27 @@ test('deleting a team keeps the past, removes it from today and cleans only the 
     users[label] = await makeUser(center._id, label, history);
     for (const offset of [-1, 3, 20, 40]) {
       entries[`${label} ${offset}`] = await Assignment.create({
-        userId: users[label]._id, centerId: center._id, date: day(offset), subType: 'training',
+        userId: users[label]._id,
+        centerId: center._id,
+        date: day(offset),
+        subType: 'training',
         shiftData: { shift: new mongoose.Types.ObjectId(), team: gone._id },
       });
     }
   }
-  const stored = async () => JSON.stringify((await User.find({ centerId: center._id }).sort({ _id: 1 }).lean()).map((u) => u.teams));
+  const stored = async () =>
+    JSON.stringify((await User.find({ centerId: center._id }).sort({ _id: 1 }).lean()).map((u) => u.teams));
   const beforePreview = await stored();
 
   const preview = await previewTeamDeletion(String(gone._id));
   const entryDays = (member) => member.entries.map((e) => e.date).sort();
   assert.deepEqual(preview.members.map((m) => m.name.split(' ')[0]).sort(), ['current', 'future', 'reinforcing']);
   assert.equal(preview.shortage, null, 'no rotation: nothing needs the team');
-  assert.deepEqual(Object.fromEntries(preview.members.map((m) => [m.name.split(' ')[0], m.leftWithoutTeam])),
-    { current: true, reinforcing: false, future: false });
+  assert.deepEqual(Object.fromEntries(preview.members.map((m) => [m.name.split(' ')[0], m.leftWithoutTeam])), {
+    current: true,
+    reinforcing: false,
+    future: false,
+  });
   const previewed = Object.fromEntries(preview.members.map((m) => [m.name.split(' ')[0], entryDays(m)]));
   assert.deepEqual(previewed, { current: [day(3), day(20), day(40)], reinforcing: [day(3)], future: [day(20)] });
   assert.equal(await stored(), beforePreview, 'the preview writes nothing');
@@ -426,7 +579,8 @@ test('deleting a team keeps the past, removes it from today and cleans only the 
   assert.deepEqual(await history('former'), ['gone', 'other', 'other', 'other', 'other', 'other', 'other']);
 
   const inactive = [];
-  for (const [key, entry] of Object.entries(entries)) if (!(await Assignment.findById(entry._id)).active) inactive.push(key);
+  for (const [key, entry] of Object.entries(entries))
+    if (!(await Assignment.findById(entry._id)).active) inactive.push(key);
   assert.deepEqual(inactive.sort(), ['current 20', 'current 3', 'current 40', 'future 20', 'reinforcing 3']);
 
   await assert.rejects(deleteTeam(String(gone._id)), { status: 404 });
@@ -438,10 +592,13 @@ test('a team a rotation needs can only be deleted by the master admin, who ackno
   const center = await makeCenter();
   const teams = [];
   for (const name of ['1', '2', '3', '4']) teams.push(await Team.create({ name, center: center._id }));
-  const rotation = (length, activation) => Rotation.create({
-    name: `r${length}`, centerId: center._id, days: Array.from({ length }, () => new mongoose.Types.ObjectId()),
-    activationDays: [day(activation)],
-  });
+  const rotation = (length, activation) =>
+    Rotation.create({
+      name: `r${length}`,
+      centerId: center._id,
+      days: Array.from({ length }, () => new mongoose.Types.ObjectId()),
+      activationDays: [day(activation)],
+    });
   const local = { userId: String(new mongoose.Types.ObjectId()), adminType: 'local' };
   const master = { userId: String(new mongoose.Types.ObjectId()), adminType: 'master' };
 
@@ -453,10 +610,19 @@ test('a team a rotation needs can only be deleted by the master admin, who ackno
   await deleteTeam(String(teams[3]._id), { actor: local });
 
   // Plus aucune équipe en trop
-  await assert.rejects(previewTeamDeletion(String(teams[2]._id), { actor: local }), { status: 403, code: 'TEAM_NEEDED_BY_ROTATION' });
+  await assert.rejects(previewTeamDeletion(String(teams[2]._id), { actor: local }), {
+    status: 403,
+    code: 'TEAM_NEEDED_BY_ROTATION',
+  });
   await assert.rejects(deleteTeam(String(teams[2]._id), { actor: local, acknowledgeShortage: true }), { status: 403 });
-  assert.deepEqual((await previewTeamDeletion(String(teams[2]._id), { actor: master })).shortage, { teamsAfter: 2, requiredTeams: 3 });
-  await assert.rejects(deleteTeam(String(teams[2]._id), { actor: master }), { status: 400, code: 'TEAM_SHORTAGE_NOT_ACKNOWLEDGED' });
+  assert.deepEqual((await previewTeamDeletion(String(teams[2]._id), { actor: master })).shortage, {
+    teamsAfter: 2,
+    requiredTeams: 3,
+  });
+  await assert.rejects(deleteTeam(String(teams[2]._id), { actor: master }), {
+    status: 400,
+    code: 'TEAM_SHORTAGE_NOT_ACKNOWLEDGED',
+  });
   assert.equal((await Team.findById(teams[2]._id)).deleted, false);
   await deleteTeam(String(teams[2]._id), { actor: master, acknowledgeShortage: true });
   assert.equal((await Team.findById(teams[2]._id)).deleted, true);
@@ -475,6 +641,8 @@ test('the member list by team leaves deleted teams out, without bringing back an
   await makeUser(center._id, 'stale', [occurrence(live._id, -60), occurrence(gone._id, -30)]);
 
   const grouped = await getUsersGroupedByTeam(String(center._id));
-  assert.deepEqual(grouped.map((team) => [team.teamName, team.users.length]), [['live', 0]]);
+  assert.deepEqual(
+    grouped.map((team) => [team.teamName, team.users.length]),
+    [['live', 0]],
+  );
 });
-

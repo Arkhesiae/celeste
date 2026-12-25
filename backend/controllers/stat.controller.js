@@ -17,21 +17,14 @@ export const getStats = async (req, res, next) => {
   try {
     // Compter le nombre total d'utilisateurs
     const totalUsers = await User.countDocuments(personAccount());
-    
+
     // Compter le nombre total de centres
     const totalCenters = await Center.countDocuments();
-    
+
     // Compter le nombre total de demandes
     const totalDemands = await Demand.countDocuments();
 
-    res.json({
-      success: true,
-      data: {
-        totalUsers,
-        totalCenters,
-        totalDemands
-      }
-    });
+    res.json({ totalUsers, totalCenters, totalDemands });
   } catch (error) {
     console.error('Erreur lors de la récupération des statistiques:', error);
     next(error);

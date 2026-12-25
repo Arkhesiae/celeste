@@ -13,14 +13,14 @@ import { isNightControl } from '../../../utils/shifts/nightControl.js';
 import { withZonedBounds, wallClockIso } from '../../../utils/shifts/shiftTime.js';
 import { DEFAULT_TIME_ZONE } from '../../../utils/dates/constants.js';
 import {
-    MIN_REST_MINUTES,
-    WEEKLY_REST_MINUTES,
-    MAX_WEEKLY_WORK_MINUTES,
-    MAX_CONSECUTIVE_WORK_DAYS,
-    MIN_REST_AFTER_NIGHT_MINUTES,
-    MAX_CONSECUTIVE_NIGHT_CONTROLS,
-    MIN_REST_AFTER_TWO_NIGHTS_MINUTES,
-    WEEKLY_WINDOWS,
+  MIN_REST_MINUTES,
+  WEEKLY_REST_MINUTES,
+  MAX_WEEKLY_WORK_MINUTES,
+  MAX_CONSECUTIVE_WORK_DAYS,
+  MIN_REST_AFTER_NIGHT_MINUTES,
+  MAX_CONSECUTIVE_NIGHT_CONTROLS,
+  MIN_REST_AFTER_TWO_NIGHTS_MINUTES,
+  WEEKLY_WINDOWS,
 } from '../../../config/workRules.js';
 
 const isLater = (a, b) => Temporal.ZonedDateTime.compare(a, b) > 0;
@@ -32,10 +32,10 @@ const minutesBetween = (earlier, later) => earlier.until(later, { largestUnit: '
  * Position de la vacation cible dans un planning (clé du jour de début). La cible doit y figurer : c'est l'appelant qui
  * l'a posée à la place de ce que l'utilisateur faisait ce jour-là.
  */
-function targetIndexOf (zonedShifts, targetDate) {
-    const targetIndex = zonedShifts.findIndex(shift => shift.date === targetDate);
-    if (targetIndex === -1) throw new Error(`La vacation cible du ${targetDate} est absente du planning`);
-    return targetIndex;
+function targetIndexOf(zonedShifts, targetDate) {
+  const targetIndex = zonedShifts.findIndex((shift) => shift.date === targetDate);
+  if (targetIndex === -1) throw new Error(`La vacation cible du ${targetDate} est absente du planning`);
+  return targetIndex;
 }
 
 /**
@@ -60,29 +60,29 @@ function targetIndexOf (zonedShifts, targetDate) {
  * @returns {{ limit: string[], rest: { restBefore: number, restAfter: number }, invalidWindows35: Array, invalidWindows48: Array }}
  *   `limit` vide = compatible ; `rest` en minutes ; les fenêtres en défaut servent à l'affichage (graphique du front)
  */
-function legalLimitsFor (targetDate, shiftsSorted, timeZone = DEFAULT_TIME_ZONE) {
-    const zonedShifts = withZonedBounds(shiftsSorted, timeZone);
-    const targetIndex = targetIndexOf(zonedShifts, targetDate);
+function legalLimitsFor(targetDate, shiftsSorted, timeZone = DEFAULT_TIME_ZONE) {
+  const zonedShifts = withZonedBounds(shiftsSorted, timeZone);
+  const targetIndex = targetIndexOf(zonedShifts, targetDate);
 
-    const restAroundTarget = checkMinimumRestTime(zonedShifts, targetIndex);
-    const { restOk, invalidWindows35 } = checkWeeklyRestPeriod(zonedShifts, targetDate, true);
-    const { workOk, invalidWindows48 } = checkWeeklyWorkHours(zonedShifts, targetDate, true);
+  const restAroundTarget = checkMinimumRestTime(zonedShifts, targetIndex);
+  const { restOk, invalidWindows35 } = checkWeeklyRestPeriod(zonedShifts, targetDate, true);
+  const { workOk, invalidWindows48 } = checkWeeklyWorkHours(zonedShifts, targetDate, true);
 
-    const limit = [];
-    if (!restAroundTarget.ok) limit.push('insufficientRest');
-    if (!restOk) limit.push('35limit');
-    if (!workOk) limit.push('48hLimit');
-    if (!checkConsecutiveWorkDays(zonedShifts, targetDate).ok) limit.push('consecutiveDaysLimit');
-    if (!checkRestAfterNightControl(zonedShifts, targetDate).ok) limit.push('nightControlRestLimit');
-    if (!checkConsecutiveNightControls(zonedShifts, targetDate).ok) limit.push('consecutiveNightLimit');
-    if (!checkRestAfterTwoNightControls(zonedShifts, targetDate).ok) limit.push('restAfterTwoNightsLimit');
+  const limit = [];
+  if (!restAroundTarget.ok) limit.push('insufficientRest');
+  if (!restOk) limit.push('35limit');
+  if (!workOk) limit.push('48hLimit');
+  if (!checkConsecutiveWorkDays(zonedShifts, targetDate).ok) limit.push('consecutiveDaysLimit');
+  if (!checkRestAfterNightControl(zonedShifts, targetDate).ok) limit.push('nightControlRestLimit');
+  if (!checkConsecutiveNightControls(zonedShifts, targetDate).ok) limit.push('consecutiveNightLimit');
+  if (!checkRestAfterTwoNightControls(zonedShifts, targetDate).ok) limit.push('restAfterTwoNightsLimit');
 
-    return {
-        limit,
-        rest: { restBefore: restAroundTarget.restBefore, restAfter: restAroundTarget.restAfter },
-        invalidWindows35,
-        invalidWindows48,
-    };
+  return {
+    limit,
+    rest: { restBefore: restAroundTarget.restBefore, restAfter: restAroundTarget.restAfter },
+    invalidWindows35,
+    invalidWindows48,
+  };
 }
 
 /**
@@ -91,28 +91,28 @@ function legalLimitsFor (targetDate, shiftsSorted, timeZone = DEFAULT_TIME_ZONE)
  * @param {number} targetIndex - position de la vacation cible dans la liste
  * @returns {Object} { restBefore: number, restAfter: number, ok: boolean } (repos en minutes)
  */
-function checkMinimumRestTime (zonedShifts, targetIndex) {
-    const target = zonedShifts[targetIndex];
-    if (target.shift.type !== 'work') return { restBefore: 0, restAfter: 0, ok: true };
+function checkMinimumRestTime(zonedShifts, targetIndex) {
+  const target = zonedShifts[targetIndex];
+  if (target.shift.type !== 'work') return { restBefore: 0, restAfter: 0, ok: true };
 
-    // La liste est triée par début : les voisins sont la vacation d'avant et celle d'après. Si elles se chevauchent
-    // avec la cible, le repos est négatif donc refusé.
-    const previousShift = zonedShifts[targetIndex - 1];
-    const nextShift = zonedShifts[targetIndex + 1];
+  // La liste est triée par début : les voisins sont la vacation d'avant et celle d'après. Si elles se chevauchent
+  // avec la cible, le repos est négatif donc refusé.
+  const previousShift = zonedShifts[targetIndex - 1];
+  const nextShift = zonedShifts[targetIndex + 1];
 
-    const result = { restBefore: 0, restAfter: 0, ok: true };
+  const result = { restBefore: 0, restAfter: 0, ok: true };
 
-    if (previousShift) {
-        result.restBefore = minutesBetween(previousShift.end, target.start);
-        if (result.restBefore < MIN_REST_MINUTES) result.ok = false;
-    }
+  if (previousShift) {
+    result.restBefore = minutesBetween(previousShift.end, target.start);
+    if (result.restBefore < MIN_REST_MINUTES) result.ok = false;
+  }
 
-    if (nextShift) {
-        result.restAfter = minutesBetween(target.end, nextShift.start);
-        if (result.restAfter < MIN_REST_MINUTES) result.ok = false;
-    }
+  if (nextShift) {
+    result.restAfter = minutesBetween(target.end, nextShift.start);
+    if (result.restAfter < MIN_REST_MINUTES) result.ok = false;
+  }
 
-    return result;
+  return result;
 }
 
 /**
@@ -127,15 +127,15 @@ function checkMinimumRestTime (zonedShifts, targetIndex) {
  * @param {string} timeZone - fuseau du centre
  * @returns {Array<{ start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime }>}
  */
-function weeklyWindowsAround (targetDate, timeZone) {
-    const targetDay = Temporal.PlainDate.from(targetDate);
-    return Array.from({ length: WEEKLY_WINDOWS }, (_, windowIndex) => {
-        const firstDay = targetDay.add({ days: windowIndex - 6 });
-        return {
-            start: firstDay.toZonedDateTime(timeZone),
-            end: firstDay.add({ days: 7 }).toZonedDateTime(timeZone),
-        };
-    });
+function weeklyWindowsAround(targetDate, timeZone) {
+  const targetDay = Temporal.PlainDate.from(targetDate);
+  return Array.from({ length: WEEKLY_WINDOWS }, (_, windowIndex) => {
+    const firstDay = targetDay.add({ days: windowIndex - 6 });
+    return {
+      start: firstDay.toZonedDateTime(timeZone),
+      end: firstDay.add({ days: 7 }).toZonedDateTime(timeZone),
+    };
+  });
 }
 
 /**
@@ -144,12 +144,12 @@ function weeklyWindowsAround (targetDate, timeZone) {
  * @param {string} timeZone - fuseau du centre
  * @returns {{ start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime }}
  */
-function windowStartingOn (startDay, timeZone) {
-    const firstDay = Temporal.PlainDate.from(startDay);
-    return {
-        start: firstDay.toZonedDateTime(timeZone),
-        end: firstDay.add({ days: 7 }).toZonedDateTime(timeZone),
-    };
+function windowStartingOn(startDay, timeZone) {
+  const firstDay = Temporal.PlainDate.from(startDay);
+  return {
+    start: firstDay.toZonedDateTime(timeZone),
+    end: firstDay.add({ days: 7 }).toZonedDateTime(timeZone),
+  };
 }
 
 /**
@@ -160,23 +160,23 @@ function windowStartingOn (startDay, timeZone) {
  * @param {{ start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime }} window
  * @returns {{ minutes: number, from: Temporal.ZonedDateTime|null, to: Temporal.ZonedDateTime|null }}
  */
-function longestRestIn (zonedShifts, window) {
-    let workedUntil = window.start;
-    let longestRest = { minutes: 0, from: null, to: null };
-    const considerRest = (restStart, restEnd) => {
-        const minutes = minutesBetween(restStart, restEnd);
-        if (minutes > longestRest.minutes) longestRest = { minutes, from: restStart, to: restEnd };
-    };
+function longestRestIn(zonedShifts, window) {
+  let workedUntil = window.start;
+  let longestRest = { minutes: 0, from: null, to: null };
+  const considerRest = (restStart, restEnd) => {
+    const minutes = minutesBetween(restStart, restEnd);
+    if (minutes > longestRest.minutes) longestRest = { minutes, from: restStart, to: restEnd };
+  };
 
-    for (const shift of zonedShifts) {
-        // Hors période : finit avant elle, ou commence à sa fin ou après (un service qui commence pile à la fin de la
-        // période appartient à la période suivante)
-        if (isEarlier(shift.end, window.start) || !isEarlier(shift.start, window.end)) continue;
-        if (isLater(shift.start, workedUntil)) considerRest(workedUntil, shift.start);
-        if (isLater(shift.end, workedUntil)) workedUntil = shift.end;
-    }
-    if (isEarlier(workedUntil, window.end)) considerRest(workedUntil, window.end);
-    return longestRest;
+  for (const shift of zonedShifts) {
+    // Hors période : finit avant elle, ou commence à sa fin ou après (un service qui commence pile à la fin de la
+    // période appartient à la période suivante)
+    if (isEarlier(shift.end, window.start) || !isEarlier(shift.start, window.end)) continue;
+    if (isLater(shift.start, workedUntil)) considerRest(workedUntil, shift.start);
+    if (isLater(shift.end, workedUntil)) workedUntil = shift.end;
+  }
+  if (isEarlier(workedUntil, window.end)) considerRest(workedUntil, window.end);
+  return longestRest;
 }
 
 /**
@@ -185,14 +185,14 @@ function longestRestIn (zonedShifts, window) {
  * @param {Array} zonedShifts - vacations avec `start` / `end` (withZonedBounds)
  * @param {{ start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime }} window
  */
-function workMinutesIn (zonedShifts, window) {
-    let totalWorkMinutes = 0;
-    for (const shift of zonedShifts) {
-        const workedFrom = isLater(shift.start, window.start) ? shift.start : window.start;
-        const workedUntil = isEarlier(shift.end, window.end) ? shift.end : window.end;
-        if (isLater(workedUntil, workedFrom)) totalWorkMinutes += minutesBetween(workedFrom, workedUntil);
-    }
-    return totalWorkMinutes;
+function workMinutesIn(zonedShifts, window) {
+  let totalWorkMinutes = 0;
+  for (const shift of zonedShifts) {
+    const workedFrom = isLater(shift.start, window.start) ? shift.start : window.start;
+    const workedUntil = isEarlier(shift.end, window.end) ? shift.end : window.end;
+    if (isLater(workedUntil, workedFrom)) totalWorkMinutes += minutesBetween(workedFrom, workedUntil);
+  }
+  return totalWorkMinutes;
 }
 
 /**
@@ -212,25 +212,25 @@ function workMinutesIn (zonedShifts, window) {
  * @returns {{ restOk: boolean, invalidWindows35: Array }} fenêtres en défaut : { windowStart, windowEnd (texte lu par le
  *   front), longestRest (minutes), longestRestStart, longestRestEnd (texte ou null) }
  */
-function checkWeeklyRestPeriod (zonedShifts, targetDate, fullScan = false) {
-    const invalidWindows35 = [];
-    const timeZone = zonedShifts[targetIndexOf(zonedShifts, targetDate)].start.timeZoneId;
+function checkWeeklyRestPeriod(zonedShifts, targetDate, fullScan = false) {
+  const invalidWindows35 = [];
+  const timeZone = zonedShifts[targetIndexOf(zonedShifts, targetDate)].start.timeZoneId;
 
-    for (const window of weeklyWindowsAround(targetDate, timeZone)) {
-        const longestRest = longestRestIn(zonedShifts, window);
+  for (const window of weeklyWindowsAround(targetDate, timeZone)) {
+    const longestRest = longestRestIn(zonedShifts, window);
 
-        if (longestRest.minutes < WEEKLY_REST_MINUTES) {
-            invalidWindows35.push({
-                windowStart: wallClockIso(window.start),
-                windowEnd: wallClockIso(window.end),
-                longestRest: longestRest.minutes,
-                longestRestStart: longestRest.from === null ? null : wallClockIso(longestRest.from),
-                longestRestEnd: longestRest.to === null ? null : wallClockIso(longestRest.to),
-            });
-            if (!fullScan) break;
-        }
+    if (longestRest.minutes < WEEKLY_REST_MINUTES) {
+      invalidWindows35.push({
+        windowStart: wallClockIso(window.start),
+        windowEnd: wallClockIso(window.end),
+        longestRest: longestRest.minutes,
+        longestRestStart: longestRest.from === null ? null : wallClockIso(longestRest.from),
+        longestRestEnd: longestRest.to === null ? null : wallClockIso(longestRest.to),
+      });
+      if (!fullScan) break;
     }
-    return { restOk: invalidWindows35.length === 0, invalidWindows35 };
+  }
+  return { restOk: invalidWindows35.length === 0, invalidWindows35 };
 }
 
 /**
@@ -244,23 +244,23 @@ function checkWeeklyRestPeriod (zonedShifts, targetDate, fullScan = false) {
  * @returns {{ workOk: boolean, invalidWindows48: Array }} fenêtres en défaut : { windowStart, windowEnd (texte lu par
  *   le front), totalWorkMinutes }
  */
-function checkWeeklyWorkHours (zonedShifts, targetDate, fullScan = false) {
-    const invalidWindows48 = [];
-    const timeZone = zonedShifts[targetIndexOf(zonedShifts, targetDate)].start.timeZoneId;
+function checkWeeklyWorkHours(zonedShifts, targetDate, fullScan = false) {
+  const invalidWindows48 = [];
+  const timeZone = zonedShifts[targetIndexOf(zonedShifts, targetDate)].start.timeZoneId;
 
-    for (const window of weeklyWindowsAround(targetDate, timeZone)) {
-        const totalWorkMinutes = workMinutesIn(zonedShifts, window);
+  for (const window of weeklyWindowsAround(targetDate, timeZone)) {
+    const totalWorkMinutes = workMinutesIn(zonedShifts, window);
 
-        if (totalWorkMinutes > MAX_WEEKLY_WORK_MINUTES) {
-            invalidWindows48.push({
-                windowStart: wallClockIso(window.start),
-                windowEnd: wallClockIso(window.end),
-                totalWorkMinutes,
-            });
-            if (!fullScan) break;
-        }
+    if (totalWorkMinutes > MAX_WEEKLY_WORK_MINUTES) {
+      invalidWindows48.push({
+        windowStart: wallClockIso(window.start),
+        windowEnd: wallClockIso(window.end),
+        totalWorkMinutes,
+      });
+      if (!fullScan) break;
     }
-    return { workOk: invalidWindows48.length === 0, invalidWindows48 };
+  }
+  return { workOk: invalidWindows48.length === 0, invalidWindows48 };
 }
 
 const isWork = (zonedShift) => zonedShift?.shift?.type === 'work' || Boolean(zonedShift?.assignment);
@@ -274,15 +274,17 @@ const restMinutes = (previousShift, nextShift) => minutesBetween(previousShift.e
  * jour où elle commence.
  * @returns {Array} les vacations de la série, dans l'ordre des jours ; vide si la cible ne qualifie pas
  */
-function streakAround (zonedShifts, targetIndex, qualifies) {
-    const target = zonedShifts[targetIndex];
-    if (!qualifies(target)) return [];
-    const qualifyingByDate = new Map(zonedShifts.filter(qualifies).map(shift => [shift.date, shift]));
-    const streak = [target];
-    const targetDay = Temporal.PlainDate.from(target.date);
-    for (let day = targetDay.subtract({ days: 1 }); qualifyingByDate.has(day.toString()); day = day.subtract({ days: 1 })) streak.unshift(qualifyingByDate.get(day.toString()));
-    for (let day = targetDay.add({ days: 1 }); qualifyingByDate.has(day.toString()); day = day.add({ days: 1 })) streak.push(qualifyingByDate.get(day.toString()));
-    return streak;
+function streakAround(zonedShifts, targetIndex, qualifies) {
+  const target = zonedShifts[targetIndex];
+  if (!qualifies(target)) return [];
+  const qualifyingByDate = new Map(zonedShifts.filter(qualifies).map((shift) => [shift.date, shift]));
+  const streak = [target];
+  const targetDay = Temporal.PlainDate.from(target.date);
+  for (let day = targetDay.subtract({ days: 1 }); qualifyingByDate.has(day.toString()); day = day.subtract({ days: 1 }))
+    streak.unshift(qualifyingByDate.get(day.toString()));
+  for (let day = targetDay.add({ days: 1 }); qualifyingByDate.has(day.toString()); day = day.add({ days: 1 }))
+    streak.push(qualifyingByDate.get(day.toString()));
+  return streak;
 }
 
 /**
@@ -292,12 +294,12 @@ function streakAround (zonedShifts, targetIndex, qualifies) {
  * @param {string} targetDate - jour cible YYYY-MM-DD
  * @returns {Object} { ok: boolean, consecutiveDays: number }
  */
-function checkConsecutiveWorkDays (zonedShifts, targetDate) {
-    const targetIndex = targetIndexOf(zonedShifts, targetDate);
-    if (!isWork(zonedShifts[targetIndex])) return { ok: true, consecutiveDays: 0 };
+function checkConsecutiveWorkDays(zonedShifts, targetDate) {
+  const targetIndex = targetIndexOf(zonedShifts, targetDate);
+  if (!isWork(zonedShifts[targetIndex])) return { ok: true, consecutiveDays: 0 };
 
-    const consecutiveDays = streakAround(zonedShifts, targetIndex, isWork).length;
-    return { ok: consecutiveDays <= MAX_CONSECUTIVE_WORK_DAYS, consecutiveDays };
+  const consecutiveDays = streakAround(zonedShifts, targetIndex, isWork).length;
+  return { ok: consecutiveDays <= MAX_CONSECUTIVE_WORK_DAYS, consecutiveDays };
 }
 
 /**
@@ -308,23 +310,23 @@ function checkConsecutiveWorkDays (zonedShifts, targetDate) {
  * @param {string} targetDate - jour cible YYYY-MM-DD
  * @returns {Object} { ok: boolean, restAfterNightControl: number } (repos le plus court contrôlé, en minutes)
  */
-function checkRestAfterNightControl (zonedShifts, targetDate) {
-    const targetIndex = targetIndexOf(zonedShifts, targetDate);
-    if (!isWork(zonedShifts[targetIndex])) return { ok: true, restAfterNightControl: 0 };
+function checkRestAfterNightControl(zonedShifts, targetDate) {
+  const targetIndex = targetIndexOf(zonedShifts, targetDate);
+  if (!isWork(zonedShifts[targetIndex])) return { ok: true, restAfterNightControl: 0 };
 
-    let shortestRest = null;
-    for (const nightIndex of [targetIndex - 1, targetIndex]) {
-        const night = zonedShifts[nightIndex];
-        const shiftAfterNight = zonedShifts[nightIndex + 1];
-        if (!isNight(night) || !isWork(shiftAfterNight)) continue;
-        const rest = restMinutes(night, shiftAfterNight);
-        if (shortestRest === null || rest < shortestRest) shortestRest = rest;
-    }
+  let shortestRest = null;
+  for (const nightIndex of [targetIndex - 1, targetIndex]) {
+    const night = zonedShifts[nightIndex];
+    const shiftAfterNight = zonedShifts[nightIndex + 1];
+    if (!isNight(night) || !isWork(shiftAfterNight)) continue;
+    const rest = restMinutes(night, shiftAfterNight);
+    if (shortestRest === null || rest < shortestRest) shortestRest = rest;
+  }
 
-    return {
-        ok: shortestRest === null || shortestRest >= MIN_REST_AFTER_NIGHT_MINUTES,
-        restAfterNightControl: shortestRest ?? 0
-    };
+  return {
+    ok: shortestRest === null || shortestRest >= MIN_REST_AFTER_NIGHT_MINUTES,
+    restAfterNightControl: shortestRest ?? 0,
+  };
 }
 
 /**
@@ -334,12 +336,12 @@ function checkRestAfterNightControl (zonedShifts, targetDate) {
  * @param {string} targetDate - jour cible YYYY-MM-DD
  * @returns {Object} { ok: boolean, consecutiveNightControls: number }
  */
-function checkConsecutiveNightControls (zonedShifts, targetDate) {
-    const targetIndex = targetIndexOf(zonedShifts, targetDate);
-    if (!isWork(zonedShifts[targetIndex])) return { ok: true, consecutiveNightControls: 0 };
+function checkConsecutiveNightControls(zonedShifts, targetDate) {
+  const targetIndex = targetIndexOf(zonedShifts, targetDate);
+  if (!isWork(zonedShifts[targetIndex])) return { ok: true, consecutiveNightControls: 0 };
 
-    const consecutiveNightControls = streakAround(zonedShifts, targetIndex, isNight).length;
-    return { ok: consecutiveNightControls <= MAX_CONSECUTIVE_NIGHT_CONTROLS, consecutiveNightControls };
+  const consecutiveNightControls = streakAround(zonedShifts, targetIndex, isNight).length;
+  return { ok: consecutiveNightControls <= MAX_CONSECUTIVE_NIGHT_CONTROLS, consecutiveNightControls };
 }
 
 /**
@@ -349,45 +351,46 @@ function checkConsecutiveNightControls (zonedShifts, targetDate) {
  * @param {string} targetDate - jour cible YYYY-MM-DD
  * @returns {Object} { ok: boolean, restAfterTwoNightControls: number } (repos le plus court en défaut, en minutes)
  */
-function checkRestAfterTwoNightControls (zonedShifts, targetDate) {
-    const targetIndex = targetIndexOf(zonedShifts, targetDate);
-    if (!isWork(zonedShifts[targetIndex])) return { ok: true, restAfterTwoNightControls: 0 };
+function checkRestAfterTwoNightControls(zonedShifts, targetDate) {
+  const targetIndex = targetIndexOf(zonedShifts, targetDate);
+  if (!isWork(zonedShifts[targetIndex])) return { ok: true, restAfterTwoNightControls: 0 };
 
-    let shortestViolation = null;
+  let shortestViolation = null;
 
-    // On regarde chaque triplet (nuit, nuit le lendemain, vacation suivante) de la liste triée par début
-    for (let firstNightIndex = 0; firstNightIndex < zonedShifts.length - 1; firstNightIndex++) {
-        const firstNight = zonedShifts[firstNightIndex];
-        const secondNight = zonedShifts[firstNightIndex + 1];
-        const shiftAfterNights = zonedShifts[firstNightIndex + 2];
-        if (!isNight(firstNight) || !isNight(secondNight) || !isWork(shiftAfterNights)) continue;
-        const nextDayOfFirstNight = Temporal.PlainDate.from(firstNight.date).add({ days: 1 }).toString();
-        if (nextDayOfFirstNight !== secondNight.date) continue; // pas consécutives
-        if (targetIndex < firstNightIndex || targetIndex > firstNightIndex + 2) continue; // la cible ne touche pas ce triplet
+  // On regarde chaque triplet (nuit, nuit le lendemain, vacation suivante) de la liste triée par début
+  for (let firstNightIndex = 0; firstNightIndex < zonedShifts.length - 1; firstNightIndex++) {
+    const firstNight = zonedShifts[firstNightIndex];
+    const secondNight = zonedShifts[firstNightIndex + 1];
+    const shiftAfterNights = zonedShifts[firstNightIndex + 2];
+    if (!isNight(firstNight) || !isNight(secondNight) || !isWork(shiftAfterNights)) continue;
+    const nextDayOfFirstNight = Temporal.PlainDate.from(firstNight.date).add({ days: 1 }).toString();
+    if (nextDayOfFirstNight !== secondNight.date) continue; // pas consécutives
+    if (targetIndex < firstNightIndex || targetIndex > firstNightIndex + 2) continue; // la cible ne touche pas ce triplet
 
-        const rest = restMinutes(secondNight, shiftAfterNights);
-        if (rest < MIN_REST_AFTER_TWO_NIGHTS_MINUTES && (shortestViolation === null || rest < shortestViolation)) shortestViolation = rest;
-    }
+    const rest = restMinutes(secondNight, shiftAfterNights);
+    if (rest < MIN_REST_AFTER_TWO_NIGHTS_MINUTES && (shortestViolation === null || rest < shortestViolation))
+      shortestViolation = rest;
+  }
 
-    return {
-        ok: shortestViolation === null,
-        restAfterTwoNightControls: shortestViolation ?? 0
-    };
+  return {
+    ok: shortestViolation === null,
+    restAfterTwoNightControls: shortestViolation ?? 0,
+  };
 }
 
 export {
-    legalLimitsFor,
-    checkMinimumRestTime,
-    checkWeeklyRestPeriod,
-    checkWeeklyWorkHours,
-    checkConsecutiveWorkDays,
-    checkRestAfterNightControl,
-    checkConsecutiveNightControls,
-    checkRestAfterTwoNightControls,
-    windowStartingOn,
-    longestRestIn,
-    workMinutesIn,
-    minutesBetween,
-    isWork,
-    isNight
+  legalLimitsFor,
+  checkMinimumRestTime,
+  checkWeeklyRestPeriod,
+  checkWeeklyWorkHours,
+  checkConsecutiveWorkDays,
+  checkRestAfterNightControl,
+  checkConsecutiveNightControls,
+  checkRestAfterTwoNightControls,
+  windowStartingOn,
+  longestRestIn,
+  workMinutesIn,
+  minutesBetween,
+  isWork,
+  isNight,
 };

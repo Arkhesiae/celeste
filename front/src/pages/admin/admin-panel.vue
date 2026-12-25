@@ -74,9 +74,8 @@ const { tickets, isPending: ticketsPending } = useTickets();
 // Couleur de l'administration : la secondaire, avec la tertiaire en appoint
 const RADAR_TONES = ['secondary', 'secondary', 'tertiary'];
 
-const isMaster = computed(() => authStore.userData.adminType === 'master');
 const subtitle = computed(
-  () => `${authStore.userData.name} · ${isMaster.value ? 'Administrateur principal' : 'Administrateur local'}`,
+  () => `${authStore.userData.name} · ${authStore.isMaster ? 'Administrateur principal' : 'Administrateur local'}`,
 );
 
 // Les chiffres ne sont affichés qu'une fois lus : un « 0 » affiché pendant le chargement dirait qu'il n'y a rien à traiter
@@ -174,7 +173,7 @@ const sections = computed(() => [
       },
       {
         id: 'teams',
-        title: isMaster.value ? 'Équipes par centre' : 'Mon centre',
+        title: authStore.isMaster ? 'Équipes par centre' : 'Mon centre',
         subtitle: 'Équipes et place dans le cycle',
         icon: 'mdi-account-group',
         to: ownTeams.value,
@@ -242,7 +241,7 @@ const sections = computed(() => [
 const visibleSections = computed(() =>
   sections.value.map((section) => ({
     ...section,
-    items: section.items.filter((item) => !item.master || isMaster.value),
+    items: section.items.filter((item) => !item.master || authStore.isMaster),
   })),
 );
 </script>

@@ -52,12 +52,10 @@ export function useAnnouncements() {
         results: data.results,
         testMode: announcementData.testMode,
       });
-      snackbarStore.showNotification(
+      snackbarStore.showSuccess(
         announcementData.testMode
           ? 'Email de test envoyé avec succès'
           : `Annonce envoyée à ${data.results.sent} utilisateurs`,
-        'success',
-        'mdi-email-check',
       );
       return data;
     } finally {

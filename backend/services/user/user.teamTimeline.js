@@ -21,21 +21,20 @@ import { activeAccount } from '../../utils/accounts.js';
 const shiftMonths = (key, months) => Temporal.PlainDate.from(key).add({ months }).toString();
 
 /** @returns {{ from: string, to: string }} */
-export function resolveWindow ({ from, to } = {}, now = new Date()) {
-    const today = toPlainDate(now).toString();
-    const fromKey = from ? toDateKey(from) : shiftMonths(today, -3);
-    const toKey = to ? toDateKey(to) : shiftMonths(today, 9);
+export function resolveWindow({ from, to } = {}, now = new Date()) {
+  const today = toPlainDate(now).toString();
+  const fromKey = from ? toDateKey(from) : shiftMonths(today, -3);
+  const toKey = to ? toDateKey(to) : shiftMonths(today, 9);
 
-    if (!fromKey || !toKey) throw new AppError('Période invalide : dates illisibles.', 400);
-    if (toKey < fromKey) throw new AppError('Période invalide : "to" est antérieur à "from".', 400);
-    if (daysBetween(fromKey, toKey) > MAX_WINDOW_DAYS) {
-        throw new AppError(`Période trop longue (maximum ${MAX_WINDOW_DAYS} jours).`, 400);
-    }
-    return { from: fromKey, to: toKey };
+  if (!fromKey || !toKey) throw new AppError('Période invalide : dates illisibles.', 400);
+  if (toKey < fromKey) throw new AppError('Période invalide : "to" est antérieur à "from".', 400);
+  if (daysBetween(fromKey, toKey) > MAX_WINDOW_DAYS) {
+    throw new AppError(`Période trop longue (maximum ${MAX_WINDOW_DAYS} jours).`, 400);
+  }
+  return { from: fromKey, to: toKey };
 }
 
-const intersects = (segment, window) =>
-    segment.from <= window.to && (segment.to === null || segment.to >= window.from);
+const intersects = (segment, window) => segment.from <= window.to && (segment.to === null || segment.to >= window.from);
 
 const publicSegment = ({ kind, from, to }) => ({ kind, from, to });
 
@@ -43,51 +42,58 @@ const publicSegment = ({ kind, from, to }) => ({ kind, from, to });
  * Frise de chaque équipe d'un centre : ses membres (actuels, passés, à venir) et leurs périodes.
  * @returns {Promise<{ window, teams: Array<{ teamId, teamName, members: Array<{ userId, name, lastName, segments }> }> }>}
  */
-export async function getCenterTeamsTimeline (centerId, period, now = new Date()) {
-    const window = resolveWindow(period, now);
+export async function getCenterTeamsTimeline(centerId, period, now = new Date()) {
+  const window = resolveWindow(period, now);
 
-    const [teams, users] = await Promise.all([
-        Team.find({ center: centerId, deleted: { $ne: true } }).select('name'),
-        User.find({ centerId, ...activeAccount() }).select('name lastName teams'),
-    ]);
+  const [teams, users] = await Promise.all([
+    Team.find({ center: centerId, deleted: { $ne: true } }).select('name'),
+    User.find({ centerId, ...activeAccount() }).select('name lastName teams'),
+  ]);
 
-    const byTeam = new Map(teams.map((team) => [String(team._id), { teamId: team._id, teamName: team.name, members: [] }]));
+  const byTeam = new Map(
+    teams.map((team) => [String(team._id), { teamId: team._id, teamName: team.name, members: [] }]),
+  );
 
-    for (const user of users) {
-        const perTeam = new Map();
-        for (const segment of buildTeamTimeline(user.teams ?? [])) {
-            if (!byTeam.has(segment.teamId) || !intersects(segment, window)) continue;
-            if (!perTeam.has(segment.teamId)) perTeam.set(segment.teamId, []);
-            perTeam.get(segment.teamId).push(publicSegment(segment));
-        }
-        for (const [teamId, segments] of perTeam) {
-            byTeam.get(teamId).members.push({ userId: user._id, name: user.name, lastName: user.lastName, segments });
-        }
+  for (const user of users) {
+    const perTeam = new Map();
+    for (const segment of buildTeamTimeline(user.teams ?? [])) {
+      if (!byTeam.has(segment.teamId) || !intersects(segment, window)) continue;
+      if (!perTeam.has(segment.teamId)) perTeam.set(segment.teamId, []);
+      perTeam.get(segment.teamId).push(publicSegment(segment));
     }
+    for (const [teamId, segments] of perTeam) {
+      byTeam.get(teamId).members.push({ userId: user._id, name: user.name, lastName: user.lastName, segments });
+    }
+  }
 
-    return { window, teams: [...byTeam.values()] };
+  return { window, teams: [...byTeam.values()] };
 }
 
 /**
  * Frise des équipes d'un utilisateur : une entrée par équipe avec ses périodes dans la fenêtre.
  * @returns {Promise<{ window, teams: Array<{ teamId, teamName, segments }> }>}
  */
-export async function getUserTeamTimeline (userId, period, now = new Date()) {
-    const window = resolveWindow(period, now);
+export async function getUserTeamTimeline(userId, period, now = new Date()) {
+  const window = resolveWindow(period, now);
 
-    const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'teams' });
-    const segments = buildTeamTimeline(user.teams ?? []).filter((segment) => intersects(segment, window));
-    const teamIds = [...new Set(segments.map((s) => s.teamId))];
-    const teams = await Team.find({ _id: { $in: teamIds } }).select('name');
-    const nameById = new Map(teams.map((team) => [String(team._id), team.name]));
+  const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'teams' });
+  const segments = buildTeamTimeline(user.teams ?? []).filter((segment) => intersects(segment, window));
+  const teamIds = [...new Set(segments.map((s) => s.teamId))];
+  const teams = await Team.find({ _id: { $in: teamIds } }).select('name');
+  const nameById = new Map(teams.map((team) => [String(team._id), team.name]));
 
-    const grouped = new Map();
-    for (const segment of segments) {          // déjà triés par date de début
-        if (!grouped.has(segment.teamId)) {
-            grouped.set(segment.teamId, { teamId: segment.teamId, teamName: nameById.get(segment.teamId) ?? null, segments: [] });
-        }
-        grouped.get(segment.teamId).segments.push(publicSegment(segment));
+  const grouped = new Map();
+  for (const segment of segments) {
+    // déjà triés par date de début
+    if (!grouped.has(segment.teamId)) {
+      grouped.set(segment.teamId, {
+        teamId: segment.teamId,
+        teamName: nameById.get(segment.teamId) ?? null,
+        segments: [],
+      });
     }
+    grouped.get(segment.teamId).segments.push(publicSegment(segment));
+  }
 
-    return { window, teams: [...grouped.values()] };
+  return { window, teams: [...grouped.values()] };
 }

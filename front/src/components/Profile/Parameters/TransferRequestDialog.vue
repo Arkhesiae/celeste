@@ -99,6 +99,7 @@ import { useCenters } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore';
 import { useTransferActions } from '@/queries/centerTransfers';
 import { centerTransferService } from '@/services/centerTransferService';
+import { sameId } from '@/utils/ids';
 
 const modelValue = defineModel({ type: Boolean, default: false });
 
@@ -117,8 +118,10 @@ const reason = ref('');
 const impact = ref({ demands: 0, entries: 0, points: 0, negativePoints: false });
 
 // Tous les centres sauf le sien
-const centers = computed(() => allCenters.value.filter((center) => center._id !== authStore.userData.centerId));
-const destinationName = computed(() => centers.value.find((center) => center._id === selectedCenter.value)?.name ?? '');
+const centers = computed(() => allCenters.value.filter((center) => !sameId(center, authStore.userData.centerId)));
+const destinationName = computed(
+  () => centers.value.find((center) => sameId(center, selectedCenter.value))?.name ?? '',
+);
 
 // À l'ouverture les centres sont chargés au besoin ; à la fermeture, quelle qu'en soit la façon, la saisie repart de zéro
 watch(modelValue, (visible) => {

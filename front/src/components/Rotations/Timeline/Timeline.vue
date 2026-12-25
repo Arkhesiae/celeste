@@ -37,7 +37,7 @@
               variant="text"
               size="small"
               :aria-label="`Supprimer l'activation du ${period.from}`"
-              @click="emit('removeActivationDate', period.rotationId, period.activationDay, period.centerId)"
+              @click="emit('remove-activation-date', period.rotationId, period.activationDay, period.centerId)"
             >
               <v-icon icon="mdi-calendar-remove-outline" />
               <v-tooltip activator="parent" location="top" text="Supprimer la date d'activation" />
@@ -74,7 +74,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['removeActivationDate']);
+const emit = defineEmits(['remove-activation-date']);
 
 const { timeZoneOf } = useCenters();
 

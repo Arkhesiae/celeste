@@ -30,7 +30,8 @@ let server;
 let base;
 
 before(async () => {
-  if (!/test/i.test(new URL(URI).pathname)) throw new Error(`TEST_PARENT_MONGO_URI doit viser une base de test : ${URI}`);
+  if (!/test/i.test(new URL(URI).pathname))
+    throw new Error(`TEST_PARENT_MONGO_URI doit viser une base de test : ${URI}`);
   try {
     await mongoose.connect(URI, { serverSelectionTimeoutMS: 2500 });
     await mongoose.connection.dropDatabase();
@@ -56,8 +57,12 @@ after(async () => {
 
 const makeUser = async (centerId) =>
   User.create({
-    name: 'U', lastName: 'V', email: `${new mongoose.Types.ObjectId()}@x.fr`, password: await bcrypt.hash('x', 4),
-    registrationStatus: 'verified', centerId,
+    name: 'U',
+    lastName: 'V',
+    email: `${new mongoose.Types.ObjectId()}@x.fr`,
+    password: await bcrypt.hash('x', 4),
+    registrationStatus: 'verified',
+    centerId,
   });
 
 const get = async (user, path) => {
@@ -68,8 +73,18 @@ const get = async (user, path) => {
 
 test('GET /demand/:id : la demande liée, avec ses vacations, dans le centre seulement', async (t) => {
   if (!available) return t.skip('MongoDB indisponible');
-  const centerA = await Center.create({ name: 'A', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
-  const centerB = await Center.create({ name: 'B', OACI: new mongoose.Types.ObjectId().toString().slice(-8), type: 'app', timeZone: 'Europe/Paris' });
+  const centerA = await Center.create({
+    name: 'A',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
+  const centerB = await Center.create({
+    name: 'B',
+    OACI: new mongoose.Types.ObjectId().toString().slice(-8),
+    type: 'app',
+    timeZone: 'Europe/Paris',
+  });
   const poster = await makeUser(centerA._id);
   const colleague = await makeUser(centerA._id);
   const stranger = await makeUser(centerB._id);
@@ -77,7 +92,10 @@ test('GET /demand/:id : la demande liée, avec ses vacations, dans le centre seu
   const day = '2099-03-10';
   const makeDemand = (extra = {}) =>
     Demand.create({
-      posterId: poster._id, centerId: centerA._id, type: 'substitution', points: 5,
+      posterId: poster._id,
+      centerId: centerA._id,
+      type: 'substitution',
+      points: 5,
       posterShift: { shift: new mongoose.Types.ObjectId(), teamId: new mongoose.Types.ObjectId(), day },
       ...extra,
     });

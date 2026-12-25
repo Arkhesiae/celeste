@@ -32,15 +32,8 @@
           de développement. Chaque contribution, quel que soit son montant, aide à garder le service en ligne.
         </p>
 
-        
-
         <div class="d-flex justify-center mt-2">
-          <v-btn
-            to="/information/financement"
-            variant="text"
-            color="primary"
-            append-icon="mdi-arrow-right"
-          >
+          <v-btn to="/information/financement" variant="text" color="primary" append-icon="mdi-arrow-right">
             Voir le financement de Céleste
           </v-btn>
         </div>
@@ -122,12 +115,11 @@
             <UndrawDrinkCoffee class="art-illustration art-illustration--static allocation__art" />
           </div>
           <div class="d-flex justify-center mt-2">
-        
-          <p class="campaign-desc text-center text-disabled text-body-small">
-            <strong>Un don n'est absolument pas obligatoire</strong> et aucun montant n'est attendu : Céleste reste
-            accessible à tous, que vous donniez ou non.
-          </p>
-            </div>
+            <p class="campaign-desc text-center text-disabled text-body-small">
+              <strong>Un don n'est absolument pas obligatoire</strong> et aucun montant n'est attendu : Céleste reste
+              accessible à tous, que vous donniez ou non.
+            </p>
+          </div>
         </v-card-text>
       </v-card>
 
@@ -181,7 +173,7 @@
   </v-row>
 </template>
 
-<script setup lang="ts">
+<script setup>
 // Titre de la carte : la police n'est chargée qu'avec cette carte
 import '@fontsource/dm-serif-display/latin-400.css';
 import { Temporal } from 'temporal-polyfill';
@@ -248,8 +240,8 @@ const donorsLabel = computed(() => {
 });
 const snack = ref(false);
 const snackText = ref('');
-const copiedId = ref<string | null>(null);
-const barWrap = ref<HTMLElement | null>(null);
+const copiedId = ref(null);
+const barWrap = ref(null);
 
 const OVERFLOW_MAX = 1.5;
 
@@ -271,17 +263,7 @@ const goalMarkerLeft = computed(() => {
   return `${markerPct}%`;
 });
 
-interface PaymentItem {
-  id: string;
-  label: string;
-  value: string;
-  icon: string;
-  iconBg: string;
-  iconColor: string;
-  secondaryMsg: string;
-}
-
-const paymentItems: PaymentItem[] = [
+const paymentItems = [
   {
     id: 'iban',
     label: 'Virement · IBAN',
@@ -302,7 +284,7 @@ const paymentItems: PaymentItem[] = [
   },
 ];
 
-function formatCurrency(amount: number): string {
+function formatCurrency(amount) {
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency',
     currency: 'EUR',
@@ -310,7 +292,7 @@ function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
-async function copyValue(item: PaymentItem) {
+async function copyValue(item) {
   try {
     await navigator.clipboard.writeText(item.value);
   } catch {

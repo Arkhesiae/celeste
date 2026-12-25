@@ -1,7 +1,7 @@
 // Modification (2026-11-29) : des préférences que le serveur refuse sont annulées à l'écran (elles restaient affichées comme
 // enregistrées) ; `setUser`, utilisé seulement ici, n'est plus exposé.
 import { defineStore, acceptHMRUpdate } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { authService } from '@/services/authService';
 import { userService } from '@/services/userService';
 import { emptyAllStores } from '@/utils/emptyAllStores';
@@ -15,6 +15,8 @@ export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref();
   const isLoggedIn = ref(false);
   const isAuthReady = ref(false);
+  /** L'administrateur principal : il voit et gère tous les centres (un administrateur local, seulement le sien) */
+  const isMaster = computed(() => Boolean(userData.value.isAdmin) && userData.value.adminType === 'master');
   const initializationStore = useInitializationStore();
 
   /**
@@ -141,6 +143,7 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken,
     isLoggedIn,
     isAuthReady,
+    isMaster,
     initializeAuth,
     clearAuth,
     setAccessToken,

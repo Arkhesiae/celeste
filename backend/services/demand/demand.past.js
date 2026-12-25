@@ -21,9 +21,9 @@ export const upcomingDemandFilter = (today) => ({ 'posterShift.day': { $gte: Str
  * personne : les nettoyages du système passent par `demand.cascade.js`, qui ne la contrôle pas.
  */
 export const assertDayNotPast = async (day, centerId) => {
-    if (isPastDay(day, todayIn(await getCenterTimeZone(centerId)))) {
-        throw new AppError('Le jour de cette demande est passé', 400, 'DEMAND_PAST');
-    }
+  if (isPastDay(day, todayIn(await getCenterTimeZone(centerId)))) {
+    throw new AppError('Le jour de cette demande est passé', 400, 'DEMAND_PAST');
+  }
 };
 
 export const assertDemandNotPast = (demand) => assertDayNotPast(demand.posterShift.day, demand.centerId);

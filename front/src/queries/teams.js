@@ -7,6 +7,7 @@ import { teamService } from '@/services/teamService';
 import { userService } from '@/services/userService';
 import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, PEOPLE_CHANGE, useWrite } from '@/queries/shared';
+import { sameId } from '@/utils/ids';
 
 export const centerTeamsQuery = defineQueryOptions((centerId) => ({
   key: [...KEYS.teams, 'center', centerId ?? ''],
@@ -50,7 +51,7 @@ export function useCenterTeams(centerId) {
 export const useMyCenterTeams = defineQuery(() => {
   const authStore = useAuthStore();
   const { teams, ...query } = useCenterTeams(() => authStore.userData.centerId);
-  const getTeam = (teamId) => teams.value.find((team) => team._id === teamId);
+  const getTeam = (teamId) => teams.value.find((team) => sameId(team, teamId));
   return { ...query, teams, getTeam };
 });
 
@@ -60,7 +61,7 @@ export const useAllTeams = defineQuery(() => {
   const query = useQuery({
     key: [...KEYS.teams, 'all'],
     query: () => teamService.getAllTeams(),
-    enabled: () => !!authStore.userData.isAdmin && authStore.userData.adminType === 'master',
+    enabled: () => authStore.isMaster,
   });
   return { ...query, teams: listOf(query) };
 });

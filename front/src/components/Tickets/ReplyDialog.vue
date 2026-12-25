@@ -96,13 +96,13 @@ const sendReply = async () => {
   try {
     await replyToTicket(props.ticket?._id, replyContent.value);
 
-    snackbarStore.showNotification('Réponse envoyée avec succès', 'success', 'mdi-check-circle');
+    snackbarStore.showSuccess('Réponse envoyée avec succès');
 
     emit('reply-sent');
     closeDialog();
   } catch (error) {
     console.error("Erreur lors de l'envoi de la réponse:", error);
-    snackbarStore.showNotification("Erreur lors de l'envoi de la réponse : " + error.message, 'error', 'mdi-alert');
+    snackbarStore.showError("Erreur lors de l'envoi de la réponse : " + error.message);
   } finally {
     isLoading.value = false;
   }

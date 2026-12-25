@@ -40,7 +40,8 @@ import { withZonedBounds, wallClockIso } from '../utils/shifts/shiftTime.js';
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 const DAY0 = '2026-03-10'; // un mardi, loin d'un changement d'heure
-const addDays = (dateKey, dayCount) => new Date(Date.parse(`${dateKey}T00:00:00Z`) + dayCount * 86400000).toISOString().slice(0, 10);
+const addDays = (dateKey, dayCount) =>
+  new Date(Date.parse(`${dateKey}T00:00:00Z`) + dayCount * 86400000).toISOString().slice(0, 10);
 const day = (dayCount) => addDays(DAY0, dayCount);
 
 /** Une vacation « work » : work('2026-03-10', '07:00', '15:00') ; work(d, '22:00', '06:00', true) pour une nuit */
@@ -54,7 +55,8 @@ const work = (date, startTime, endTime, endsNextDay = false) => ({
 });
 
 /** Planning trié (shiftMapToArray) puis converti en instants du fuseau (withZonedBounds), prêt pour les règles */
-const planningOf = (shifts, timeZone = 'UTC') => withZonedBounds(shiftMapToArray(new Map(shifts.map((shift) => [shift.date, shift]))), timeZone);
+const planningOf = (shifts, timeZone = 'UTC') =>
+  withZonedBounds(shiftMapToArray(new Map(shifts.map((shift) => [shift.date, shift]))), timeZone);
 const indexAt = (planning, date) => planning.findIndex((shift) => shift.date === date);
 
 /** Résultats des trois premières règles pour une cible située à `date` */
@@ -106,7 +108,10 @@ test('R1 11h : sans voisin, ou cible non travaillée, rien à contrôler', () =>
 });
 
 test('R1 11h : le repos avant / après est renvoyé en minutes', () => {
-  const result = rules([work(day(0), '07:00', '15:00'), work(day(1), '07:00', '15:00'), work(day(2), '07:00', '15:00')], day(1));
+  const result = rules(
+    [work(day(0), '07:00', '15:00'), work(day(1), '07:00', '15:00'), work(day(2), '07:00', '15:00')],
+    day(1),
+  );
   assert.equal(result.restBefore, 16 * 60);
   assert.equal(result.restAfter, 16 * 60);
 });
@@ -117,13 +122,14 @@ test('R2 35h : le repos est borné par la fenêtre de 7 jours (comportement voul
   // n'en contient que 31h (avant lundi) + 33h (après vendredi) : aucune n'atteint 35h continues. Voulu : le repos de 35h
   // doit tenir tout entier dans chaque période de 7 jours glissants.
   const week = [];
-  for (let dayIndex = 0; dayIndex < 8 * 7; dayIndex++) if (dayIndex % 7 < 5) week.push(work(addDays('2026-03-02', dayIndex), '07:00', '15:00'));
+  for (let dayIndex = 0; dayIndex < 8 * 7; dayIndex++)
+    if (dayIndex % 7 < 5) week.push(work(addDays('2026-03-02', dayIndex), '07:00', '15:00'));
   for (const target of ['2026-03-17', '2026-03-18', '2026-03-19']) {
     assert.equal(rules(week, target).rest35, false, `cible ${target}`);
   }
 });
 
-test('R2 35h : 7 jours de travail d\'affilée sont refusés', () => {
+test("R2 35h : 7 jours de travail d'affilée sont refusés", () => {
   assert.equal(rules(series(-3, 7, '07:00', '15:00'), day(0)).rest35, false);
 });
 
@@ -143,7 +149,14 @@ test('R2 35h : exactement 35h est accepté, 34h59 refusé (fenêtre alignée sur
     if (!dense.some((shift) => shift.date === date)) {
       const startTime = current.toISOString().slice(11, 16);
       const endHour = (current.getUTCHours() + 1) % 24;
-      dense.push(work(date, startTime, `${String(endHour).padStart(2, '0')}:${startTime.slice(3)}`, current.getUTCHours() + 1 >= 24));
+      dense.push(
+        work(
+          date,
+          startTime,
+          `${String(endHour).padStart(2, '0')}:${startTime.slice(3)}`,
+          current.getUTCHours() + 1 >= 24,
+        ),
+      );
     }
     currentMs += (34 * 60 + 59 + 60) * 60000; // 1h de travail + 34h59 de repos
   }
@@ -152,8 +165,15 @@ test('R2 35h : exactement 35h est accepté, 34h59 refusé (fenêtre alignée sur
 });
 
 test('R2 35h : une nuit qui chevauche le début de fenêtre ne donne pas de repos initial', () => {
-  const shifts = [work(day(-7), '22:00', '06:00', true), work(day(-5), '06:00', '14:00'), work(day(-4), '06:00', '14:00'),
-    work(day(-3), '06:00', '14:00'), work(day(-2), '06:00', '14:00'), work(day(-1), '06:00', '14:00'), work(day(0), '06:00', '14:00')];
+  const shifts = [
+    work(day(-7), '22:00', '06:00', true),
+    work(day(-5), '06:00', '14:00'),
+    work(day(-4), '06:00', '14:00'),
+    work(day(-3), '06:00', '14:00'),
+    work(day(-2), '06:00', '14:00'),
+    work(day(-1), '06:00', '14:00'),
+    work(day(0), '06:00', '14:00'),
+  ];
   assert.equal(rules(shifts, day(0)).rest35, false);
 });
 
@@ -161,7 +181,7 @@ test('R2 35h : sans aucune autre vacation dans la fenêtre, le repos est acquis'
   assert.equal(checkWeeklyRestPeriod(planningOf([work(day(0), '07:00', '15:00')]), day(0), true).restOk, true);
 });
 
-test('R2 35h : fullScan liste toutes les fenêtres en défaut, sinon s\'arrête à la première', () => {
+test("R2 35h : fullScan liste toutes les fenêtres en défaut, sinon s'arrête à la première", () => {
   const planning = planningOf(series(-6, 13, '07:00', '15:00'));
   const full = checkWeeklyRestPeriod(planning, day(0), true);
   const quick = checkWeeklyRestPeriod(planning, day(0), false);
@@ -193,7 +213,8 @@ test('R3 48h : le glissement couvre les 13 fenêtres qui contiennent la cible (c
 
 // ─── Modèle aléatoire contre un oracle indépendant ──────────────────────────
 const mulberry32 = (seed) => () => {
-  seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
   let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
   return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
@@ -207,22 +228,36 @@ const oracle = (planning, targetDate) => {
   const span = 45 * 1440;
   const busy = new Uint8Array(span);
   for (const shift of planning) {
-    for (let minute = Math.max(0, minuteOf(shift.start) - origin); minute < Math.min(span, minuteOf(shift.end) - origin); minute++) busy[minute] = 1;
+    for (
+      let minute = Math.max(0, minuteOf(shift.start) - origin);
+      minute < Math.min(span, minuteOf(shift.end) - origin);
+      minute++
+    )
+      busy[minute] = 1;
   }
   const target = planning.find((shift) => shift.date === targetDate);
   let rest11 = true;
   for (const shift of planning) {
     if (shift === target) continue;
-    if (minuteOf(shift.end) > minuteOf(target.start) - 660 && minuteOf(shift.start) < minuteOf(target.end) + 660) rest11 = false;
+    if (minuteOf(shift.end) > minuteOf(target.start) - 660 && minuteOf(shift.start) < minuteOf(target.end) + 660)
+      rest11 = false;
   }
   let rest35 = true;
   let work48 = true;
   for (let windowIndex = 0; windowIndex < 13; windowIndex++) {
     const windowStart = targetDayStart + (windowIndex - 6) * 1440 - origin;
     const windowEnd = windowStart + 7 * 1440;
-    let longestRest = 0; let currentRest = 0; let worked = 0;
+    let longestRest = 0;
+    let currentRest = 0;
+    let worked = 0;
     for (let minute = windowStart; minute < windowEnd; minute++) {
-      if (busy[minute]) { worked++; currentRest = 0; } else { currentRest++; if (currentRest > longestRest) longestRest = currentRest; }
+      if (busy[minute]) {
+        worked++;
+        currentRest = 0;
+      } else {
+        currentRest++;
+        if (currentRest > longestRest) longestRest = currentRest;
+      }
     }
     if (longestRest < 35 * 60) rest35 = false;
     if (worked > 48 * 60) work48 = false;
@@ -235,7 +270,8 @@ test('Aléatoire : R1, R2 et R3 concordent avec un oracle minute par minute (300
   let failures = 0;
   let overlappingPlannings = 0;
   const failureDetails = [];
-  const hhmm = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const hhmm = (minutes) =>
+    `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   for (let attempt = 0; attempt < 3000; attempt++) {
     const density = 0.25 + random() * 0.6;
     const shifts = [];
@@ -247,13 +283,28 @@ test('Aléatoire : R1, R2 et R3 concordent avec un oracle minute par minute (300
     }
     const planning = planningOf(shifts);
     // Deux vacations qui se chevauchent (impossible pour une personne) : la charge serait comptée deux fois, cas à part
-    const overlapping = planning.some((a) => planning.some((b) => a !== b && a.start.epochMilliseconds < b.end.epochMilliseconds && b.start.epochMilliseconds < a.end.epochMilliseconds));
-    if (overlapping) { overlappingPlannings++; continue; }
+    const overlapping = planning.some((a) =>
+      planning.some(
+        (b) =>
+          a !== b &&
+          a.start.epochMilliseconds < b.end.epochMilliseconds &&
+          b.start.epochMilliseconds < a.end.epochMilliseconds,
+      ),
+    );
+    if (overlapping) {
+      overlappingPlannings++;
+      continue;
+    }
     const actual = rules(shifts, day(0));
     const expected = oracle(planning, day(0));
     if (actual.rest11 !== expected.rest11 || actual.rest35 !== expected.rest35 || actual.work48 !== expected.work48) {
       failures++;
-      if (failureDetails.length < 3) failureDetails.push({ actual: { rest11: actual.rest11, rest35: actual.rest35, work48: actual.work48 }, expected, shifts: shifts.map((shift) => `${shift.date} ${shift.shift.name}`) });
+      if (failureDetails.length < 3)
+        failureDetails.push({
+          actual: { rest11: actual.rest11, rest35: actual.rest35, work48: actual.work48 },
+          expected,
+          shifts: shifts.map((shift) => `${shift.date} ${shift.shift.name}`),
+        });
     }
   }
   assert.equal(failures, 0, JSON.stringify(failureDetails, null, 1));
@@ -271,7 +322,11 @@ test('R4 5 jours consécutifs : 5 accepté, 6 refusé, un jour de repos remet à
   const five = checkConsecutiveWorkDays(planningOf(series(0, 5, '07:00', '15:00')), day(0));
   assert.deepEqual([five.ok, five.consecutiveDays], [true, 5]);
   assert.equal(checkConsecutiveWorkDays(planningOf(series(0, 6, '07:00', '15:00')), day(0)).ok, false);
-  assert.equal(checkConsecutiveWorkDays(planningOf([...series(0, 4, '07:00', '15:00'), ...series(5, 4, '07:00', '15:00')]), day(0)).ok, true);
+  assert.equal(
+    checkConsecutiveWorkDays(planningOf([...series(0, 4, '07:00', '15:00'), ...series(5, 4, '07:00', '15:00')]), day(0))
+      .ok,
+    true,
+  );
 });
 
 test('R4 5 jours consécutifs : une nuit à cheval sur deux dates compte pour un seul jour', () => {
@@ -320,9 +375,13 @@ test('Contrôle de nuit : le résultat ne dépend pas du fuseau du serveur', () 
       const [night, nextShift] = withZonedBounds([shiftOf('2026-03-10', '22:00', '06:00', true), shiftOf('2026-03-11', '14:00', '20:00')], 'UTC');
       console.log(JSON.stringify({ night: isNightControl(night), day: isNightControl(nextShift), rest: checkRestAfterNightControl([night, nextShift], '2026-03-10') }));
     `;
-    return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], {
-      cwd: new URL('..', import.meta.url), env: { ...process.env, TZ: serverTimeZone }, encoding: 'utf8',
-    }));
+    return JSON.parse(
+      execFileSync(process.execPath, ['--input-type=module', '-e', code], {
+        cwd: new URL('..', import.meta.url),
+        env: { ...process.env, TZ: serverTimeZone },
+        encoding: 'utf8',
+      }),
+    );
   };
   for (const result of ['UTC', 'Europe/Paris', 'America/Los_Angeles', 'Pacific/Auckland'].map(probe)) {
     assert.equal(result.night, true);
@@ -358,10 +417,13 @@ test('R5 12h après une nuit : insérer la cible juste après une nuit raccourci
 });
 
 test('R5 12h après une nuit : sans nuit autour de la cible, rien à contrôler', () => {
-  assert.deepEqual(restAfterNight([work(day(0), '07:00', '15:00'), work(day(1), '07:00', '15:00')], day(1)), { ok: true, restAfterNightControl: 0 });
+  assert.deepEqual(restAfterNight([work(day(0), '07:00', '15:00'), work(day(1), '07:00', '15:00')], day(1)), {
+    ok: true,
+    restAfterNightControl: 0,
+  });
 });
 
-test('R5 12h après une nuit : une cible qui n\'est pas « work » n\'est pas contrôlée', () => {
+test("R5 12h après une nuit : une cible qui n'est pas « work » n'est pas contrôlée", () => {
   const restDay = { ...work(day(0), '02:00', '10:00'), shift: { type: 'rest', name: 'R' } };
   assert.deepEqual(restAfterNight([restDay], day(0)), { ok: true, restAfterNightControl: 0 });
 });
@@ -381,14 +443,21 @@ test('R6 deux nuits consécutives : acceptées ; trois : refusées', () => {
 });
 
 test('R6 la série est comptée des deux côtés de la cible, et seulement les jours consécutifs', () => {
-  assert.equal(nightStreak([...series(0, 2, '02:00', '10:00'), work(day(2), '02:00', '10:00')], day(2)).consecutiveNightControls, 3);
+  assert.equal(
+    nightStreak([...series(0, 2, '02:00', '10:00'), work(day(2), '02:00', '10:00')], day(2)).consecutiveNightControls,
+    3,
+  );
   // jour de repos entre les deux séries : la série de la cible reste à 2
   const split = nightStreak([...series(0, 2, '02:00', '10:00'), ...series(3, 2, '02:00', '10:00')], day(3));
   assert.deepEqual([split.ok, split.consecutiveNightControls], [true, 2]);
 });
 
 test('R6 un jour de vacation de jour au milieu interrompt la série', () => {
-  const shifts = [work(day(0), '22:00', '06:00', true), work(day(1), '14:00', '20:00'), work(day(2), '22:00', '06:00', true)];
+  const shifts = [
+    work(day(0), '22:00', '06:00', true),
+    work(day(1), '14:00', '20:00'),
+    work(day(2), '22:00', '06:00', true),
+  ];
   assert.equal(nightStreak(shifts, day(2)).consecutiveNightControls, 1);
 });
 
@@ -398,12 +467,12 @@ test('R6 seule la série qui contient la cible compte', () => {
   assert.deepEqual([result.ok, result.consecutiveNightControls], [true, 1]);
 });
 
-test('R6 une cible qui n\'est pas une nuit ne crée pas de série', () => {
+test("R6 une cible qui n'est pas une nuit ne crée pas de série", () => {
   const result = nightStreak([...series(0, 2, '22:00', '06:00', true), work(day(2), '12:00', '18:00')], day(2));
   assert.deepEqual([result.ok, result.consecutiveNightControls], [true, 0]);
 });
 
-test('R6 la fonction ne lève pas d\'erreur sur une série de nuits', () => {
+test("R6 la fonction ne lève pas d'erreur sur une série de nuits", () => {
   assert.doesNotThrow(() => nightStreak(series(0, 3, '02:00', '10:00'), day(1)));
 });
 
@@ -423,11 +492,14 @@ test('R7 48h après deux nuits : vaut aussi pour des nuits 22:00-06:00', () => {
   assert.equal(restAfterTwoNights([...nights, work(day(4), '06:00', '14:00')], day(1)).ok, true); // 48h
 });
 
-test('R7 48h après deux nuits : la cible qui suit la paire est contrôlée, une paire éloignée ne l\'est pas', () => {
+test("R7 48h après deux nuits : la cible qui suit la paire est contrôlée, une paire éloignée ne l'est pas", () => {
   const nights = series(0, 2, '02:00', '10:00');
   assert.equal(restAfterTwoNights([...nights, work(day(2), '16:00', '20:00')], day(2)).ok, false); // la cible est la vacation qui suit
   const farPair = series(8, 2, '02:00', '10:00');
-  assert.equal(restAfterTwoNights([work(day(0), '07:00', '15:00'), ...farPair, work(day(10), '16:00', '20:00')], day(0)).ok, true);
+  assert.equal(
+    restAfterTwoNights([work(day(0), '07:00', '15:00'), ...farPair, work(day(10), '16:00', '20:00')], day(0)).ok,
+    true,
+  );
 });
 
 test('R7 48h après deux nuits : deux nuits non consécutives ne forment pas une paire', () => {
@@ -440,13 +512,24 @@ const demandOf = (posterShift, date) => ({
   _id: 'd1',
   posterShift: { ...posterShift, day: date },
   acceptedSwitches: [],
-  toObject() { return JSON.parse(JSON.stringify(this)); },
+  toObject() {
+    return JSON.parse(JSON.stringify(this));
+  },
 });
 
 const mapOf = (shifts) => new Map(shifts.map((shift) => [shift.date, shift]));
 
 test('categorize : limites 11h / 35h / 48h remontées, et alreadyWorking', async () => {
-  const posterShift = { shift: { _id: 's1', name: 'M', type: 'work', default: { startTime: '07:00', endTime: '15:00', endsNextDay: false }, variations: [] }, selectedVariation: null };
+  const posterShift = {
+    shift: {
+      _id: 's1',
+      name: 'M',
+      type: 'work',
+      default: { startTime: '07:00', endTime: '15:00', endsNextDay: false },
+      variations: [],
+    },
+    selectedVariation: null,
+  };
   // l'utilisateur travaille déjà la veille jusqu'à 22:00 : 9h de repos
   const tired = await categorize(demandOf(posterShift, day(0)), mapOf([work(day(-1), '14:00', '22:00')]));
   assert.ok(tired.limit.includes('insufficientRest'));
@@ -456,7 +539,13 @@ test('categorize : limites 11h / 35h / 48h remontées, et alreadyWorking', async
   assert.ok(busy.limit.includes('alreadyWorking'));
 });
 
-const shortShift = { _id: 's1', name: 'C', type: 'work', default: { startTime: '11:00', endTime: '13:00', endsNextDay: false }, variations: [] };
+const shortShift = {
+  _id: 's1',
+  name: 'C',
+  type: 'work',
+  default: { startTime: '11:00', endTime: '13:00', endsNextDay: false },
+  variations: [],
+};
 const withShift = (shift) => ({ shift, selectedVariation: null });
 
 test('categorize : le 6e jour consécutif est signalé (consecutiveDaysLimit), le 5e non', async () => {
@@ -470,7 +559,10 @@ test('categorize : le 6e jour consécutif est signalé (consecutiveDaysLimit), l
 test('categorize : repos < 12h après une nuit (nightControlRestLimit)', async () => {
   const afternoon = { ...shortShift, default: { startTime: '14:00', endTime: '20:00', endsNextDay: false } };
   // nuit 22:00-06:00 la veille : 8h de repos avant 14:00 ; l'11h est donc aussi enfreinte
-  const tooEarly = await categorize(demandOf(withShift(afternoon), day(0)), mapOf([work(day(-1), '22:00', '06:00', true)]));
+  const tooEarly = await categorize(
+    demandOf(withShift(afternoon), day(0)),
+    mapOf([work(day(-1), '22:00', '06:00', true)]),
+  );
   assert.ok(tooEarly.limit.includes('nightControlRestLimit'));
   assert.ok(tooEarly.limit.includes('insufficientRest'));
   // 12h exactement : 18:00 (06:00 + 12h)
@@ -490,15 +582,26 @@ test('categorize : 3 nuits consécutives (consecutiveNightLimit)', async () => {
 test('categorize : moins de 48h après deux nuits consécutives (restAfterTwoNightsLimit)', async () => {
   const night = { ...shortShift, default: { startTime: '22:00', endTime: '06:00', endsNextDay: true } };
   // nuits aux jours -1 et 0 (cible), la suivante le jour 3 à 06:00 : la seconde finit le jour 1 à 06:00, soit 48h pile
-  const exactly48h = await categorize(demandOf(withShift(night), day(0)), mapOf([work(day(-1), '22:00', '06:00', true), work(day(3), '06:00', '14:00')]));
+  const exactly48h = await categorize(
+    demandOf(withShift(night), day(0)),
+    mapOf([work(day(-1), '22:00', '06:00', true), work(day(3), '06:00', '14:00')]),
+  );
   assert.ok(!exactly48h.limit.includes('restAfterTwoNightsLimit'), JSON.stringify(exactly48h.limit));
-  const lessThan48h = await categorize(demandOf(withShift(night), day(0)), mapOf([work(day(-1), '22:00', '06:00', true), work(day(3), '05:59', '14:00')]));
+  const lessThan48h = await categorize(
+    demandOf(withShift(night), day(0)),
+    mapOf([work(day(-1), '22:00', '06:00', true), work(day(3), '05:59', '14:00')]),
+  );
   assert.ok(lessThan48h.limit.includes('restAfterTwoNightsLimit'), JSON.stringify(lessThan48h.limit));
 });
 
 test('categorize : sans les champs de variantes (ils sont optionnels, voir compatibility.variations.js)', async () => {
   const result = await categorize(demandOf(withShift(shortShift), day(0)), mapOf([]));
-  for (const field of ['compatibleVariations', 'compatibleFetcherVariationsByDate', 'compatiblePairsByFetcherDate', 'potentiallyCompatible']) {
+  for (const field of [
+    'compatibleVariations',
+    'compatibleFetcherVariationsByDate',
+    'compatiblePairsByFetcherDate',
+    'potentiallyCompatible',
+  ]) {
     assert.equal(field in result, false, field);
   }
 });
@@ -509,20 +612,35 @@ const PARIS = 'Europe/Paris';
 const zonedBoundsOf = (date, startTime, endTime, endsNextDay = false, timeZone = PARIS) =>
   withZonedBounds([{ date, startTime, endTime, endsNextDay }], timeZone)[0];
 
-test('Fuseau : les heures d\'une vacation sont placées dans le fuseau du centre (hiver +1, été +2)', () => {
-  assert.equal(zonedBoundsOf('2026-01-15', '22:00', '23:00').start.epochMilliseconds, Date.parse('2026-01-15T21:00:00Z'));
-  assert.equal(zonedBoundsOf('2026-07-15', '22:00', '23:00').start.epochMilliseconds, Date.parse('2026-07-15T20:00:00Z'));
-  assert.equal(zonedBoundsOf('2026-03-10', '22:00', '23:00', false, 'UTC').start.epochMilliseconds, Date.parse('2026-03-10T22:00:00Z'));
+test("Fuseau : les heures d'une vacation sont placées dans le fuseau du centre (hiver +1, été +2)", () => {
+  assert.equal(
+    zonedBoundsOf('2026-01-15', '22:00', '23:00').start.epochMilliseconds,
+    Date.parse('2026-01-15T21:00:00Z'),
+  );
+  assert.equal(
+    zonedBoundsOf('2026-07-15', '22:00', '23:00').start.epochMilliseconds,
+    Date.parse('2026-07-15T20:00:00Z'),
+  );
+  assert.equal(
+    zonedBoundsOf('2026-03-10', '22:00', '23:00', false, 'UTC').start.epochMilliseconds,
+    Date.parse('2026-03-10T22:00:00Z'),
+  );
 });
 
 test('Fuseau : une heure absente (saut de printemps) est décalée, une heure double (automne) prend la première occurrence', () => {
   // 02:30 le 29 mars n'existe pas : 03:30 CEST = 01:30Z
-  assert.equal(zonedBoundsOf('2026-03-29', '02:30', '04:00').start.epochMilliseconds, Date.parse('2026-03-29T01:30:00Z'));
+  assert.equal(
+    zonedBoundsOf('2026-03-29', '02:30', '04:00').start.epochMilliseconds,
+    Date.parse('2026-03-29T01:30:00Z'),
+  );
   // 02:30 le 25 octobre existe deux fois : la première (CEST) = 00:30Z
-  assert.equal(zonedBoundsOf('2026-10-25', '02:30', '04:00').start.epochMilliseconds, Date.parse('2026-10-25T00:30:00Z'));
+  assert.equal(
+    zonedBoundsOf('2026-10-25', '02:30', '04:00').start.epochMilliseconds,
+    Date.parse('2026-10-25T00:30:00Z'),
+  );
 });
 
-test('Fuseau : une nuit 22:00-06:00 dure 7h au changement d\'heure de printemps, 9h à celui d\'automne, 8h sinon', () => {
+test("Fuseau : une nuit 22:00-06:00 dure 7h au changement d'heure de printemps, 9h à celui d'automne, 8h sinon", () => {
   const hoursOfNight = (date) => {
     const { start, end } = zonedBoundsOf(date, '22:00', '06:00', true);
     return start.until(end, { largestUnit: 'hours' }).total({ unit: 'hours' });
@@ -532,14 +650,20 @@ test('Fuseau : une nuit 22:00-06:00 dure 7h au changement d\'heure de printemps,
   assert.equal(hoursOfNight('2026-03-10'), 8);
 });
 
-test('Fuseau : le texte rendu au front est l\'heure du centre écrite avec un Z', () => {
+test("Fuseau : le texte rendu au front est l'heure du centre écrite avec un Z", () => {
   const { start, end } = zonedBoundsOf('2026-03-28', '22:00', '06:00', true);
   assert.equal(wallClockIso(start), '2026-03-28T22:00:00.000Z');
   assert.equal(wallClockIso(end), '2026-03-29T06:00:00.000Z');
 });
 
 test('Fuseau : le repos de 11h est mesuré en heures réelles (printemps : 11h murales = 10h réelles)', async () => {
-  const afternoon = { _id: 'a', name: 'A', type: 'work', default: { startTime: '09:00', endTime: '17:00', endsNextDay: false }, variations: [] };
+  const afternoon = {
+    _id: 'a',
+    name: 'A',
+    type: 'work',
+    default: { startTime: '09:00', endTime: '17:00', endsNextDay: false },
+    variations: [],
+  };
   // veille 14:00-22:00, cible 09:00-17:00 le 29 mars : 11h d'écart sur l'horloge murale, 10h réelles à Paris
   const previous = work('2026-03-28', '14:00', '22:00');
   const paris = await categorize(demandOf(withShift(afternoon), '2026-03-29'), mapOf([previous]), { timeZone: PARIS });
@@ -550,8 +674,14 @@ test('Fuseau : le repos de 11h est mesuré en heures réelles (printemps : 11h m
   assert.equal(utc.rest.before, 11 * 60);
 });
 
-test('Fuseau : retour d\'automne : 10h30 murales = 11h30 réelles, le repos est suffisant à Paris', async () => {
-  const early = { _id: 'e', name: 'E', type: 'work', default: { startTime: '08:30', endTime: '16:00', endsNextDay: false }, variations: [] };
+test("Fuseau : retour d'automne : 10h30 murales = 11h30 réelles, le repos est suffisant à Paris", async () => {
+  const early = {
+    _id: 'e',
+    name: 'E',
+    type: 'work',
+    default: { startTime: '08:30', endTime: '16:00', endsNextDay: false },
+    variations: [],
+  };
   const previous = work('2026-10-24', '14:00', '22:00');
   const paris = await categorize(demandOf(withShift(early), '2026-10-25'), mapOf([previous]), { timeZone: PARIS });
   assert.ok(!paris.limit.includes('insufficientRest'), JSON.stringify(paris.limit));
@@ -561,9 +691,17 @@ test('Fuseau : retour d\'automne : 10h30 murales = 11h30 réelles, le repos est 
 });
 
 test('Fuseau : les fenêtres renvoyées au front sont des minuits locaux écrits avec un Z (T00:00:00.000Z)', async () => {
-  const dayShift = { _id: 's', name: 'J', type: 'work', default: { startTime: '07:00', endTime: '15:00', endsNextDay: false }, variations: [] };
+  const dayShift = {
+    _id: 's',
+    name: 'J',
+    type: 'work',
+    default: { startTime: '07:00', endTime: '15:00', endsNextDay: false },
+    variations: [],
+  };
   // 7 jours de travail d'affilée : aucune fenêtre de 7 jours n'a 35h de repos
-  const result = await categorize(demandOf(withShift(dayShift), day(0)), mapOf(series(-6, 6, '07:00', '15:00')), { timeZone: PARIS });
+  const result = await categorize(demandOf(withShift(dayShift), day(0)), mapOf(series(-6, 6, '07:00', '15:00')), {
+    timeZone: PARIS,
+  });
   assert.ok(result.invalidRest35.length > 0);
   for (const window of result.invalidRest35) {
     assert.match(window.windowStart, /T00:00:00\.000Z$/);
@@ -572,7 +710,7 @@ test('Fuseau : les fenêtres renvoyées au front sont des minuits locaux écrits
   }
 });
 
-test('Fuseau : la plage 00h-06h d\'un contrôle de nuit est celle du jour LOCAL, y compris le jour du changement d\'heure', () => {
+test("Fuseau : la plage 00h-06h d'un contrôle de nuit est celle du jour LOCAL, y compris le jour du changement d'heure", () => {
   assert.equal(nightOf('2026-01-15', '23:30', '07:30', true, PARIS), true);
   assert.equal(nightOf('2026-07-15', '06:00', '14:00', false, PARIS), false);
   assert.equal(nightOf('2026-03-29', '00:30', '03:30', false, PARIS), true); // la nuit du saut de printemps

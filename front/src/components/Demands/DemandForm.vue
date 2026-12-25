@@ -295,6 +295,7 @@ import { toDateKey } from '@/utils/dateKey';
 import { demandService } from '@/services/demandService';
 import { useDemandActions, usePointsForecast } from '@/queries/demands';
 import { DEFAULT_SHIFT_POINTS, MAX_SHIFT_POINTS } from '@/config/limits';
+import { sameId } from '@/utils/ids';
 
 /** Durée minimale de l'animation de publication : le résultat s'affiche quand elle est finie ET que le serveur a répondu */
 const PUBLISH_ANIMATION_MS = 2600;
@@ -303,8 +304,8 @@ const modelValue = defineModel({ type: Boolean, required: true });
 
 const props = defineProps({
   dialogMode: { type: String, required: true },
-  date: { type: String },
-  selectedShift: { type: Object },
+  date: { type: String, default: null },
+  selectedShift: { type: Object, default: null },
 });
 
 // `published` : le serveur a enregistré la demande ; la fenêtre reste ouverte jusqu'à ce que l'utilisateur la ferme
@@ -348,7 +349,7 @@ const publishedSummary = ref(null); // le récapitulatif au moment de l'envoi : 
 // Computed
 
 const findVariation = (variationId) =>
-  props.selectedShift?.shift?.variations?.find((variation) => variation._id === variationId);
+  props.selectedShift?.shift?.variations?.find((variation) => sameId(variation, variationId));
 
 // La variante du calendrier, si c'en est une de cette vacation (le calendrier porte aussi « vic » et « disp »)
 const calendarVariantId = computed(() => findVariation(props.selectedShift?.selectedVariation?._id)?._id ?? '');
@@ -384,7 +385,7 @@ const hoursOf = (day) => (day.startTime && day.endTime ? `${day.startTime} – $
 
 const rotationDays = computed(() =>
   compatibleSwitches.value
-    .filter((day) => day._id !== props.selectedShift?.shift?._id)
+    .filter((day) => !sameId(day, props.selectedShift?.shift))
     .map((day) => {
       // Chaque variante de la vacation, évaluée sur ses propres horaires par le serveur
       const variations = (day.variations ?? []).map((variation) => ({
@@ -435,9 +436,9 @@ const isNextButtonDisabled = computed(
 // Methods
 
 const getSwitchName = (dayId) =>
-  compatibleSwitches.value.find((day) => day._id === dayId)?.name || 'Aucun shift sélectionné';
+  compatibleSwitches.value.find((day) => sameId(day, dayId))?.name || 'Aucun shift sélectionné';
 
-const isVariationSelected = (variation) => selectedVariant.value === variation._id;
+const isVariationSelected = (variation) => sameId(variation, selectedVariant.value);
 
 const selectVariation = (variation) => {
   selectedVariant.value = variation?._id ?? '';
@@ -547,7 +548,7 @@ const summary = computed(() => {
     variationName: variation?.name ?? '',
     replacementPoints: isSwitch ? null : demand.value.points,
     switches: acceptedSwitchesWithPoints.value.map(({ shift: dayId, points }) => {
-      const day = rotationDays.value.find((candidate) => candidate._id === dayId);
+      const day = rotationDays.value.find((candidate) => sameId(candidate, dayId));
       return {
         id: dayId,
         points,

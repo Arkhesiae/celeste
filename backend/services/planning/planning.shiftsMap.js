@@ -10,7 +10,7 @@ import { SHIFT_MAP_DAY_RADIUS } from '../../config/compatibility.js';
  * @returns {Promise<Map<string, { shift: Object, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean, selectedVariation: Object|null }>>}
  *   une vacation = le jour où elle commence (clé YYYY-MM-DD) + heures HH:mm du centre (voir utils/shifts/shiftTime.js)
  */
-export async function generateShiftsMap (dates, userId) {
+export async function generateShiftsMap(dates, userId) {
   try {
     const userDates = new Set();
 
@@ -41,7 +41,7 @@ export async function generateShiftsMap (dates, userId) {
  * @param {Array} results - résultat de computeUserShifts
  * @returns {Map<string, { shift: Object, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean, selectedVariation: Object|null }>}
  */
-export function toShiftsMap (results) {
+export function toShiftsMap(results) {
   const finalMap = new Map();
   for (const entry of results) {
     // `isWorked` (voir computeIsWorked) : seul ce qui compte comme travail pour les règles entre dans la map
@@ -67,20 +67,20 @@ export function toShiftsMap (results) {
 
     const dateStr = entry.date;
     const selectedVariation = entry.shiftData?.selectedVariation ?? null;
-    const variationObj = (selectedVariation && typeof selectedVariation === 'object'
-      && selectedVariation.startTime)
-      ? selectedVariation
-      : selectedVariation;
+    const variationObj =
+      selectedVariation && typeof selectedVariation === 'object' && selectedVariation.startTime
+        ? selectedVariation
+        : selectedVariation;
 
-    const fromEntry = (entry.startTime && entry.endTime)
-      ? {
-        startTime: entry.startTime,
-        endTime: entry.endTime,
-        endsNextDay: getEffectiveShiftTimes(shift, variationObj)?.endsNextDay
-          ?? shift.default?.endsNextDay
-          ?? false,
-      }
-      : null;
+    const fromEntry =
+      entry.startTime && entry.endTime
+        ? {
+            startTime: entry.startTime,
+            endTime: entry.endTime,
+            endsNextDay:
+              getEffectiveShiftTimes(shift, variationObj)?.endsNextDay ?? shift.default?.endsNextDay ?? false,
+          }
+        : null;
 
     const effectiveTimes = getEffectiveShiftTimes(shift, variationObj) ?? fromEntry;
 
@@ -100,15 +100,14 @@ export function toShiftsMap (results) {
   return finalMap;
 }
 
-
 /**
  * Génère une map des shifts à partir d'un tableau de demandes
  * @param {Array<{ posterShift: { day: string } }>} demands - Tableau de demandes
  * @param {string} userId - ID de l'utilisateur à analyser
  * @returns {Promise<Map<string, { shift: Object, team: Object, date: string, start: Date, end: Date }>>}
  */
-export function generateMapFromDemands (demands, userId) {
-  const demandDates = demands.map(d => d.posterShift.day);
+export function generateMapFromDemands(demands, userId) {
+  const demandDates = demands.map((d) => d.posterShift.day);
   return generateShiftsMap(demandDates, userId);
 }
 
@@ -118,7 +117,7 @@ export function generateMapFromDemands (demands, userId) {
  * @param {string} userId - ID de l'utilisateur à analyser
  * @returns {Promise<Map<string, { shift: Object, team: Object, date: string, start: Date, end: Date }>>}
  */
-export async function shiftMapFromSingleDemand (demand, userId) {
+export async function shiftMapFromSingleDemand(demand, userId) {
   const demandDates = [demand.posterShift.day];
   return await generateShiftsMap(demandDates, userId);
 }
@@ -129,9 +128,9 @@ export async function shiftMapFromSingleDemand (demand, userId) {
  * @param {Map<string, { shift: Object, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean }>} shiftsMap
  * @returns {Array<{ shift: Object|null, assignment: string|null, team: Object, date: string, startTime: string, endTime: string, endsNextDay: boolean, selectedVariation: Object|null }>}
  */
-export function shiftMapToArray (shiftsMap) {
+export function shiftMapToArray(shiftsMap) {
   return Array.from(shiftsMap.values())
-    .map(entry => ({
+    .map((entry) => ({
       shift: entry.shift,
       // Affectation travaillée (`shift` nul) : sans ce champ, les règles ne la verraient pas comme du travail (`isWork`)
       assignment: entry.assignment ?? null,
@@ -140,7 +139,7 @@ export function shiftMapToArray (shiftsMap) {
       startTime: entry.startTime,
       endTime: entry.endTime,
       endsNextDay: entry.endsNextDay ?? false,
-      selectedVariation: entry.selectedVariation ?? null
+      selectedVariation: entry.selectedVariation ?? null,
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
 }

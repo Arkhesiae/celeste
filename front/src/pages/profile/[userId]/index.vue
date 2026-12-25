@@ -68,10 +68,10 @@
       <v-row align="start" :class="smAndDown ? 'px-4' : ''">
         <v-col cols="12" md="4">
           <PointsCard
-            @show-history="router.push(transactionHistoryPath(authStore.userData.userId))"
             rounded="xl"
             color="surfaceContainer"
             class="pa-6"
+            @show-history="router.push(transactionHistoryPath(authStore.userData.userId))"
             @transfer="transferDialog = true"
           />
         </v-col>
@@ -317,13 +317,9 @@ const handleTeamChange = async (data, conflictToReplace) => {
     }
 
     closeAddDialog();
-    snackbarStore.showNotification(
-      `Changement d'équipe validé à partir du ${data.fromDate.substring(0, 10)}`,
-      'onPrimary',
-      'mdi-crowd',
-    );
+    snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${data.fromDate.substring(0, 10)}`);
   } catch (error) {
-    snackbarStore.showNotification(error.message, 'error');
+    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }
@@ -336,14 +332,10 @@ const confirmTeamChange = async () => {
   try {
     isLoading.value = true;
     await assignUserToTeam(userId.value, { ...payload, confirmed: true });
-    snackbarStore.showNotification(
-      `Changement d'équipe validé à partir du ${payload.fromDate.substring(0, 10)}`,
-      'onPrimary',
-      'mdi-crowd',
-    );
+    snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${payload.fromDate.substring(0, 10)}`);
     cancelImpact();
   } catch (error) {
-    snackbarStore.showNotification(error.message, 'error');
+    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }

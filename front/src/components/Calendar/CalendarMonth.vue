@@ -62,20 +62,18 @@ const {
   availableSubstitutions,
   availableSwitches,
   otherDemands,
-  ownPendingHybridSubstitutions,
-  ownPendingTrueSubstitutions,
-  ownPendingTrueSwitches,
+  ownOpenDemands,
   acceptedAsAccepter,
   acceptedAsPoster,
 } = useDemands();
 
 const props = defineProps({
   /** Semaines du mois affiché */
-  calendarDays: Array,
+  calendarDays: { type: Array, default: () => [] },
   /** Semaines du mois précédent et du mois suivant : sans elles, le calendrier n'a qu'une diapositive (pas de glissement) */
   previousDays: { type: Array, default: null },
   nextDays: { type: Array, default: null },
-  selectedDate: [String, null],
+  selectedDate: { type: String, default: null },
   /** Période choisie ({ start, end }, `end` absent tant que le deuxième jour n'est pas choisi) */
   period: { type: Object, default: null },
   /** Jours mis en évidence pour une anomalie : `{ jour: libellé }` (composables/usePlanningIssues.js) */
@@ -193,13 +191,9 @@ const hasOtherDemands = (dateStr) =>
 
 const demandsMap = computed(() => {
   const map = new Map();
-  const all = [
-    ...ownPendingHybridSubstitutions.value,
-    ...ownPendingTrueSubstitutions.value,
-    ...ownPendingTrueSwitches.value,
-    ...acceptedAsAccepter.value,
-    ...acceptedAsPoster.value,
-  ].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const all = [...ownOpenDemands.value, ...acceptedAsAccepter.value, ...acceptedAsPoster.value].sort(
+    (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+  );
 
   for (const demand of all) {
     const key = toDateStr(posterDay(demand));

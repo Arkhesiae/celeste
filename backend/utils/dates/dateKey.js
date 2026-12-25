@@ -5,7 +5,7 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}/;
  * Retourne null si la valeur ne représente pas une date valide.
  * Équivalent backend de front/src/utils/dateKey.js.
  */
-export function toDateKey (value) {
+export function toDateKey(value) {
   if (value == null || value === '') return null;
 
   if (typeof value === 'string') {

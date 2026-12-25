@@ -61,4 +61,3 @@ export const deleteRuleOverride = async (req, res, next) => {
     next(error);
   }
 };
-

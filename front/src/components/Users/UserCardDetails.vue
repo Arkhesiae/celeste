@@ -13,7 +13,7 @@
             class="mr-3"
           />
           <div class="min-width-0">
-            <div class="text-headline-small">{{ user.name }} {{ user.lastName.toUpperCase() }}</div>
+            <div class="text-headline-small">{{ fullName(user) }}</div>
             <LevelTag :xp="user.onboarding?.xp" />
             <div class="text-body-large text-medium-emphasis">
               {{ user.email }}
@@ -60,7 +60,7 @@
                     <v-icon>mdi-calendar</v-icon>
                   </template>
                   <v-list-item-title>Date d'inscription</v-list-item-title>
-                  <v-list-item-subtitle>{{ new Date(user.createdAt).toLocaleDateString() }}</v-list-item-subtitle>
+                  <v-list-item-subtitle>{{ formatDate(user.createdAt) }}</v-list-item-subtitle>
                 </v-list-item>
               </v-list>
             </v-col>
@@ -68,11 +68,11 @@
           <v-row>
             <v-col cols="12" md="6">
               <v-card
-                v-if="!user.isAdmin && isMasterAdmin"
+                v-if="!user.isAdmin && authStore.isMaster"
                 flat
                 class="pa-4"
                 color="surfaceContainerHighest"
-                @click="$emit('makeAdmin', user)"
+                @click="$emit('make-admin', user)"
               >
                 <div class="d-flex align-center ga-3">
                   <v-icon>mdi-shield-account</v-icon>
@@ -80,11 +80,11 @@
                 </div>
               </v-card>
               <v-card
-                v-if="user.isAdmin && isMasterAdmin"
+                v-if="user.isAdmin && authStore.isMaster"
                 flat
                 class="pa-4"
                 color="surfaceContainerHighest"
-                @click="$emit('removeAdmin', user)"
+                @click="$emit('remove-admin', user)"
               >
                 <div class="d-flex align-center ga-3">
                   <v-icon>mdi-shield-crown-outline</v-icon>
@@ -94,11 +94,11 @@
             </v-col>
             <v-col cols="12" md="6">
               <v-card
-                v-if="isMasterAdmin"
+                v-if="authStore.isMaster"
                 flat
                 class="pa-4"
                 color="surfaceContainerHighest"
-                @click="$emit('assignCenter', userId)"
+                @click="$emit('assign-center', userId)"
               >
                 <div class="d-flex align-center ga-3">
                   <v-icon>mdi-airport</v-icon>
@@ -136,7 +136,7 @@
             </v-col>
             <v-col cols="12" md="12">
               <v-card
-                v-if="isMasterAdmin && user && user._id !== authStore.userData.userId"
+                v-if="authStore.isMaster && user && !sameId(user, authStore.userData.userId)"
                 flat
                 class="pa-4"
                 color="error"
@@ -160,6 +160,9 @@ import { useAuthStore } from '@/stores/authStore';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import { useCenters } from '@/queries/centers';
 import { useDirectory } from '@/queries/users';
+import { sameId } from '@/utils/ids';
+import { fullName } from '@/utils/names';
+import formatDate from '@/utils/formatDate';
 
 const authStore = useAuthStore();
 const { findCenter } = useCenters();
@@ -173,9 +176,7 @@ const props = defineProps({
 
 const modelValue = defineModel({ type: Boolean, required: true });
 
-defineEmits(['makeAdmin', 'removeAdmin', 'assignCenter', 'delete', 'deactivate', 'reactivate']);
-
-const isMasterAdmin = computed(() => authStore.userData.isAdmin && authStore.userData.adminType === 'master');
+defineEmits(['make-admin', 'remove-admin', 'assign-center', 'delete', 'deactivate', 'reactivate']);
 
 const user = computed(() => {
   return getUser(props.userId) ?? null;
@@ -185,8 +186,8 @@ const user = computed(() => {
 // local pour les membres non administrateurs de son centre
 const canManageAccount = computed(() => {
   const me = authStore.userData;
-  if (!me.isAdmin || !user.value || user.value._id === me.userId) return false;
-  return isMasterAdmin.value || (!user.value.isAdmin && user.value.centerId === me.centerId);
+  if (!me.isAdmin || !user.value || sameId(user.value, me.userId)) return false;
+  return authStore.isMaster || (!user.value.isAdmin && sameId(user.value.centerId, me.centerId));
 });
 
 const getCenterName = computed(() => {

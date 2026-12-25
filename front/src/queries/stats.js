@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/authStore.js';
 export function usePublicStats() {
   const query = useQuery({
     key: ['public', 'stats'],
-    query: async () => (await statService.getStats()).data,
+    query: () => statService.getStats(),
     staleTime: 60_000,
   });
   const total = (name) => computed(() => query.data.value?.[name] ?? 0);

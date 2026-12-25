@@ -1,6 +1,11 @@
 import express from 'express';
 import { verifyToken, isAdmin } from '../middleware/authMiddleware.js';
-import { authorizeCenter, authorizeBodyResourcesCenter, authorizeTeamAccess, resolveCenterId } from '../middleware/centerAuth.js';
+import {
+  authorizeCenter,
+  authorizeBodyResourcesCenter,
+  authorizeTeamAccess,
+  resolveCenterId,
+} from '../middleware/centerAuth.js';
 import { hasNoPendingCenterTransfer } from '../middleware/userStatus.js';
 import Team from '../models/Team.js';
 import * as teamController from '../controllers/team.controller.js';
@@ -47,9 +52,13 @@ router.put('/:id/cycle-position', teamController.setTeamCyclePosition);
 router.put('/:id/name', teamController.updateTeamName);
 
 // Mettre à jour l'ordre des équipes
-router.put('/order', authorizeBodyResourcesCenter(Team, { bodyField: 'teamIds', centerField: 'center' }), teamController.updateTeamsOrder);
+router.put(
+  '/order',
+  authorizeBodyResourcesCenter(Team, { bodyField: 'teamIds', centerField: 'center' }),
+  teamController.updateTeamsOrder,
+);
 
 // Supprimer une équipe
 router.delete('/:id', teamController.deleteTeam);
 
-export default router;
+export default router;

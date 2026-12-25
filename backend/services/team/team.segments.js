@@ -20,16 +20,15 @@ import { toDateKey } from '../../utils/dates/dateKey.js';
 
 const shiftKey = (key, days) => Temporal.PlainDate.from(key).add({ days }).toString();
 
-
-function normalizeOccurrences (occurrences) {
-    return occurrences.map((occurrence) => {
-        const { fromDay: from, toDay: to = null } = occurrence;
-        if (!from) {
-            throw new AppError("Occurrence d'équipe invalide : date de début absente.", 400);
-        }
-        // Sans équipe (fin d'appartenance) : reste `null` (`idOf` en ferait le texte « null »)
-        return { teamId: occurrence.teamId == null ? null : idOf(occurrence.teamId), from, to };
-    });
+function normalizeOccurrences(occurrences) {
+  return occurrences.map((occurrence) => {
+    const { fromDay: from, toDay: to = null } = occurrence;
+    if (!from) {
+      throw new AppError("Occurrence d'équipe invalide : date de début absente.", 400);
+    }
+    // Sans équipe (fin d'appartenance) : reste `null` (`idOf` en ferait le texte « null »)
+    return { teamId: occurrence.teamId == null ? null : idOf(occurrence.teamId), from, to };
+  });
 }
 
 /**
@@ -37,23 +36,23 @@ function normalizeOccurrences (occurrences) {
  * rien ne change, puis appelle `ownerOf(startKey)` pour chacun et fusionne les intervalles contigus
  * ayant le même résultat (selon `sameResult`).
  */
-function sweep (boundaries, resultAt, sameResult, build) {
-    const sorted = [...new Set(boundaries)].sort();
-    const output = [];
+function sweep(boundaries, resultAt, sameResult, build) {
+  const sorted = [...new Set(boundaries)].sort();
+  const output = [];
 
-    sorted.forEach((start, i) => {
-        const result = resultAt(start);
-        const to = i + 1 < sorted.length ? shiftKey(sorted[i + 1], -1) : null;
-        const last = output.at(-1);
+  sorted.forEach((start, i) => {
+    const result = resultAt(start);
+    const to = i + 1 < sorted.length ? shiftKey(sorted[i + 1], -1) : null;
+    const last = output.at(-1);
 
-        if (last && last.to !== null && shiftKey(last.to, 1) === start && sameResult(last.result, result)) {
-            last.to = to;
-        } else {
-            output.push({ from: start, to, result });
-        }
-    });
+    if (last && last.to !== null && shiftKey(last.to, 1) === start && sameResult(last.result, result)) {
+      last.to = to;
+    } else {
+      output.push({ from: start, to, result });
+    }
+  });
 
-    return output.map(build);
+  return output.map(build);
 }
 
 /**
@@ -61,17 +60,17 @@ function sweep (boundaries, resultAt, sameResult, build) {
  * @param {Array<{ teamId, fromDay, toDay? }>} occurrences - ex. user.teams
  * @returns {Array<{ teamId: string, from: string, to: string|null }>}
  */
-export function buildTeamSegments (occurrences) {
-    const normalized = normalizeOccurrences(occurrences);
+export function buildTeamSegments(occurrences) {
+  const normalized = normalizeOccurrences(occurrences);
 
-    const boundaries = normalized.flatMap(({ from, to }) => (to === null ? [from] : [from, shiftKey(to, 1)]));
+  const boundaries = normalized.flatMap(({ from, to }) => (to === null ? [from] : [from, shiftKey(to, 1)]));
 
-    return sweep(
-        boundaries,
-        (key) => ownerAt(normalized, key)?.teamId ?? null,
-        (a, b) => a === b,
-        ({ from, to, result }) => ({ teamId: result, from, to })
-    ).filter((segment) => segment.teamId !== null);
+  return sweep(
+    boundaries,
+    (key) => ownerAt(normalized, key)?.teamId ?? null,
+    (a, b) => a === b,
+    ({ from, to, result }) => ({ teamId: result, from, to }),
+  ).filter((segment) => segment.teamId !== null);
 }
 
 /**
@@ -81,10 +80,11 @@ export function buildTeamSegments (occurrences) {
  * @param {Array<string|Object>} teamIds
  * @param {string} dayKey - YYYY-MM-DD
  */
-export function holdsAnyTeamFrom (occurrences, teamIds, dayKey) {
-    const wanted = new Set(teamIds.map(idOf));
-    return buildTeamSegments(occurrences)
-        .some((segment) => wanted.has(segment.teamId) && (segment.to === null || segment.to >= dayKey));
+export function holdsAnyTeamFrom(occurrences, teamIds, dayKey) {
+  const wanted = new Set(teamIds.map(idOf));
+  return buildTeamSegments(occurrences).some(
+    (segment) => wanted.has(segment.teamId) && (segment.to === null || segment.to >= dayKey),
+  );
 }
 
 /**
@@ -94,20 +94,20 @@ export function holdsAnyTeamFrom (occurrences, teamIds, dayKey) {
  * @param {Array<{ teamId, fromDay, toDay? }>} occurrences - ex. user.teams
  * @returns {Array<{ teamId: string, kind: 'permanent'|'reinforcement', from: string, to: string|null }>}
  */
-export function buildTeamTimeline (occurrences) {
-    const normalized = normalizeOccurrences(occurrences);
+export function buildTeamTimeline(occurrences) {
+  const normalized = normalizeOccurrences(occurrences);
 
-    const boundaries = normalized.flatMap(({ from, to }) => (to === null ? [from] : [from, shiftKey(to, 1)]));
+  const boundaries = normalized.flatMap(({ from, to }) => (to === null ? [from] : [from, shiftKey(to, 1)]));
 
-    return sweep(
-        boundaries,
-        (key) => {
-            const occ = ownerAt(normalized, key);
-            return occ?.teamId ? { teamId: occ.teamId, kind: occ.to === null ? 'permanent' : 'reinforcement' } : null;
-        },
-        (a, b) => a?.teamId === b?.teamId && a?.kind === b?.kind,
-        ({ from, to, result }) => (result ? { teamId: result.teamId, kind: result.kind, from, to } : null)
-    ).filter(Boolean);
+  return sweep(
+    boundaries,
+    (key) => {
+      const occ = ownerAt(normalized, key);
+      return occ?.teamId ? { teamId: occ.teamId, kind: occ.to === null ? 'permanent' : 'reinforcement' } : null;
+    },
+    (a, b) => a?.teamId === b?.teamId && a?.kind === b?.kind,
+    ({ from, to, result }) => (result ? { teamId: result.teamId, kind: result.kind, from, to } : null),
+  ).filter(Boolean);
 }
 
 /**
@@ -122,29 +122,31 @@ export function buildTeamTimeline (occurrences) {
  * @param {Array<{ teamId, from, to? }>} after
  * @returns {Array<{ from: string, to: string|null, oldTeam: string|null, newTeam: string|null }>}
  */
-export function diffTeamSegments (before, after) {
-    const normalize = (segments) => segments.map((segment) => {
-        const from = toDateKey(segment.from);
-        const to = segment.to == null ? null : toDateKey(segment.to);
-        if (!from || (segment.to != null && !to)) {
-            throw new AppError('Segment invalide : date de début ou de fin illisible.', 400);
-        }
-        return { teamId: idOf(segment.teamId), from, to };
+export function diffTeamSegments(before, after) {
+  const normalize = (segments) =>
+    segments.map((segment) => {
+      const from = toDateKey(segment.from);
+      const to = segment.to == null ? null : toDateKey(segment.to);
+      if (!from || (segment.to != null && !to)) {
+        throw new AppError('Segment invalide : date de début ou de fin illisible.', 400);
+      }
+      return { teamId: idOf(segment.teamId), from, to };
     });
 
-    const oldSegments = normalize(before);
-    const newSegments = normalize(after);
+  const oldSegments = normalize(before);
+  const newSegments = normalize(after);
 
-    const ownerIn = (segments, key) =>
-        segments.find((s) => s.from <= key && (s.to === null || s.to >= key))?.teamId ?? null;
+  const ownerIn = (segments, key) =>
+    segments.find((s) => s.from <= key && (s.to === null || s.to >= key))?.teamId ?? null;
 
-    const boundaries = [...oldSegments, ...newSegments]
-        .flatMap(({ from, to }) => (to === null ? [from] : [from, shiftKey(to, 1)]));
+  const boundaries = [...oldSegments, ...newSegments].flatMap(({ from, to }) =>
+    to === null ? [from] : [from, shiftKey(to, 1)],
+  );
 
-    return sweep(
-        boundaries,
-        (key) => ({ oldTeam: ownerIn(oldSegments, key), newTeam: ownerIn(newSegments, key) }),
-        (a, b) => a.oldTeam === b.oldTeam && a.newTeam === b.newTeam,
-        ({ from, to, result }) => ({ from, to, ...result })
-    ).filter(({ oldTeam, newTeam }) => oldTeam !== newTeam);
+  return sweep(
+    boundaries,
+    (key) => ({ oldTeam: ownerIn(oldSegments, key), newTeam: ownerIn(newSegments, key) }),
+    (a, b) => a.oldTeam === b.oldTeam && a.newTeam === b.newTeam,
+    ({ from, to, result }) => ({ from, to, ...result }),
+  ).filter(({ oldTeam, newTeam }) => oldTeam !== newTeam);
 }

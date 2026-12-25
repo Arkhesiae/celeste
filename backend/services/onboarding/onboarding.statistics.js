@@ -13,24 +13,29 @@ import { activeAccount, personAccount } from '../../utils/accounts.js';
  * @returns {Promise<{ users: number, badges: number, quests: Array<{ id: string, xp: number, count: number }>,
  *   xp: Array<{ xp: number, count: number }> }>} `users` : les comptes comptés (vérifiés, actifs, hors comptes de service)
  */
-export async function getOnboardingStatistics ({ centerId } = {}) {
-    const users = await User.find({ registrationStatus: 'verified', ...activeAccount(), ...personAccount(), ...(centerId && { centerId }) })
-        .select('onboarding')
-        .lean();
+export async function getOnboardingStatistics({ centerId } = {}) {
+  const users = await User.find({
+    registrationStatus: 'verified',
+    ...activeAccount(),
+    ...personAccount(),
+    ...(centerId && { centerId }),
+  })
+    .select('onboarding')
+    .lean();
 
-    const questCounts = new Map(ONBOARDING_QUESTS.map(({ id }) => [id, 0]));
-    const xpCounts = new Map();
-    for (const user of users) {
-        const done = earnedQuests(user.onboarding);
-        done.forEach(({ id }) => questCounts.set(id, questCounts.get(id) + 1));
-        const total = done.reduce((sum, quest) => sum + quest.xp, 0);
-        xpCounts.set(total, (xpCounts.get(total) ?? 0) + 1);
-    }
+  const questCounts = new Map(ONBOARDING_QUESTS.map(({ id }) => [id, 0]));
+  const xpCounts = new Map();
+  for (const user of users) {
+    const done = earnedQuests(user.onboarding);
+    done.forEach(({ id }) => questCounts.set(id, questCounts.get(id) + 1));
+    const total = done.reduce((sum, quest) => sum + quest.xp, 0);
+    xpCounts.set(total, (xpCounts.get(total) ?? 0) + 1);
+  }
 
-    return {
-        users: users.length,
-        badges: users.filter((user) => user.onboarding?.completedAt).length,
-        quests: ONBOARDING_QUESTS.map(({ id, xp }) => ({ id, xp, count: questCounts.get(id) })),
-        xp: [...xpCounts].sort(([a], [b]) => a - b).map(([xp, count]) => ({ xp, count })),
-    };
+  return {
+    users: users.length,
+    badges: users.filter((user) => user.onboarding?.completedAt).length,
+    quests: ONBOARDING_QUESTS.map(({ id, xp }) => ({ id, xp, count: questCounts.get(id) })),
+    xp: [...xpCounts].sort(([a], [b]) => a - b).map(([xp, count]) => ({ xp, count })),
+  };
 }

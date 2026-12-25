@@ -12,7 +12,6 @@ export const useNavigationItems = () => {
   const assistance = useAssistanceStore();
   const route = useRoute();
 
-  const isMaster = computed(() => authStore.userData.adminType === 'master');
   const centerId = computed(() => authStore.userData.centerId);
 
   const demandsCount = computed(
@@ -65,7 +64,7 @@ export const useNavigationItems = () => {
         title: 'Mon centre',
         iconActive: 'mdi-airport',
         iconInactive: 'mdi-airport',
-        show: !isMaster.value && !!centerId.value,
+        show: !authStore.isMaster && !!centerId.value,
       },
       {
         path: '/center/centers',
@@ -74,7 +73,7 @@ export const useNavigationItems = () => {
         title: 'Centres',
         iconActive: 'mdi-home-city',
         iconInactive: 'mdi-home-city-outline',
-        show: isMaster.value,
+        show: authStore.isMaster,
       },
     ]
       .filter((item) => item.show !== false)

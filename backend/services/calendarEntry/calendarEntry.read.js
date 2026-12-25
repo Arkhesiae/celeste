@@ -8,17 +8,17 @@ import { CalendarEntry } from '../../models/CalendarEntry.js';
  * @param {string} userId
  * @param {string} [date] - jour `YYYY-MM-DD` (le champ `date` des entrées est une chaîne, pas un `Date`)
  */
-export async function getUserEntries (userId, date) {
-    const query = { userId };
+export async function getUserEntries(userId, date) {
+  const query = { userId };
 
-    if (date) {
-        query.date = date;
-    }
+  if (date) {
+    query.date = date;
+  }
 
-    return CalendarEntry.find(query)
-        .populate('userId', 'name lastName email')
-        .populate('centerId', 'name')
-        .populate({ path: 'shiftData.shift' })
-        .populate({ path: 'shiftData.selectedVariation' })
-        .sort({ date: 1, createdAt: -1 });
+  return CalendarEntry.find(query)
+    .populate('userId', 'name lastName email')
+    .populate('centerId', 'name')
+    .populate({ path: 'shiftData.shift' })
+    .populate({ path: 'shiftData.selectedVariation' })
+    .sort({ date: 1, createdAt: -1 });
 }

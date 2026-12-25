@@ -98,25 +98,28 @@ export async function buildPointTransferMails(transaction, { event, reason, dema
   return mails;
 }
 
-const notifyPointTransfer = (transactionId, { event, reason }) => neverThrow('transfert de points', async () => {
-  const transaction = await PointTransfer.findById(transactionId)
-    .populate('sender', USER_FIELDS)
-    .populate('receiver', USER_FIELDS);
-  if (!transaction?.sender || !transaction.receiver) return { sent: 0 };
+const notifyPointTransfer = (transactionId, { event, reason }) =>
+  neverThrow('transfert de points', async () => {
+    const transaction = await PointTransfer.findById(transactionId)
+      .populate('sender', USER_FIELDS)
+      .populate('receiver', USER_FIELDS);
+    if (!transaction?.sender || !transaction.receiver) return { sent: 0 };
 
-  const demand =
-    event === 'completed' && transaction.request
-      ? await Demand.findById(transaction.request).populate({ path: 'posterShift.shift', select: 'name' })
-      : null;
+    const demand =
+      event === 'completed' && transaction.request
+        ? await Demand.findById(transaction.request).populate({ path: 'posterShift.shift', select: 'name' })
+        : null;
 
-  const mails = await buildPointTransferMails(transaction, { event, reason, demand });
-  if (!mails.length) return { sent: 0 };
-  const { sent } = await emailService.sendMassEmail(mails);
-  return { sent };
-});
+    const mails = await buildPointTransferMails(transaction, { event, reason, demand });
+    if (!mails.length) return { sent: 0 };
+    const { sent } = await emailService.sendMassEmail(mails);
+    return { sent };
+  });
 
 /** Prévient les personnes concernées qu'un transfert de points vient d'être exécuté (soldes déjà mis à jour) */
-export const notifyPointTransferCompleted = (transactionId) => notifyPointTransfer(transactionId, { event: 'completed' });
+export const notifyPointTransferCompleted = (transactionId) =>
+  notifyPointTransfer(transactionId, { event: 'completed' });
 
 /** Prévient les deux utilisateurs qu'un transfert de points n'aura pas lieu, avec la raison (voir plus haut) */
-export const notifyPointTransferCancelled = (transactionId, reason) => notifyPointTransfer(transactionId, { event: 'cancelled', reason });
+export const notifyPointTransferCancelled = (transactionId, reason) =>
+  notifyPointTransfer(transactionId, { event: 'cancelled', reason });

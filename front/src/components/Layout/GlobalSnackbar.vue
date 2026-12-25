@@ -22,7 +22,6 @@ import { useDisplay } from 'vuetify';
 
 const snackbarStore = useSnackbarStore();
 const { smAndDown } = useDisplay();
-
 </script>
 
 <style>

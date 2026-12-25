@@ -2,27 +2,7 @@
   <v-container>
     <MainTitle v-if="!embedded" title="Liste des utilisateurs" subtitle="Gérer et organiser les membres">
       <template #actions>
-        <v-select
-          v-if="authStore.userData.adminType === 'master'"
-          v-model="selectedCenterId"
-          :items="centers"
-          :item-props="
-            (center) => ({
-              title: center.name,
-              subtitle: center.oaci,
-            })
-          "
-          item-value="_id"
-          label="Sélectionner un centre"
-          variant="solo-filled"
-          rounded="xl"
-          class=""
-          flat
-          min-width="200px"
-          max-width="300px"
-          clearable
-          @update:model-value="handleCenterChange"
-        />
+        <CenterPicker v-model="selectedCenterId" clearable @update:model-value="handleCenterChange" />
       </template>
     </MainTitle>
 
@@ -121,6 +101,7 @@ import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useDisplay } from 'vuetify';
 import UserCard from '@/components/Users/UserCard.vue';
+import { sameId } from '@/utils/ids';
 
 // Liste des utilisateurs, ou fenêtre de la page d'un centre (`centerId` : les membres de ce centre, sans titre ni choix de centre)
 const props = defineProps({
@@ -134,7 +115,7 @@ const props = defineProps({
   },
 });
 
-const { centers, findCenter: getCenterById } = useCenters();
+const { findCenter: getCenterById } = useCenters();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const { smAndDown } = useDisplay();
@@ -146,9 +127,7 @@ const sortBy = ref('');
 const sortDirection = ref('asc');
 const searchQuery = ref('');
 // `null` : tous les centres (administrateur principal)
-const selectedCenterId = ref(
-  props.centerId ?? (authStore.userData.adminType === 'master' ? null : authStore.userData.centerId),
-);
+const selectedCenterId = ref(props.centerId ?? (authStore.isMaster ? null : authStore.userData.centerId));
 const { users, refresh: refreshUsers } = useUserList(() => selectedCenterId.value ?? 'all');
 const actions = useUserActions();
 const userDialog = ref(false);
@@ -158,9 +137,8 @@ const isLoading = ref(false);
 // Les comptes du centre affiché : un centre imposé, sinon celui de l'utilisateur sauf pour l'administrateur principal
 const scopedUsers = computed(() => {
   if (!users.value) return [];
-  const scopeCenterId =
-    props.centerId ?? (authStore.userData.adminType !== 'master' ? authStore.userData.centerId : null);
-  return scopeCenterId ? users.value.filter((user) => user.centerId === scopeCenterId) : users.value;
+  const scopeCenterId = props.centerId ?? (!authStore.isMaster ? authStore.userData.centerId : null);
+  return scopeCenterId ? users.value.filter((user) => sameId(user.centerId, scopeCenterId)) : users.value;
 });
 
 // Un filtre : son libellé et sa règle ; le nombre affiché sur chaque chip est celui des comptes du centre qui la suivent
@@ -238,14 +216,10 @@ const sendAssignment = async ({ userId, centerId }, { confirm = false } = {}) =>
       return;
     }
     assignmentDialog.value = false;
-    snackbarStore.showNotification('Centre assigné', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Centre assigné');
   } catch (error) {
     console.error('Error assigning center:', error);
-    snackbarStore.showNotification(
-      error.message || "Erreur lors de l'assignation du centre",
-      'onError',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError(error.message || "Erreur lors de l'assignation du centre");
   } finally {
     assigning.value = false;
   }
@@ -276,7 +250,7 @@ const confirmDeletion = async () => {
   try {
     await actions.deleteUser(deletionImpact.value.user._id, { confirm: true });
     deletionDialog.value = false;
-    snackbarStore.showNotification('Utilisateur supprimé', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Utilisateur supprimé');
   } catch (error) {
     console.error('Error deleting user:', error);
     snackbarStore.showError(error.message || 'Erreur lors de la suppression');
@@ -307,7 +281,7 @@ const confirmDeactivation = async () => {
   try {
     await actions.deactivateUser(deactivationImpact.value.user._id, { confirm: true });
     deactivationDialog.value = false;
-    snackbarStore.showNotification('Compte désactivé', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Compte désactivé');
   } catch (error) {
     console.error('Error deactivating user:', error);
     snackbarStore.showError(error.message || 'Erreur lors de la désactivation');
@@ -319,7 +293,7 @@ const confirmDeactivation = async () => {
 const reactivateUser = async (user) => {
   try {
     await actions.reactivateUser(user._id);
-    snackbarStore.showNotification('Compte réactivé', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Compte réactivé');
   } catch (error) {
     console.error('Error reactivating user:', error);
     snackbarStore.showError(error.message || 'Erreur lors de la réactivation');
@@ -329,7 +303,7 @@ const reactivateUser = async (user) => {
 const makeAdmin = async (user) => {
   try {
     await actions.makeAdmin(user._id);
-    snackbarStore.showNotification('Statut admin octroyé', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Statut admin octroyé');
   } catch (error) {
     console.error('Error making user admin:', error);
     snackbarStore.showError("Erreur lors de l'octroi du statut admin");
@@ -351,14 +325,10 @@ const removeAdmin = async (user, { confirm = false } = {}) => {
       lastAdminDialog.value = true;
       return;
     }
-    snackbarStore.showNotification('Statut admin retiré', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Statut admin retiré');
   } catch (error) {
     console.error('Error removing user admin:', error);
-    snackbarStore.showNotification(
-      'Erreur lors de la suppression du statut admin ' + error.message,
-      'onError',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError('Erreur lors de la suppression du statut admin ' + error.message);
   }
 };
 
@@ -367,7 +337,7 @@ const confirmLastAdminRemoval = () => removeAdmin(lastAdminWarning.value.user, {
 const approveUser = async (user) => {
   try {
     await actions.approvePendingUser(user._id);
-    snackbarStore.showNotification('Utilisateur approuvé', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Utilisateur approuvé');
   } catch (error) {
     console.error('Error approving user:', error);
     snackbarStore.showError("Erreur lors de l'approbation");
@@ -382,7 +352,7 @@ const openUserDialog = (userId) => {
 const handleCenterChange = async () => {
   try {
     await refreshUsers(true);
-    snackbarStore.showNotification('Utilisateurs chargés', 'onSuccess', 'mdi-check-circle');
+    snackbarStore.showSuccess('Utilisateurs chargés');
   } catch (error) {
     console.error('Erreur lors du chargement des utilisateurs:', error);
     snackbarStore.showError('Erreur lors du chargement des utilisateurs');
@@ -393,18 +363,14 @@ onMounted(async () => {
   isLoading.value = true;
   try {
     await refreshUsers(true);
-    snackbarStore.showNotification('Données chargées', 'onPrimary', 'mdi-check');
+    snackbarStore.showSuccess('Données chargées');
     isLoading.value = false;
     setTimeout(() => {
       showUserList.value = true;
     }, 500);
   } catch (error) {
     console.error('Error fetching initial data:', error);
-    snackbarStore.showNotification(
-      'Erreur lors du chargement des données : ' + error.message,
-      'onError',
-      'mdi-alert-circle',
-    );
+    snackbarStore.showError('Erreur lors du chargement des données : ' + error.message);
   }
 });
 </script>

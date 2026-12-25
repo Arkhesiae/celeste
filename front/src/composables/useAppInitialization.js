@@ -33,10 +33,7 @@ export function useAppInitialization() {
 
   // Un compte sans centre (centre supprimé) n'a rien à charger : l'application est celle d'un centre. L'administrateur principal,
   // lui, les voit tous
-  const lacksCenter = () => {
-    const { centerId, isAdmin, adminType } = authStore.userData;
-    return !centerId && !(isAdmin && adminType === 'master');
-  };
+  const lacksCenter = () => !authStore.userData.centerId && !authStore.isMaster;
 
   /**
    * Lit d'avance ce que les premiers écrans montrent. Un échec n'empêche pas d'ouvrir l'application : l'écran qui a besoin de
@@ -46,7 +43,7 @@ export function useAppInitialization() {
     const { userId, centerId, isAdmin } = authStore.userData;
     const queries = [
       centersQuery,
-      userListQuery(directoryScope(authStore.userData)),
+      userListQuery(directoryScope(authStore)),
       currentTeamQuery(userId),
       centerTeamsQuery(centerId),
       rotationsQuery(centerId),

@@ -7,15 +7,17 @@
   <!-- Repli : liste simple des membres à la date du jour (frise indisponible) -->
   <v-list v-else bg-color="onBackground" rounded="xl">
     <v-list-item v-for="user in members" :key="user._id" color="primary" rounded="lg" bg-color="onBackground">
-      <v-list-item-title> {{ user.name }} {{ user.lastName.toUpperCase() }} </v-list-item-title>
+      <v-list-item-title> {{ fullName(user) }} </v-list-item-title>
     </v-list-item>
     <v-list-item v-for="user in renforts" :key="user._id">
-      <v-list-item-title> {{ user.name }} {{ user.lastName.toUpperCase() }} (Renfort) </v-list-item-title>
+      <v-list-item-title> {{ fullName(user) }} (Renfort) </v-list-item-title>
     </v-list-item>
   </v-list>
 </template>
 
 <script setup>
+import { fullName } from '@/utils/names';
+
 const props = defineProps({
   members: {
     type: Array,
@@ -56,7 +58,7 @@ const rows = computed(() => {
       const status = statusOf(member.segments, today);
       return {
         key: member.userId,
-        label: `${member.name} ${member.lastName?.toUpperCase() ?? ''}`.trim(),
+        label: fullName(member),
         badge: status.badge,
         rank: status.rank,
         segments: member.segments,

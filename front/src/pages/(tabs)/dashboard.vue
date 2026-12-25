@@ -9,12 +9,16 @@
       <Transition name="title-transition" appear>
         <WelcomeTitle :user-name="userName"> </WelcomeTitle>
       </Transition>
-  <Transition name="donations-transition" appear>
+      <Transition name="donations-transition" appear>
         <Donations class="py-16 my-16"></Donations>
       </Transition>
 
       <!-- Parcours de découverte (expérimental) -->
-      <XpCard v-if="authStore.userData.centerId && authStore.userData.preferences?.onboardingCard !== false" class="mb-4" @transfer="transferDialog = true" />
+      <XpCard
+        v-if="authStore.userData.centerId && authStore.userData.preferences?.onboardingCard !== false"
+        class="mb-4"
+        @transfer="transferDialog = true"
+      />
 
       <SetupAlerts />
 
@@ -28,13 +32,7 @@
       </v-row>
       <!-- Grille principale -->
       <v-row>
-        <v-col
-          cols="12"
-          lg="auto"
-          xl="auto"
-          style="min-width: 0; width: 0"
-          class="flex-grow-1 ga-4 d-flex flex-column"
-        >
+        <v-col cols="12" lg="auto" xl="auto" style="min-width: 0; width: 0" class="flex-grow-1 ga-4 d-flex flex-column">
           <VacationCards />
           <DemandCards
             @open-details="openDemand"
@@ -80,12 +78,10 @@
                 @withdraw-demand="(demand) => demandDeps.handleWithdraw(demand)"
               />
             </div>
-
           </v-card>
 
           <DemandHeatmapCard class="my-4" />
-<!--      <DotMapCard class="my-4" /> -->
-
+          <!--      <DotMapCard class="my-4" /> -->
         </v-col>
       </v-row>
 

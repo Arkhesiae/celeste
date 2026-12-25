@@ -4,28 +4,28 @@
       <div class="d-flex align-start justify-space-between mb-4">
         <div class="d-flex align-center ga-2">
           <div class="d-flex align-center ga-2">
-            <v-icon :icon="typeIcon" :color="typeColor" size="20" />
-            <span class="text-title-large font-weight-bold">{{ getTypeName(demand?.type) }}</span>
+            <DemandTypeIcon :type="demand.type" />
+            <span class="text-title-large font-weight-bold">{{ DEMAND_TYPES[demand.type]?.label }}</span>
           </div>
-          <div class="d-flex align-center ga-2 cursor-pointer" @click="showUserDialog('poster')">
-            <UserAvatar :size="24" :user="posterData" :ring="false" fallback="icon" />
-            <span class="text-body-medium font-weight-bold">{{ posterData?.name }} {{ posterData?.lastName }}</span>
+          <div class="d-flex align-center ga-2 cursor-pointer" @click="showContact(poster)">
+            <UserAvatar :size="24" :user="poster" :ring="false" fallback="icon" />
+            <span class="text-body-medium font-weight-bold">{{ fullName(poster) }}</span>
           </div>
         </div>
 
         <div class="d-flex align-end flex-column ga-2">
           <v-chip
-            :color="getStatusColor(demand?.status)"
+            :color="DEMAND_STATUSES[demand.status]?.color"
             variant="tonal"
             size="small"
             rounded="lg"
             class="font-weight-bold"
           >
-            {{ getStatusLabel(demand?.status) }}
+            {{ DEMAND_STATUSES[demand.status]?.label }}
           </v-chip>
           <v-chip size="x-small" variant="flat" color="surfaceContainerHigh" rounded="pill">
             <v-icon icon="mdi-clock-time-three-outline" size="x-small" class="mr-1" />
-            Créée {{ timeSinceCreation }}
+            Créée il y a {{ age }}
           </v-chip>
         </div>
       </div>
@@ -40,8 +40,8 @@
         </div>
         <div class="d-flex align-center ga-2">
           <v-icon icon="mdi-clock-outline" size="16" color="onSurface" />
-          <span class="text-body-medium">{{ getShiftName }}</span>
-          <span class="text-body-medium">{{ getShiftHours.startTime }} - {{ getShiftHours.endTime }}</span>
+          <span class="text-body-medium">{{ shiftName }}</span>
+          <HourRange :hours="shiftHours" :ends-next-day="shiftHours.endsNextDay" />
         </div>
       </div>
 
@@ -59,9 +59,9 @@
           <v-icon icon="mdi-account-check-outline" size="20" color="success" />
           <span class="text-body-small font-weight-bold opacity-70">Accepteur</span>
         </div>
-        <div class="d-flex align-center ga-2 cursor-pointer" @click="showUserDialog('accepter')">
-          <UserAvatar :size="24" :user="accepterData" :ring="false" fallback="icon" />
-          <span class="text-body-medium font-weight-bold">{{ accepterData?.name }} {{ accepterData?.lastName }}</span>
+        <div class="d-flex align-center ga-2 cursor-pointer" @click="showContact(accepter)">
+          <UserAvatar :size="24" :user="accepter" :ring="false" fallback="icon" />
+          <span class="text-body-medium font-weight-bold">{{ fullName(accepter) }}</span>
         </div>
       </div>
 
@@ -72,7 +72,8 @@
         <span class="text-body-small font-weight-bold opacity-70">Points</span>
         <v-chip color="primary" variant="tonal" size="small" rounded="lg" class="font-weight-bold">
           <PointIcon :size="20" class="mr-1" />
-          <span class="text-onBackground">{{ demand?.points }}</span>
+          <span class="text-onBackground">{{ totalPoints }}</span>
+          <v-icon v-if="hasVariablePoints" icon="mdi-tune" title="Points variables" />
         </v-chip>
       </div>
     </v-card-item>
@@ -84,7 +85,7 @@
           <UserAvatar :size="40" :user="selectedUserData" :ring="false" fallback="icon" />
           <div>
             <div class="text-body-large font-weight-bold">
-              {{ selectedUserData?.name }} {{ selectedUserData?.lastName }}
+              {{ fullName(selectedUserData) }}
             </div>
             <div class="text-body-small opacity-70">
               {{ selectedUserData?.email }}
@@ -107,8 +108,10 @@
 
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
-
 import { useDayFormat } from '@/composables/useDayFormat.js';
+import { useDemandDisplay } from '@/composables/useDemandDisplay.js';
+import { DEMAND_STATUSES, DEMAND_TYPES } from '@/utils/demandLabels';
+import { fullName } from '@/utils/names';
 import { getVisibleDemandComment } from '@/utils/demandComment';
 
 const props = defineProps({
@@ -119,154 +122,17 @@ const props = defineProps({
 });
 
 const { dayLabel } = useDayFormat();
-const timeSinceCreation = ref('');
+const { poster, accepter, shiftName, shiftHours, hasVariablePoints, totalPoints, age } = useDemandDisplay(
+  () => props.demand,
+);
 const showUserDialogModal = ref(false);
 const selectedUserData = ref(null);
 
 const visibleComment = computed(() => getVisibleDemandComment(props.demand?.comment));
 
-// Extraire les données des utilisateurs depuis le demand
-const posterData = computed(() => {
-  if (!props.demand?.posterId) return null;
-
-  // Si posterId est un objet (populé), retourner l'objet
-  if (typeof props.demand.posterId === 'object' && props.demand.posterId !== null) {
-    return props.demand.posterId;
-  }
-
-  return null;
-});
-
-const accepterData = computed(() => {
-  if (!props.demand?.accepterId) return null;
-
-  // Si accepterId est un objet (populé), retourner l'objet
-  if (typeof props.demand.accepterId === 'object' && props.demand.accepterId !== null) {
-    return props.demand.accepterId;
-  }
-
-  return null;
-});
-
-const typeIcon = computed(() => {
-  if (props.demand?.type === 'switch') return 'mdi-swap-horizontal';
-  if (props.demand?.type === 'hybrid') return 'mdi-account-arrow-left-outline';
-  return 'mdi-account-arrow-left-outline';
-});
-
-const getTypeName = (type) => {
-  return type;
-  // const types = {
-  //   'substitution': 'Remplacement',
-  //   'switch': 'Permutation',
-  //   'hybrid': 'Hybride'
-  // };
-  // return types[type] || type.charAt(0).toUpperCase() + type.slice(1);
-};
-
-const typeColor = computed(() => {
-  if (props.demand?.type === 'switch') return 'permutation';
-  if (props.demand?.type === 'hybrid') return 'primary';
-  return 'remplacement';
-});
-
-const getStatusLabel = (status) => {
-  return status;
-};
-
-const getStatusColor = (status) => {
-  const statusColors = {
-    open: 'primary',
-    accepted: 'success',
-    completed: 'info',
-    cancelled: 'error',
-    expired: 'warning',
-    'system-cancelled': 'error',
-  };
-  return statusColors[status] || 'surfaceContainerHigh';
-};
-
-const calculateTimeSinceCreation = () => {
-  if (!props.demand?.createdAt) return '';
-
-  const now = new Date();
-  const createdAt = new Date(props.demand.createdAt);
-  const diffInHours = Math.floor((now - createdAt) / (1000 * 60 * 60));
-
-  if (diffInHours < 1) {
-    const diffInMinutes = Math.floor((now - createdAt) / (1000 * 60));
-    return `il y a ${diffInMinutes} minute${diffInMinutes > 1 ? 's' : ''}`;
-  } else if (diffInHours < 24) {
-    return `il y a ${diffInHours} heure${diffInHours > 1 ? 's' : ''}`;
-  } else {
-    const diffInDays = Math.floor(diffInHours / 24);
-    return `il y a ${diffInDays} jour${diffInDays > 1 ? 's' : ''}`;
-  }
-};
-
-const getShiftName = computed(() => {
-  return props.demand?.posterShift?.shift?.name || props.demand?.posterShift?.name || '';
-});
-
-const getShiftHours = computed(() => {
-  const shift = props.demand?.posterShift?.shift || props.demand?.posterShift;
-  return {
-    startTime: shift?.default?.startTime || shift?.startTime,
-    endTime: shift?.default?.endTime || shift?.endTime,
-  };
-});
-
-const showUserDialog = (type) => {
-  if (type === 'poster') {
-    selectedUserData.value = posterData.value;
-  } else if (type === 'accepter') {
-    selectedUserData.value = accepterData.value;
-  }
+const showContact = (user) => {
+  selectedUserData.value = user;
   showUserDialogModal.value = true;
-};
-
-let intervalId = null;
-
-onMounted(() => {
-  timeSinceCreation.value = calculateTimeSinceCreation();
-  intervalId = setInterval(() => {
-    timeSinceCreation.value = calculateTimeSinceCreation();
-  }, 60000);
-});
-
-onUnmounted(() => {
-  if (intervalId) {
-    clearInterval(intervalId);
-  }
-});
-</script>
-
-<script>
-// Filtres
-export default {
-  filters: {
-    capitalizeType(type) {
-      if (!type) return '';
-      const types = {
-        substitution: 'Remplacement',
-        switch: 'Permutation',
-        hybrid: 'Hybride',
-      };
-      return types[type] || type.charAt(0).toUpperCase() + type.slice(1);
-    },
-    capitalizeStatus(status) {
-      if (!status) return '';
-      const statuses = {
-        open: 'Ouverte',
-        accepted: 'Acceptée',
-        completed: 'Terminée',
-        cancelled: 'Annulée',
-        expired: 'Expirée',
-        'system-cancelled': 'Annulée Système',
-      };
-      return statuses[status] || status.charAt(0).toUpperCase() + status.slice(1);
-    },
-  },
 };
 </script>
 

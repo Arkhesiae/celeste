@@ -15,10 +15,10 @@
 
       <div class="d-flex flex-column align-center mb-6">
         <h2 class="text-display-medium font-weight-bold">
-          {{ getShiftName }}
+          {{ shiftName }}
         </h2>
         <div>
-          <HourRange :hours="getShiftHours" :ends-next-day="getShiftEndsNextDay" />
+          <HourRange :hours="shiftHours" :ends-next-day="shiftHours.endsNextDay" />
         </div>
       </div>
 
@@ -32,10 +32,10 @@
       >
         <div class="d-flex justify-space-between align-center">
           <h3 class="text-body-large font-weight-medium mb-0" :class="isOwner ? 'text-primary' : ''">
-            {{ poster?.name }} {{ poster?.lastName }}
+            {{ fullName(poster) }}
           </h3>
           <div class="d-flex ga-2 align-center">
-            <UserAvatar :size="32" :user="getUserById(demand?.posterId) ?? null" :ring="false" fallback="icon" />
+            <UserAvatar :size="32" :user="poster" :ring="false" fallback="icon" />
             <v-icon icon="mdi-menu-down" :class="showUserDetails ? 'rotate-180' : ''" size="small" />
           </div>
         </div>
@@ -61,22 +61,7 @@
       <div class="connected-cards mb-4">
         <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex align-center justify-space-between">
-            <div class="d-flex align-center position-relative" style="width: 20px">
-              <div v-if="demand?.type === 'switch'" class="d-flex align-center ga-2">
-                <v-icon class="" style="top: 1px; font-size: 14px" icon="mdi-swap-horizontal" />
-              </div>
-              <div v-if="demand?.type === 'substitution'" class="d-flex align-center ga-2">
-                <v-icon class="" style="top: 1px; font-size: 14px" icon="mdi-account-arrow-left-outline " />
-              </div>
-              <div v-if="demand?.type === 'hybrid'" class="d-flex align-center ga-2 position-relative">
-                <v-icon class="ml-n1" style="top: 1px; font-size: 14px" icon="mdi-account-arrow-left-outline " />
-                <v-icon
-                  class="ml-n2 position-absolute"
-                  style="top: 2px; font-size: 14px; left: 10px"
-                  icon="mdi-swap-horizontal"
-                />
-              </div>
-            </div>
+            <DemandTypeIcon :type="demand.type" />
             <div class="d-flex align-center ga-2">
               <!-- Cette demande dépend d'une autre (celle qui lui a donné sa vacation) : un clic l'affiche -->
               <v-chip
@@ -92,7 +77,9 @@
               >
                 Demande liée{{ demand.dependsOn.length > 1 ? ` ${index + 1}` : '' }}
               </v-chip>
-              <span class="text-disabled text-body-medium font-weight-medium">{{ formatType(demand.type) }}</span>
+              <span class="text-disabled text-body-medium font-weight-medium">{{
+                DEMAND_TYPES[demand.type]?.label
+              }}</span>
             </div>
           </div>
         </v-card>
@@ -111,7 +98,7 @@
             <div class="d-flex align-center ga-1">
               <UserAvatar
                 :size="20"
-                :user="accepter ?? null"
+                :user="accepter"
                 :ring="false"
                 variant="flat"
                 color="surfaceContainer"
@@ -125,7 +112,7 @@
                   :class="isAccepter ? 'text-primary' : ''"
                   style="max-width: 100px; font-size: 0.75rem"
                 >
-                  {{ accepterName }}
+                  {{ shortName(accepter) || 'Accepteur' }}
                 </span>
               </div>
               <v-icon icon="mdi-menu-down" :class="showAccepterDetails ? 'rotate-180' : ''" size="small" />
@@ -304,7 +291,7 @@
       </v-card>
 
       <div class="text-center mt-4 text-disabled text-body-small">
-        <span> Créée il y a {{ timeSinceCreation }} </span>
+        <span> Créée il y a {{ age }} </span>
       </div>
     </template>
   </GenericDialog>
@@ -312,15 +299,16 @@
 
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
-import { useDirectory } from '@/queries/users';
 import { useDayFormat } from '@/composables/useDayFormat.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useRotations } from '@/queries/rotations';
 import { useMailingRule, useDemandActions } from '@/queries/demands';
-import { getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
+import { useDemandDisplay } from '@/composables/useDemandDisplay.js';
+import { DEMAND_TYPES } from '@/utils/demandLabels';
+import { fullName, shortName } from '@/utils/names';
+import { sameId } from '@/utils/ids';
 
-const { getUser: getUserById } = useDirectory();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const { fullDay } = useDayFormat();
@@ -340,37 +328,9 @@ const props = defineProps({
 
 const modelValue = defineModel({ type: Boolean, required: true });
 
-let intervalId;
-
-const poster = computed(() => {
-  if (!props.demand?.posterId) return null;
-  if (typeof props.demand.posterId === 'object' && props.demand.posterId !== null) {
-    return props.demand.posterId;
-  }
-  return getUserById(props.demand.posterId);
-});
-
-const accepter = computed(() => {
-  if (!props.demand?.accepterId) return null;
-  // Si accepterId est déjà un objet (populated), le retourner directement
-  if (typeof props.demand.accepterId === 'object' && props.demand.accepterId !== null) {
-    return props.demand.accepterId;
-  }
-  // Sinon, c'est un ID, chercher l'utilisateur
-  return getUserById(props.demand.accepterId);
-});
-
-const isOwner = computed(() => {
-  return props.demand?.posterId === authStore.userData.userId;
-});
-
-const isAccepter = computed(() => {
-  return props.demand?.accepterId === authStore.userData.userId;
-});
-
-const isAccepted = computed(() => {
-  return props.demand?.accepterId;
-});
+const { poster, accepter, isOwner, isAccepter, isAccepted, shiftName, shiftHours, age } = useDemandDisplay(
+  () => props.demand,
+);
 
 const sendingMail = ref(false);
 
@@ -382,77 +342,24 @@ const sendAdminMailAction = async () => {
     if (response?.demand) {
       emit('update-demand', response.demand);
     }
-    snackbarStore.showNotification("Mail d'administration envoyé avec succès", 'success', 'mdi-email');
+    snackbarStore.showSuccess("Mail d'administration envoyé avec succès");
   } catch (error) {
     console.error("Erreur lors de l'envoi du mail:", error);
-    snackbarStore.showNotification("Erreur d'envoi : " + error.message, 'error', 'mdi-alert');
+    snackbarStore.showError("Erreur d'envoi : " + error.message);
   } finally {
     sendingMail.value = false;
   }
 };
 
-const accepterName = computed(() => {
-  return accepter.value?.name + ' ' + accepter.value?.lastName.split(' ').map((word) => word[0] + '.') || 'Accepteur';
-});
-
 const showAccepterDetails = ref(false);
-
-const getShiftName = computed(() => {
-  const ps = props.demand?.posterShift;
-  return ps?.shift?.name + (ps?.selectedVariation?.name ? ' - ' + ps?.selectedVariation?.name : '');
-});
-
-const getShiftHours = computed(() => {
-  const ps = props.demand?.posterShift;
-  const effective = ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
-  return effective ? { startTime: effective.startTime, endTime: effective.endTime } : { startTime: '', endTime: '' };
-});
-
-const getShiftEndsNextDay = computed(() => {
-  const ps = props.demand?.posterShift;
-  const effective = ps?.shift ? getEffectiveShiftTimes(ps.shift, ps?.selectedVariation) : null;
-  return effective?.endsNextDay ?? false;
-});
 
 const canSwitch = computed(() => {
   return props.demand?.canSwitch;
 });
 
-const timeSinceCreation = computed(() => {
-  if (!props.demand?.createdAt) return '';
-
-  const createdAt = new Date(props.demand.createdAt).getTime();
-  const diffInMinutes = Math.floor((now.value - createdAt) / 60000);
-
-  if (diffInMinutes < 60) {
-    return `${diffInMinutes} minute${diffInMinutes > 1 ? 's' : ''}`;
-  }
-
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) {
-    return `${diffInHours} heure${diffInHours > 1 ? 's' : ''}`;
-  }
-
-  const diffInDays = Math.floor(diffInHours / 24);
-  return `${diffInDays} jour${diffInDays > 1 ? 's' : ''}`;
-});
-
-const formatType = (type) => {
-  switch (type) {
-    case 'switch':
-      return 'Permutation';
-    case 'substitution':
-      return 'Remplacement';
-    case 'hybrid':
-      return 'Remplacement ou permutation';
-    default:
-      return type;
-  }
-};
-
 const getShiftNameById = (shift) => {
   if (shift.name) return shift.name;
-  const day = myRotations.value.flatMap((rotation) => rotation.days ?? []).find((day) => day._id === shift._id);
+  const day = myRotations.value.flatMap((rotation) => rotation.days ?? []).find((day) => sameId(day, shift));
   return day?.name || 'No shift';
 };
 
@@ -510,18 +417,6 @@ watch(
   },
 );
 
-const now = ref(Date.now());
-
-onMounted(() => {
-  intervalId = setInterval(() => {
-    now.value = Date.now();
-  }, 60000);
-});
-
-onUnmounted(() => {
-  if (intervalId) clearInterval(intervalId);
-});
-
 watch(modelValue, async (newVal) => {
   if (newVal && props.demand && props.demand.isNew) {
     try {
@@ -546,7 +441,7 @@ const cancelOrWithdraw = () => {
   } else if (isOwner.value) {
     cancelDemand();
   } else {
-    snackbarStore.showNotification("Vous n'êtes pas le propriétaire ou l'accepteur", 'error', 'mdi-alert-circle');
+    snackbarStore.showError("Vous n'êtes pas le propriétaire ou l'accepteur");
   }
 };
 
@@ -561,10 +456,10 @@ const withdrawDemand = () => {
 const copyEmail = async () => {
   try {
     await navigator.clipboard.writeText(poster.value?.email);
-    snackbarStore.showNotification('Email copié dans le presse-papiers', 'success', 'mdi-check');
+    snackbarStore.showSuccess('Email copié dans le presse-papiers');
   } catch (error) {
     console.error('Erreur lors de la copie :', error);
-    snackbarStore.showNotification("Erreur lors de la copie de l'email", 'error', 'mdi-alert-circle');
+    snackbarStore.showError("Erreur lors de la copie de l'email");
   }
 };
 </script>

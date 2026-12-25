@@ -19,97 +19,87 @@ const limit = pLimit(10);
  * @returns {Promise<Array>} Liste des utilisateurs avec leurs capacités (canSwitch, limit)
  */
 const computeUserPool = async (demand, { userIds } = {}) => {
-    try {
-        const users = await User.find({
-            centerId: demand.centerId,
-            _id: userIds ? { $in: userIds, $ne: demand.posterId } : { $ne: demand.posterId },
-            ...activeAccount(),
-            registrationStatus: 'verified',
-            'preferences.emails.all': { $ne: false },
+  try {
+    const users = await User.find({
+      centerId: demand.centerId,
+      _id: userIds ? { $in: userIds, $ne: demand.posterId } : { $ne: demand.posterId },
+      ...activeAccount(),
+      registrationStatus: 'verified',
+      'preferences.emails.all': { $ne: false },
+    });
 
-        });
+    // Tous les utilisateurs du pool sont du centre de la demande : un seul fuseau pour tous les plannings
+    const timeZone = await getCenterTimeZone(demand.centerId);
 
-        // Tous les utilisateurs du pool sont du centre de la demande : un seul fuseau pour tous les plannings
-        const timeZone = await getCenterTimeZone(demand.centerId);
+    const results = await Promise.allSettled(
+      users.map((user) =>
+        limit(async () => {
+          const shiftsMap = await generateMapFromDemands([demand], user._id);
+          const categorizedDemand = await categorize(demand, shiftsMap, { timeZone });
 
-        const results = await Promise.allSettled(
-            users.map((user) => limit(async () => {
-                const shiftsMap = await generateMapFromDemands([demand], user._id);
-                const categorizedDemand = await categorize(demand, shiftsMap, { timeZone });
+          let canSwitch = false;
+          let canReplace = false;
+          let canAccept = false;
 
+          switch (demand.type) {
+            case 'switch':
+              canSwitch = categorizedDemand.canSwitch && categorizedDemand.limit.length === 1;
+              canAccept = canSwitch;
+              break;
+            case 'hybrid':
+              canSwitch = categorizedDemand.canSwitch && categorizedDemand.limit.length === 1;
+              canReplace = categorizedDemand.limit.length === 0;
+              canAccept = canSwitch || canReplace;
+              break;
+            case 'substitution':
+              canReplace = categorizedDemand.limit.length === 0;
+              canAccept = canReplace;
+              break;
+          }
 
-                let canSwitch = false;
-                let canReplace = false;
-                let canAccept = false;
+          if (!canAccept) return null;
 
-                switch (demand.type) {
-                    case 'switch':
-                        canSwitch = categorizedDemand.canSwitch && categorizedDemand.limit.length === 1;
-                        canAccept = canSwitch;
-                        break;
-                    case 'hybrid':
-                        canSwitch = categorizedDemand.canSwitch && categorizedDemand.limit.length === 1;
-                        canReplace = categorizedDemand.limit.length === 0;
-                        canAccept = canSwitch || canReplace;
-                        break;
-                    case 'substitution':
-                        canReplace = categorizedDemand.limit.length === 0;
-                        canAccept = canReplace;
-                        break;
-                }
+          const mailPrefs = user.preferences.emails.categories || {};
 
-                if (!canAccept) return null;
+          let isSendable = false;
 
-                const mailPrefs = user.preferences.emails.categories || {};
+          if (demand.type === 'switch') {
+            isSendable = mailPrefs.switch;
+          } else if (demand.type === 'substitution') {
+            isSendable = mailPrefs.replacement;
+          } else if (demand.type === 'hybrid') {
+            if (canSwitch && mailPrefs.switch) isSendable = true;
+            if (canReplace && mailPrefs.replacement) isSendable = true;
+          }
 
-                let isSendable = false;
+          if (!isSendable) return null;
 
-                if (demand.type === 'switch') {
-                    isSendable = mailPrefs.switch;
+          return {
+            userId: user._id,
+            name: user.name,
+            lastName: user.lastName,
+            email: user.email,
+            points: user.points,
+            canSwitch,
+            canReplace,
+            // La vacation donnée en échange : le mail n'annonce que cette permutation-là
+            heldShift: canSwitch ? shiftsMap.get(demand.posterShift.day) : null,
+            limit: categorizedDemand.limit,
+            rest: categorizedDemand.rest,
+            shiftsMap,
+          };
+        }),
+      ),
+    );
 
-                } else if (demand.type === 'substitution') {
-                    isSendable = mailPrefs.replacement;
+    // Filter valid results
+    const userPool = results.filter((r) => r.status === 'fulfilled' && r.value !== null).map((r) => r.value);
 
-                } else if (demand.type === 'hybrid') {
-                    if (canSwitch && mailPrefs.switch) isSendable = true;
-                    if (canReplace && mailPrefs.replacement) isSendable = true;
-
-                }
-
-
-
-                if (!isSendable) return null;
-
-
-
-                return {
-                    userId: user._id,
-                    name: user.name,
-                    lastName: user.lastName,
-                    email: user.email,
-                    points: user.points,
-                    canSwitch,
-                    canReplace,
-                    // La vacation donnée en échange : le mail n'annonce que cette permutation-là
-                    heldShift: canSwitch ? shiftsMap.get(demand.posterShift.day) : null,
-                    limit: categorizedDemand.limit,
-                    rest: categorizedDemand.rest,
-                    shiftsMap
-                };
-            }))
-        );
-
-        // Filter valid results
-        const userPool = results
-            .filter(r => r.status === "fulfilled" && r.value !== null)
-            .map(r => r.value);
-
-        return userPool;
-
-    } catch (error) {
-        console.error("Erreur lors du calcul du pool d'utilisateurs:", error);
-        throw error;
-    }
+    return userPool;
+  } catch (error) {
+    console.error("Erreur lors du calcul du pool d'utilisateurs:", error);
+    throw error;
+  }
 };
 
 export { computeUserPool };

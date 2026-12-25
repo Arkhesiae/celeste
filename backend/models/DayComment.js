@@ -9,25 +9,25 @@ import mongoose from 'mongoose';
 import { CALENDAR_COMMENT_MAX_LENGTH } from '../config/limits.js';
 
 const DayCommentSchema = new mongoose.Schema(
-    {
-        userId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'User',
-            required: true,
-        },
-        date: {
-            type: String,
-            required: true,
-            match: /^\d{4}-\d{2}-\d{2}$/,
-        },
-        comment: {
-            type: String,
-            required: true,
-            minlength: 1,
-            maxlength: CALENDAR_COMMENT_MAX_LENGTH,
-        },
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
     },
-    { timestamps: true },
+    date: {
+      type: String,
+      required: true,
+      match: /^\d{4}-\d{2}-\d{2}$/,
+    },
+    comment: {
+      type: String,
+      required: true,
+      minlength: 1,
+      maxlength: CALENDAR_COMMENT_MAX_LENGTH,
+    },
+  },
+  { timestamps: true },
 );
 
 // Une note par utilisateur et par jour ; sert aussi à lire les notes d'une période

@@ -15,14 +15,14 @@
         :space-between="16"
         class="vacation-swiper"
       >
-        <SwiperSlide v-for="(demand, index) in demandList" :key="index">
+        <SwiperSlide v-for="demand in demandList" :key="demand._id">
           <OwnDemandCard
             :demand="demand"
             :dot="false"
             filled
-            @open-details="emit('openDetails', $event)"
-            @cancel-demand="emit('cancelDemand', $event)"
-            @withdraw-demand="emit('withdrawDemand', $event)"
+            @open-details="emit('open-details', $event)"
+            @cancel-demand="emit('cancel-demand', $event)"
+            @withdraw-demand="emit('withdraw-demand', $event)"
           />
         </SwiperSlide>
       </Swiper>
@@ -31,22 +31,21 @@
     <!-- Desktop: side by side -->
     <div v-else class="w-100 ga-4 d-flex flex-wrap" style="max-width: 100%">
       <OwnDemandCard
-        v-for="(demand, index) in demandList"
-        :key="index"
+        v-for="demand in demandList"
+        :key="demand._id"
         class="flex-1-1"
         style="max-width: 400px"
         :demand="demand"
         :dot="false"
-        @open-details="emit('openDetails', $event)"
-        @cancel-demand="emit('cancelDemand', $event)"
-        @withdraw-demand="emit('withdrawDemand', $event)"
+        @open-details="emit('open-details', $event)"
+        @cancel-demand="emit('cancel-demand', $event)"
+        @withdraw-demand="emit('withdraw-demand', $event)"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
 import { useDisplay } from 'vuetify';
 import { Swiper, SwiperSlide } from 'swiper/vue';
 import { Pagination } from 'swiper/modules';
@@ -55,60 +54,11 @@ import 'swiper/css/pagination';
 
 import { useDemands } from '@/queries/demands';
 
-const {
-  acceptedAsPoster,
-  acceptedAsAccepter,
-  ownPendingHybridSubstitutions,
-  ownPendingTrueSubstitutions,
-  ownPendingTrueSwitches,
-} = useDemands();
+const { ownOpenDemands, ownUpcomingDemands, ownReplacedDemands } = useDemands();
 
-// Props
-defineProps({});
+const emit = defineEmits(['open-details', 'cancel-demand', 'withdraw-demand']);
 
-const ownFilter = ref('tous');
-
-// Emits
-const emit = defineEmits(['openDetails', 'cancelDemand', 'withdrawDemand']);
-
-const pendingDemands = computed(() => [
-  ...ownPendingHybridSubstitutions.value,
-  ...ownPendingTrueSubstitutions.value,
-  ...ownPendingTrueSwitches.value,
-]);
-
-// Demandes acceptées (section "A venir")
-const upcomingDemands = computed(() => {
-  const asPoster = acceptedAsPoster.value.filter((d) => d.accepterShift !== null);
-  return [...asPoster, ...acceptedAsAccepter.value].sort((a, b) =>
-    (posterDay(a) ?? '').localeCompare(posterDay(b) ?? ''),
-  );
-});
-
-// Demandes "Je me fais remplacer"
-const replacementDemands = computed(() => {
-  return acceptedAsPoster.value.filter((d) => d.accepterShift === null);
-});
-
-// Définition des sections
-const sectionDefinitions = [
-  {
-    demands: pendingDemands,
-    isVisible: () => ownFilter.value === 'tous' || ownFilter.value === 'en attente',
-  },
-  {
-    demands: upcomingDemands,
-    isVisible: () => ownFilter.value === 'tous' || ownFilter.value === 'a venir',
-  },
-  {
-    demands: replacementDemands,
-    isVisible: () => ownFilter.value === 'tous' || ownFilter.value === 'je me fais remplacer',
-  },
-];
-
-const demandList = computed(() => {
-  return sectionDefinitions.filter((s) => s.isVisible()).flatMap((s) => s.demands.value);
-});
+const demandList = computed(() => [...ownOpenDemands.value, ...ownUpcomingDemands.value, ...ownReplacedDemands.value]);
 
 const { smAndDown } = useDisplay();
 </script>

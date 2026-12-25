@@ -17,7 +17,7 @@ import { buildMail, demandTypeText, effectiveDemandType, plainText } from '../em
  * Coordonnées d'un utilisateur pour la fiche « contact » des mails (`{{> contact person=... }}`) : nom, adresse et téléphone s'il
  * est renseigné. null sans adresse (la fiche ne s'affiche pas). `user` doit avoir name, lastName, email et personalData.phoneNumber.
  */
-export function contactOf (user) {
+export function contactOf(user) {
   const email = user?.email?.trim();
   if (!email) return null;
   return { name: fullName(user), email, phone: user.personalData?.phoneNumber?.trim() || null };
@@ -27,8 +27,7 @@ export function contactOf (user) {
 const variationNameOf = ({ shift, selectedVariation } = {}) => {
   if (!selectedVariation) return '';
   if (selectedVariation.name) return selectedVariation.name;
-  const id = String(selectedVariation._id ?? selectedVariation);
-  return shift?.variations?.find((variation) => String(variation._id ?? variation) === id)?.name ?? '';
+  return shift?.variations?.find((variation) => sameId(variation, selectedVariation))?.name ?? '';
 };
 
 /**
@@ -37,7 +36,8 @@ const variationNameOf = ({ shift, selectedVariation } = {}) => {
  */
 const demandCard = (demand, type) => {
   const { posterShift } = demand;
-  const times = getEffectiveShiftTimes(posterShift?.shift, posterShift?.selectedVariation) || posterShift?.shift?.default;
+  const times =
+    getEffectiveShiftTimes(posterShift?.shift, posterShift?.selectedVariation) || posterShift?.shift?.default;
   return {
     demandDate: formatDateFr(demand.posterShift.day),
     demandType: type,
@@ -58,7 +58,9 @@ const hoursText = ({ startTime, endTime }) => (startTime ? ` (${startTime} - ${e
  * L'option se retrouve comme dans `categorize` : par identifiant, ou par nom de vacation.
  */
 const exchangeOf = ({ heldShift }, { acceptedSwitches }) => {
-  const offer = acceptedSwitches.find(({ shift }) => sameId(shift, heldShift.shift) || shift.name === heldShift.shift.name);
+  const offer = acceptedSwitches.find(
+    ({ shift }) => sameId(shift, heldShift.shift) || shift.name === heldShift.shift.name,
+  );
   return {
     shift: heldShift.shift.name + variationNameOf(heldShift),
     startTime: heldShift.startTime,
@@ -76,7 +78,7 @@ const pointsText = (points) => `${points} point${points > 1 ? 's' : ''}`;
  *   telle que dans la map du planning ({ shift, selectedVariation, startTime, endTime })
  * @param {Object} demand - posterId, posterShift.shift, posterShift.teamId et acceptedSwitches.shift peuplés
  */
-export async function buildAvailableDemandMail (user, demand) {
+export async function buildAvailableDemandMail(user, demand) {
   const posterName = shortName(demand.posterId) || 'Un collègue';
   const card = demandCard(demand, user.canSwitch ? 'switch' : 'substitution');
   const exchange = user.canSwitch ? exchangeOf(user, demand) : null;
@@ -105,8 +107,10 @@ export async function buildAvailableDemandMail (user, demand) {
 }
 
 /** Prévient les personnes du pool qu'une demande est publiée ; celles sans adresse sont ignorées */
-export async function sendAvailableDemandEmail (userPool, demand) {
-  const mails = await Promise.all(userPool.filter((user) => user.email?.trim()).map((user) => buildAvailableDemandMail(user, demand)));
+export async function sendAvailableDemandEmail(userPool, demand) {
+  const mails = await Promise.all(
+    userPool.filter((user) => user.email?.trim()).map((user) => buildAvailableDemandMail(user, demand)),
+  );
   return emailService.sendMassEmail(mails);
 }
 
@@ -114,7 +118,7 @@ export async function sendAvailableDemandEmail (userPool, demand) {
  * Demande acceptée, pour son auteur.
  * @param {Object} demand - posterId, accepterId, posterShift.shift peuplés ; accepterShift.shift et .teamId pour une permutation
  */
-export async function buildAcceptedDemandMail (demand) {
+export async function buildAcceptedDemandMail(demand) {
   const accepterName = shortName(demand.accepterId) || 'Un collègue';
   const type = effectiveDemandType(demand);
   const isSwitch = type === 'switch';
@@ -141,7 +145,8 @@ export async function buildAcceptedDemandMail (demand) {
     text: plainText(
       demand.posterId.name,
       `Bonne nouvelle, ${accepterName} a accepté votre demande du ${date} (${demandTypeText(type).toLowerCase()}).`,
-      isSwitch && `Vous travaillerez donc en ${accepterShift} ce jour-là${accepterTeam ? ` dans l'équipe ${accepterTeam}` : ''}.`,
+      isSwitch &&
+        `Vous travaillerez donc en ${accepterShift} ce jour-là${accepterTeam ? ` dans l'équipe ${accepterTeam}` : ''}.`,
       declaration,
     ),
   });
@@ -154,7 +159,7 @@ export const sendAcceptedDemandEmail = async (demand) => emailService.sendEmail(
  * @param {Object} demand - demande rouverte, posterId peuplé
  * @param {Object} accepter - la personne qui n'est plus engagée
  */
-export async function buildWithdrawalMail (demand, accepter) {
+export async function buildWithdrawalMail(demand, accepter) {
   const accepterName = shortName(accepter) || 'Un collègue';
   const date = formatDateFr(demand.posterShift.day);
   return buildMail({
@@ -170,13 +175,14 @@ export async function buildWithdrawalMail (demand, accepter) {
   });
 }
 
-export const sendWithdrawalEmail = async (demand, accepter) => emailService.sendEmail(await buildWithdrawalMail(demand, accepter));
+export const sendWithdrawalEmail = async (demand, accepter) =>
+  emailService.sendEmail(await buildWithdrawalMail(demand, accepter));
 
 /**
  * L'auteur a annulé lui-même une demande acceptée, pour l'accepteur.
  * @param {Object} demand - demande annulée, posterId et accepterId peuplés
  */
-export async function buildCancelledDemandMail (demand) {
+export async function buildCancelledDemandMail(demand) {
   const accepter = demand.accepterId;
   const posterName = shortName(demand.posterId) || 'Un collègue';
   const typeText = demandTypeText(effectiveDemandType(demand));
@@ -207,7 +213,7 @@ export async function buildCancelledDemandMail (demand) {
  * @param {Object} demand - demande annulée, posterId et accepterId (s'il y en a un) peuplés
  * @param {'poster'|'accepter'} role - le destinataire, qui doit exister sur la demande
  */
-export async function buildSystemCancelMail (demand, role) {
+export async function buildSystemCancelMail(demand, role) {
   const isPoster = role === 'poster';
   const recipient = isPoster ? demand.posterId : demand.accepterId;
   const counterpart = isPoster ? demand.accepterId : demand.posterId;
@@ -219,7 +225,8 @@ export async function buildSystemCancelMail (demand, role) {
   const paragraphs = isPoster
     ? [
         `Votre demande du ${date} (${typeLower}) a été annulée.`,
-        counterpartName && `${counterpartName} n'est plus engagé(e) avec vous. Si vous aviez déjà fait la déclaration sur OLAFATCO, pensez à la mettre à jour.`,
+        counterpartName &&
+          `${counterpartName} n'est plus engagé(e) avec vous. Si vous aviez déjà fait la déclaration sur OLAFATCO, pensez à la mettre à jour.`,
       ]
     : [
         `La demande de ${counterpartName ?? 'votre collègue'} du ${date} (${typeLower}), que vous aviez acceptée, a été annulée.`,
@@ -247,7 +254,7 @@ export async function buildSystemCancelMail (demand, role) {
  * @param {Object} demand - demande acceptée, posterId, accepterId, posterShift.shift (+ variations), posterShift.selectedVariation,
  *   posterShift.teamId et accepterShift.shift peuplés
  */
-export async function buildReplacementReminderMail (demand) {
+export async function buildReplacementReminderMail(demand) {
   const accepter = demand.accepterId;
   const posterName = shortName(demand.posterId) || 'un collègue';
   const type = effectiveDemandType(demand);
@@ -278,7 +285,8 @@ export async function buildReplacementReminderMail (demand) {
   });
 }
 
-export const sendReplacementReminderEmail = async (demand) => emailService.sendEmail(await buildReplacementReminderMail(demand));
+export const sendReplacementReminderEmail = async (demand) =>
+  emailService.sendEmail(await buildReplacementReminderMail(demand));
 
 /** Logo DGAC / DSNA du mail à l'administration : à déposer dans `assets/mail/` (fichier fourni par le propriétaire, non tracé ici) ; sans lui, pas d'image */
 const ORGANIZATION_LOGO = 'dgac-dsna.png';
@@ -291,7 +299,7 @@ const hasOrganizationLogo = () => fs.existsSync(path.join(MAIL_ASSETS_DIRECTORY,
  * @param {Object} demand - posterId, accepterId, posterShift.shift (+ variations), posterShift.selectedVariation,
  *   posterShift.teamId, accepterShift.shift et centerId peuplés
  */
-export async function buildAdministrationRequestMail (emails, demand) {
+export async function buildAdministrationRequestMail(emails, demand) {
   const posterName = fullName(demand.posterId) || 'Un agent';
   const accepterName = fullName(demand.accepterId) || null;
   const card = demandCard(demand, effectiveDemandType(demand));

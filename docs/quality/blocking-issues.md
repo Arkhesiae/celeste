@@ -21,7 +21,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 186 | The default of the delayed demand mails differs between code and description | P2 | under 1 h, after a decision |
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
-| 160 | A refused avatar upload is not reported | P2 | 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
 | 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
@@ -114,11 +113,6 @@ No page uses `Dashboard/CentersMapCard.vue` (378 lines), while `CLAUDE.md` descr
 ### 201. A tab opened from a sub-page keeps the sub-page's scroll — P2
 From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
 **Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
-
-### 160. A refused avatar upload is not reported — P2
-`updateAvatar` (`front/src/services/userService.js:113`) calls `fetch` directly: it does not look at the response status and does not renew an expired access token. After 15 minutes, or on any refusal, the dialog says the avatar was saved and the picture disappears. Read in the code on 2026-12-03, not reproduced.
-`AvatarDialog.vue` also emits `error` with the `Error` object, not its text, so the message shown to the user would be unreadable (read on 2026-12-25).
-**Fix:** go through `apiFetch`, without the JSON content type for a `FormData` body, and emit `error.message`.
 
 ### 184. The announcement page shows more recipients than will be mailed — P3
 `getUserCount` (`announcement.controller.js:13`) counts every account; `getRecipients` leaves out deactivated accounts and those who turned these mails off.

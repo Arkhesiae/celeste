@@ -313,7 +313,6 @@ onMounted(async () => {
     await Promise.all(
       [refreshCenters, refreshCounts, refreshAdmins, refreshActiveRotations].map((refresh) => refresh(true)),
     );
-    snackbarStore.showSuccess('Données chargées');
   } catch {
     snackbarStore.showError('Erreur lors du chargement des données');
   }

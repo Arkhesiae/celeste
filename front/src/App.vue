@@ -2,6 +2,9 @@
   <v-app class="app-container">
     <router-view />
 
+    <!-- Notifications (snackbarStore) : ici et non dans un layout, pour s'afficher sur toutes les pages -->
+    <GlobalSnackbar />
+
     <!-- Assistance : une fenêtre, ouverte de partout par useAssistanceStore().open() -->
     <AssistanceDialog />
     <!-- Erreur à montrer de partout, y compris après la fin d'une session : useDialogStore().open('error', { errorTitle, errorMessage... }),

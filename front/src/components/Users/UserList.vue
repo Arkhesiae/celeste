@@ -363,7 +363,6 @@ onMounted(async () => {
   isLoading.value = true;
   try {
     await refreshUsers(true);
-    snackbarStore.showSuccess('Données chargées');
     isLoading.value = false;
     setTimeout(() => {
       showUserList.value = true;

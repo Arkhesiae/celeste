@@ -24,7 +24,6 @@
     </v-main>
 
     <BottomNavigation v-if="navigation" />
-    <GlobalSnackbar />
   </div>
 </template>
 

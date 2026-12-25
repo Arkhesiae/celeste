@@ -22,7 +22,7 @@ export function errorHandler(err, req, res, next) {
     ({ status, message } = err);
   } else if (err?.name === 'MulterError') {
     status = 400;
-    message = err.message;
+    message = err.code === 'LIMIT_FILE_SIZE' ? 'Ce fichier est trop volumineux' : err.message;
     code = err.code;
   }
 

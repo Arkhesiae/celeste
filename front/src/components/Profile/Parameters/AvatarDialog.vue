@@ -1,7 +1,7 @@
 <template>
   <GenericDialog v-model="modelValue" title="Modifier l'avatar" :fullscreen="smAndDown">
     <template #content>
-      <span class="text-title-small"> Taille max : 10MB (une erreur ne permet pas la persistance pour le moment) </span>
+      <span class="text-title-small"> Taille max : 10 Mo </span>
 
       <v-form ref="form" v-model="valid" class="d-flex flex-column py-6">
         <v-file-input
@@ -49,11 +49,9 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
-import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
-const snackbarStore = useSnackbarStore();
 
 const modelValue = defineModel({ type: Boolean, default: false });
 const emit = defineEmits(['success', 'error']);
@@ -93,12 +91,10 @@ const submit = async () => {
     const formData = new FormData();
     formData.append('avatar', selectedFile.value);
     await authStore.updateAvatar(formData);
-    snackbarStore.showSuccess('Avatar mis à jour avec succès');
+    emit('success', 'Avatar mis à jour avec succès');
     close();
   } catch (error) {
-    const message = error.message || "Erreur lors de la mise à jour de l'avatar";
-    snackbarStore.showError(message);
-    emit('error', error);
+    emit('error', error.message || "Erreur lors de la mise à jour de l'avatar");
   } finally {
     loading.value = false;
   }

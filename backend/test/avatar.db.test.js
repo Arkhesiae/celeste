@@ -12,10 +12,12 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
+import multer from 'multer';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { AVATARS_DIRECTORY } from '../config/paths.js';
 import { updateAvatar } from '../services/user/user.profile.js';
+import { errorHandler } from '../middleware/errorHandler.js';
 import { findOrphanAvatarFiles } from '../services/user/user.avatarFile.js';
 
 const URI = process.env.TEST_AVATAR_MONGO_URI || 'mongodb://127.0.0.1:27017/celeste_test_avatar';
@@ -70,6 +72,18 @@ test('replacing an avatar removes the previous file, unless another account uses
   await User.updateOne({ _id: (await makeUser())._id }, { avatar: `/avatars/${second.filename}` });
   await updateAvatar(user._id, third);
   assert.deepEqual([exists(second), exists(third)], [true, true]);
+});
+
+test('a file over the size limit is refused with a message in French', () => {
+  const answer = {};
+  const res = { status: (status) => Object.assign(answer, { status }) && res, json: (body) => (answer.body = body) };
+  errorHandler(new multer.MulterError('LIMIT_FILE_SIZE'), {}, res);
+  assert.equal(answer.status, 400);
+  assert.deepEqual(answer.body, {
+    error: 'Ce fichier est trop volumineux',
+    message: 'Ce fichier est trop volumineux',
+    code: 'LIMIT_FILE_SIZE',
+  });
 });
 
 test('a refused upload leaves no file', async (t) => {

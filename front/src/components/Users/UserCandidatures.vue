@@ -166,8 +166,6 @@ const handleCenterChange = async () => {
 onMounted(async () => {
   try {
     await Promise.all([refreshUsers(true), refreshCenters(true)]);
-
-    snackbarStore.showSuccess('Données chargées');
   } catch (error) {
     console.error('Erreur lors du chargement des données:', error);
     snackbarStore.showError('Erreur lors du chargement des données');

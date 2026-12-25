@@ -3,8 +3,6 @@
  * @module userService
  */
 import { apiFetch } from '../config/api';
-import { API_URL } from '../config/api';
-import { useAuthStore } from '../stores/authStore';
 
 export const userService = {
   /**
@@ -103,19 +101,13 @@ export const userService = {
    * Met à jour l'avatar d'un utilisateur.
    * @param {string} userId - L'ID de l'utilisateur.
    * @param {FormData} formData - Les données du formulaire contenant l'image.
-   * @returns {Promise<Object>} Les données mises à jour de l'utilisateur.
+   * @returns {Promise<{ message: string, avatar: string }>} L'adresse du nouvel avatar.
    */
   async updateAvatar(userId, formData) {
-    const authStore = useAuthStore();
-    const response = await fetch(`${API_URL}/user/${userId}/avatar`, {
+    return apiFetch(`/user/${userId}/avatar`, {
       method: 'POST',
       body: formData,
-      headers: {
-        Authorization: `Bearer ${authStore.accessToken}`,
-      },
     });
-    const data = await response.json(); // évite crash si pas de JSON
-    return data;
   },
 
   /**

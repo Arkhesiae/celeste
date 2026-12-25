@@ -30,7 +30,7 @@ export const apiFetch = async (url, options = {}) => {
 const doFetch = (url, options = {}) => {
   return fetch(`${API_URL}${url}`, {
     ...options,
-    headers: getAuthHeaders(),
+    headers: getAuthHeaders(options.body),
   });
 };
 
@@ -126,12 +126,13 @@ const refreshToken = async (authStore) => {
 
 /**
  * Fonction utilitaire pour obtenir les headers d'authentification
+ * @param {BodyInit} [body] - Corps de la requête : pour un `FormData` (envoi de fichier), le navigateur écrit lui-même le type
  * @returns {Object} Les headers d'authentification
  */
-export const getAuthHeaders = () => {
+export const getAuthHeaders = (body) => {
   const authStore = useAuthStore();
   return {
     Authorization: `Bearer ${authStore.accessToken}`,
-    'Content-Type': 'application/json',
+    ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
   };
 };

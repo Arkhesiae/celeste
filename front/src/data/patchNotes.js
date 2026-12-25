@@ -1,28 +1,82 @@
 // Les notes de version, de la plus récente à la plus ancienne. Un contenu fixe : un simple module, plus un store Pinia.
 export const PATCH_NOTES = [
   {
-    id: '1.1.1',
-    version: 'v1.1.1',
-    // Date prévue, à corriger le jour de la sortie (le statut « à venir » en dépend)
-    releaseDate: '31/12/2026',
-    description: 'Une version corrective : la carte de dons et la préparation de la migration des cycles.',
-    bugFixes: [
+    id: '1.2.0',
+    version: 'v1.2',
+    releaseDate: '25/12/2026',
+    description:
+      'Une version de fiabilité : des messages visibles sur toutes les pages, des demandes plus sûres, une sécurité renforcée et un grand ménage dans le code.',
+    improvements: [
+      {
+        title: 'Messages plus clairs',
+        description:
+          "Une erreur s'affiche maintenant en rouge avec une icône d'alerte et ne ressemble plus à une réussite. Les messages apparaissent aussi sur les pages avec une flèche de retour (paramètres, utilisateurs, tours de service, assistance), où ils restaient invisibles.",
+      },
+      {
+        title: 'Parcours de découverte facultatif',
+        description:
+          'La carte du parcours peut être masquée depuis les paramètres. Votre progression continue de compter.',
+      },
+      {
+        title: 'Cartes de demandes harmonisées',
+        description:
+          "Toutes les cartes affichent les mêmes informations : les points réels d'une permutation et le nom de la variante choisie.",
+      },
       {
         title: 'Carte de dons',
         description:
           "Le bon IBAN remplace celui d'exemple. La carte précise qu'un don n'est pas obligatoire et qu'aucun montant n'est attendu, avec un lien vers la page du financement.",
       },
     ],
+    bugFixes: [
+      {
+        title: 'Se désister de la bonne demande',
+        description:
+          'Depuis le calendrier, avec plusieurs demandes le même jour, « Se désister » et « Annuler ma dernière demande » pouvaient agir sur une autre demande que la plus récente.',
+      },
+      {
+        title: 'Permutation acceptée comme un remplacement',
+        description: 'Une demande qui ne propose que des permutations ne peut plus être acceptée en remplacement.',
+      },
+      {
+        title: "Modification de l'avatar",
+        description:
+          "Un envoi refusé (fichier trop volumineux, ou qui n'est pas une image) est signalé et conserve la photo actuelle. L'envoi fonctionne aussi après une longue période sans activité.",
+      },
+      {
+        title: "Copie de l'adresse e-mail",
+        description:
+          "Dans le détail d'une demande, le bouton de copie de la personne qui a accepté copie bien son adresse, et non celle de l'auteur.",
+      },
+      {
+        title: "Horaires d'un tour de service",
+        description: "Le sélecteur d'heure s'ouvre sur l'heure déjà choisie au lieu d'être vide.",
+      },
+      {
+        title: 'Adresses e-mail acceptées',
+        description: 'Les adresses contenant un « + » sont acceptées à la création du compte.',
+      },
+    ],
     technicalNotes: [
+      {
+        title: 'Sécurité',
+        description:
+          "Contrôles renforcés sur les routes publiques et sur les droits des administrateurs de centre. Changer de mot de passe demande l'actuel et ferme les autres sessions du compte ; une réinitialisation les ferme toutes.",
+      },
+      {
+        title: 'Dépendances à jour',
+        description:
+          'Les alertes de sécurité critiques des bibliothèques sont corrigées, et celles qui ne servaient plus sont retirées.',
+      },
+      {
+        title: 'Code harmonisé',
+        description:
+          'Code mort et doublons supprimés, une seule mise en forme pour tout le projet, et des vérifications automatiques plus strictes.',
+      },
       {
         title: 'Migration des cycles des équipes',
         description:
           "Le script de migration vérifie maintenant chaque longueur de tour de service utilisée par le centre et garde l'ancre déjà posée : il ne peut plus modifier un planning passé.",
-      },
-      {
-        title: 'Nettoyage',
-        description:
-          'Le script qui a retiré les anciens champs de dates de la base est supprimé, son travail étant fait.',
       },
     ],
     links: [],
@@ -31,7 +85,7 @@ export const PATCH_NOTES = [
     id: '1.1.0',
     version: 'v1.1',
     releaseDate: '22/12/2026',
-    status: 'current',
+    status: 'stable',
     description:
       "Une version d'entretien, juste après la 1.0 : une correction dans l'historique des points et la fin de la migration des dates.",
     bugFixes: [

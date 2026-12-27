@@ -45,6 +45,9 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
+import { formatDay } from '@/utils/dayFields.js';
+
 /**
  * Frise horizontale sur une fenêtre de dates (par défaut ~1 an autour d'aujourd'hui).
  * Une ligne par ligne `rows` ; chaque segment est { kind: 'permanent' | 'reinforcement', from, to|null } (YYYY-MM-DD,
@@ -58,18 +61,16 @@ const props = defineProps({
   emptyText: { type: String, default: 'Aucune période sur cette fenêtre.' },
 });
 
-const DAY_MS = 86400000;
-const dayOf = (key) => Math.floor(Date.parse(`${key}T00:00:00Z`) / DAY_MS);
-const keyOf = (day) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+// Un jour est placé par son rang dans la fenêtre : 0 pour le premier, négatif avant
+const dayOf = (day) => Temporal.PlainDate.from(props.window.from).until(day).days;
 
-const startDay = computed(() => dayOf(props.window.from));
 const endDay = computed(() => dayOf(props.window.to));
-const totalDays = computed(() => Math.max(endDay.value - startDay.value + 1, 1));
-const pct = (day) => ((day - startDay.value) / totalDays.value) * 100;
+const totalDays = computed(() => Math.max(endDay.value + 1, 1));
+const pct = (day) => (day / totalDays.value) * 100;
 
 const todayPct = computed(() => {
   const d = dayOf(props.today);
-  return d >= startDay.value && d <= endDay.value ? pct(d) : null;
+  return d >= 0 && d <= endDay.value ? pct(d) : null;
 });
 
 // ── Mois ────────────────────────────────────────────────────────────────────
@@ -88,29 +89,22 @@ onBeforeUnmount(() => observer?.disconnect());
 const monthTicks = computed(() => {
   const wide = width.value >= 560; // assez de place pour « janv. » sinon la lettre
   const ticks = [];
-  const first = new Date(`${props.window.from}T00:00:00Z`);
-  const cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + (first.getUTCDate() > 1 ? 1 : 0), 1));
-  while (dayOf(cursor.toISOString().slice(0, 10)) <= endDay.value) {
-    const key = cursor.toISOString().slice(0, 10);
+  const from = Temporal.PlainDate.from(props.window.from);
+  let first = from.day > 1 ? from.with({ day: 1 }).add({ months: 1 }) : from;
+  while (dayOf(first) <= endDay.value) {
     ticks.push({
-      key,
-      left: pct(dayOf(key)),
-      label: cursor.toLocaleDateString('fr-FR', { month: wide ? 'short' : 'narrow', timeZone: 'UTC' }),
-      year: cursor.getUTCMonth() === 0 || !ticks.length ? String(cursor.getUTCFullYear()) : null,
+      key: first.toString(),
+      left: pct(dayOf(first)),
+      label: first.toLocaleString('fr-FR', { month: wide ? 'short' : 'narrow' }),
+      year: first.month === 1 || !ticks.length ? String(first.year) : null,
     });
-    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    first = first.add({ months: 1 });
   }
   return ticks;
 });
 
 // ── Lignes ──────────────────────────────────────────────────────────────────
-const fmt = (key) =>
-  new Date(`${key}T00:00:00Z`).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+const fmt = (key) => formatDay(key, { day: 'numeric', month: 'short', year: 'numeric' });
 const KIND_LABEL = { permanent: 'Permanent', reinforcement: 'Renfort' };
 const periodText = (s) => (s.to ? `du ${fmt(s.from)} au ${fmt(s.to)}` : `à partir du ${fmt(s.from)}`);
 
@@ -118,12 +112,12 @@ const preparedRows = computed(() =>
   props.rows.map((row) => {
     const bars = [];
     for (const s of row.segments ?? []) {
-      const from = Math.max(dayOf(s.from), startDay.value);
+      const from = Math.max(dayOf(s.from), 0);
       const to = Math.min(s.to ? dayOf(s.to) : endDay.value, endDay.value);
       if (to < from) continue; // hors fenêtre
 
       const left = pct(from);
-      const roundLeft = dayOf(s.from) >= startDay.value; // bord plat quand le segment déborde de la fenêtre
+      const roundLeft = dayOf(s.from) >= 0; // bord plat quand le segment déborde de la fenêtre
       const roundRight = s.to !== null && dayOf(s.to) <= endDay.value;
       bars.push({
         kind: s.kind,
@@ -145,8 +139,6 @@ const preparedRows = computed(() =>
     };
   }),
 );
-
-defineExpose({ keyOf });
 </script>
 
 <style scoped>

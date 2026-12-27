@@ -13,7 +13,7 @@ import { planningModificationService } from '@/services/planningModificationServ
 import { useAuthStore } from '@/stores/authStore';
 import { todayKey } from '@/queries/centers';
 import { CALENDAR_CHANGE, KEYS, useWrite } from '@/queries/shared';
-import { dayKeyOfEntry, toDayEntry } from '@/utils/toDayEntry';
+import { toDayEntry } from '@/utils/toDayEntry';
 
 /**
  * La période par défaut : les semaines complètes du mois précédent au mois suivant. Ce sont celles que le calendrier affiche
@@ -35,9 +35,7 @@ export const shiftsQuery = defineQueryOptions(({ userId, startDate, endDate }) =
   key: [...KEYS.planning, 'shifts', userId ?? '', startDate, endDate],
   query: async () => {
     const entries = await vacationService.fetchVacationsOfUser(userId, { startDate, endDate });
-    return new Map(
-      entries.filter(dayKeyOfEntry).map((entry) => [dayKeyOfEntry(entry), toDayEntry(entry, dayKeyOfEntry(entry))]),
-    );
+    return new Map(entries.map((entry) => [entry.date, toDayEntry(entry)]));
   },
   enabled: !!userId,
 }));

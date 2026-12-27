@@ -12,7 +12,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 |---|---|---|---|
 | | **Quick cleanups: less code** | | |
 | 199 | More commented-out front code, and people's addresses in the logs | P3 | under 1 h |
-| 204 | Old date code without effect left in the front | P3 | under 1 h |
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
 | | **Under an hour** | | |
 | 159 | Android app refused by CORS | P1 | under 1 h |
@@ -70,13 +69,6 @@ Found while fixing former #181, which named other places.
 - Commented code: `LayoutShell.vue:53-103` (transition hooks), `creation.vue:425-442`, `AdminDemandCard.vue:159-164`, `WorkdayAmplitudeGraph.vue:585-596`, `OwnDemandCard.vue:107,123`, `LoginComponent.vue:260`, `ArtLineField.vue:127`, `vuetify.js:356`, and one line each in `HomeNavigation.vue:42`, `AddRotation.vue:24`, `ReplyDialog.vue:55,76`, `TicketDetails.vue:147`, `UserCard.vue:86`, `change-history.vue:74`. `dashboard.vue:87` hides `DotMapCard`, which nothing else shows: **decide** whether it comes back.
 - Email addresses in the server log: `announcement.controller.js:99`, `email.inbound.js` (sender and subject), `email.otp.js:24`, `email.resetPassword.js:28`, `email.transport.js:123`.
 **Fix:** delete the code; log an id or a count instead of an address (with the logger planned in `backend-structure-review.md`).
-
-### 204. Old date code without effect left in the front — P3
-- `utils/toDayEntry.js:28-29` computes `start` and `end`, which nothing reads: they go with `utils/parseShiftDateTime.js`, used only there.
-- `GraphWrapper.vue:31-43` (`toUtcDateStr`, `addUtcDays`) and `dayKeyOfEntry` handle `Date` values the API no longer sends.
-- `dayOf` / `keyOf` and their 86,400,000 ms constant are written twice (`TeamTimeline.vue:61`, `TeamChangeImpactDialog.vue:81`). Correct (UTC), but `Temporal` does it.
-- `pages/profile/[userId]/index.vue:320` and `:335` show the raw key (« à partir du 2026-12-28 ») instead of `formatDay`.
-**Fix:** delete the first two, use `Temporal` and `formatDay` for the others.
 
 ### 177. The centers map is not displayed any more — P3
 No page uses `Dashboard/CentersMapCard.vue` (378 lines), while `CLAUDE.md` described it as on the dashboard. Only it needs `GET /center/map`, `center.map.js`, `center.geocode.js`, `config/geocoding.js`, `test/centerMap.test.js`, `leaflet`, `world-atlas`, `topojson-client`, `npm run map:build` and `countries.json`.

@@ -32,6 +32,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-27) Old date code removed from the front (#204): `utils/parseShiftDateTime.js` and the unread `start` / `end` of a planning day, the handling of `Date` values the API no longer sends, `Date` arithmetic of the two team timelines (now `Temporal`). The team change message writes the day in full.
 - (2026-12-27) "Today" is the center's day everywhere (#187): dashboard cards, calendar, day panel, team change and timeline, birth date, financing and patch notes pages, first team of a sign-up. Before, several screens stayed on the day before until 1 or 2 a.m. in Paris, or followed the device's time zone.
 - (2026-12-27) Delayed new-demand mails (#186): enabled by default, 5 points per band and 15 minutes between two waves, for the rule and for the fallback of a bad value. A rule already in a database keeps its value.
 - (2026-12-27) Unused front components deleted (#176): `ListHeader.vue`, `DevelopmentCostsCard.vue`, `Forecast12Months.vue`. The map cards are kept.

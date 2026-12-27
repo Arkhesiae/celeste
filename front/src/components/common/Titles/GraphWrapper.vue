@@ -12,6 +12,7 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
 import { posterDay } from '@/utils/dayFields.js';
 import { demandService } from '@/services/demandService';
 import { getDisplayShiftName, getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
@@ -27,27 +28,11 @@ const days = ref([]);
 const compatibility = ref({ limit: [] });
 const loading = ref(false);
 
-/** YYYY-MM-DD en UTC (aligné backend / shiftsArray) */
-const toUtcDateStr = (value) => {
-  if (!value) return '';
-  if (typeof value === 'string') return value.slice(0, 10);
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toISOString().slice(0, 10);
-};
-
-const addUtcDays = (dateStr, offset) => {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + offset));
-  return dt.toISOString().slice(0, 10);
-};
-
 const generateDaysData = (shiftsArray) => {
-  if (!posterDay(props.demand)) return [];
+  const demandDateStr = posterDay(props.demand);
+  if (!demandDateStr) return [];
 
   const posterShift = props.demand.posterShift;
-  const demandDateStr = toUtcDateStr(posterDay(props.demand));
-  if (!demandDateStr) return [];
 
   const parseTimeUTC = (date, time, endsNextDay = false) => {
     const [hour, minute] = time.split(':').map(Number);
@@ -77,8 +62,8 @@ const generateDaysData = (shiftsArray) => {
 
   const result = [];
   for (let i = -6; i <= 6; i++) {
-    const dateStr = addUtcDays(demandDateStr, i);
-    const shift = shiftsArray.find((s) => toUtcDateStr(s.date) === dateStr);
+    const dateStr = Temporal.PlainDate.from(demandDateStr).add({ days: i }).toString();
+    const shift = shiftsArray.find((s) => s.date === dateStr);
 
     if (shift?.start && shift?.end) {
       const displayName = getDisplayShiftName({

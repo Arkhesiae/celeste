@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
 import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
 import { formatDay } from '@/utils/dayFields.js';
 
@@ -78,8 +79,9 @@ const emit = defineEmits(['confirm', 'cancel']);
 
 const uid = useId();
 
-const DAY_MS = 86400000;
-const dayOf = (key) => Math.floor(Date.parse(`${key}T00:00:00Z`) / DAY_MS);
+// Un jour est placé par son numéro (jours depuis 1970)
+const EPOCH = Temporal.PlainDate.from('1970-01-01');
+const dayOf = (key) => EPOCH.until(key).days;
 
 const changes = computed(() => props.approval?.changes ?? []);
 
@@ -149,10 +151,9 @@ const bands = computed(() =>
   }),
 );
 
-const keyOfDay = (day) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 const axis = computed(() => ({
-  start: formatKey(keyOfDay(windowDays.value.start)),
-  end: formatKey(keyOfDay(windowDays.value.end)),
+  start: formatKey(EPOCH.add({ days: windowDays.value.start })),
+  end: formatKey(EPOCH.add({ days: windowDays.value.end })),
 }));
 
 // La frise est une image pour les lecteurs d'écran : son texte de remplacement en dit le contenu

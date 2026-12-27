@@ -217,6 +217,7 @@ import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 
 import { useAssistanceStore } from '@/stores/assistanceStore.js';
+import { formatDay } from '@/utils/dayFields.js';
 import { parametersPath, transactionHistoryPath } from '@/utils/profilePaths.js';
 import LevelTag from '@/onboarding/LevelTag.vue';
 import XpCard from '@/onboarding/XpCard.vue';
@@ -317,7 +318,7 @@ const handleTeamChange = async (data, conflictToReplace) => {
     }
 
     closeAddDialog();
-    snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${data.fromDate.substring(0, 10)}`);
+    snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${formatDay(data.fromDate)}`);
   } catch (error) {
     snackbarStore.showError(error.message);
   } finally {
@@ -332,7 +333,7 @@ const confirmTeamChange = async () => {
   try {
     isLoading.value = true;
     await assignUserToTeam(userId.value, { ...payload, confirmed: true });
-    snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${payload.fromDate.substring(0, 10)}`);
+    snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${formatDay(payload.fromDate)}`);
     cancelImpact();
   } catch (error) {
     snackbarStore.showError(error.message);

@@ -38,7 +38,7 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
+import { demandDay } from '@/utils/dayKey';
 
 import { useDemands } from '@/queries/demands';
 
@@ -92,7 +92,7 @@ const currentTitle = computed(() => filterInfo[ownFilter.value]?.title || 'Mes d
 const currentSubtitle = computed(() => filterInfo[ownFilter.value]?.subtitle || '');
 
 const sortDemands = (demands) => {
-  return demands.toSorted((a, b) => (posterDay(a) ?? '').localeCompare(posterDay(b) ?? ''));
+  return demands.toSorted((a, b) => (demandDay(a) ?? '').localeCompare(demandDay(b) ?? ''));
 };
 
 const demands = computed(() => {

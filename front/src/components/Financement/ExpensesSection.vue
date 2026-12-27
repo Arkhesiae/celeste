@@ -4,7 +4,7 @@
     <div class="d-flex flex-column mb-4">
       <h2 :id="titleId" class="text-title-large font-weight-medium ma-0">Les dépenses</h2>
       <span v-if="lastDay" class="text-body-small text-medium-emphasis">
-        Dernière dépense saisie le {{ formatDay(lastDay) }}
+        Dernière dépense saisie le {{ formatDayLong(lastDay) }}
       </span>
     </div>
 
@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields';
+import { formatDayLong, formatDayWith } from '@/utils/formatDay';
 import { expensesOfPeriod, formatEuro, monthKey, monthlyTotals, monthsBetween, sumAmounts } from '@/utils/funding';
 
 const props = defineProps({
@@ -91,7 +91,8 @@ const period = computed({
 const previous = computed(() => periods.value.findLast((value) => value < period.value) ?? null);
 const next = computed(() => periods.value.find((value) => value > period.value) ?? null);
 
-const labelOf = (value) => (value.length > 4 ? formatDay(`${value}-01`, { month: 'long', year: 'numeric' }) : value);
+const labelOf = (value) =>
+  value.length > 4 ? formatDayWith(`${value}-01`, { month: 'long', year: 'numeric' }) : value;
 const periodItems = computed(() => periods.value.toReversed().map((value) => ({ value, title: labelOf(value) })));
 
 const filtered = computed(() => expensesOfPeriod(props.expenses, scope.value, period.value));

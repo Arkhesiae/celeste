@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { posterDay } from '@/utils/dayFields.js';
+import { demandDay } from '@/utils/dayKey';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { demandService } from '@/services/demandService';
 import { useDemandActions as useDemandWrites } from '@/queries/demands';
@@ -25,7 +25,7 @@ export function useDemandActions() {
 
   const handleReplacement = async (demand) => {
     try {
-      const response = await demandService.checkUserShift(posterDay(demand));
+      const response = await demandService.checkUserShift(demandDay(demand));
       userHasShift.value = response.hasShift;
       canSwitch.value = demand.canSwitch;
       selectedDemand.value = demand;

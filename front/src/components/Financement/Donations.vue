@@ -186,14 +186,14 @@ const startLabel = CAMPAIGN_START.toLocaleString('fr-FR', { day: 'numeric', mont
   '1er ',
 );
 
-const now = ref(Date.now());
+const now = ref(Temporal.Now.instant().epochMilliseconds);
 const started = computed(() => now.value >= startMs);
 let ticker = null;
 onMounted(() => {
   // Plus rien à décompter une fois la campagne commencée
   if (started.value) return;
   ticker = setInterval(() => {
-    now.value = Date.now();
+    now.value = Temporal.Now.instant().epochMilliseconds;
     if (started.value) clearInterval(ticker);
   }, 1000);
 });

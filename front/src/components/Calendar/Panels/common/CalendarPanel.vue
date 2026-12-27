@@ -215,16 +215,15 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
+import { demandDay } from '@/utils/dayKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { useDemands } from '@/queries/demands';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useAuthStore } from '@/stores/authStore';
 import { planningModificationService } from '@/services/planningModificationService';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
-import { useDayFormat } from '@/composables/useDayFormat.js';
-import { sameDateKey, toDateKey } from '@/utils/dateKey';
 
 const {
   hasOwnPendingDemand,
@@ -260,9 +259,8 @@ const entryDialog = ref(false);
 const confirmationDialog = ref(false);
 const confirmationDialogTitle = ref('Confirmation');
 const confirmationDialogMessage = ref('');
-const { fullDay } = useDayFormat();
 
-const formattedDate = computed(() => fullDay(props.selectedDate));
+const formattedDate = computed(() => formatDayShort(props.selectedDate));
 
 const entries = ref([]);
 const emit = defineEmits(['open-rempla-dialog', 'open-drawer', 'cancel', 'open-absence-dialog', 'withdraw']);
@@ -271,7 +269,7 @@ const emit = defineEmits(['open-rempla-dialog', 'open-drawer', 'cancel', 'open-a
 
 const getVacation = computed(() => {
   if (!props.selectedDate) return null;
-  return shiftsByDay.value.get(toDateKey(props.selectedDate));
+  return shiftsByDay.value.get(props.selectedDate);
 });
 
 const isRestDay = computed(() => getVacation.value?.shiftData?.shift?.type === 'rest');
@@ -296,20 +294,19 @@ const disabledReason = computed(() => {
   return '';
 });
 
-const inPast = computed(() => toDateKey(props.selectedDate) < todayKey());
+const inPast = computed(() => props.selectedDate < todayInCenter());
 
 const presence = computed(() => getVacation.value?.presence ?? 'present');
 
 const fetchEntries = async () => {
-  const res = await planningModificationService.fetchEntries(authStore.userData.userId, toDateKey(props.selectedDate));
+  const res = await planningModificationService.fetchEntries(authStore.userData.userId, props.selectedDate);
   entries.value = res;
   return res; // les appelants font `entries.value = await fetchEntries()`
 };
 
 // `validated` (congé validé ou non) reste côté écran : il n'est pas envoyé au serveur
 const addCustomEntry = async ({ entryType, startTime, endTime, comment }) => {
-  const dateKey = toDateKey(props.selectedDate);
-  if (!dateKey) return;
+  if (!props.selectedDate) return;
   entryToRegister.value = {
     userId: authStore.userData.userId,
     type: 'assignment',
@@ -317,7 +314,7 @@ const addCustomEntry = async ({ entryType, startTime, endTime, comment }) => {
     startTime,
     endTime,
     comment,
-    date: dateKey,
+    date: props.selectedDate,
   };
   await registerEntry();
 };
@@ -369,28 +366,26 @@ const cancelEntry = () => {
 
 // ─── Demand state ───────────────────────────────────────────────────────
 
-const pendingDemand = computed(() => ownOpenDemands.value.find((d) => sameDateKey(posterDay(d), props.selectedDate)));
+const pendingDemand = computed(() => ownOpenDemands.value.find((d) => demandDay(d) === props.selectedDate));
 
 const acceptedAsAccepter = computed(() => {
   if (!props.selectedDate) return null;
-  return allAcceptedAsAccepter.value.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
+  return allAcceptedAsAccepter.value.filter((d) => demandDay(d) === props.selectedDate);
 });
 
 const lastAccepted = computed(() => {
   if (!props.selectedDate) return null;
-  return acceptedAsAccepter.value.toSorted((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+  return acceptedAsAccepter.value.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 });
 
 const acceptedAsPoster = computed(() => {
   if (!props.selectedDate) return null;
-  return allAcceptedAsPoster.value.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
+  return allAcceptedAsPoster.value.filter((d) => demandDay(d) === props.selectedDate);
 });
 
 const lastOwnDemand = computed(() => {
   if (!props.selectedDate) return null;
-  return [pendingDemand.value, ...acceptedAsPoster.value].sort(
-    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-  )[0];
+  return [pendingDemand.value, ...acceptedAsPoster.value].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 });
 
 const substitutionsDemands = computed(() => {
@@ -399,20 +394,16 @@ const substitutionsDemands = computed(() => {
   const toReturn = [...acceptedAsAccepter.value, ...acceptedAsPoster.value];
   if (pendingDemand.value) toReturn.push(pendingDemand.value);
 
-  return toReturn.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  return toReturn.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 });
 
 const availableSubstitutions = computed(() =>
-  allSubstitutions.value.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
+  allSubstitutions.value.filter((d) => demandDay(d) === props.selectedDate),
 );
 
-const availableSwitches = computed(() =>
-  allSwitches.value.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
-);
+const availableSwitches = computed(() => allSwitches.value.filter((d) => demandDay(d) === props.selectedDate));
 
-const otherDemands = computed(() =>
-  allOtherDemands.value.filter((d) => posterDay(d) === toDateKey(props.selectedDate)),
-);
+const otherDemands = computed(() => allOtherDemands.value.filter((d) => demandDay(d) === props.selectedDate));
 
 watch(
   () => props.selectedDate,

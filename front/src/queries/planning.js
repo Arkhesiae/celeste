@@ -11,7 +11,7 @@ import { vacationService } from '@/services/vacationService';
 import { userService } from '@/services/userService';
 import { planningModificationService } from '@/services/planningModificationService';
 import { useAuthStore } from '@/stores/authStore';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { CALENDAR_CHANGE, KEYS, useWrite } from '@/queries/shared';
 import { toDayEntry } from '@/utils/toDayEntry';
 
@@ -20,7 +20,7 @@ import { toDayEntry } from '@/utils/toDayEntry';
  * (`useCalendar`) : la lecture faite au démarrage est la sienne.
  */
 export function defaultPeriod() {
-  const month = Temporal.PlainYearMonth.from(todayKey());
+  const month = Temporal.PlainYearMonth.from(todayInCenter());
   const first = month.subtract({ months: 1 }).toPlainDate({ day: 1 });
   const next = month.add({ months: 1 });
   const last = next.toPlainDate({ day: next.daysInMonth });
@@ -82,10 +82,10 @@ export function usePlanningActions() {
   const write = (action) => useWrite(action, CALENDAR_CHANGE);
   return {
     registerEntry: write((payload) => planningModificationService.registerEntry(payload)),
-    deleteAssignment: write((dateKey) =>
-      planningModificationService.deleteAssignment(authStore.userData.userId, dateKey),
+    deleteAssignment: write((dayKey) =>
+      planningModificationService.deleteAssignment(authStore.userData.userId, dayKey),
     ),
-    restoreInitialShift: write((dateKey) => planningModificationService.undoMods(authStore.userData.userId, dateKey)),
-    setDayComment: write((dateKey, comment) => planningModificationService.setDayComment(dateKey, comment)),
+    restoreInitialShift: write((dayKey) => planningModificationService.undoMods(authStore.userData.userId, dayKey)),
+    setDayComment: write((dayKey, comment) => planningModificationService.setDayComment(dayKey, comment)),
   };
 }

@@ -11,8 +11,8 @@
       <template v-if="impact">
         <p class="text-body-large font-weight-medium">{{ impact.user.name }} ({{ impact.user.email }})</p>
         <p class="text-body-medium">
-          Le compte quitte son centre : plus d'équipe à partir du {{ formatDay(impact.from) }}. Ses points ne changent
-          pas.
+          Le compte quitte son centre : plus d'équipe à partir du {{ formatDayLong(impact.from) }}. Ses points ne
+          changent pas.
         </p>
       </template>
     </template>
@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayLong } from '@/utils/formatDay';
 
 defineProps({
   /** Réponse 409 de POST /user/:id/assign-center */

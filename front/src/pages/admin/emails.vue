@@ -82,7 +82,7 @@
             {{ formatSender(item.sentBy) }}
           </template>
           <template #item.sentAt="{ item }">
-            {{ formatDate(item.sentAt) }}
+            {{ formatInstantDateTime(item.sentAt) }}
           </template>
           <template #item.results="{ item }">
             <div class="d-flex align-center">
@@ -222,7 +222,7 @@
 </template>
 
 <script setup>
-import { formatDateTime as formatDate } from '@/utils/formatDate';
+import { formatInstantDateTime } from '@/utils/formatInstant';
 import { useAuthStore } from '@/stores/authStore';
 import { useAnnouncements } from '@/composables/useAnnouncements';
 import { useSnackbarStore } from '@/stores/snackbarStore';

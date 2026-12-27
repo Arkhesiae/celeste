@@ -19,7 +19,7 @@
           <td v-if="!smAndDown">{{ EXPENSE_CATEGORIES[expense.categorie]?.label }}</td>
           <td :class="{ 'text-body-small': smAndDown }">{{ expense.description }}</td>
           <td class="text-body-small text-medium-emphasis text-no-wrap">
-            {{ formatDay(expense.date, { day: '2-digit', month: '2-digit', year: 'numeric' }) }}
+            {{ formatDayShort(expense.date) }}
           </td>
           <td class="text-end font-weight-bold text-primary text-no-wrap">{{ formatEuro(expense.montant) }}</td>
         </tr>
@@ -42,7 +42,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { EXPENSE_CATEGORIES } from '@/data/funding';
-import { formatDay } from '@/utils/dayFields';
+import { formatDayShort } from '@/utils/formatDay';
 import { formatEuro, sumAmounts } from '@/utils/funding';
 
 const { smAndDown } = useDisplay();

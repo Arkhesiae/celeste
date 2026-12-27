@@ -33,10 +33,10 @@
                       </div>
                       <div class="text-body-small text-medium-emphasis">
                         <div v-if="occurrence.type === 'Renfort'">
-                          Du {{ formatDate(occurrenceDays(occurrence).from) }} au
-                          {{ formatDate(occurrenceDays(occurrence).to) }}
+                          Du {{ formatDayLong(teamOccurrenceDays(occurrence).from) }} au
+                          {{ formatDayLong(teamOccurrenceDays(occurrence).to) }}
                         </div>
-                        <div v-else>À partir du {{ formatDate(occurrenceDays(occurrence).from) }}</div>
+                        <div v-else>À partir du {{ formatDayLong(teamOccurrenceDays(occurrence).from) }}</div>
                       </div>
                     </div>
                   </div>
@@ -45,7 +45,7 @@
                     <v-icon color="error" class="mr-2"> mdi-close-circle-outline </v-icon>
                   </div>
                   <div
-                    v-else-if="occurrence.type === 'Renfort' && occurrenceDays(occurrence).to >= todayKey()"
+                    v-else-if="occurrence.type === 'Renfort' && teamOccurrenceDays(occurrence).to >= todayInCenter()"
                     class="text-body-small text-medium-emphasis"
                   >
                     En cours
@@ -68,9 +68,9 @@
 // Sous-page du profil : layout `alternative`, dont la barre porte la flèche de retour vers l'onglet
 definePage({ meta: { layout: 'alternative' } });
 
-import { formatDateLong as formatDate } from '@/utils/formatDate';
-import { occurrenceDays } from '@/utils/dayFields.js';
-import { todayKey } from '@/queries/centers';
+import { teamOccurrenceDays } from '@/utils/dayKey';
+import { formatDayLong } from '@/utils/formatDay';
+import { todayInCenter } from '@/queries/centers';
 import { useMyTeamOccurrences } from '@/queries/teams';
 // import { useRouter } from 'vue-router';
 
@@ -78,7 +78,7 @@ const { teamOccurrences, loading: isLoading } = useMyTeamOccurrences();
 const selectedChangeType = ref('all');
 
 const occurrences = computed(() => {
-  return (teamOccurrences.value?.allOccurrences ?? []).filter((o) => occurrenceDays(o).from <= todayKey());
+  return (teamOccurrences.value?.allOccurrences ?? []).filter((o) => teamOccurrenceDays(o).from <= todayInCenter());
 });
 
 const countOf = (type) => occurrences.value.filter((o) => o.type === type).length;
@@ -95,7 +95,7 @@ const filteredOccurrences = computed(() => {
       : occurrences.value.filter((o) => o.type === selectedChangeType.value);
 
   return filtered.toSorted((a, b) => {
-    return (occurrenceDays(b).from ?? '').localeCompare(occurrenceDays(a).from ?? '');
+    return (teamOccurrenceDays(b).from ?? '').localeCompare(teamOccurrenceDays(a).from ?? '');
   });
 });
 </script>

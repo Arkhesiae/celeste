@@ -292,7 +292,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { PATCH_NOTES } from '@/data/patchNotes';
 
 const { smAndDown } = useDisplay();
@@ -303,11 +303,9 @@ const selectedFilter = ref('all');
 const selectedVersion = ref(null);
 const dialogOpen = ref(false); // Pour le dialog mobile
 
-function parseReleaseDate(dateStr) {
-  // Si c'est déjà un format ISO ou reconnu, ça marche directement
-
-  // Sinon, on tente le format dd/mm/yyyy
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dateStr);
+/** Le jour (`YYYY-MM-DD`) d'une date de sortie écrite `dd/mm/yyyy` ; '' pour un autre texte */
+function releaseDayOf(releaseDate) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(releaseDate);
 
   if (match) {
     const [, day, month, year] = match;
@@ -317,15 +315,13 @@ function parseReleaseDate(dateStr) {
 }
 
 function getStatus(versions) {
-  const today = todayKey();
+  const today = todayInCenter();
   // Trie les versions par date décroissante
-  const sorted = versions.toSorted((a, b) =>
-    parseReleaseDate(b.releaseDate).localeCompare(parseReleaseDate(a.releaseDate)),
-  );
+  const sorted = versions.toSorted((a, b) => releaseDayOf(b.releaseDate).localeCompare(releaseDayOf(a.releaseDate)));
   // La plus récente déjà sortie, qu'une version à venir la précède ou non
-  const current = sorted.find((v) => parseReleaseDate(v.releaseDate) <= today);
+  const current = sorted.find((v) => releaseDayOf(v.releaseDate) <= today);
   return sorted.map((v) => {
-    const releaseDate = parseReleaseDate(v.releaseDate);
+    const releaseDate = releaseDayOf(v.releaseDate);
     if (releaseDate > today) {
       return { ...v, status: 'future' };
     }

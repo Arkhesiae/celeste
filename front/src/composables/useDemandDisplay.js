@@ -1,4 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, toValue } from 'vue';
+import { Temporal } from 'temporal-polyfill';
 import { useDirectory } from '@/queries/users';
 import { useMyCenterTeams } from '@/queries/teams';
 import { useAuthStore } from '@/stores/authStore';
@@ -10,7 +11,7 @@ const plural = (count, unit) => `${count} ${unit}${count > 1 ? 's' : ''}`;
 /** « 5 minutes », « 3 heures », « 2 jours » */
 const ageLabel = (createdAt, now) => {
   if (!createdAt) return '';
-  const minutes = Math.max(0, Math.floor((now - new Date(createdAt).getTime()) / 60_000));
+  const minutes = Math.max(0, Math.floor((now - Temporal.Instant.from(createdAt).epochMilliseconds) / 60_000));
   if (minutes < 60) return plural(minutes, 'minute');
   const hours = Math.floor(minutes / 60);
   return hours < 24 ? plural(hours, 'heure') : plural(Math.floor(hours / 24), 'jour');
@@ -68,10 +69,10 @@ export function useDemandDisplay(source) {
   });
 
   // Relue chaque minute
-  const now = ref(Date.now());
+  const now = ref(Temporal.Now.instant().epochMilliseconds);
   let ticker;
   onMounted(() => {
-    ticker = setInterval(() => (now.value = Date.now()), 60_000);
+    ticker = setInterval(() => (now.value = Temporal.Now.instant().epochMilliseconds), 60_000);
   });
   onUnmounted(() => clearInterval(ticker));
   const age = computed(() => ageLabel(demand.value?.createdAt, now.value));

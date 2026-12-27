@@ -1,4 +1,5 @@
 import { reactive, ref } from 'vue';
+import { Temporal } from 'temporal-polyfill';
 import { emailService } from '@/services/emailService.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
@@ -48,7 +49,7 @@ export function useAnnouncements() {
       emailHistory.value.unshift({
         title: announcementData.title,
         message: announcementData.message,
-        sentAt: new Date(),
+        sentAt: Temporal.Now.instant().toString(),
         results: data.results,
         testMode: announcementData.testMode,
       });

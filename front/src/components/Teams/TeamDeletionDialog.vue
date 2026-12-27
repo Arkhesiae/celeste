@@ -13,7 +13,7 @@
       <template v-if="impact">
         <p class="text-body-large font-weight-medium">Équipe {{ impact.team.name }}</p>
         <p class="text-body-medium">
-          À partir du {{ formatDay(impact.from) }}, plus personne n'en fera partie. Les plannings passés ne changent
+          À partir du {{ formatDayLong(impact.from) }}, plus personne n'en fera partie. Les plannings passés ne changent
           pas.
         </p>
       </template>
@@ -48,7 +48,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayLong } from '@/utils/formatDay';
 
 const props = defineProps({
   /** Réponse 409 de DELETE /team/:id : { team: { _id, name }, from, shortage, members: [{ userId, name, leftWithoutTeam, demands, entries }] } */

@@ -28,7 +28,7 @@
           <SettingsRow
             icon="mdi-cake-variant-outline"
             title="Date de naissance"
-            :subtitle="birthDay ? formatDay(birthDay) : 'Non renseignée'"
+            :subtitle="birthDay ? formatDayLong(birthDay) : 'Non renseignée'"
             @click="showBirthDateDialog = true"
           />
         </SettingsSection>
@@ -77,7 +77,7 @@
             <v-alert color="secondary" rounded="xl" icon="mdi-swap-horizontal" class="mb-2">
               <div class="font-weight-bold">Mutation vers {{ mine.toCenter.name }} en attente</div>
               <div class="text-body-small">
-                Demandée le {{ formatDay(mine.requestedAt) }} · motif : {{ mine.reason }}
+                Demandée le {{ formatInstantDate(mine.requestedAt) }} · motif : {{ mine.reason }}
               </div>
               <div class="text-body-small mt-1">
                 L'administrateur de ce centre doit l'accepter. D'ici là, vos équipes, vos points et vos remplacements
@@ -178,7 +178,8 @@
 // Sous-page du profil : layout `alternative`, dont la barre porte la flèche de retour vers l'onglet
 definePage({ meta: { layout: 'alternative' } });
 
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayLong } from '@/utils/formatDay';
+import { formatInstantDate } from '@/utils/formatInstant';
 import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useMyTransfer, useTransferActions } from '@/queries/centerTransfers';

@@ -5,7 +5,7 @@
   <WorkdayAmplitudeGraph
     v-else
     :days="days"
-    :center-date="posterDay(props.demand)"
+    :center-date="demandDay(props.demand)"
     :compatibility="compatibility"
     :demand="props.demand"
   />
@@ -13,7 +13,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { posterDay } from '@/utils/dayFields.js';
+import { demandDay } from '@/utils/dayKey';
 import { demandService } from '@/services/demandService';
 import { getDisplayShiftName, getEffectiveShiftTimes } from '@/utils/getEffectiveShiftTimes';
 
@@ -29,41 +29,37 @@ const compatibility = ref({ limit: [] });
 const loading = ref(false);
 
 const generateDaysData = (shiftsArray) => {
-  const demandDateStr = posterDay(props.demand);
-  if (!demandDateStr) return [];
+  const demandDayKey = demandDay(props.demand);
+  if (!demandDayKey) return [];
 
   const posterShift = props.demand.posterShift;
 
-  const parseTimeUTC = (date, time, endsNextDay = false) => {
-    const [hour, minute] = time.split(':').map(Number);
-    const d = new Date(date);
-    d.setUTCHours(hour, minute, 0, 0);
-    if (endsNextDay) d.setUTCDate(d.getUTCDate() + 1);
-    return d;
-  };
+  // L'heure du centre suivie d'un Z, comme l'écrit le serveur
+  const centerTime = (time, endsNextDay) =>
+    `${Temporal.PlainDate.from(demandDayKey).add({ days: endsNextDay ? 1 : 0 })}T${time}:00.000Z`;
 
   const demandShiftEntry = posterShift?.shift
     ? (() => {
         const effective = getEffectiveShiftTimes(posterShift.shift, posterShift.selectedVariation);
         if (!effective?.startTime || !effective?.endTime) return null;
         return {
-          start: parseTimeUTC(demandDateStr, effective.startTime).toISOString(),
-          end: parseTimeUTC(demandDateStr, effective.endTime, effective.endsNextDay).toISOString(),
+          start: centerTime(effective.startTime, false),
+          end: centerTime(effective.endTime, effective.endsNextDay),
           name:
             getDisplayShiftName({ shift: posterShift.shift, selectedVariation: posterShift.selectedVariation }) ||
             posterShift.shift?.name ||
             'Vacation',
           isDemandShift: true,
           id: 'demand-shift-' + props.demand._id,
-          date: demandDateStr,
+          date: demandDayKey,
         };
       })()
     : null;
 
   const result = [];
   for (let i = -6; i <= 6; i++) {
-    const dateStr = Temporal.PlainDate.from(demandDateStr).add({ days: i }).toString();
-    const shift = shiftsArray.find((s) => s.date === dateStr);
+    const dayKey = Temporal.PlainDate.from(demandDayKey).add({ days: i }).toString();
+    const shift = shiftsArray.find((s) => s.date === dayKey);
 
     if (shift?.start && shift?.end) {
       const displayName = getDisplayShiftName({
@@ -72,12 +68,12 @@ const generateDaysData = (shiftsArray) => {
       });
       result.push({
         ...shift,
-        date: dateStr,
+        date: dayKey,
         name: displayName || shift.shift?.name || 'Vacation',
       });
     } else {
       result.push({
-        date: dateStr,
+        date: dayKey,
         empty: true,
       });
     }

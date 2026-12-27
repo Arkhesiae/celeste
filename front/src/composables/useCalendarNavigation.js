@@ -1,8 +1,8 @@
 import { Temporal } from 'temporal-polyfill';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 
 export function useCalendarNavigation() {
-  const today = Temporal.PlainDate.from(todayKey());
+  const today = Temporal.PlainDate.from(todayInCenter());
 
   const selectedMonth = ref(today.month); // 1-based
   const selectedYear = ref(today.year);
@@ -21,7 +21,7 @@ export function useCalendarNavigation() {
   };
 
   const goToToday = () => {
-    const { month, year } = Temporal.PlainDate.from(todayKey());
+    const { month, year } = Temporal.PlainDate.from(todayInCenter());
     selectedMonth.value = month;
     selectedYear.value = year;
   };

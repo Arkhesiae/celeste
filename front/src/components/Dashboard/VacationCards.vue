@@ -11,18 +11,18 @@
         class="vacation-swiper"
       >
         <SwiperSlide>
-          <ShiftCard class="bg-surfaceContainer" :enable-assign="false" :date="todayISO" label="Aujourd'hui" />
+          <ShiftCard class="bg-surfaceContainer" :enable-assign="false" :date="today" label="Aujourd'hui" />
         </SwiperSlide>
         <SwiperSlide>
-          <ShiftCard class="bg-surfaceContainer" :enable-assign="false" :date="tomorrowISO" label="Demain" />
+          <ShiftCard class="bg-surfaceContainer" :enable-assign="false" :date="tomorrow" label="Demain" />
         </SwiperSlide>
       </Swiper>
     </div>
 
     <!-- Desktop: side by side -->
     <div v-else class="d-flex ga-4 w-100 flex-wrap">
-      <ShiftCard class="bg-surfaceContainer flex-1-1" :enable-assign="false" :date="todayISO" label="Aujourd'hui" />
-      <ShiftCard class="bg-surfaceContainer flex-1-1" :enable-assign="false" :date="tomorrowISO" label="Demain" />
+      <ShiftCard class="bg-surfaceContainer flex-1-1" :enable-assign="false" :date="today" label="Aujourd'hui" />
+      <ShiftCard class="bg-surfaceContainer flex-1-1" :enable-assign="false" :date="tomorrow" label="Demain" />
     </div>
   </div>
 </template>
@@ -34,12 +34,12 @@ import { Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import { Temporal } from 'temporal-polyfill';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 
 const { smAndDown } = useDisplay();
 
-const todayISO = computed(() => todayKey());
-const tomorrowISO = computed(() => Temporal.PlainDate.from(todayISO.value).add({ days: 1 }).toString());
+const today = computed(() => todayInCenter());
+const tomorrow = computed(() => Temporal.PlainDate.from(today.value).add({ days: 1 }).toString());
 </script>
 
 <style scoped>

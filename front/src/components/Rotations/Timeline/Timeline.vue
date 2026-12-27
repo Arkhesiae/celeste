@@ -60,7 +60,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayShort } from '@/utils/formatDay';
 import { useCenters } from '@/queries/centers';
 
 const props = defineProps({
@@ -84,8 +84,6 @@ const STATES = {
   past: { label: 'Terminé', icon: 'mdi-history' },
 };
 
-const SHORT_DATE = { day: 'numeric', month: 'short', year: 'numeric' };
-
 const todayOf = (centerId) => Temporal.Now.plainDateISO(timeZoneOf(centerId));
 
 const daysBetween = (from, to) => Temporal.PlainDate.from(from).until(to, { largestUnit: 'days' }).days;
@@ -100,10 +98,10 @@ const periods = computed(() => {
     const end = next ? Temporal.PlainDate.from(next).subtract({ days: 1 }).toString() : null;
     const today = todayOf(rotation.centerId);
     const status = STATES[rotation.status] ? rotation.status : 'past';
-    const from = formatDay(start, SHORT_DATE);
+    const from = formatDayShort(start);
 
     let range = `À partir du ${from}`;
-    if (end) range = end === start ? `Le ${from}` : `Du ${from} au ${formatDay(end, SHORT_DATE)}`;
+    if (end) range = end === start ? `Le ${from}` : `Du ${from} au ${formatDayShort(end)}`;
     else if (status === 'active') range = `Depuis le ${from}`;
 
     let duration = 'Sans date de fin';

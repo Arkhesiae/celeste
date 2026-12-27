@@ -261,7 +261,7 @@
           :renforts="teamRenforts(selectedTeamForMembers?._id)"
           :timeline="timelineOfTeam(selectedTeamForMembers?._id)"
           :timeline-window="timelineWindow"
-          :today="todayKey(centerId)"
+          :today="todayInCenter(centerId)"
         />
       </v-card-text>
     </v-navigation-drawer>
@@ -281,7 +281,7 @@
             :renforts="teamRenforts(selectedTeamForMembers?._id)"
             :timeline="timelineOfTeam(selectedTeamForMembers?._id)"
             :timeline-window="timelineWindow"
-            :today="todayKey(centerId)"
+            :today="todayInCenter(centerId)"
           />
         </v-card-text>
       </v-card>
@@ -295,11 +295,12 @@ import { useTeamMembers } from '@/queries/users';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useRotations } from '@/queries/rotations';
-import { todayKey, useCenters } from '@/queries/centers';
+import { todayInCenter, useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { Temporal } from 'temporal-polyfill';
-import { toDateKey } from '@/utils/dateKey';
+import { toDayKey } from '@/utils/dayKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { sameId } from '@/utils/ids';
 
 const router = useRouter();
@@ -363,7 +364,7 @@ const compareTeams = (a, b) => {
     case 'members':
       return teamMembers.value(a._id).length - teamMembers.value(b._id).length;
     case 'cycleStartDate':
-      return new Date(a.cycleStartDate || 0) - new Date(b.cycleStartDate || 0);
+      return (a.cycleStartDate ?? '').localeCompare(b.cycleStartDate ?? '');
     case 'name':
       return String(a.name).localeCompare(String(b.name), 'fr', { numeric: true });
     default:
@@ -510,7 +511,7 @@ const saveCyclePosition = async (swap, confirmed = false) => {
   try {
     const result = await updateTeamCyclePosition(selectedTeam.value._id, {
       day: selectedCycleDay.value,
-      date: Temporal.Now.plainDateISO(centerTimeZone.value).toString(),
+      date: todayInCenter(centerId),
       swap,
       confirmed,
     });
@@ -583,7 +584,7 @@ const cycleLength = computed(() => rotationLength.value || teams.value.length);
 // Jours écoulés depuis le début de cycle de l'équipe, et longueur du cycle ; null si inconnus
 const cycleProgress = (team) => {
   const total = cycleLength.value;
-  const startKey = toDateKey(team.cycleStartDate);
+  const startKey = toDayKey(team.cycleStartDate);
   if (!total || !startKey) return null;
 
   const today = Temporal.Now.plainDateISO(centerTimeZone.value);
@@ -601,16 +602,12 @@ const getNextCycleDate = (team) => {
 
   const { elapsed, total } = progress;
   const completedCycles = Math.floor(elapsed / total);
-  return Temporal.PlainDate.from(toDateKey(team.cycleStartDate))
-    .add({ days: (completedCycles + 1) * total })
-    .toLocaleString();
+  const start = Temporal.PlainDate.from(toDayKey(team.cycleStartDate));
+  return formatDayShort(start.add({ days: (completedCycles + 1) * total }));
 };
 
 // Date de début de cycle définie pour l'équipe (affichée même sans rotation active)
-const getCycleStartLabel = (team) => {
-  const key = toDateKey(team.cycleStartDate);
-  return key ? Temporal.PlainDate.from(key).toLocaleString() : 'Non défini';
-};
+const getCycleStartLabel = (team) => formatDayShort(team.cycleStartDate) || 'Non défini';
 
 // Jour courant du planning de l'équipe : { position (1-indexé), total } ; null si le cycle n'est pas défini
 const getCurrentCycleDay = (team) => {

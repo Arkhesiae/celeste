@@ -20,7 +20,7 @@
             <!-- Date -->
             <div class="d-flex align-center">
               <v-icon size="x-small" class="mr-1"> mdi-clock-outline </v-icon>
-              <span class="date text-body-small">{{ formatDate(ticket.createdAt) }}</span>
+              <span class="date text-body-small">{{ formatInstantDateTime(ticket.createdAt) }}</span>
             </div>
           </div>
           <v-spacer />
@@ -101,7 +101,7 @@
                   </span>
                   <v-spacer />
                   <span class="text-body-small text-medium-emphasis">
-                    {{ formatDate(reply.createdAt) }}
+                    {{ formatInstantDateTime(reply.createdAt) }}
                   </span>
                 </div>
                 <div class="text-body-medium pre" style="font-size: 0.75rem !important; line-height: 1.2 !important">
@@ -140,7 +140,7 @@
 </template>
 
 <script setup>
-import { formatDateTime as formatDate } from '@/utils/formatDate';
+import { formatInstantDateTime } from '@/utils/formatInstant';
 import { useTickets } from '@/queries/tickets';
 import { sameId } from '@/utils/ids';
 import { ticketIcon } from '@/utils/ticketLabels';

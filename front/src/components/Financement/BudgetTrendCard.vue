@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields';
+import { formatDayWith } from '@/utils/formatDay';
 import { formatEuro } from '@/utils/funding';
 
 const props = defineProps({
@@ -37,7 +37,7 @@ const props = defineProps({
   balances: { type: Array, required: true },
 });
 
-const monthLabel = (month) => formatDay(`${month}-01`, { month: 'long', year: 'numeric' });
+const monthLabel = (month) => formatDayWith(`${month}-01`, { month: 'long', year: 'numeric' });
 
 // L'échelle contient toujours zéro ; 4 % de marge en haut et en bas
 const top = computed(() => Math.max(0, ...props.balances.map((point) => point.balance)));

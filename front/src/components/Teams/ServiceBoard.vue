@@ -3,7 +3,7 @@
     <!-- Jour affiché, navigation et filtre -->
     <div class="board-nav">
       <v-btn icon="mdi-chevron-left" variant="text" aria-label="Jour précédent" @click="shiftDay(-1)" />
-      <span class="text-title-medium board-day" aria-live="polite">{{ fullDay(day) }}</span>
+      <span class="text-title-medium board-day" aria-live="polite">{{ formatDayShort(day) }}</span>
       <v-btn icon="mdi-chevron-right" variant="text" aria-label="Jour suivant" @click="shiftDay(1)" />
       <v-btn variant="tonal" rounded="xl" size="small" class="ml-auto" :disabled="day === today" @click="goToToday"
         >Aujourd'hui</v-btn
@@ -115,8 +115,8 @@
 <script setup>
 import { Temporal } from 'temporal-polyfill';
 import { useServiceBoard } from '@/queries/teams';
-import { useCenters } from '@/queries/centers';
-import { useDayFormat } from '@/composables/useDayFormat.js';
+import { todayInCenter, useCenters } from '@/queries/centers';
+import { formatDayShort } from '@/utils/formatDay';
 import { entryTypes } from '@/utils/entryIcons';
 import { dayKindClass, dayPresenceClasses } from '@/utils/dayStyle';
 
@@ -126,17 +126,16 @@ const props = defineProps({
   centerId: { type: String, required: true },
 });
 
-const { fullDay } = useDayFormat();
-const { timeZoneOf, refresh: refreshCenters } = useCenters();
+const { refresh: refreshCenters } = useCenters();
 
-const today = ref(Temporal.Now.plainDateISO(timeZoneOf(props.centerId)).toString());
+const today = ref(todayInCenter(props.centerId));
 const day = ref(today.value);
 
 const shiftDay = (days) => {
   day.value = Temporal.PlainDate.from(day.value).add({ days }).toString();
 };
 const goToToday = () => {
-  today.value = Temporal.Now.plainDateISO(timeZoneOf(props.centerId)).toString();
+  today.value = todayInCenter(props.centerId);
   day.value = today.value;
 };
 
@@ -144,7 +143,7 @@ const goToToday = () => {
 onMounted(async () => {
   const before = today.value;
   await refreshCenters();
-  const now = Temporal.Now.plainDateISO(timeZoneOf(props.centerId)).toString();
+  const now = todayInCenter(props.centerId);
   today.value = now;
   if (day.value === before) day.value = now;
 });
@@ -189,7 +188,6 @@ const entryLabel = (type) => entryTypes.find((entry) => entry.key === type)?.lab
 .board-day {
   min-width: 0;
   line-height: 1;
-  text-transform: capitalize;
 }
 
 /* Titre d'une équipe : le nom et la pastille de sa vacation sont centrés sur la même ligne */

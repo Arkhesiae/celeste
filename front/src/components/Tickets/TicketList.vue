@@ -54,7 +54,7 @@
                 :prepend-icon="xs ? undefined : 'mdi-clock-outline'"
                 rounded="lg"
               >
-                {{ xs ? formatDayMonth(ticket.createdAt) : formatDateTime(ticket.createdAt) }}
+                {{ xs ? formatInstantDayMonth(ticket.createdAt) : formatInstantDateTime(ticket.createdAt) }}
               </v-chip>
             </div>
           </div>
@@ -89,7 +89,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useTickets, useTicketActions } from '@/queries/tickets';
-import { formatDateTime, formatDayMonth } from '@/utils/formatDate';
+import { formatInstantDateTime, formatInstantDayMonth } from '@/utils/formatInstant';
 import { sameId } from '@/utils/ids';
 import { TICKET_STATUSES, ticketIcon } from '@/utils/ticketLabels';
 const { smAndDown, xs } = useDisplay();

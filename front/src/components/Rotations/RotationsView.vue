@@ -175,14 +175,13 @@
 
 <script setup>
 import { useRotations, useRotationActions } from '@/queries/rotations';
-import { formatDay } from '@/utils/dayFields';
+import { formatDayLong } from '@/utils/formatDay';
 import { useCenters } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useCenterTeams } from '@/queries/teams';
 
 import { useDisplay } from 'vuetify';
-import { pickerDayKey } from '@/utils/dateKey';
 import { sameId } from '@/utils/ids';
 
 // Page des tours de service, ou fenêtre de la page d'un centre (`centerId` : ce centre, sans choix ni titre ; `embedded` : pas de
@@ -300,15 +299,14 @@ const setActivationDate = async (startDate) => {
     return;
   }
   try {
-    const inputDate = pickerDayKey(startDate);
-    const result = await setActiveRotation(activateParams.value.rotationId, inputDate);
+    const result = await setActiveRotation(activateParams.value.rotationId, startDate);
 
     if (result.needsApproval) {
       showConfirmChangeDialog.value = true;
       pendingActivation.value = {
         type: 'add',
         rotationId: activateParams.value.rotationId,
-        date: inputDate,
+        date: startDate,
         changes: result.changes,
         centerId: activateParams.value.centerId,
       };
@@ -326,16 +324,14 @@ const removeActivationDate = async () => {
     return;
   }
   try {
-    const inputDate = pickerDayKey(date);
-
-    const result = await removeDate(removeParams.value.rotationId, inputDate);
+    const result = await removeDate(removeParams.value.rotationId, date);
 
     if (result.needsApproval) {
       showConfirmChangeDialog.value = true;
       pendingActivation.value = {
         type: 'remove',
         rotationId: removeParams.value.rotationId,
-        date: inputDate,
+        date,
         changes: result.changes,
         centerId: removeParams.value.centerId,
       };
@@ -373,8 +369,8 @@ const onActivationSuccess = (result) => {
 
 const buildChangeMessage = (change) => {
   const dateInterval = change.to
-    ? 'du ' + formatDay(change.from) + ' au ' + formatDay(change.to)
-    : 'à partir du ' + formatDay(change.from);
+    ? 'du ' + formatDayLong(change.from) + ' au ' + formatDayLong(change.to)
+    : 'à partir du ' + formatDayLong(change.from);
 
   return (
     'Changement ' +

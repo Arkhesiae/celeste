@@ -11,16 +11,15 @@ import { demandService } from '@/services/demandService';
 import { ruleService } from '@/services/ruleService';
 import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, PLANNING_CHANGE, useWrite } from '@/queries/shared';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { defaultPeriod } from '@/queries/planning';
-import { posterDay } from '@/utils/dayFields.js';
-import { sameDateKey } from '@/utils/dateKey';
+import { demandDay } from '@/utils/dayKey';
 import { sameId } from '@/utils/ids';
 
 /** La période lue : du début de la période par défaut à dans un an, élargie à `shown` (jours `YYYY-MM-DD`) */
 export function demandPeriod(shown = null) {
   const startDate = defaultPeriod().startDate;
-  const endDate = Temporal.PlainDate.from(todayKey()).add({ years: 1 }).toString();
+  const endDate = Temporal.PlainDate.from(todayInCenter()).add({ years: 1 }).toString();
   return {
     startDate: shown && shown.startDate < startDate ? shown.startDate : startDate,
     endDate: shown && shown.endDate > endDate ? shown.endDate : endDate,
@@ -37,7 +36,7 @@ export const demandListQuery = defineQueryOptions(({ userId, startDate, endDate 
 export const useDemands = defineQuery(() => {
   const authStore = useAuthStore();
   const shownPeriod = shallowRef(null);
-  // Un `computed` : la lecture ne suit que la période, pas tout ce que `todayKey` lit
+  // Un `computed` : la lecture ne suit que la période, pas tout ce que `todayInCenter` lit
   const period = computed(() => demandPeriod(shownPeriod.value));
   const query = useQuery(() => ({
     ...demandListQuery({ userId: authStore.userData.userId, ...period.value }),
@@ -86,12 +85,12 @@ export const useDemands = defineQuery(() => {
   // Ce que j'ai à faire : mes permutations et les demandes que j'ai prises, par jour ; et les jours où l'on me remplace
   const ownUpcomingDemands = computed(() =>
     [...acceptedAsPoster.value.filter((demand) => demand.accepterShift), ...acceptedAsAccepter.value].sort((a, b) =>
-      (posterDay(a) ?? '').localeCompare(posterDay(b) ?? ''),
+      (demandDay(a) ?? '').localeCompare(demandDay(b) ?? ''),
     ),
   );
   const ownReplacedDemands = computed(() => acceptedAsPoster.value.filter((demand) => !demand.accepterShift));
 
-  const hasDemandOn = (list, date) => Boolean(date) && list.some((demand) => sameDateKey(posterDay(demand), date));
+  const hasDemandOn = (list, date) => Boolean(date) && list.some((demand) => demandDay(demand) === date);
   const hasOwnPendingDemand = (date) => hasDemandOn(ownOpenDemands.value, date);
   const hasAcceptedAsPoster = (date) => hasDemandOn(acceptedAsPoster.value, date);
 

@@ -41,7 +41,7 @@
             <TeamBadge v-if="!isOwner" :name="teamNameOf(poster?.currentTeam?.teamId)" />
             <div class="dot dot--xs" />
             <span class="text-body-small font-weight-medium text-medium-emphasis">{{
-              formatDayMonth(posterDay(demand))
+              formatDayShort(demandDay(demand))
             }}</span>
 
             <template v-if="isMailingEnabled">
@@ -165,8 +165,8 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
-import { formatDayMonth } from '@/utils/formatDate';
+import { demandDay } from '@/utils/dayKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
 import { useAuthStore } from '@/stores/authStore';
 import { useMailingRule } from '@/queries/demands';

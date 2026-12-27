@@ -20,7 +20,7 @@
             <div class="d-flex flex-column flex-grow-1 min-width-0">
               <span class="text-body-large font-weight-medium">{{ fullName(transfer) }}</span>
               <span class="text-body-small text-medium-emphasis"
-                >Demandée le {{ formatDay(transfer.requestedAt) }}</span
+                >Demandée le {{ formatInstantDate(transfer.requestedAt) }}</span
               >
             </div>
             <!-- Entrante : le centre de l'administrateur reçoit l'agent ; sortante : il le perd, en lecture seule -->
@@ -80,7 +80,7 @@
 <script setup>
 import { useTransferActions, useTransferRequests } from '@/queries/centerTransfers';
 import { useSnackbarStore } from '@/stores/snackbarStore';
-import { formatDay } from '@/utils/dayFields.js';
+import { formatInstantDate } from '@/utils/formatInstant';
 import { fullName } from '@/utils/names';
 
 const { transfers, loading, refresh: refreshTransfers } = useTransferRequests();

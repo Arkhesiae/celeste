@@ -53,7 +53,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { DEFAULT_TIME_ZONE } from '@/utils/dayFields';
+import { DEFAULT_TIME_ZONE } from '@/utils/dayKey';
 
 const props = defineProps({
   /** Jours du tour de service : [{ position (1..N), name, isRest, hours }] */

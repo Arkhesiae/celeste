@@ -173,7 +173,7 @@
         <v-card color="raised" elevation="0" class="pa-4">
           <div class="d-flex justify-space-between align-center text-disabled">
             <span class="text-body-medium font-weight-medium text-medium-emphasis">Date</span>
-            <span class="text-body-medium text-disabled">{{ fullDay(posterDay(demand)) }}</span>
+            <span class="text-body-medium text-disabled">{{ formatDayShort(demandDay(demand)) }}</span>
           </div>
         </v-card>
 
@@ -298,8 +298,8 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
-import { useDayFormat } from '@/composables/useDayFormat.js';
+import { demandDay } from '@/utils/dayKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useRotations } from '@/queries/rotations';
@@ -311,7 +311,6 @@ import { sameId } from '@/utils/ids';
 
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
-const { fullDay } = useDayFormat();
 const { rotations: myRotations } = useRotations(() => authStore.userData.centerId);
 const { isMailingEnabled } = useMailingRule();
 const { sendAdminMail: sendMailToAdmin, fetchDemand, consultDemand } = useDemandActions();

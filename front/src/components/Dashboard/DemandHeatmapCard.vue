@@ -62,7 +62,8 @@ import { useQuery } from '@pinia/colada';
 import { KEYS } from '@/queries/shared';
 import { demandService } from '@/services/demandService';
 import { useAuthStore } from '@/stores/authStore';
-import { useCenters } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
+import { formatDayWith } from '@/utils/formatDay';
 
 const MONTHS = 6;
 const WEEKDAYS = [
@@ -98,14 +99,12 @@ const THRESHOLDS = [
 ];
 
 const authStore = useAuthStore();
-const { timeZoneOf } = useCenters();
 
 const centerId = computed(() => authStore.userData.centerId);
-const timeZone = computed(() => timeZoneOf(centerId.value));
-const todayKey = computed(() => Temporal.Now.plainDateISO(timeZone.value).toString());
+const today = computed(() => todayInCenter(centerId.value));
 
 // Période : du premier jour du mois en cours au dernier jour du 6e mois
-const first = computed(() => Temporal.PlainDate.from(todayKey.value).with({ day: 1 }));
+const first = computed(() => Temporal.PlainDate.from(today.value).with({ day: 1 }));
 const last = computed(() => {
   const end = first.value.add({ months: MONTHS - 1 });
   return end.with({ day: end.daysInMonth });
@@ -156,21 +155,21 @@ const items = computed(() => {
 });
 
 const monthLabel = (key) =>
-  Temporal.PlainDate.from(`${key}-01`).toLocaleString('fr-FR', {
+  formatDayWith(`${key}-01`, {
     month: 'long',
     year: key.endsWith('-01') || key === first.value.toString().slice(0, 7) ? 'numeric' : undefined,
   });
 
 const cellProps = (cell) => {
   const { date, open, accepted } = cell.raw;
-  const label = Temporal.PlainDate.from(date).toLocaleString('fr-FR', {
+  const label = formatDayWith(date, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
   return {
     title: `${label} : ${open} ouverte${open > 1 ? 's' : ''}, ${accepted} acceptée${accepted > 1 ? 's' : ''}`,
-    class: date === todayKey.value ? 'hm-today' : undefined,
+    class: date === today.value ? 'hm-today' : undefined,
   };
 };
 
@@ -189,7 +188,7 @@ const summary = computed(() => {
       peakDay.open + peakDay.accepted > 0
         ? {
             ...peakDay,
-            label: Temporal.PlainDate.from(peakDay.date).toLocaleString('fr-FR', {
+            label: formatDayWith(peakDay.date, {
               weekday: 'short',
               day: 'numeric',
               month: 'short',

@@ -60,7 +60,7 @@
                     <v-icon>mdi-calendar</v-icon>
                   </template>
                   <v-list-item-title>Date d'inscription</v-list-item-title>
-                  <v-list-item-subtitle>{{ formatDate(user.createdAt) }}</v-list-item-subtitle>
+                  <v-list-item-subtitle>{{ formatInstantDate(user.createdAt) }}</v-list-item-subtitle>
                 </v-list-item>
               </v-list>
             </v-col>
@@ -162,7 +162,7 @@ import { useCenters } from '@/queries/centers';
 import { useDirectory } from '@/queries/users';
 import { sameId } from '@/utils/ids';
 import { fullName } from '@/utils/names';
-import formatDate from '@/utils/formatDate';
+import { formatInstantDate } from '@/utils/formatInstant';
 
 const authStore = useAuthStore();
 const { findCenter } = useCenters();

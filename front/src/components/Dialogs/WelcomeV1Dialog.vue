@@ -169,6 +169,7 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
 import { useAuthStore } from '@/stores/authStore.js';
 
 // Une valeur par version et par compte : une version suivante pourra avoir sa propre fenêtre
@@ -322,7 +323,7 @@ watch(open, (isOpen) => {
     return;
   }
   try {
-    localStorage.setItem(storageKey(), new Date().toISOString());
+    localStorage.setItem(storageKey(), Temporal.Now.instant().toString());
   } catch {
     // Pas de mémoire : tant pis, elle reviendra à la prochaine ouverture
   }

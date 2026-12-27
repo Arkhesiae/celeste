@@ -18,15 +18,14 @@
       </div>
 
       <v-date-picker
+        v-model="selectedDate"
         hide-header
         flat
         elevation="0"
         class="mx-auto mt-4"
         width="100%"
-        :model-value="selectedDate"
         :min="minDate"
         locale="fr"
-        @update:model-value="updateDate"
       />
     </v-card-text>
 
@@ -47,9 +46,9 @@
 </template>
 
 <script setup>
-import { useDate } from 'vuetify';
 import { Temporal } from 'temporal-polyfill';
-import { DEFAULT_TIME_ZONE } from '@/utils/dayFields';
+import { DEFAULT_TIME_ZONE } from '@/utils/dayKey';
+import { formatDayLong } from '@/utils/formatDay';
 
 // ─── Emits ───────────────────────────────────────────────────────────────────
 const emit = defineEmits(['on-submit']);
@@ -65,24 +64,17 @@ const props = defineProps({
 // ─── Models ──────────────────────────────────────────────────────────────────
 const modelValue = defineModel({ type: Boolean, required: true });
 
-const date = useDate();
 const selectedDate = ref(null);
 // Premier jour activable : aujourd'hui dans le fuseau du centre (le serveur applique la même règle)
 const minDate = computed(() => {
-  let today;
   try {
-    today = Temporal.Now.plainDateISO(props.timeZone || DEFAULT_TIME_ZONE);
+    return Temporal.Now.plainDateISO(props.timeZone || DEFAULT_TIME_ZONE).toString();
   } catch {
-    today = Temporal.Now.plainDateISO(DEFAULT_TIME_ZONE); // fuseau invalide
+    return Temporal.Now.plainDateISO(DEFAULT_TIME_ZONE).toString(); // fuseau invalide
   }
-  return new Date(today.year, today.month - 1, today.day);
 });
 
-const formattedDate = computed(() => (selectedDate.value ? date.format(selectedDate.value, 'keyboardDate') : ''));
-
-function updateDate(newDate) {
-  selectedDate.value = newDate;
-}
+const formattedDate = computed(() => formatDayLong(selectedDate.value));
 
 function submit() {
   if (!selectedDate.value) return;

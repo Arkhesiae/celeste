@@ -19,6 +19,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
+| 206 | `text-truncate` and `text-no-wrap` do nothing on body texts and titles | P3 | 30 min |
 | 203 | The date of a points transfer can be a day off west of UTC | P3 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
 | 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
@@ -98,6 +99,10 @@ The card is **kept** (owner's decision, 2026-12-27): do not delete it.
 ### 201. A tab opened from a sub-page keeps the sub-page's scroll — P2
 From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
 **Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
+
+### 206. `text-truncate` and `text-no-wrap` do nothing on body texts and titles — P3
+`front/src/styles/fonts.css:49` and `:55` set `text-wrap: balance` / `pretty` on every `text-title-*`, `text-headline-*`, `text-display-*` and `text-body-*`. This shorthand also resets the line breaking, outside Vuetify's cascade layers, so it wins over the two classes on the same element: a long text goes to a second line instead of being cut. The date of `DemandCard` has an inline `white-space` for this reason.
+**Fix:** `text-wrap-style` instead of `text-wrap` in both rules, then look at the screens concerned (texts that wrap today will be cut), and remove that inline style.
 
 ### 203. The date of a points transfer can be a day off west of UTC — P3
 `PointTransfer.effectiveDate` holds an instant for a user's own transfer, and a day (midnight UTC) for a demand. `queries/points.js:23` writes it in the device's time zone, so a day shows as the day before in Martinique. The front cannot tell one from the other.

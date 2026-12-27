@@ -63,7 +63,7 @@
 <script setup>
 import { Temporal } from 'temporal-polyfill';
 import ImpactPreview from '@/components/Impact/ImpactPreview.vue';
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayShort } from '@/utils/formatDay';
 
 /**
  * Impact d'un changement d'équipe (réponse 409 de /users/:id/assign-team et /team-occurrences/:id) :
@@ -87,10 +87,8 @@ const changes = computed(() => props.approval?.changes ?? []);
 
 const teamName = (id) => (id ? `Équipe ${props.approval?.teams?.[id] ?? '?'}` : 'Aucune équipe');
 
-const formatKey = (key) => formatDay(key, { day: 'numeric', month: 'short', year: 'numeric' });
-
 const periodLabel = ({ from, to }) =>
-  to ? `Du ${formatKey(from)} au ${formatKey(to)}` : `À partir du ${formatKey(from)}`;
+  to ? `Du ${formatDayShort(from)} au ${formatDayShort(to)}` : `À partir du ${formatDayShort(from)}`;
 
 // ── Frise ───────────────────────────────────────────────────────────────────
 // Fenêtre centrée sur les périodes modifiées ; les segments qui la dépassent sont tronqués.
@@ -152,8 +150,8 @@ const bands = computed(() =>
 );
 
 const axis = computed(() => ({
-  start: formatKey(EPOCH.add({ days: windowDays.value.start })),
-  end: formatKey(EPOCH.add({ days: windowDays.value.end })),
+  start: formatDayShort(EPOCH.add({ days: windowDays.value.start })),
+  end: formatDayShort(EPOCH.add({ days: windowDays.value.end })),
 }));
 
 // La frise est une image pour les lecteurs d'écran : son texte de remplacement en dit le contenu

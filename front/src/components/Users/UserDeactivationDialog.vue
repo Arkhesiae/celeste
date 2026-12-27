@@ -23,7 +23,7 @@
 
       <section class="d-flex flex-column ga-2" aria-label="Ce qui sera annulé">
         <p class="text-body-small text-medium-emphasis">
-          À partir du {{ formatDay(impact.from) }}. Les autres personnes concernées seront prévenues par e-mail. La
+          À partir du {{ formatDayLong(impact.from) }}. Les autres personnes concernées seront prévenues par e-mail. La
           réactivation ne rétablira rien de ce qui suit.
         </p>
         <ImpactPreview :demands="impact.demands" :entries="impact.entries" />
@@ -32,7 +32,7 @@
       <section>
         <div class="text-title-small mb-1">Équipes</div>
         <div class="text-body-medium">
-          La personne n'appartiendra plus à aucune équipe à partir du {{ formatDay(impact.from) }} (renforts et
+          La personne n'appartiendra plus à aucune équipe à partir du {{ formatDayLong(impact.from) }} (renforts et
           affectations à venir compris). Après une réactivation, une équipe devra lui être réassignée.
         </div>
       </section>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayLong } from '@/utils/formatDay';
 
 defineProps({
   /** Réponse 409 de POST /user/:id/deactivate : ce que la désactivation ferait */

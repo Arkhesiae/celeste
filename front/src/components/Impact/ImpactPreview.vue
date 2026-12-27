@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayShort } from '@/utils/formatDay';
 import { demandImpact, entryImpact, transferTitle } from '@/utils/impactLabels.js';
 
 /**
@@ -55,7 +55,6 @@ const props = defineProps({
 });
 
 const uid = useId();
-const SHORT_DATE = { day: 'numeric', month: 'short', year: 'numeric' };
 
 const groups = computed(() =>
   [
@@ -75,7 +74,7 @@ const groups = computed(() =>
         icon: 'mdi-cash-remove',
         color: 'error',
         title: transferTitle(transfer),
-        subtitle: transfer.date ? `Prévu le ${formatDay(transfer.date, SHORT_DATE)}` : '',
+        subtitle: transfer.date ? `Prévu le ${formatDayShort(transfer.date)}` : '',
       })),
     },
     props.entries && {

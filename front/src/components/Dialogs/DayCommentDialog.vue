@@ -33,11 +33,10 @@
 import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { CALENDAR_COMMENT_MAX_LENGTH } from '@/config/limits.js';
-import { toDateKey } from '@/utils/dateKey';
 
 const props = defineProps({
-  /** Le jour commenté (Date ou `AAAA-MM-JJ`) */
-  date: { type: [Date, String], required: true },
+  /** Le jour commenté (`YYYY-MM-DD`) */
+  date: { type: String, required: true },
 });
 
 const open = defineModel({ type: Boolean, default: false });
@@ -46,8 +45,7 @@ const { shiftsByDay } = useShifts();
 const { setDayComment: saveDayComment } = usePlanningActions();
 const snackbarStore = useSnackbarStore();
 
-const dateKey = computed(() => toDateKey(props.date));
-const current = computed(() => shiftsByDay.value.get(dateKey.value)?.comment ?? '');
+const current = computed(() => shiftsByDay.value.get(props.date)?.comment ?? '');
 
 const text = ref('');
 const saving = ref(false);
@@ -64,7 +62,7 @@ const canSave = computed(() => text.value.trim() !== current.value && text.value
 const send = async (comment) => {
   saving.value = true;
   try {
-    await saveDayComment(dateKey.value, comment);
+    await saveDayComment(props.date, comment);
     open.value = false;
   } catch (err) {
     console.error(err);

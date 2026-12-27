@@ -92,13 +92,13 @@
                             <span class="d-inline-block">{{ dialogMode === 'Renfort' ? 'Du' : 'Le' }}</span>
                             <v-fade-transition>
                               <span v-if="selectedDates.startDate" class="d-inline-block">
-                                &nbsp;{{ toDisplayFormat(selectedDates.startDate) }}&nbsp;
+                                &nbsp;{{ formatDayLong(selectedDates.startDate) }}&nbsp;
                               </span>
                             </v-fade-transition>
                             <v-fade-transition>
                               <div v-if="dialogMode === 'Renfort' && selectedDates.endDate">
                                 <span class="d-inline-block">au</span>
-                                <span class="d-inline-block"> &nbsp;{{ toDisplayFormat(selectedDates.endDate) }}</span>
+                                <span class="d-inline-block"> &nbsp;{{ formatDayLong(selectedDates.endDate) }}</span>
                               </div>
                             </v-fade-transition>
                           </div>
@@ -119,7 +119,7 @@
                   <v-card-text class="pa-0 ma-0">
                     <p class="opacity-50">
                       Vous avez déjà un changement prévu pour le
-                      {{ toDisplayFormat(occurrenceDays(conflict).from) }} dans l'équipe
+                      {{ formatDayLong(teamOccurrenceDays(conflict).from) }} dans l'équipe
                       <strong>{{ conflict.teamName }}</strong>
                     </p>
                   </v-card-text>
@@ -129,8 +129,8 @@
                   <v-card-text class="pa-0 ma-0">
                     <p class="opacity-50">
                       Vous avez déjà un renfort prévu entre le
-                      {{ toDisplayFormat(occurrenceDays(enRenfortConflict).from) }} et le
-                      {{ toDisplayFormat(occurrenceDays(enRenfortConflict).to) }} dans l'équipe
+                      {{ formatDayLong(teamOccurrenceDays(enRenfortConflict).from) }} et le
+                      {{ formatDayLong(teamOccurrenceDays(enRenfortConflict).to) }} dans l'équipe
                       <strong>{{ enRenfortConflict.teamName }}</strong>
                     </p>
                   </v-card-text>
@@ -145,10 +145,9 @@
                 elevation="0"
                 width="100%"
                 max-width="600px"
-                :min="todayKey()"
+                :min="todayInCenter()"
                 :multiple="dialogMode === 'Renfort' ? 'range' : false"
                 locale="fr"
-                @update:model-value="updateFormattedDate"
               />
             </v-col>
           </v-row>
@@ -216,10 +215,9 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { sameDateKey, pickerDayKey } from '@/utils/dateKey';
-import { todayKey } from '@/queries/centers';
-import { occurrenceDays } from '@/utils/dayFields.js';
-import { useDate } from 'vuetify';
+import { teamOccurrenceDays } from '@/utils/dayKey';
+import { formatDayLong } from '@/utils/formatDay';
+import { todayInCenter } from '@/queries/centers';
 import { useMyCenterTeams, useMyTeamOccurrences } from '@/queries/teams';
 import { sameId } from '@/utils/ids';
 
@@ -233,7 +231,6 @@ const props = defineProps({
 const modelValue = defineModel({ type: Boolean, required: true });
 const emit = defineEmits(['on-close', 'on-submit', 'update:dialogMode']);
 
-const date = useDate();
 const { teams } = useMyCenterTeams();
 const { teamOccurrences } = useMyTeamOccurrences();
 
@@ -241,9 +238,6 @@ const currentWindow = ref(0);
 const showConfirmationDialog = ref(false);
 const selectedTeam = ref(null);
 const pickerDates = ref(null);
-const formattedStartDate = ref('');
-const formattedEndDate = ref('');
-const formattedDate = ref('');
 const formValid = ref(false);
 
 const selectedTeamName = computed(() => {
@@ -253,13 +247,13 @@ const selectedTeamName = computed(() => {
 
 const numberOfDays = computed(() => {
   if (props.dialogMode !== 'Renfort' || !selectedDates.value.startDate || !selectedDates.value.endDate) return 0;
-  const start = Temporal.PlainDate.from(pickerDayKey(selectedDates.value.startDate));
-  return Math.abs(start.until(pickerDayKey(selectedDates.value.endDate)).days) + 1;
+  const start = Temporal.PlainDate.from(selectedDates.value.startDate);
+  return Math.abs(start.until(selectedDates.value.endDate).days) + 1;
 });
 
 const relativeDays = computed(() => {
   if (props.dialogMode !== 'Changement' || !selectedDates.value.startDate) return 0;
-  return Temporal.PlainDate.from(todayKey()).until(pickerDayKey(selectedDates.value.startDate)).days;
+  return Temporal.PlainDate.from(todayInCenter()).until(selectedDates.value.startDate).days;
 });
 
 const relativeDaysText = computed(() => {
@@ -297,34 +291,18 @@ const rules = {
 const conflictText = computed(
   () =>
     `Vous avez déjà un changement prévu dans l'équipe ${conflict.value?.teamName || '?'} pour le ` +
-    `${toDisplayFormat(occurrenceDays(conflict.value).from) || '?'}. Écraser le changement ?`,
+    `${formatDayLong(teamOccurrenceDays(conflict.value).from) || '?'}. Écraser le changement ?`,
 );
-
-const toDisplayFormat = (input) => {
-  if (input) {
-    return date.format(input, 'fullDate');
-  }
-};
-
-const updateFormattedDate = (val) => {
-  pickerDates.value = val;
-  if (Array.isArray(val)) {
-    formattedStartDate.value = date.format(val[0], 'fullDate');
-    formattedEndDate.value = val.length > 1 ? date.format(val[val.length - 1], 'fullDate') : '';
-  } else {
-    formattedDate.value = date.format(val, 'fullDate');
-  }
-};
 
 // Renfort déjà prévu qui chevauche la période choisie (jours `YYYY-MM-DD`, comparés tels quels)
 const enRenfortConflict = computed(() => {
   if (!selectedDates.value.startDate || !selectedDates.value.endDate || !teamOccurrences.value?.allOccurrences)
     return null;
-  const start = pickerDayKey(selectedDates.value.startDate);
-  const end = pickerDayKey(selectedDates.value.endDate);
+  const start = selectedDates.value.startDate;
+  const end = selectedDates.value.endDate;
   return (
     teamOccurrences.value.allOccurrences.find((occurrence) => {
-      const { from, to } = occurrenceDays(occurrence);
+      const { from, to } = teamOccurrenceDays(occurrence);
       return !!to && from <= end && to >= start;
     }) || null
   );
@@ -336,8 +314,7 @@ const conflict = computed(() => {
   return (
     teamOccurrences.value?.allOccurrences.find(
       (occurrence) =>
-        sameDateKey(occurrenceDays(occurrence).from, pickerDayKey(selectedDates.value.startDate)) &&
-        !occurrenceDays(occurrence).to,
+        teamOccurrenceDays(occurrence).from === selectedDates.value.startDate && !teamOccurrenceDays(occurrence).to,
     ) || null
   );
 });
@@ -370,8 +347,8 @@ const overrideDateConflict = () => {
 const handleSubmit = () => {
   const teamData = {
     teamId: selectedTeam.value,
-    fromDate: pickerDayKey(selectedDates.value.startDate),
-    toDate: props.dialogMode === 'Renfort' ? pickerDayKey(selectedDates.value.endDate) : null,
+    fromDate: selectedDates.value.startDate,
+    toDate: props.dialogMode === 'Renfort' ? selectedDates.value.endDate : null,
   };
   submit(teamData, conflict.value);
 };

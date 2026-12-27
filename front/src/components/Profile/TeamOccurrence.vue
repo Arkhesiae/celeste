@@ -16,11 +16,11 @@
         <span class="days-chip"> · Dans {{ relativeDays }} jours </span>
       </span>
       <span v-if="occurrence.type === 'Renfort'" class="occurrence-sub">
-        Du <strong>{{ formatDay(occurrenceDays(occurrence).from) }}</strong> au
-        <strong>{{ formatDay(occurrenceDays(occurrence).to) }}</strong> inclus
+        Du <strong>{{ formatDayLong(teamOccurrenceDays(occurrence).from) }}</strong> au
+        <strong>{{ formatDayLong(teamOccurrenceDays(occurrence).to) }}</strong> inclus
       </span>
       <span v-else class="occurrence-sub">
-        À partir du <strong>{{ formatDay(occurrenceDays(occurrence).from) }}</strong>
+        À partir du <strong>{{ formatDayLong(teamOccurrenceDays(occurrence).from) }}</strong>
       </span>
     </div>
 
@@ -41,8 +41,9 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { todayKey } from '@/queries/centers';
-import { formatDay, occurrenceDays } from '@/utils/dayFields.js';
+import { todayInCenter } from '@/queries/centers';
+import { teamOccurrenceDays } from '@/utils/dayKey';
+import { formatDayLong } from '@/utils/formatDay';
 
 const props = defineProps({
   occurrence: {
@@ -54,7 +55,7 @@ const props = defineProps({
 const emit = defineEmits(['delete-occurrence']);
 
 const relativeDays = computed(
-  () => Temporal.PlainDate.from(todayKey()).until(occurrenceDays(props.occurrence).from).days,
+  () => Temporal.PlainDate.from(todayInCenter()).until(teamOccurrenceDays(props.occurrence).from).days,
 );
 
 const handleDelete = (occurrenceId) => {

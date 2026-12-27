@@ -40,7 +40,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 
 const props = defineProps({
@@ -75,7 +75,7 @@ const monthNames = [
 
 const selectedMonthName = computed(() => monthNames[props.selectedMonth - 1]);
 
-const currentMonth = computed(() => Temporal.PlainYearMonth.from(todayKey()));
+const currentMonth = computed(() => Temporal.PlainYearMonth.from(todayInCenter()));
 
 const isCurrentYear = computed(() => props.selectedYear === currentMonth.value.year);
 

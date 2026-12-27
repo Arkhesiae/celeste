@@ -8,8 +8,8 @@ export const demandService = {
   /**
    * Récupère les demandes d'un centre et les marque comme vues.
    * @param {Object} dates - Objet contenant les dates de début et de fin
-   * @param {string} dates.startDate - Date de début au format ISO
-   * @param {string} dates.endDate - Date de fin au format ISO
+   * @param {string} dates.startDate - Premier jour (`YYYY-MM-DD`)
+   * @param {string} dates.endDate - Dernier jour (`YYYY-MM-DD`)
    * @param {string} [status] - Statut optionnel pour filtrer les demandes ('open', 'accepted', 'completed', 'cancelled')
    * @returns {Promise<Array>} Liste des demandes
    */

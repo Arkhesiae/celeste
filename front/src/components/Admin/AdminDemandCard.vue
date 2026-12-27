@@ -35,7 +35,7 @@
         <div class="d-flex align-center ga-2 mb-2">
           <v-chip color="surface" size="x-small" rounded="lg" class="font-weight-bold text-onBackground">
             <v-icon icon="mdi-calendar" size="16" color="primary" />
-            <span class="font-weight-bold">{{ dayLabel(posterDay(demand)) }}</span>
+            <span class="font-weight-bold">{{ formatDayShort(demandDay(demand)) }}</span>
           </v-chip>
         </div>
         <div class="d-flex align-center ga-2">
@@ -107,8 +107,8 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
-import { useDayFormat } from '@/composables/useDayFormat.js';
+import { demandDay } from '@/utils/dayKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { useDemandDisplay } from '@/composables/useDemandDisplay.js';
 import { DEMAND_STATUSES, DEMAND_TYPES } from '@/utils/demandLabels';
 import { fullName } from '@/utils/names';
@@ -121,7 +121,6 @@ const props = defineProps({
   },
 });
 
-const { dayLabel } = useDayFormat();
 const { poster, accepter, shiftName, shiftHours, hasVariablePoints, totalPoints, age } = useDemandDisplay(
   () => props.demand,
 );

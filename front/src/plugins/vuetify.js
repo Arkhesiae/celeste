@@ -25,6 +25,7 @@ import { aliases } from 'vuetify/iconsets/mdi';
 import { mdiSvg } from './mdiSvgIcons.js';
 // Composables
 import { createVuetify } from 'vuetify';
+import { StringDateAdapter } from 'vuetify/date/adapters/string';
 import { fr } from 'vuetify/locale';
 
 const darkTheme = {
@@ -324,6 +325,8 @@ export default createVuetify({
     },
   },
   date: {
+    // Les sélecteurs de date prennent et rendent un jour `YYYY-MM-DD` (utils/dayKey.js), pas un `Date`
+    adapter: StringDateAdapter,
     locale: {
       fr: 'fr-FR',
     },

@@ -4,7 +4,7 @@ import { defineQuery, defineQueryOptions, useQuery } from '@pinia/colada';
 import { pointService } from '@/services/pointService';
 import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, useWrite } from '@/queries/shared';
-import formatDate from '@/utils/formatDate';
+import { formatInstantDate } from '@/utils/formatInstant';
 import { applyPendingTransfers } from '@/utils/pointsTrack';
 import { sameId } from '@/utils/ids';
 
@@ -19,8 +19,8 @@ const toOwnTransaction = (transaction, userId) => {
     status: transaction.status,
     type: transaction.type,
     description: transaction.description || (transaction.type === 'transfer' ? 'Transfert de points' : 'Remplacement'),
-    date: formatDate(transaction.createdAt),
-    effectiveDate: formatDate(transaction.effectiveDate),
+    date: formatInstantDate(transaction.createdAt),
+    effectiveDate: formatInstantDate(transaction.effectiveDate),
     // L’instant tel quel, pour trier et pour la courbe des points
     effectiveAt: transaction.effectiveDate ?? transaction.createdAt,
     userId: other?._id,

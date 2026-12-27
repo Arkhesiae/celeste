@@ -70,7 +70,8 @@ import { useQuery } from '@pinia/colada';
 import { KEYS } from '@/queries/shared';
 import { useCenterTeams, useMyTeam } from '@/queries/teams';
 import { teamService } from '@/services/teamService';
-import { useCenters } from '@/queries/centers';
+import { todayInCenter, useCenters } from '@/queries/centers';
+import { formatDayRange } from '@/utils/formatDay';
 import { sameId } from '@/utils/ids';
 
 // Grille d'une équipe (membres × jours) : la page /planning/grid et la fenêtre de la page des équipes l'utilisent toutes deux.
@@ -97,12 +98,11 @@ const emit = defineEmits(['change']);
 const SPANS = [6, 12, 24];
 const MOBILE_SPAN = 6;
 
-const { timeZoneOf, refresh: refreshCenters } = useCenters();
+const { refresh: refreshCenters } = useCenters();
 
 const { teams: centerTeams, refresh: refreshTeams } = useCenterTeams(() => props.centerId);
 const { currentTeam, refresh: refreshMyTeam } = useMyTeam();
 const teams = computed(() => centerTeams.value.toSorted((a, b) => a.order - b.order));
-const timeZone = computed(() => timeZoneOf(props.centerId));
 
 // Sur mobile, une seule durée : 6 jours
 const { smAndDown } = useDisplay();
@@ -130,9 +130,7 @@ const endDate = computed(() =>
 );
 
 const rangeLabel = computed(() => {
-  if (!startDate.value) return '';
-  const format = (key) => Temporal.PlainDate.from(key).toLocaleString('fr-FR', { day: 'numeric', month: 'short' });
-  return `${format(startDate.value)} → ${format(endDate.value)}`;
+  return startDate.value ? formatDayRange(startDate.value, endDate.value) : '';
 });
 
 watch(
@@ -158,7 +156,7 @@ const move = (direction) => {
 };
 
 const goToToday = () => {
-  today.value = Temporal.Now.plainDateISO(timeZone.value).toString();
+  today.value = todayInCenter(props.centerId);
   startDate.value = today.value;
 };
 
@@ -202,7 +200,7 @@ onMounted(async () => {
   }
   goToToday();
   timer = setInterval(() => {
-    today.value = Temporal.Now.plainDateISO(timeZone.value).toString();
+    today.value = todayInCenter(props.centerId);
   }, 60000);
 });
 

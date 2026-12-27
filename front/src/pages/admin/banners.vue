@@ -80,11 +80,11 @@
               <div class="row-footer">
                 <span class="text-body-small text-disabled">
                   <template v-if="ann.createdBy">Par {{ ann.createdBy.name }} {{ ann.createdBy.lastName }} ·</template>
-                  {{ formatDateTime(ann.createdAt) }}
+                  {{ formatInstantDateTime(ann.createdAt) }}
                 </span>
                 <span v-if="ann.expiresAt" class="text-body-small text-warning">
                   <v-icon size="12">mdi-clock-outline</v-icon>
-                  Expire le {{ formatDateTime(ann.expiresAt) }}
+                  Expire le {{ formatInstantDateTime(ann.expiresAt) }}
                 </span>
                 <span class="text-body-small text-medium-emphasis">
                   <v-icon size="12">mdi-account-check</v-icon>
@@ -322,7 +322,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { formatDateTime } from '@/utils/formatDate';
+import { formatInstantDateTime } from '@/utils/formatInstant';
 import { BANNER_TYPES, bannerType } from '@/utils/bannerTypes.js';
 import { useAuthStore } from '@/stores/authStore';
 import { useAllBanners, useBannerActions } from '@/queries/banners';
@@ -448,7 +448,12 @@ const closeDialog = () => {
 const submitForm = async () => {
   const payload = {
     ...form.value,
-    expiresAt: form.value.expiresAt ? new Date(form.value.expiresAt).toISOString() : null,
+    expiresAt: form.value.expiresAt
+      ? Temporal.PlainDateTime.from(form.value.expiresAt)
+          .toZonedDateTime(Temporal.Now.timeZoneId())
+          .toInstant()
+          .toString()
+      : null,
   };
 
   const done = editingId.value

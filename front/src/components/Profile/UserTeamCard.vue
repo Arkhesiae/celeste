@@ -113,7 +113,7 @@
       v-if="timelineWindow"
       :rows="timelineRows"
       :window="timelineWindow"
-      :today="todayKey()"
+      :today="todayInCenter()"
       empty-text="Aucune équipe sur cette période."
     />
   </v-card>
@@ -176,9 +176,10 @@
 </template>
 
 <script setup>
-import { occurrenceDays, formatDay } from '@/utils/dayFields.js';
+import { teamOccurrenceDays } from '@/utils/dayKey';
+import { formatDayLong } from '@/utils/formatDay';
 import { useMyTeamOccurrences, useTeamActions, useUserTeamTimeline } from '@/queries/teams';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useDisplay } from 'vuetify';
@@ -221,11 +222,11 @@ const temporaryTeam = computed(() => teamOccurrences.value?.temporaryTeam);
 const nextOccurrences = computed(() => teamOccurrences.value?.nextOccurrences);
 
 const formattedPermanentTeamDate = computed(() => {
-  return formatDay(occurrenceDays(permanentTeam.value).from);
+  return formatDayLong(teamOccurrenceDays(permanentTeam.value).from);
 });
 
 const formattedTemporaryTeamDate = computed(() => {
-  return formatDay(occurrenceDays(temporaryTeam.value).to);
+  return formatDayLong(teamOccurrenceDays(temporaryTeam.value).to);
 });
 
 const showTemporaryTeamChip = computed(() => temporaryTeam.value);

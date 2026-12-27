@@ -25,7 +25,7 @@
                   {{ activeRotation.name }}
                 </div>
                 <div class="text-onPrimaryFixedVariant text-body-small">
-                  Actif depuis le {{ formatDay(activeRotation.activationDay, undefined, undefined) }}
+                  Actif depuis le {{ formatDayLong(activeRotation.activationDay) }}
                 </div>
               </div>
             </div>
@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayLong } from '@/utils/formatDay';
 import { useDisplay } from 'vuetify';
 import { useRotations } from '@/queries/rotations';
 import { useAuthStore } from '@/stores/authStore.js';

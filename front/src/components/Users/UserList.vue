@@ -182,14 +182,7 @@ const sortedAndFilteredUsers = computed(() => {
   if (!sortKey) return filteredUsers.value;
 
   return filteredUsers.value.toSorted((a, b) => {
-    let comparison;
-
-    if (sortKey === 'createdAt') {
-      comparison = new Date(a[sortKey]).getTime() - new Date(b[sortKey]).getTime();
-    } else {
-      comparison = String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? ''), 'fr');
-    }
-
+    const comparison = String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? ''), 'fr');
     return sortDirection.value === 'asc' ? comparison : -comparison;
   });
 });

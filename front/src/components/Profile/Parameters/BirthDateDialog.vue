@@ -5,7 +5,7 @@
         <div>
           <span>Date de naissance actuelle</span>
           <v-list-item-subtitle>
-            {{ formatBirthDate(authStore.userData.birthDay) || 'Non renseignée' }}
+            {{ formatDayLong(authStore.userData.birthDay) || 'Non renseignée' }}
           </v-list-item-subtitle>
         </div>
       </div>
@@ -24,7 +24,7 @@
           rounded="xl"
           bg-color="surface"
           hide-details="auto"
-          :max="todayKey()"
+          :max="todayInCenter()"
         />
       </v-form>
     </template>
@@ -39,9 +39,8 @@
 </template>
 
 <script setup>
-import { pickerDayKey } from '@/utils/dateKey';
-import { formatDay } from '@/utils/dayFields.js';
-import { todayKey } from '@/queries/centers';
+import { formatDayLong } from '@/utils/formatDay';
+import { todayInCenter } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore';
 import { profileService } from '@/services/profileService';
 
@@ -57,7 +56,7 @@ const birthDate = ref('');
 
 const birthDateRules = [
   (v) => !!v || 'La date de naissance est requise',
-  (v) => v <= todayKey() || 'La date de naissance ne peut pas être dans le futur',
+  (v) => v <= todayInCenter() || 'La date de naissance ne peut pas être dans le futur',
 ];
 
 watch(modelValue, (value) => {
@@ -73,20 +72,14 @@ const close = () => {
   modelValue.value = false;
 };
 
-const formatBirthDate = (date) => {
-  if (!date) return null;
-  return formatDay(date);
-};
-
 const handleSubmit = async () => {
   const { valid } = await birthDateForm.value.validate();
   if (!valid) return;
 
   loading.value = true;
   try {
-    const birthDay = pickerDayKey(birthDate.value);
-    await profileService.updateBirthDate(birthDay);
-    authStore.userData.birthDay = birthDay;
+    await profileService.updateBirthDate(birthDate.value);
+    authStore.userData.birthDay = birthDate.value;
     close();
   } catch {
     // TODO: handle error

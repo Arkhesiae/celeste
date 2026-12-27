@@ -145,18 +145,17 @@
 
 <script setup>
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
-import { posterDay } from '@/utils/dayFields.js';
+import { demandDay } from '@/utils/dayKey';
 import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useDemands } from '@/queries/demands';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { getEffectiveShiftTimes, getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypes } from '@/utils/entryIcons';
 import { dayPresenceClasses } from '@/utils/dayStyle';
-import { toDateKey, sameDateKey } from '@/utils/dateKey';
 
 const props = defineProps({
-  date: { type: [Date, String], required: true },
+  date: { type: String, required: true },
   enableAssign: { type: Boolean, default: true },
 });
 
@@ -173,11 +172,9 @@ const {
 
 // ─── Date key ─────────────────────────────────────────────────────────────────
 
-const dateKey = computed(() => toDateKey(props.date));
-
 // ─── Vacation data ────────────────────────────────────────────────────────────
 
-const vacation = computed(() => (dateKey.value ? shiftsByDay.value.get(dateKey.value) : null));
+const vacation = computed(() => (props.date ? shiftsByDay.value.get(props.date) : null));
 
 // ─── Derived state ────────────────────────────────────────────────────────────
 
@@ -239,8 +236,8 @@ const plannedHours = computed(() => {
 });
 
 const inPast = computed(() => {
-  if (!dateKey.value) return false;
-  return dateKey.value < todayKey();
+  if (!props.date) return false;
+  return props.date < todayInCenter();
 });
 
 const status = computed(() => {
@@ -255,9 +252,9 @@ const dayType = computed(() => {
 });
 
 const hasNoDemand = computed(() => {
-  const acceptedAsAccepter = myAcceptedAsAccepter.value.filter((d) => sameDateKey(posterDay(d), props.date));
-  const acceptedAsPoster = myAcceptedAsPoster.value.filter((d) => sameDateKey(posterDay(d), props.date));
-  const pendingDemand = ownOpenDemands.value.find((d) => sameDateKey(posterDay(d), props.date));
+  const acceptedAsAccepter = myAcceptedAsAccepter.value.filter((d) => demandDay(d) === props.date);
+  const acceptedAsPoster = myAcceptedAsPoster.value.filter((d) => demandDay(d) === props.date);
+  const pendingDemand = ownOpenDemands.value.find((d) => demandDay(d) === props.date);
   return !pendingDemand && !acceptedAsPoster?.length && !acceptedAsAccepter?.length;
 });
 
@@ -272,7 +269,7 @@ const typeIcon = (type) => {
 
 const deleteAssignment = async () => {
   try {
-    await sendAssignmentDeletion(dateKey.value);
+    await sendAssignmentDeletion(props.date);
   } catch (err) {
     console.error(err);
     snackbarStore.showError(err.message);
@@ -281,7 +278,7 @@ const deleteAssignment = async () => {
 
 const undoMods = async () => {
   try {
-    await sendRestoration(dateKey.value);
+    await sendRestoration(props.date);
   } catch (err) {
     console.error(err);
     snackbarStore.showError('Erreur : ' + err.message);
@@ -304,7 +301,7 @@ const resolveVariationId = (variation) => {
 
 const basePayload = () => ({
   type: 'modification',
-  date: dateKey.value,
+  date: props.date,
   shiftId: vacation.value?.shiftData?.shift?._id,
   teamId: resolveTeamId(vacation.value?.shiftData?.team),
   confirmCreation: true,
@@ -367,7 +364,7 @@ const mddaLoading = ref(false);
 
 const openMddaDialog = () => {
   const shiftId = vacation.value?.shiftData?.shift?._id;
-  if (!dateKey.value || !shiftId) {
+  if (!props.date || !shiftId) {
     snackbarStore.showError('Impossible de créer la MDDA : vacation introuvable');
     return;
   }
@@ -378,7 +375,7 @@ const confirmMdda = async ({ startTime, endTime }) => {
   const shiftId = vacation.value?.shiftData?.shift?._id;
   const teamId = resolveTeamId(vacation.value?.shiftData?.team);
 
-  if (!dateKey.value || !shiftId) {
+  if (!props.date || !shiftId) {
     snackbarStore.showError('Impossible de créer la MDDA : vacation introuvable');
     return;
   }
@@ -388,7 +385,7 @@ const confirmMdda = async ({ startTime, endTime }) => {
   try {
     await registerEntry({
       type: 'hourPatch',
-      date: dateKey.value,
+      date: props.date,
       shiftId,
       teamId,
       selectedVariation: resolveVariationId(vacation.value?.shiftData?.selectedVariation),

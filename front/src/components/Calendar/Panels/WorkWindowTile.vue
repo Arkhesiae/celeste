@@ -155,7 +155,8 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { formatDayRange, formatDayShort, formatHours, windowStartingAt } from '@/utils/workWindows';
+import { formatDayRange, formatDayWith } from '@/utils/formatDay';
+import { formatHours, windowStartingAt } from '@/utils/workWindows';
 import { useShifts } from '@/queries/planning';
 import { DAY_KIND_LABELS, dayKindClass, dayKindOfEntry, dayPresenceClasses } from '@/utils/dayStyle';
 import { entryTypeOf } from '@/utils/entryIcons';
@@ -258,7 +259,7 @@ const windowDays = computed(() =>
       letter: LETTERS[date.dayOfWeek - 1],
       workedMinutes,
       kindClass: dayKindClass(kind),
-      title: `${formatDayShort(date.toString())} : ${legend.name ? `${legend.name}, ` : ''}${formatHours(workedMinutes)}${workedMinutes ? ` (${DAY_KIND_LABELS[kind] ?? kind})` : ''}`,
+      title: `${formatDayWith(date, { weekday: 'short', day: 'numeric', month: 'short' })} : ${legend.name ? `${legend.name}, ` : ''}${formatHours(workedMinutes)}${workedMinutes ? ` (${DAY_KIND_LABELS[kind] ?? kind})` : ''}`,
       height: Math.max(3, Math.round((percent(workedMinutes, BAR_SCALE_MINUTES) * BAR_MAX_HEIGHT) / 100)),
     };
   }),

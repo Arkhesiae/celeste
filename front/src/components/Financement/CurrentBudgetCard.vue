@@ -39,7 +39,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields';
+import { formatDayLong } from '@/utils/formatDay';
 import { formatEuro } from '@/utils/funding';
 
 const props = defineProps({
@@ -57,7 +57,7 @@ const envelope = computed(() => campaign.value.montant + campaign.value.previous
 const percentage = computed(() =>
   envelope.value > 0 ? Math.max(0, Math.min(100, Math.round((campaign.value.remaining / envelope.value) * 100))) : 0,
 );
-const since = computed(() => `${campaign.value.description}, depuis le ${formatDay(campaign.value.date)}`);
+const since = computed(() => `${campaign.value.description}, depuis le ${formatDayLong(campaign.value.date)}`);
 
 const lines = computed(() => {
   const { index, montant, spent, previousRemainder } = campaign.value;

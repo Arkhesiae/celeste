@@ -37,14 +37,13 @@
 </template>
 
 <script setup>
-import { sameDateKey } from '@/utils/dateKey';
-import { posterDay } from '@/utils/dayFields.js';
+import { demandDay } from '@/utils/dayKey';
 import { useDemands } from '@/queries/demands';
 
 const { loading, availableSubstitutions, availableSwitches, otherDemands } = useDemands();
 const props = defineProps({
   selectedDate: {
-    type: [Date, String, null],
+    type: String,
     default: null,
   },
 });
@@ -128,7 +127,7 @@ const demands = computed(() => {
 const compareBy = (tag, a, b) => {
   switch (tag) {
     case 'date':
-      return (posterDay(a) ?? '').localeCompare(posterDay(b) ?? '');
+      return (demandDay(a) ?? '').localeCompare(demandDay(b) ?? '');
     case 'shift.name':
       return a.posterShift.shift.name?.localeCompare(b.posterShift.shift.name);
     case 'shift.points':
@@ -146,7 +145,7 @@ const sortDemands = (demands) => {
 
 const filterByDate = (demands) => {
   if (!props.selectedDate) return [...demands];
-  return demands.filter((d) => sameDateKey(posterDay(d), props.selectedDate));
+  return demands.filter((d) => demandDay(d) === props.selectedDate);
 };
 
 onMounted(() => {

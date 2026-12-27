@@ -1,13 +1,13 @@
 import { BUDGET_EVOLUTION, EXPENSES, FIXED_COSTS, RECURRING_COSTS } from '@/data/funding';
 import { balanceByMonth, sumAmounts, yearlyCost } from '@/utils/funding';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 
 /**
  * Les chiffres de la page « Financement », calculés à partir de data/funding.js : rien n'y change pendant la session, un module de données
  * et ce composable suffisent.
  */
 export function useFunding() {
-  const today = todayKey();
+  const today = todayInCenter();
   const sorted = BUDGET_EVOLUTION.toSorted((a, b) => a.date.localeCompare(b.date));
   // De la plus récente à la plus ancienne
   const expenses = EXPENSES.toSorted((a, b) => b.date.localeCompare(a.date));

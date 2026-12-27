@@ -25,12 +25,12 @@
             <span v-if="currentChange.to" class="text-body-small">Du </span>
             <span v-else class="text-body-small">À partir du </span>
             <v-chip color="primary" variant="tonal" size="x-small" rounded="xl">
-              {{ formatDay(currentChange.from, SHORT_DAY) }}
+              {{ formatDayShort(currentChange.from) }}
             </v-chip>
 
             <span v-if="currentChange.to" class="text-body-small">au </span>
             <v-chip v-if="currentChange.to" color="primary" variant="tonal" size="x-small" rounded="xl">
-              {{ formatDay(currentChange.to, SHORT_DAY) }}
+              {{ formatDayShort(currentChange.to) }}
             </v-chip>
           </div>
 
@@ -148,11 +148,9 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields';
+import { formatDayShort } from '@/utils/formatDay';
 import { useRotations } from '@/queries/rotations';
 import { dayKindClass, dayKindOf } from '@/utils/dayStyle';
-
-const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' }; // 03/04/2026
 
 const emit = defineEmits(['confirm', 'cancel']);
 

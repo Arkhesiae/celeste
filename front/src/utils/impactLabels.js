@@ -1,9 +1,9 @@
 /** Libellés et icônes de l'aperçu d'impact (components/Impact/ImpactPreview.vue) */
-import { formatDay } from './dayFields.js';
+import { formatDayWith } from './formatDay.js';
 import { entryTypeOf } from './entryIcons.js';
 
-const SHORT_DATE = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
-const day = (value) => formatDay(value, SHORT_DATE);
+/** « lun. 28 déc. 2026 » */
+const day = (value) => formatDayWith(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const plural = (value, word) => `${word}${value > 1 ? 's' : ''}`;
 
 const DEMAND_TYPES = { substitution: 'remplacement', switch: 'permutation', hybrid: 'remplacement ou permutation' };

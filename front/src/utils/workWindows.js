@@ -1,5 +1,3 @@
-import { Temporal } from 'temporal-polyfill';
-
 /**
  * Aides d'affichage du contrôle du temps de travail (calendrier) : ne contient aucune règle, seulement la mise en forme et
  * la sélection des résultats du serveur (`GET /api/user/:id/work-check`, voir backend/services/user/user.workCheck.js).
@@ -22,17 +20,3 @@ export const isInsidePeriod = (period, day) =>
 
 /** La période de 7 jours qui commence à ce jour (undefined si le serveur ne l'a pas renvoyée) */
 export const windowStartingAt = (windows, start) => windows.find((window) => window.start === start);
-
-/** `lun. 8 mars` */
-export function formatDayShort(day) {
-  return Temporal.PlainDate.from(day).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-/** `8 → 14 mars` (ou `28 févr. → 6 mars` quand le mois change) */
-export function formatDayRange(start, end) {
-  const a = Temporal.PlainDate.from(start);
-  const b = Temporal.PlainDate.from(end);
-  const sameMonth = a.year === b.year && a.month === b.month;
-  const first = a.toLocaleString('fr-FR', sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'short' });
-  return `${first} → ${b.toLocaleString('fr-FR', { day: 'numeric', month: 'short' })}`;
-}

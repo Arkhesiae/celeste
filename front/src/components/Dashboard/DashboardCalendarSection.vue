@@ -62,7 +62,6 @@ import { useCalendarNavigation } from '@/composables/useCalendarNavigation';
 import { useCalendarData } from '@/composables/useCalendarData';
 import { usePlanningIssues } from '@/composables/usePlanningIssues';
 import { useShifts } from '@/queries/planning';
-import { toDateKey } from '@/utils/dateKey';
 
 const DIALOG_MODES = {
   REMPLACEMENT: 'replacement',
@@ -117,9 +116,9 @@ const onBottomSheetClose = (isOpen) => {
   }
 };
 
-const handleSelectDate = (dateStr) => {
-  if (dateStr) {
-    selectedDate.value = toDateKey(dateStr) ?? dateStr;
+const handleSelectDate = (dayKey) => {
+  if (dayKey) {
+    selectedDate.value = dayKey;
     showBottomSheet.value = true;
   } else {
     showBottomSheet.value = false;

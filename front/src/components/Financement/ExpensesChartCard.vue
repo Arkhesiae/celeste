@@ -37,7 +37,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields';
+import { formatDayWith } from '@/utils/formatDay';
 import { formatEuro } from '@/utils/funding';
 
 const props = defineProps({
@@ -59,10 +59,10 @@ const bars = computed(() =>
       month,
       value: total ? Math.max(1, Math.round(total)) : '',
       height: (total / highest.value) * 100,
-      short: formatDay(day, { month: 'short' }),
-      narrow: formatDay(day, { month: 'narrow' }),
+      short: formatDayWith(day, { month: 'short' }),
+      narrow: formatDayWith(day, { month: 'narrow' }),
       year: index === 0 || month.endsWith('-01') ? month.slice(0, 4) : '',
-      description: `${formatDay(day, { month: 'long', year: 'numeric' })} : ${formatEuro(total)}`,
+      description: `${formatDayWith(day, { month: 'long', year: 'numeric' })} : ${formatEuro(total)}`,
     };
   }),
 );

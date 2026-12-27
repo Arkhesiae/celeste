@@ -70,7 +70,7 @@ const filteredTransactions = computed(() => {
       : transactions.value.filter((t) => t.flow === selectedTransactionType.value);
 
   // Une copie : `sort` modifierait la liste lue par la requête. La plus récente d'abord
-  return filtered.toSorted((a, b) => new Date(b.effectiveAt) - new Date(a.effectiveAt));
+  return filtered.toSorted((a, b) => b.effectiveAt.localeCompare(a.effectiveAt));
 });
 </script>
 

@@ -46,7 +46,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayShort } from '@/utils/formatDay';
 
 /**
  * Frise horizontale sur une fenêtre de dates (par défaut ~1 an autour d'aujourd'hui).
@@ -104,9 +104,9 @@ const monthTicks = computed(() => {
 });
 
 // ── Lignes ──────────────────────────────────────────────────────────────────
-const fmt = (key) => formatDay(key, { day: 'numeric', month: 'short', year: 'numeric' });
 const KIND_LABEL = { permanent: 'Permanent', reinforcement: 'Renfort' };
-const periodText = (s) => (s.to ? `du ${fmt(s.from)} au ${fmt(s.to)}` : `à partir du ${fmt(s.from)}`);
+const periodText = (s) =>
+  s.to ? `du ${formatDayShort(s.from)} au ${formatDayShort(s.to)}` : `à partir du ${formatDayShort(s.from)}`;
 
 const preparedRows = computed(() =>
   props.rows.map((row) => {

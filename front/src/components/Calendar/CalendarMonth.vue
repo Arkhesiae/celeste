@@ -25,14 +25,14 @@
             :date="day.date"
             :is-in-month="day.isInMonth"
             :today="today"
-            :selected="isSelected(plainDateToDateStr(day))"
-            v-bind="getShiftData(plainDateToDateStr(day))"
-            :demands="demandsForDate(plainDateToDateStr(day))"
-            :has-available-substitutions="hasAvailableSubstitutions(plainDateToDateStr(day))"
-            :has-available-switches="hasAvailableSwitches(plainDateToDateStr(day))"
-            :has-other-demands="hasOtherDemands(plainDateToDateStr(day))"
-            :in-period="inPeriod(plainDateToDateStr(day))"
-            :flagged="flaggedDays[plainDateToDateStr(day)]"
+            :selected="isSelected(dayKeyOf(day))"
+            v-bind="getShiftData(dayKeyOf(day))"
+            :demands="demandsForDate(dayKeyOf(day))"
+            :has-available-substitutions="hasAvailableSubstitutions(dayKeyOf(day))"
+            :has-available-switches="hasAvailableSwitches(dayKeyOf(day))"
+            :has-other-demands="hasOtherDemands(dayKeyOf(day))"
+            :in-period="inPeriod(dayKeyOf(day))"
+            :flagged="flaggedDays[dayKeyOf(day)]"
             :height="height"
             :class="cornerClasses(index, week.indexOf(day), slide.length, week.length)"
             @select="selectDate"
@@ -47,14 +47,13 @@
 import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { Swiper, SwiperSlide } from 'swiper/vue';
 import 'swiper/css';
-import { posterDay } from '@/utils/dayFields.js';
-import { todayKey } from '@/queries/centers';
+import { demandDay } from '@/utils/dayKey';
+import { todayInCenter } from '@/queries/centers';
 import { useShifts } from '@/queries/planning';
 import { useDemands } from '@/queries/demands';
 import { getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypeOf } from '@/utils/entryIcons';
 import { dayKindOf } from '@/utils/dayStyle';
-import { sameDateKey, toDateKey } from '@/utils/dateKey';
 import { isInsidePeriod } from '@/utils/workWindows';
 
 const { shiftsByDay } = useShifts();
@@ -95,7 +94,7 @@ const cornerClasses = (weekIndex, dayIndex, weekCount, dayCount) =>
 
 const daysOfWeek = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
-const inPeriod = (dateStr) => isInsidePeriod(props.period, dateStr);
+const inPeriod = (dayKey) => isInsidePeriod(props.period, dayKey);
 
 /** `move` : le Swiper s'est arrêté sur le mois précédent (-1) ou suivant (+1), ou, sans Swiper, une flèche du mois a été prise */
 const emit = defineEmits(['update:selectedDate', 'move']);
@@ -135,18 +134,15 @@ const selectDate = (date) => {
   emit('update:selectedDate', date.toString());
 };
 
-const plainDateToDateStr = (plainDate) => {
-  return plainDate?.date?.toString();
-};
+/** Le jour (`YYYY-MM-DD`) d'une case de la grille */
+const dayKeyOf = (gridDay) => gridDay.date.toString();
 
-const toDateStr = (date) => toDateKey(date);
-
-const isSelected = (dateStr) => {
+const isSelected = (dayKey) => {
   // Les deux jours de la période choisie s'affichent comme sélectionnés
-  return toDateKey(props.selectedDate) === dateStr || props.period?.start === dateStr || props.period?.end === dateStr;
+  return props.selectedDate === dayKey || props.period?.start === dayKey || props.period?.end === dayKey;
 };
 
-const today = computed(() => todayKey());
+const today = computed(() => todayInCenter());
 
 // ── Shift maps ────────────────────────────────────────────────────────────────
 
@@ -176,30 +172,30 @@ const shiftDataMap = computed(() => {
   return map;
 });
 
-const getShiftData = (dateStr) => shiftDataMap.value.get(dateStr) ?? {};
+const getShiftData = (dayKey) => shiftDataMap.value.get(dayKey) ?? {};
 
-const hasAvailableSubstitutions = (dateStr) =>
-  dateStr ? availableSubstitutions.value.some((demand) => sameDateKey(posterDay(demand), dateStr)) : false;
-const hasAvailableSwitches = (dateStr) =>
-  dateStr ? availableSwitches.value.some((demand) => sameDateKey(posterDay(demand), dateStr)) : false;
-const hasOtherDemands = (dateStr) =>
-  dateStr ? otherDemands.value.some((demand) => sameDateKey(posterDay(demand), dateStr)) : false;
+const hasAvailableSubstitutions = (dayKey) =>
+  dayKey ? availableSubstitutions.value.some((demand) => demandDay(demand) === dayKey) : false;
+const hasAvailableSwitches = (dayKey) =>
+  dayKey ? availableSwitches.value.some((demand) => demandDay(demand) === dayKey) : false;
+const hasOtherDemands = (dayKey) =>
+  dayKey ? otherDemands.value.some((demand) => demandDay(demand) === dayKey) : false;
 
 const demandsMap = computed(() => {
   const map = new Map();
-  const all = [...ownOpenDemands.value, ...acceptedAsAccepter.value, ...acceptedAsPoster.value].sort(
-    (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+  const all = [...ownOpenDemands.value, ...acceptedAsAccepter.value, ...acceptedAsPoster.value].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
   );
 
   for (const demand of all) {
-    const key = toDateStr(posterDay(demand));
+    const key = demandDay(demand);
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(demand);
   }
   return map;
 });
 
-const demandsForDate = (dateStr) => (dateStr ? (demandsMap.value.get(dateStr) ?? []) : []);
+const demandsForDate = (dayKey) => (dayKey ? (demandsMap.value.get(dayKey) ?? []) : []);
 </script>
 
 <style scoped>

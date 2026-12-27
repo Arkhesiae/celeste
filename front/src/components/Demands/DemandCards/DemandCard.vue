@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex justify-space-between">
-      <div class="d-flex align-center mr-3 ga-2">
+      <div class="d-flex align-center mr-3 ga-2 min-width-0">
         <UserAvatar :size="16" :user="poster" :ring="false" fallback="icon" />
         <span class="text-truncate" style="font-weight: 800; font-size: 0.75rem">{{
           fullName(poster) || 'Demandeur'
@@ -9,7 +9,9 @@
 
         <TeamBadge :name="teamNameOf(poster?.currentTeam?.teamId)" />
         <div class="dot dot--xs" />
-        <span class="text-body-small font-weight-medium text-medium-emphasis">{{ dayLabel(posterDay(demand)) }}</span>
+        <span class="text-body-small font-weight-medium text-medium-emphasis" style="white-space: nowrap">{{
+          formatDayShort(demandDay(demand))
+        }}</span>
 
         <v-icon
           v-if="demand?.dependsOn?.length"
@@ -130,8 +132,8 @@
 </template>
 
 <script setup>
-import { posterDay } from '@/utils/dayFields.js';
-import { useDayFormat } from '@/composables/useDayFormat.js';
+import { demandDay } from '@/utils/dayKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { useDemandActions } from '@/queries/demands';
 import { useAuthStore } from '@/stores/authStore';
@@ -153,7 +155,6 @@ const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 const snackbarStore = useSnackbarStore();
 const { markInterest: sendInterest } = useDemandActions();
-const { dayLabel } = useDayFormat();
 const { poster, teamNameOf, shiftName, shiftHours, hasVariablePoints, totalPoints, age } = useDemandDisplay(
   () => props.demand,
 );

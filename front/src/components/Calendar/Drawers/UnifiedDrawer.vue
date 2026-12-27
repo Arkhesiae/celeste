@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import formatDate from '@/utils/formatDate';
+import { formatDayShort } from '@/utils/formatDay';
 import { useDisplay } from 'vuetify';
 
 const { smAndDown } = useDisplay();
@@ -93,9 +93,7 @@ const openDemand = (demand) => {
   emit('open-details', demand);
 };
 
-const formattedDate = computed(() => {
-  return formatDate(props.selectedDate);
-});
+const formattedDate = computed(() => formatDayShort(props.selectedDate));
 </script>
 
 <style scoped>

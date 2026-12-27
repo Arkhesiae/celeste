@@ -230,7 +230,7 @@
 
       <v-chip
         v-for="win in deduplicatedInvalidRest35"
-        :key="'rest35-' + new Date(win.longestRestStart).getTime() + '-' + new Date(win.longestRestEnd).getTime()"
+        :key="`rest35-${win.longestRestStart}-${win.longestRestEnd}`"
         rounded
         color="error"
         variant="tonal"
@@ -247,7 +247,7 @@
       </v-chip>
       <v-chip
         v-for="win in deduplicatedInvalidWork48"
-        :key="'work48-' + new Date(win.windowStart).getTime() + '-' + new Date(win.windowEnd).getTime()"
+        :key="`work48-${win.windowStart}-${win.windowEnd}`"
         rounded
         color="error"
         variant="tonal"
@@ -268,7 +268,7 @@
 
 <script setup>
 import { Temporal } from 'temporal-polyfill';
-import { todayKey } from '@/queries/centers';
+import { todayInCenter } from '@/queries/centers';
 
 const props = defineProps({
   days: {
@@ -314,7 +314,7 @@ const deduplicatedInvalidRest35 = computed(() => {
   const wins = props.compatibility?.invalidRest35 || [];
   const seen = new Map();
   return wins.filter((win) => {
-    const key = `${new Date(win.longestRestStart).getTime()}-${new Date(win.longestRestEnd).getTime()}`;
+    const key = `${win.longestRestStart}-${win.longestRestEnd}`;
     if (seen.has(key)) return false;
     seen.set(key, true);
     return true;
@@ -325,7 +325,7 @@ const deduplicatedInvalidWork48 = computed(() => {
   const wins = props.compatibility?.invalidWork48 || [];
   const seen = new Map();
   return wins.filter((win) => {
-    const key = `${new Date(win.windowStart).getTime()}-${new Date(win.windowEnd).getTime()}`;
+    const key = `${win.windowStart}-${win.windowEnd}`;
     if (seen.has(key)) return false;
     seen.set(key, true);
     return true;
@@ -441,6 +441,10 @@ const onWorkHover = (segment, col, idx) => {
   }
 };
 
+// Le serveur écrit l'heure du centre avec un Z : elle se lit en UTC
+const centerTime = (iso) => Temporal.Instant.from(iso).toZonedDateTimeISO('UTC');
+const hourOf = (time) => time.hour + time.minute / 60;
+
 const onIncompatibilityHover = (win) => {
   clearRestSegments();
 
@@ -449,12 +453,11 @@ const onIncompatibilityHover = (win) => {
   const rawEnd = win.longestRestEnd ?? win.windowEnd;
   if (!rawStart || !rawEnd) return;
 
-  const s = new Date(rawStart);
-  const e = new Date(rawEnd);
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return;
+  const s = centerTime(rawStart);
+  const e = centerTime(rawEnd);
 
-  const sRawH = s.getUTCHours() + s.getUTCMinutes() / 60;
-  const eRawH = e.getUTCHours() + e.getUTCMinutes() / 60;
+  const sRawH = hourOf(s);
+  const eRawH = hourOf(e);
 
   const colIndexStart = getColIndex(s);
   const colIndexEnd = getColIndex(e);
@@ -490,16 +493,15 @@ const getRestSegmentStyle = (colIndex) => {
   return getSegmentStyle({ startHour: s, endHour: e });
 };
 
-// La colonne d'un instant : ses jours depuis la première. Le serveur écrit l'heure du centre avec un Z : le jour se lit en UTC
-const getColIndex = (date, columns = processedData.value.columns) =>
-  columns[0].date.until(date.toISOString().slice(0, 10)).days;
+// La colonne d'une heure du centre : ses jours depuis la première
+const getColIndex = (time, columns = processedData.value.columns) => columns[0].date.until(time.toPlainDate()).days;
 
 const processedData = computed(() => {
   // 1. Sort shifts (filter out empty placeholders created by parent)
-  const shifts = [...props.days].filter((d) => d.start && d.end).sort((a, b) => new Date(a.start) - new Date(b.start));
+  const shifts = [...props.days].filter((d) => d.start && d.end).sort((a, b) => a.start.localeCompare(b.start));
 
   // 2. Define Columns (Date Range: Center +/- 6)
-  const center = Temporal.PlainDate.from(props.centerDate ?? todayKey());
+  const center = Temporal.PlainDate.from(props.centerDate ?? todayInCenter());
 
   const columns = [];
   for (let i = -6; i <= 6; i++) {
@@ -523,8 +525,8 @@ const processedData = computed(() => {
 
   // 3. Process Work Shifts
   shifts.forEach((shift, idx) => {
-    const s = new Date(shift.start);
-    const e = new Date(shift.end);
+    const s = centerTime(shift.start);
+    const e = centerTime(shift.end);
     const shiftId = shift.id !== undefined ? shift.id : idx; // Ensure unique ID
     const shiftName = shift.name || 'Shift';
 
@@ -539,17 +541,11 @@ const processedData = computed(() => {
 
     // We handle splitting: Part 1 (Start -> Midnight), Part 2 (Midnight -> End)
     // Check if ends on next day
-    const sRawH = s.getUTCHours() + s.getUTCMinutes() / 60;
-    const eRawH_Abs = e.getUTCHours() + e.getUTCMinutes() / 60;
+    const sRawH = hourOf(s);
+    const eRawH_Abs = hourOf(e);
 
     // Does it span midnight?
-    // Simple check: if End Date > Start Date (ignoring hours)
-    const sDay = new Date(s);
-    sDay.setUTCHours(0, 0, 0, 0);
-    const eDay = new Date(e);
-    eDay.setUTCHours(0, 0, 0, 0);
-
-    if (eDay.getTime() > sDay.getTime()) {
+    if (getColIndex(e, columns) > sIdx) {
       // Split
       // Seg 1: sRawH -> 24
       addToColumn(sIdx, 'workSegments', { startHour: sRawH, endHour: 24 }, { ...shift, shiftId, shiftName });
@@ -560,23 +556,6 @@ const processedData = computed(() => {
       addToColumn(sIdx, 'workSegments', { startHour: sRawH, endHour: eRawH_Abs }, { ...shift, shiftId, shiftName });
     }
   });
-
-  //         // We need to fill segments from gapStart to gapEnd
-  //         // This might span multiple days (e.g. Day Off)
-
-  //             // End of this segment: min(gapEnd, EndOfCurrentDay)
-  //             const endOfDay = new Date(cursor);
-  //             endOfDay.setUTCHours(24, 0, 0, 0); // Midnight next day
-
-  //             const segmentEnd = (gapEnd < endOfDay) ? gapEnd : endOfDay;
-
-  //             // Convert to hours [0-24] for this day column
-  //             // Start hour: if cursor is start of day -> 0. Else cursor hours.
-  //             // Re-calculating cursor hours relative to its day
-  //             const dStart = new Date(cursor); dStart.setUTCHours(0, 0, 0, 0);
-  //             // If cursor < dStart (shouldn't happen with logic), clamp?
-
-  //             addToColumn(cIdx, 'restSegments', { startHour: sH, endHour: eH }, { restId, isShort });
 
   return { columns };
 });

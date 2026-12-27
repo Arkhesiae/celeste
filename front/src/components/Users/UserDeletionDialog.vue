@@ -25,8 +25,8 @@
 
       <section class="d-flex flex-column ga-2" aria-label="Ce qui sera annulé pour les autres utilisateurs">
         <p class="text-body-small text-medium-emphasis">
-          Pour les autres utilisateurs : demandes à partir du {{ formatDay(impact.from) }} et transferts de points en
-          attente. Les personnes concernées seront prévenues par e-mail.
+          Pour les autres utilisateurs : demandes à partir du {{ formatDayLong(impact.from) }} et transferts de points
+          en attente. Les personnes concernées seront prévenues par e-mail.
         </p>
         <ImpactPreview :demands="impact.demands" :transfers="impact.pendingTransfers" />
       </section>
@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import { formatDay } from '@/utils/dayFields.js';
+import { formatDayLong } from '@/utils/formatDay';
 
 const props = defineProps({
   /** Réponse 409 de DELETE /user/:id : ce que la suppression ferait */

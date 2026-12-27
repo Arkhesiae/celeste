@@ -7,7 +7,7 @@ import { Temporal } from 'temporal-polyfill';
 import { centerService } from '@/services/centerService';
 import { KEYS, listOf, useWrite } from '@/queries/shared';
 import { useAuthStore } from '@/stores/authStore';
-import { DEFAULT_TIME_ZONE } from '@/utils/dayFields';
+import { DEFAULT_TIME_ZONE } from '@/utils/dayKey';
 import { sameId } from '@/utils/ids';
 
 export const centersQuery = defineQueryOptions({
@@ -24,10 +24,10 @@ const timeZoneOf = (centerId) => {
 };
 
 /**
- * « Aujourd'hui » (`YYYY-MM-DD`) : le jour en cours dans un centre, par défaut celui de l'utilisateur. Jamais le jour UTC ni celui
+ * Aujourd'hui (`YYYY-MM-DD`) : le jour en cours dans un centre, par défaut celui de l'utilisateur. Jamais le jour UTC ni celui
  * de l'appareil. S'appelle partout, dans une autre lecture partagée aussi (où `useCenters()` est interdit).
  */
-export const todayKey = (centerId = useAuthStore().userData.centerId) =>
+export const todayInCenter = (centerId = useAuthStore().userData.centerId) =>
   Temporal.Now.plainDateISO(timeZoneOf(centerId)).toString();
 
 /** La liste des centres, partagée par tous ceux qui l'affichent. `await refresh()` attend qu'elle soit là */

@@ -187,7 +187,7 @@ const vacationsOfUser = computed(() => {
 // Computed properties
 const selectedVacation = computed(() => {
   if (!selectedDate.value) return null;
-  const v = vacationsOfUser.value.get(selectedDate.value.split('T')[0]);
+  const v = vacationsOfUser.value.get(selectedDate.value);
   return v
     ? { shift: v.shiftData?.shift, teamObject: v.shiftData?.team, selectedVariation: v.shiftData?.selectedVariation }
     : null;
@@ -214,15 +214,15 @@ const onBottomSheetClose = (isOpen) => {
   }
 };
 
-const handleSelectDate = (dateStr) => {
-  if (dateStr && windowMode.value) {
-    selectWindowDay(dateStr);
+const handleSelectDate = (dayKey) => {
+  if (dayKey && windowMode.value) {
+    selectWindowDay(dayKey);
     return;
   }
-  if (dateStr) {
-    selectedDate.value = dateStr;
+  if (dayKey) {
+    selectedDate.value = dayKey;
     period.value = null; // la mise en évidence d'une fenêtre précédente n'a plus lieu d'être
-    windowStart.value = dateStr; // la tuile de fenêtre part du jour choisi
+    windowStart.value = dayKey; // la tuile de fenêtre part du jour choisi
     showBottomSheet.value = true;
   } else {
     showBottomSheet.value = false;
@@ -233,13 +233,13 @@ const handleSelectDate = (dateStr) => {
 // Mode « fenêtre de 7 jours » (mobile) : le jour touché est le premier d'une fenêtre de 7 jours, montrée dans la feuille du bas
 const windowMode = computed(() => selectionMode.value === 'window');
 
-const selectWindowDay = (dateStr) => {
-  showWindowFrom(dateStr);
+const selectWindowDay = (dayKey) => {
+  showWindowFrom(dayKey);
   if (mdAndDown.value) {
     selectedDate.value = null;
     showBottomSheet.value = true;
   } else {
-    selectedDate.value = dateStr;
+    selectedDate.value = dayKey;
   }
 };
 
@@ -261,9 +261,9 @@ const setWindowMode = (on) => {
   }
 };
 
-const showWindowFrom = (dateStr) => {
-  period.value = { start: dateStr, end: Temporal.PlainDate.from(dateStr).add({ days: 6 }).toString() };
-  windowStart.value = dateStr;
+const showWindowFrom = (dayKey) => {
+  period.value = { start: dayKey, end: Temporal.PlainDate.from(dayKey).add({ days: 6 }).toString() };
+  windowStart.value = dayKey;
 };
 
 const handleCancel = (demandId) => {

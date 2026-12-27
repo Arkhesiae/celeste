@@ -155,7 +155,7 @@ Readability rules that go with it:
 - `function name()` for actions, `const` for refs and computed: state and behaviour are told apart at a glance.
 - No `try/catch` that only rethrows (7 in `ticketStore`, all lint errors today), no `console.log`, no getter that only renames a ref (`getUsers`, `getError`, `isLoading` in `userStore`).
 - A store **throws**; the component decides what to show. A load that may fail quietly says so where it is called (`.catch(() => {})`).
-- Formatting (dates, labels) belongs in components or `utils/`: `pointStore` formats dates with its own `Date` code instead of `utils/formatDate.js`.
+- Formatting (dates, labels) belongs in components or `utils/`: `pointStore` formats dates with its own `Date` code instead of `utils/formatInstant.js`.
 - Return only what another file uses.
 
 ### 4.3 End of session

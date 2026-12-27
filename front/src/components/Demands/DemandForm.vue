@@ -290,8 +290,7 @@
 </template>
 
 <script setup>
-import { useDayFormat } from '@/composables/useDayFormat.js';
-import { toDateKey } from '@/utils/dateKey';
+import { formatDayShort } from '@/utils/formatDay';
 import { demandService } from '@/services/demandService';
 import { useDemandActions, usePointsForecast } from '@/queries/demands';
 import { DEFAULT_SHIFT_POINTS, MAX_SHIFT_POINTS } from '@/config/limits';
@@ -311,7 +310,6 @@ const props = defineProps({
 // `published` : le serveur a enregistré la demande ; la fenêtre reste ouverte jusqu'à ce que l'utilisateur la ferme
 const emit = defineEmits(['published', 'update:date']);
 
-const { fullDay } = useDayFormat();
 const dialogFrame = ref(null);
 const { createDemand } = useDemandActions();
 
@@ -368,7 +366,7 @@ const shiftName = computed(() => props.selectedShift?.shift?.name || 'Aucun shif
 
 const hasVariations = computed(() => props.selectedShift?.shift?.variations?.length > 0);
 
-const formattedDate = computed(() => fullDay(props.date));
+const formattedDate = computed(() => formatDayShort(props.date));
 
 const dialogTitle = computed(() =>
   props.dialogMode === 'substitution' ? 'Demander un remplacement' : 'Demande de permutation',
@@ -466,7 +464,7 @@ const toggleSwitch = (dayId) => {
 
 const fetchCompatibleSwitches = async () => {
   if (!localDate.value) return [];
-  return demandService.fetchCompatibleSwitches(toDateKey(localDate.value));
+  return demandService.fetchCompatibleSwitches(localDate.value);
 };
 
 const closeDialog = () => {
@@ -504,7 +502,7 @@ const buildRequest = () => ({
 const { forecast, loading: loadingForecast } = usePointsForecast(() => {
   if (!modelValue.value || currentWindow.value !== 2 || !localDate.value) return null;
   return {
-    date: toDateKey(localDate.value),
+    date: localDate.value,
     // L'option la plus chère, comme le serveur (`demandCost`)
     cost: Math.max(demand.value.points, ...acceptedSwitchesWithPoints.value.map(({ points }) => points)),
   };

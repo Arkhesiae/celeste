@@ -1,3 +1,4 @@
+import { Temporal } from 'temporal-polyfill';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 /**
@@ -17,7 +18,7 @@ export function reportError(error, info) {
   console.error(`Erreur non gérée${info ? ` (${info})` : ''} :`, error);
 
   const message = error?.status && error?.message ? error.message : GENERIC_MESSAGE;
-  const now = Date.now();
+  const now = Temporal.Now.instant().epochMilliseconds;
   if (message === lastMessage && now - lastShownAt < REPEAT_DELAY_MS) return;
   lastMessage = message;
   lastShownAt = now;

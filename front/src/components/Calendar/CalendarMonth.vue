@@ -24,7 +24,7 @@
             :key="day.date.toString()"
             :date="day.date"
             :is-in-month="day.isInMonth"
-            :is-today="isToday(plainDateToDateStr(day))"
+            :today="today"
             :selected="isSelected(plainDateToDateStr(day))"
             v-bind="getShiftData(plainDateToDateStr(day))"
             :demands="demandsForDate(plainDateToDateStr(day))"
@@ -48,7 +48,7 @@ import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { Swiper, SwiperSlide } from 'swiper/vue';
 import 'swiper/css';
 import { posterDay } from '@/utils/dayFields.js';
-import { Temporal } from 'temporal-polyfill';
+import { todayKey } from '@/queries/centers';
 import { useShifts } from '@/queries/planning';
 import { useDemands } from '@/queries/demands';
 import { getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
@@ -146,11 +146,7 @@ const isSelected = (dateStr) => {
   return toDateKey(props.selectedDate) === dateStr || props.period?.start === dateStr || props.period?.end === dateStr;
 };
 
-const isToday = (dateStr) => {
-  const now = Temporal.Now.plainDateISO();
-  const todayStr = now.toString();
-  return dateStr === todayStr;
-};
+const today = computed(() => todayKey());
 
 // ── Shift maps ────────────────────────────────────────────────────────────────
 

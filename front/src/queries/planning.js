@@ -11,6 +11,7 @@ import { vacationService } from '@/services/vacationService';
 import { userService } from '@/services/userService';
 import { planningModificationService } from '@/services/planningModificationService';
 import { useAuthStore } from '@/stores/authStore';
+import { todayKey } from '@/queries/centers';
 import { CALENDAR_CHANGE, KEYS, useWrite } from '@/queries/shared';
 import { dayKeyOfEntry, toDayEntry } from '@/utils/toDayEntry';
 
@@ -19,7 +20,7 @@ import { dayKeyOfEntry, toDayEntry } from '@/utils/toDayEntry';
  * (`useCalendar`) : la lecture faite au démarrage est la sienne.
  */
 export function defaultPeriod() {
-  const month = Temporal.PlainYearMonth.from(Temporal.Now.plainDateISO());
+  const month = Temporal.PlainYearMonth.from(todayKey());
   const first = month.subtract({ months: 1 }).toPlainDate({ day: 1 });
   const next = month.add({ months: 1 });
   const last = next.toPlainDate({ day: next.daysInMonth });

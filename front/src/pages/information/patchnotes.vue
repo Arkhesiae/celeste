@@ -292,6 +292,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useSnackbarStore } from '@/stores/snackbarStore';
+import { todayKey } from '@/queries/centers';
 import { PATCH_NOTES } from '@/data/patchNotes';
 
 const { smAndDown } = useDisplay();
@@ -310,21 +311,22 @@ function parseReleaseDate(dateStr) {
 
   if (match) {
     const [, day, month, year] = match;
-    return new Date(`${year}-${month}-${day}T00:00:00`);
+    return `${year}-${month}-${day}`;
   }
-  // Si tout échoue, retourne une date invalide
-  return new Date(NaN);
+  return '';
 }
 
 function getStatus(versions) {
-  const today = new Date();
+  const today = todayKey();
   // Trie les versions par date décroissante
-  const sorted = versions.toSorted((a, b) => parseReleaseDate(b.releaseDate) - parseReleaseDate(a.releaseDate));
+  const sorted = versions.toSorted((a, b) =>
+    parseReleaseDate(b.releaseDate).localeCompare(parseReleaseDate(a.releaseDate)),
+  );
   // La plus récente déjà sortie, qu'une version à venir la précède ou non
-  const current = sorted.find((v) => parseReleaseDate(v.releaseDate) < today);
+  const current = sorted.find((v) => parseReleaseDate(v.releaseDate) <= today);
   return sorted.map((v) => {
     const releaseDate = parseReleaseDate(v.releaseDate);
-    if (releaseDate >= today) {
+    if (releaseDate > today) {
       return { ...v, status: 'future' };
     }
     if (v.id === current?.id) {

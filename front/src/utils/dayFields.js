@@ -17,9 +17,6 @@ export const occurrenceDays = (occurrence) => ({
   to: occurrence?.toDay ?? null,
 });
 
-/** Clé du jour courant (UTC, comme les jours stockés) */
-export const todayKey = () => toDateKey(new Date());
-
 /**
  * Affiche un jour (clé, ISO ou Date) sans passer par le fuseau du navigateur : un `new Date('2026-11-10')` s'affiche
  * le 9 dans un navigateur à l'ouest de l'UTC, un `PlainDate` jamais. Chaîne vide si la valeur n'est pas une date.

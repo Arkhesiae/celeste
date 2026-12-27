@@ -113,6 +113,7 @@
       v-if="timelineWindow"
       :rows="timelineRows"
       :window="timelineWindow"
+      :today="todayKey()"
       empty-text="Aucune équipe sur cette période."
     />
   </v-card>
@@ -177,6 +178,7 @@
 <script setup>
 import { occurrenceDays, formatDay } from '@/utils/dayFields.js';
 import { useMyTeamOccurrences, useTeamActions, useUserTeamTimeline } from '@/queries/teams';
+import { todayKey } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore.js';
 import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useDisplay } from 'vuetify';

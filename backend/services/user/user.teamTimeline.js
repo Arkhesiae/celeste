@@ -1,6 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill';
 import User from '../../models/User.js';
-import { toPlainDate, daysBetween } from '../../utils/dates/plainDate.js';
+import { daysBetween, todayIn } from '../../utils/dates/plainDate.js';
+import { getCenterTimeZone, getUserTimeZone } from '../center/center.timezone.js';
 import { findOrThrow } from '../../utils/mongo.js';
 import Team from '../../models/Team.js';
 import { AppError } from '../../error/AppError.js';
@@ -15,14 +16,13 @@ import { activeAccount } from '../../utils/accounts.js';
  * La règle « un renfort l'emporte sur l'affectation permanente » vient de services/team/team.segments.js, pour qu'il n'y ait
  * qu'une seule source de vérité côté serveur : le front ne fait que dessiner.
  *
- * Fenêtre : { from, to } en YYYY-MM-DD, bornes incluses ; par défaut 3 mois avant et 9 mois après aujourd'hui.
+ * Fenêtre : { from, to } en YYYY-MM-DD, bornes incluses ; par défaut 3 mois avant et 9 mois après aujourd'hui (jour du centre).
  */
 
 const shiftMonths = (key, months) => Temporal.PlainDate.from(key).add({ months }).toString();
 
 /** @returns {{ from: string, to: string }} */
-export function resolveWindow({ from, to } = {}, now = new Date()) {
-  const today = toPlainDate(now).toString();
+export function resolveWindow({ from, to }, today) {
   const fromKey = from ? toDateKey(from) : shiftMonths(today, -3);
   const toKey = to ? toDateKey(to) : shiftMonths(today, 9);
 
@@ -42,8 +42,8 @@ const publicSegment = ({ kind, from, to }) => ({ kind, from, to });
  * Frise de chaque équipe d'un centre : ses membres (actuels, passés, à venir) et leurs périodes.
  * @returns {Promise<{ window, teams: Array<{ teamId, teamName, members: Array<{ userId, name, lastName, segments }> }> }>}
  */
-export async function getCenterTeamsTimeline(centerId, period, now = new Date()) {
-  const window = resolveWindow(period, now);
+export async function getCenterTeamsTimeline(centerId, period) {
+  const window = resolveWindow(period, todayIn(await getCenterTimeZone(centerId)));
 
   const [teams, users] = await Promise.all([
     Team.find({ center: centerId, deleted: { $ne: true } }).select('name'),
@@ -73,8 +73,8 @@ export async function getCenterTeamsTimeline(centerId, period, now = new Date())
  * Frise des équipes d'un utilisateur : une entrée par équipe avec ses périodes dans la fenêtre.
  * @returns {Promise<{ window, teams: Array<{ teamId, teamName, segments }> }>}
  */
-export async function getUserTeamTimeline(userId, period, now = new Date()) {
-  const window = resolveWindow(period, now);
+export async function getUserTeamTimeline(userId, period) {
+  const window = resolveWindow(period, todayIn(await getUserTimeZone(userId)));
 
   const user = await findOrThrow(User, userId, { message: 'Utilisateur non trouvé', select: 'teams' });
   const segments = buildTeamTimeline(user.teams ?? []).filter((segment) => intersects(segment, window));

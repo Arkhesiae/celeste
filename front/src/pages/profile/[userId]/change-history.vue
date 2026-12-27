@@ -45,7 +45,7 @@
                     <v-icon color="error" class="mr-2"> mdi-close-circle-outline </v-icon>
                   </div>
                   <div
-                    v-else-if="occurrence.type === 'Renfort' && occurrenceDays(occurrence).to > todayKey()"
+                    v-else-if="occurrence.type === 'Renfort' && occurrenceDays(occurrence).to >= todayKey()"
                     class="text-body-small text-medium-emphasis"
                   >
                     En cours
@@ -69,7 +69,8 @@
 definePage({ meta: { layout: 'alternative' } });
 
 import { formatDateLong as formatDate } from '@/utils/formatDate';
-import { occurrenceDays, todayKey } from '@/utils/dayFields.js';
+import { occurrenceDays } from '@/utils/dayFields.js';
+import { todayKey } from '@/queries/centers';
 import { useMyTeamOccurrences } from '@/queries/teams';
 // import { useRouter } from 'vue-router';
 

@@ -98,10 +98,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
-  /** Whether this day is today */
-  isToday: {
-    type: Boolean,
-    default: false,
+  /** Aujourd'hui dans le centre (`YYYY-MM-DD`), donné par le calendrier */
+  today: {
+    type: String,
+    required: true,
   },
   /** Whether this day is currently selected */
   selected: {
@@ -192,11 +192,6 @@ const props = defineProps({
 
 import { Temporal } from 'temporal-polyfill';
 
-import { useCenters } from '@/queries/centers';
-
-const { timeZoneOf } = useCenters();
-const centerId = 'aze';
-
 const emit = defineEmits(['select']);
 
 /** Journée en VIC : la tuile prend la couleur secondaire (un jour travaillé est primaire) */
@@ -212,16 +207,11 @@ const variationLabel = computed(() => {
   return variation;
 });
 
-const timeZone = computed(() => timeZoneOf(centerId));
-
-const today = Temporal.Now.plainDateISO(timeZone.value).toString();
-
-const isToday = computed(() => Temporal.PlainDate.compare(props.date, today) === 0);
+const isToday = computed(() => Temporal.PlainDate.compare(props.date, props.today) === 0);
 
 const inPast = computed(() => {
   if (!props.date) return false;
-  const today = Temporal.Now.plainDateISO();
-  return Temporal.PlainDate.compare(props.date, today) < 0;
+  return Temporal.PlainDate.compare(props.date, props.today) < 0;
 });
 
 const handleClick = async () => {

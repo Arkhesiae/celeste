@@ -33,15 +33,13 @@ import { Swiper, SwiperSlide } from 'swiper/vue';
 import { Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
+import { Temporal } from 'temporal-polyfill';
+import { todayKey } from '@/queries/centers';
 
 const { smAndDown } = useDisplay();
 
-const todayISO = computed(() => new Date().toISOString().slice(0, 10));
-const tomorrowISO = computed(() => {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-});
+const todayISO = computed(() => todayKey());
+const tomorrowISO = computed(() => Temporal.PlainDate.from(todayISO.value).add({ days: 1 }).toString());
 </script>
 
 <style scoped>

@@ -145,7 +145,7 @@
                 elevation="0"
                 width="100%"
                 max-width="600px"
-                :min="new Date().toISOString().split('T')[0]"
+                :min="todayKey()"
                 :multiple="dialogMode === 'Renfort' ? 'range' : false"
                 locale="fr"
                 @update:model-value="updateFormattedDate"
@@ -215,7 +215,9 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
 import { sameDateKey, pickerDayKey } from '@/utils/dateKey';
+import { todayKey } from '@/queries/centers';
 import { occurrenceDays } from '@/utils/dayFields.js';
 import { useDate } from 'vuetify';
 import { useMyCenterTeams, useMyTeamOccurrences } from '@/queries/teams';
@@ -259,11 +261,7 @@ const numberOfDays = computed(() => {
 
 const relativeDays = computed(() => {
   if (props.dialogMode !== 'Changement' || !selectedDates.value.startDate) return 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const changeDate = new Date(selectedDates.value.startDate);
-  const diffTime = changeDate - today;
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  return Temporal.PlainDate.from(todayKey()).until(pickerDayKey(selectedDates.value.startDate)).days;
 });
 
 const relativeDaysText = computed(() => {

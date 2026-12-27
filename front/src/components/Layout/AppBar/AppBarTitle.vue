@@ -25,8 +25,6 @@
 import { useAuthStore } from '@/stores/authStore.js';
 
 const isDev = ref(import.meta.env.DEV);
-// Reactive data
-const currentDate = ref('');
 
 const authStore = useAuthStore();
 const userName = computed(() => authStore.userData?.name);
@@ -45,21 +43,6 @@ defineProps({
 
 // Emits
 defineEmits(['title-click']);
-
-// Methods
-const updateDate = () => {
-  const now = new Date();
-  currentDate.value = now.toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-};
-
-// Lifecycle
-onMounted(() => {
-  updateDate();
-});
 </script>
 <style scoped>
 .version-text {

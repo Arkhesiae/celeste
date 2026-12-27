@@ -148,6 +148,7 @@ import { concurrentShiftsLabel } from '@/utils/concurrentShifts.js';
 import { posterDay } from '@/utils/dayFields.js';
 import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useDemands } from '@/queries/demands';
+import { todayKey } from '@/queries/centers';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { getEffectiveShiftTimes, getDisplayShiftName } from '@/utils/getEffectiveShiftTimes';
 import { entryTypes } from '@/utils/entryIcons';
@@ -239,7 +240,7 @@ const plannedHours = computed(() => {
 
 const inPast = computed(() => {
   if (!dateKey.value) return false;
-  return dateKey.value < new Date().toISOString().slice(0, 10);
+  return dateKey.value < todayKey();
 });
 
 const status = computed(() => {

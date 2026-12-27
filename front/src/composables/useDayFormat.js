@@ -1,4 +1,5 @@
 import { useDate } from 'vuetify';
+import { todayKey } from '@/queries/centers';
 
 /**
  * Les jours tels que l'écran les écrit, avec le format de dates de Vuetify (en français) : un seul endroit, pour que le jour d'une
@@ -13,7 +14,7 @@ export function useDayFormat() {
 
   const dayLabel = (day) => {
     if (!day) return '';
-    const sameYear = new Date(day).getFullYear() === new Date().getFullYear();
+    const sameYear = day.slice(0, 4) === todayKey().slice(0, 4);
     return adapter.format(day, sameYear ? 'normalDate' : 'fullDate');
   };
 

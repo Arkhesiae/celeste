@@ -217,6 +217,7 @@
 <script setup>
 import { posterDay } from '@/utils/dayFields.js';
 import { useDemands } from '@/queries/demands';
+import { todayKey } from '@/queries/centers';
 import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useAuthStore } from '@/stores/authStore';
 import { planningModificationService } from '@/services/planningModificationService';
@@ -295,7 +296,7 @@ const disabledReason = computed(() => {
   return '';
 });
 
-const inPast = computed(() => toDateKey(props.selectedDate) < toDateKey(new Date()));
+const inPast = computed(() => toDateKey(props.selectedDate) < todayKey());
 
 const presence = computed(() => getVacation.value?.presence ?? 'present');
 

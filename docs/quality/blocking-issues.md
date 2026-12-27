@@ -12,6 +12,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 |---|---|---|---|
 | | **Quick cleanups: less code** | | |
 | 199 | More commented-out front code, and people's addresses in the logs | P3 | under 1 h |
+| 204 | Old date code without effect left in the front | P3 | under 1 h |
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
 | | **Under an hour** | | |
 | 159 | Android app refused by CORS | P1 | under 1 h |
@@ -19,6 +20,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
+| 203 | Native `Date` arithmetic left in the front, with wrong results | P2 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
 | 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
@@ -26,8 +28,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 196 | The cycle check of `Demand.dependsOn` only follows part of the graph | P3 | under 1 h, after a decision |
 | 197 | The Docker image is not reproducible | P3 | 1 h |
 | 198 | No test checks which writes a plain member may do | P3 | 1-2 h |
-| | **Harmonisation** | | |
-| 187 | "Today" is computed in several ways, some a day late after midnight | P2 | 1-2 h |
 | | **A few hours, or to investigate** | | |
 | 116 | Request bodies and avatar upload | P1 | 2 h |
 | 183 | Ticket replies lose who wrote them | P2 | 1-2 h |
@@ -71,6 +71,13 @@ Found while fixing former #181, which named other places.
 - Email addresses in the server log: `announcement.controller.js:99`, `email.inbound.js` (sender and subject), `email.otp.js:24`, `email.resetPassword.js:28`, `email.transport.js:123`.
 **Fix:** delete the code; log an id or a count instead of an address (with the logger planned in `backend-structure-review.md`).
 
+### 204. Old date code without effect left in the front — P3
+- `utils/toDayEntry.js:28-29` computes `start` and `end`, which nothing reads: they go with `utils/parseShiftDateTime.js`, used only there.
+- `GraphWrapper.vue:31-43` (`toUtcDateStr`, `addUtcDays`) and `dayKeyOfEntry` handle `Date` values the API no longer sends.
+- `dayOf` / `keyOf` and their 86,400,000 ms constant are written twice (`TeamTimeline.vue:61`, `TeamChangeImpactDialog.vue:81`). Correct (UTC), but `Temporal` does it.
+- `pages/profile/[userId]/index.vue:320` and `:335` show the raw key (« à partir du 2026-12-28 ») instead of `formatDay`.
+**Fix:** delete the first two, use `Temporal` and `formatDay` for the others.
+
 ### 177. The centers map is not displayed any more — P3
 No page uses `Dashboard/CentersMapCard.vue` (378 lines), while `CLAUDE.md` described it as on the dashboard. Only it needs `GET /center/map`, `center.map.js`, `center.geocode.js`, `config/geocoding.js`, `test/centerMap.test.js`, `leaflet`, `world-atlas`, `topojson-client`, `npm run map:build` and `countries.json`.
 The card is **kept** (owner's decision, 2026-12-27): do not delete it.
@@ -100,6 +107,14 @@ The card is **kept** (owner's decision, 2026-12-27): do not delete it.
 From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
 **Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
 
+### 203. Native `Date` arithmetic left in the front, with wrong results — P2
+Found on 2026-12-27; the computations were replayed in node, not in a browser.
+- `pages/admin/banners.vue:431`: the edit form fills a local-time field with the UTC time, and saving (`:444`) reads it back as local time. Every edit of a banner moves its expiry 1 h earlier (2 h in summer), even when the field is not touched.
+- `components/common/WorkdayAmplitudeGraph.vue:493` and `:524` (graph of the demand window): days are counted by dividing local midnights by 24 h. When the 13 days shown contain the change to summer time, two days share a column and the following ones are drawn one day early.
+- `components/Profile/TeamChangeDialog.vue:254` (`numberOfDays`): a reinforcement over the change to winter time counts one day too many. Only the text shown is wrong, the days sent are right.
+- `utils/formatDate.js`: a day key goes through `new Date(...)`, so a device west of UTC (Martinique) shows the day before. Concerns `change-history.vue:36-39`, `UnifiedDrawer.vue:97`, `OwnDemandCard.vue:44`, and `effectiveDate` in `queries/points.js:23` when it is a day.
+**Fix:** `Temporal.PlainDate` for the graph and the count, local time in the banner form, `formatDay` for days.
+
 ### 184. The announcement page shows more recipients than will be mailed — P3
 `getUserCount` (`announcement.controller.js:13`) counts every account; `getRecipients` leaves out deactivated accounts and those who turned these mails off.
 **Fix:** one filter for both.
@@ -126,16 +141,6 @@ The `pre('save')` of `models/Demand.js` was written for one parent; `dependsOn` 
 ### 198. No test checks which writes a plain member may do — P3
 `test/routeAccess.db.test.js` calls the routes that carry an id as the administrator of another center. It does not call the writes as a plain member, which is how the rule routes stayed open to everyone until 2026-12-24.
 **Fix:** call every write as a plain member of the center and expect 403, except for a written list of the allowed ones.
-
----
-
-## Harmonisation
-
-One way to do each thing. The rules to follow are in `CLAUDE.md`, "Coding guidelines".
-
-### 187. "Today" is computed in several ways, some a day late after midnight — P2
-`todayKey()` (`front/src/utils/dayFields.js:18`), the shared helper, gives the **UTC** day: between midnight and 1 or 2 a.m. in Paris it is still yesterday. Same in `ShiftCard.vue:248` (is the day past), `VacationCards.vue:39` (the « Aujourd'hui » card), `BirthDateDialog.vue:57` and `TeamChangeDialog.vue:148`. `TeamMembersList.vue:40` and `TeamTimeline.vue:70` use the browser's day, `DemandHeatmapCard.vue:105` and `UpcomingWorkWindow.vue:36` the center's, which is the right one. In the backend, `user.create.js` starts the first team on the UTC day.
-**Fix:** make `todayKey` return the day of the user's center and use it everywhere.
 
 ---
 

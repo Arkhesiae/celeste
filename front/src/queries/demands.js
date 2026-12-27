@@ -11,6 +11,7 @@ import { demandService } from '@/services/demandService';
 import { ruleService } from '@/services/ruleService';
 import { useAuthStore } from '@/stores/authStore';
 import { firstLoad, KEYS, listOf, PLANNING_CHANGE, useWrite } from '@/queries/shared';
+import { todayKey } from '@/queries/centers';
 import { defaultPeriod } from '@/queries/planning';
 import { posterDay } from '@/utils/dayFields.js';
 import { sameDateKey } from '@/utils/dateKey';
@@ -19,7 +20,7 @@ import { sameId } from '@/utils/ids';
 /** La période lue : du début de la période par défaut à dans un an, élargie à `shown` (jours `YYYY-MM-DD`) */
 export function demandPeriod(shown = null) {
   const startDate = defaultPeriod().startDate;
-  const endDate = Temporal.Now.plainDateISO().add({ years: 1 }).toString();
+  const endDate = Temporal.PlainDate.from(todayKey()).add({ years: 1 }).toString();
   return {
     startDate: shown && shown.startDate < startDate ? shown.startDate : startDate,
     endDate: shown && shown.endDate > endDate ? shown.endDate : endDate,
@@ -36,8 +37,10 @@ export const demandListQuery = defineQueryOptions(({ userId, startDate, endDate 
 export const useDemands = defineQuery(() => {
   const authStore = useAuthStore();
   const shownPeriod = shallowRef(null);
+  // Un `computed` : la lecture ne suit que la période, pas tout ce que `todayKey` lit
+  const period = computed(() => demandPeriod(shownPeriod.value));
   const query = useQuery(() => ({
-    ...demandListQuery({ userId: authStore.userData.userId, ...demandPeriod(shownPeriod.value) }),
+    ...demandListQuery({ userId: authStore.userData.userId, ...period.value }),
     placeholderData: (previous) => previous,
   }));
   const demands = listOf(query);

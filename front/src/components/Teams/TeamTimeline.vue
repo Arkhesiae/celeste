@@ -53,6 +53,7 @@
 const props = defineProps({
   rows: { type: Array, default: () => [] }, // [{ key, label, badge?, segments }]
   window: { type: Object, required: true }, // { from, to }
+  today: { type: String, required: true }, // aujourd'hui dans le centre (`YYYY-MM-DD`)
   legend: { type: Boolean, default: true },
   emptyText: { type: String, default: 'Aucune période sur cette fenêtre.' },
 });
@@ -66,10 +67,8 @@ const endDay = computed(() => dayOf(props.window.to));
 const totalDays = computed(() => Math.max(endDay.value - startDay.value + 1, 1));
 const pct = (day) => ((day - startDay.value) / totalDays.value) * 100;
 
-// Aujourd'hui, en date locale de l'utilisateur
-const todayKey = computed(() => new Date().toLocaleDateString('sv-SE'));
 const todayPct = computed(() => {
-  const d = dayOf(todayKey.value);
+  const d = dayOf(props.today);
   return d >= startDay.value && d <= endDay.value ? pct(d) : null;
 });
 

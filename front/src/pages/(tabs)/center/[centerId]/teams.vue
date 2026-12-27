@@ -261,6 +261,7 @@
           :renforts="teamRenforts(selectedTeamForMembers?._id)"
           :timeline="timelineOfTeam(selectedTeamForMembers?._id)"
           :timeline-window="timelineWindow"
+          :today="todayKey(centerId)"
         />
       </v-card-text>
     </v-navigation-drawer>
@@ -280,6 +281,7 @@
             :renforts="teamRenforts(selectedTeamForMembers?._id)"
             :timeline="timelineOfTeam(selectedTeamForMembers?._id)"
             :timeline-window="timelineWindow"
+            :today="todayKey(centerId)"
           />
         </v-card-text>
       </v-card>
@@ -293,7 +295,7 @@ import { useTeamMembers } from '@/queries/users';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 import { VueDraggable } from 'vue-draggable-plus';
 import { useRotations } from '@/queries/rotations';
-import { useCenters } from '@/queries/centers';
+import { todayKey, useCenters } from '@/queries/centers';
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/authStore';
 import { Temporal } from 'temporal-polyfill';

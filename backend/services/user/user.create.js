@@ -1,4 +1,4 @@
-import { toDay } from '../../utils/dates/dayFields.js';
+import { todayIn } from '../../utils/dates/plainDate.js';
 import { hash } from 'bcrypt';
 import User from '../../models/User.js';
 import Center from '../../models/Center.js';
@@ -7,6 +7,7 @@ import { AppError } from '../../error/AppError.js';
 import { activeAccount } from '../../utils/accounts.js';
 import { sameId } from '../../utils/ids.js';
 import { findLiveCenter } from '../center/center.find.js';
+import { getCenterTimeZone } from '../center/center.timezone.js';
 import { findLiveTeam } from '../team/team.find.js';
 
 export const createUserService = async (userData) => {
@@ -32,7 +33,8 @@ export const createUserService = async (userData) => {
   if (!sameId(firstTeam.center, centerId)) {
     throw new AppError('Équipe non trouvée', 404);
   }
-  user.teams.push({ teamId: firstTeam._id, fromDay: toDay(new Date()), toDay: null });
+  const today = todayIn(await getCenterTimeZone(centerId)).toString();
+  user.teams.push({ teamId: firstTeam._id, fromDay: today, toDay: null });
 
   await user.save();
 

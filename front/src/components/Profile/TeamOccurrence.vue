@@ -40,6 +40,8 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
+import { todayKey } from '@/queries/centers';
 import { formatDay, occurrenceDays } from '@/utils/dayFields.js';
 
 const props = defineProps({
@@ -51,13 +53,9 @@ const props = defineProps({
 
 const emit = defineEmits(['delete-occurrence']);
 
-const relativeDays = computed(() => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const changeDate = new Date(occurrenceDays(props.occurrence).from);
-  const diffTime = changeDate - today;
-  return Math.floor(diffTime / (1000 * 60 * 60 * 24));
-});
+const relativeDays = computed(
+  () => Temporal.PlainDate.from(todayKey()).until(occurrenceDays(props.occurrence).from).days,
+);
 
 const handleDelete = (occurrenceId) => {
   emit('delete-occurrence', occurrenceId);

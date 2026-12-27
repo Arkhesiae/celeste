@@ -1,7 +1,7 @@
 <template>
   <!-- Frise sur ~1 an : membres actuels, à venir et passés ; les renforts sont hachurés -->
   <div v-if="rows">
-    <TeamTimeline :rows="rows" :window="timelineWindow" empty-text="Aucun membre sur cette période." />
+    <TeamTimeline :rows="rows" :window="timelineWindow" :today="today" empty-text="Aucun membre sur cette période." />
   </div>
 
   <!-- Repli : liste simple des membres à la date du jour (frise indisponible) -->
@@ -32,14 +32,17 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // Aujourd'hui dans le centre de l'équipe (`YYYY-MM-DD`)
+  today: {
+    type: String,
+    required: true,
+  },
   // Fenêtre de la frise : { from, to }
   timelineWindow: {
     type: Object,
     default: null,
   },
 });
-
-const todayKey = () => new Date().toLocaleDateString('sv-SE');
 
 /** Statut d'un membre aujourd'hui : actuel (permanent / renfort), à venir ou ancien. */
 const statusOf = (segments, today) => {
@@ -51,11 +54,9 @@ const statusOf = (segments, today) => {
 
 const rows = computed(() => {
   if (!props.timeline || !props.timelineWindow) return null;
-  const today = todayKey();
-
   return props.timeline.members
     .map((member) => {
-      const status = statusOf(member.segments, today);
+      const status = statusOf(member.segments, props.today);
       return {
         key: member.userId,
         label: fullName(member),

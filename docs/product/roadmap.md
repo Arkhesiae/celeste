@@ -8,7 +8,6 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-12-27) Administration screen showing a user's demands, on `GET /demand/user/:userId` (route kept for it, guarded and tested, owner's decision).
 - (2026-12-24) Major package updates, one at a time (#200), and a maintained Node version in the `Dockerfile`.
 - (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#199).
-- (2026-12-23) Harmonisation: one way to do each thing (#187), following the "Coding guidelines" of `CLAUDE.md`.
 - (2026-12-04) Mobile app (Capacitor), later: Android origin in CORS (#159), sign-in without cookies, native features, Android upgrade to Capacitor 8, iOS project (`docs/deployment/preproduction.md`, section 6).
 - (2026-11-30) Front tests (Vitest) for `front/src/queries/`: writes re-reading, end of session, calendar periods (`docs/architecture/pinia-stores-review.md`, section 10).
 - (2026-11-30) Session resume: do not end the session on a network error (known issue #112, what remains).
@@ -33,6 +32,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-27) "Today" is the center's day everywhere (#187): dashboard cards, calendar, day panel, team change and timeline, birth date, financing and patch notes pages, first team of a sign-up. Before, several screens stayed on the day before until 1 or 2 a.m. in Paris, or followed the device's time zone.
 - (2026-12-27) Delayed new-demand mails (#186): enabled by default, 5 points per band and 15 minutes between two waves, for the rule and for the fallback of a bad value. A rule already in a database keeps its value.
 - (2026-12-27) Unused front components deleted (#176): `ListHeader.vue`, `DevelopmentCostsCard.vue`, `Forecast12Months.vue`. The map cards are kept.
 - (2026-12-25) Version v1.2 tagged (packages 1.2.0, notes in `front/src/data/patchNotes.js`); it includes what was prepared for v1.1.1, never released. Not deployed yet.

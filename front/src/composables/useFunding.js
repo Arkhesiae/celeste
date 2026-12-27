@@ -1,6 +1,6 @@
 import { BUDGET_EVOLUTION, EXPENSES, FIXED_COSTS, RECURRING_COSTS } from '@/data/funding';
 import { balanceByMonth, sumAmounts, yearlyCost } from '@/utils/funding';
-import { todayKey } from '@/utils/dayFields';
+import { todayKey } from '@/queries/centers';
 
 /**
  * Les chiffres de la page « Financement », calculés à partir de data/funding.js : rien n'y change pendant la session, un module de données

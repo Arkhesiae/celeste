@@ -24,7 +24,7 @@
           rounded="xl"
           bg-color="surface"
           hide-details="auto"
-          :max="maxDate"
+          :max="todayKey()"
         />
       </v-form>
     </template>
@@ -41,6 +41,7 @@
 <script setup>
 import { pickerDayKey } from '@/utils/dateKey';
 import { formatDay } from '@/utils/dayFields.js';
+import { todayKey } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore';
 import { profileService } from '@/services/profileService';
 
@@ -54,11 +55,9 @@ const birthDateValid = ref(false);
 const loading = ref(false);
 const birthDate = ref('');
 
-const maxDate = computed(() => new Date().toISOString().split('T')[0]);
-
 const birthDateRules = [
   (v) => !!v || 'La date de naissance est requise',
-  (v) => new Date(v) <= new Date() || 'La date de naissance ne peut pas être dans le futur',
+  (v) => v <= todayKey() || 'La date de naissance ne peut pas être dans le futur',
 ];
 
 watch(modelValue, (value) => {

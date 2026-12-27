@@ -19,7 +19,7 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
-| 203 | Native `Date` arithmetic left in the front, with wrong results | P2 | under 1 h |
+| 203 | The date of a points transfer can be a day off west of UTC | P3 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
 | 164 | Without a built front, any non-API address answers 500 instead of 404 | P3 | under 1 h |
 | 105 | An unknown user address answers "admin rights required" instead of 404 | P3 | under 1 h |
@@ -99,13 +99,9 @@ The card is **kept** (owner's decision, 2026-12-27): do not delete it.
 From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
 **Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
 
-### 203. Native `Date` arithmetic left in the front, with wrong results — P2
-Found on 2026-12-27; the computations were replayed in node, not in a browser.
-- `pages/admin/banners.vue:431`: the edit form fills a local-time field with the UTC time, and saving (`:444`) reads it back as local time. Every edit of a banner moves its expiry 1 h earlier (2 h in summer), even when the field is not touched.
-- `components/common/WorkdayAmplitudeGraph.vue:493` and `:524` (graph of the demand window): days are counted by dividing local midnights by 24 h. When the 13 days shown contain the change to summer time, two days share a column and the following ones are drawn one day early.
-- `components/Profile/TeamChangeDialog.vue:254` (`numberOfDays`): a reinforcement over the change to winter time counts one day too many. Only the text shown is wrong, the days sent are right.
-- `utils/formatDate.js`: a day key goes through `new Date(...)`, so a device west of UTC (Martinique) shows the day before. Concerns `change-history.vue:36-39`, `UnifiedDrawer.vue:97`, `OwnDemandCard.vue:44`, and `effectiveDate` in `queries/points.js:23` when it is a day.
-**Fix:** `Temporal.PlainDate` for the graph and the count, local time in the banner form, `formatDay` for days.
+### 203. The date of a points transfer can be a day off west of UTC — P3
+`PointTransfer.effectiveDate` holds an instant for a user's own transfer, and a day (midnight UTC) for a demand. `queries/points.js:23` writes it in the device's time zone, so a day shows as the day before in Martinique. The front cannot tell one from the other.
+**Fix:** store the day of a demand's transfer as a day (`dayField`), like the other days.
 
 ### 184. The announcement page shows more recipients than will be mailed — P3
 `getUserCount` (`announcement.controller.js:13`) counts every account; `getRecipients` leaves out deactivated accounts and those who turned these mails off.

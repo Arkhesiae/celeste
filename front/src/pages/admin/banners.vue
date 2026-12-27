@@ -321,6 +321,7 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
 import { formatDateTime } from '@/utils/formatDate';
 import { BANNER_TYPES, bannerType } from '@/utils/bannerTypes.js';
 import { useAuthStore } from '@/stores/authStore';
@@ -428,7 +429,13 @@ const openEditDialog = (ann) => {
     isActive: ann.isActive,
     isGlobal: ann.isGlobal,
     centerId: ann.centerId ?? null,
-    expiresAt: ann.expiresAt ? new Date(ann.expiresAt).toISOString().slice(0, 16) : null,
+    // L'heure de l'appareil, comme la liste et comme l'enregistrement la lit
+    expiresAt: ann.expiresAt
+      ? Temporal.Instant.from(ann.expiresAt)
+          .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+          .toPlainDateTime()
+          .toString({ smallestUnit: 'minute' })
+      : null,
   };
   dialog.value = true;
 };

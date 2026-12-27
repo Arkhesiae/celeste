@@ -32,6 +32,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-27) Wrong dates in the front (#203): editing a banner no longer moves its expiry 1 or 2 h earlier, the graph of a demand is right at the change to summer time, a reinforcement over the change to winter time has the right number of days, and a day is no longer shown as the day before on a device west of UTC. Banners edited before may expire too early. What remains: the date of a points transfer.
 - (2026-12-27) Old date code removed from the front (#204): `utils/parseShiftDateTime.js` and the unread `start` / `end` of a planning day, the handling of `Date` values the API no longer sends, `Date` arithmetic of the two team timelines (now `Temporal`). The team change message writes the day in full.
 - (2026-12-27) "Today" is the center's day everywhere (#187): dashboard cards, calendar, day panel, team change and timeline, birth date, financing and patch notes pages, first team of a sign-up. Before, several screens stayed on the day before until 1 or 2 a.m. in Paris, or followed the device's time zone.
 - (2026-12-27) Delayed new-demand mails (#186): enabled by default, 5 points per band and 15 minutes between two waves, for the rule and for the fallback of a bad value. A rule already in a database keeps its value.

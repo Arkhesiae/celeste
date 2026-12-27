@@ -1,5 +1,11 @@
+import { Temporal } from 'temporal-polyfill';
+
 // Dates affichées à l'écran, en français. Un seul endroit pour les formats : un composant n'écrit pas son propre `toLocaleDateString`.
-const format = (date, options) => new Date(date).toLocaleDateString('fr-FR', options);
+// Un jour `YYYY-MM-DD` s'écrit tel quel ; un instant, dans le fuseau de l'appareil.
+const format = (date, options) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? Temporal.PlainDate.from(date).toLocaleString('fr-FR', options)
+    : new Date(date).toLocaleDateString('fr-FR', options);
 
 // 03/04/2026
 const formatDate = (date) => format(date, { day: '2-digit', month: '2-digit', year: 'numeric' });

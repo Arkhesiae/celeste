@@ -56,7 +56,7 @@
                 :style="{ top: (index + 0.5) * (100 / processedData.columns.length) + '%' }"
               >
                 <span class="y-label" :class="{ 'text-primary font-weight-bold': col.isToday }">{{
-                  col.date.getDate()
+                  col.date.day
                 }}</span>
               </div>
             </template>
@@ -88,7 +88,7 @@
 
             <!-- Bars Container -->
             <div class="bars-container" :class="{ 'is-horizontal': !isVertical }">
-              <template v-for="(col, colIndex) in processedData.columns" :key="col.date.toISOString()">
+              <template v-for="(col, colIndex) in processedData.columns" :key="col.date.toString()">
                 <!-- Day Column -->
                 <div
                   class="day-column"
@@ -157,7 +157,7 @@
                   'text-medium-emphasis': !col.isToday,
                 }"
               >
-                {{ col.date.getDate() }}
+                {{ col.date.day }}
               </div>
             </template>
           </template>
@@ -267,13 +267,16 @@
 </template>
 
 <script setup>
+import { Temporal } from 'temporal-polyfill';
+import { todayKey } from '@/queries/centers';
+
 const props = defineProps({
   days: {
     type: Array,
     default: () => [],
   },
   centerDate: {
-    type: [String, Date],
+    type: String,
     default: null,
   },
   compatibility: {
@@ -453,10 +456,8 @@ const onIncompatibilityHover = (win) => {
   const sRawH = s.getUTCHours() + s.getUTCMinutes() / 60;
   const eRawH = e.getUTCHours() + e.getUTCMinutes() / 60;
 
-  // Même referentiel que les work bars : minuit local des composantes UTC
-  const toColDate = (d) => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  const colIndexStart = getColIndex(toColDate(s));
-  const colIndexEnd = getColIndex(toColDate(e));
+  const colIndexStart = getColIndex(s);
+  const colIndexEnd = getColIndex(e);
   const colCount = processedData.value.columns.length || 13;
 
   const segments = [];
@@ -489,47 +490,26 @@ const getRestSegmentStyle = (colIndex) => {
   return getSegmentStyle({ startHour: s, endHour: e });
 };
 
-// Helper: Find column index by date
-const getColIndex = (dateObj) => {
-  const t = dateObj.getTime();
-  // Since columns are consecutive, index = diff in days from start
-  // Start date is columns[0].date
-  const start = processedData.value.columns[0].date.getTime();
-  const diffMs = t - start;
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  return diffDays;
-};
+// La colonne d'un instant : ses jours depuis la première. Le serveur écrit l'heure du centre avec un Z : le jour se lit en UTC
+const getColIndex = (date, columns = processedData.value.columns) =>
+  columns[0].date.until(date.toISOString().slice(0, 10)).days;
 
 const processedData = computed(() => {
   // 1. Sort shifts (filter out empty placeholders created by parent)
   const shifts = [...props.days].filter((d) => d.start && d.end).sort((a, b) => new Date(a.start) - new Date(b.start));
 
   // 2. Define Columns (Date Range: Center +/- 6)
-  const center = props.centerDate ? new Date(props.centerDate) : new Date();
-  center.setHours(0, 0, 0, 0);
+  const center = Temporal.PlainDate.from(props.centerDate ?? todayKey());
 
   const columns = [];
   for (let i = -6; i <= 6; i++) {
-    const d = new Date(center);
-    d.setDate(center.getDate() + i);
     columns.push({
-      date: d,
+      date: center.add({ days: i }),
       isToday: i === 0,
       workSegments: [],
       restSegments: [],
     });
   }
-
-  // Helper: Find column index by date
-  const getColIndex = (dateObj) => {
-    const t = dateObj.getTime();
-    // Since columns are consecutive, index = diff in days from start
-    // Start date is columns[0].date
-    const start = columns[0].date.getTime();
-    const diffMs = t - start;
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    return diffDays;
-  };
 
   const addToColumn = (colIndex, type, header, additionalProps = {}) => {
     if (colIndex >= 0 && colIndex < columns.length) {
@@ -549,7 +529,7 @@ const processedData = computed(() => {
     const shiftName = shift.name || 'Shift';
 
     // Determine days spanned
-    const sIdx = getColIndex(new Date(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate()));
+    const sIdx = getColIndex(s, columns);
 
     // Add Name to Start Column
     if (sIdx >= 0 && sIdx < columns.length) {
@@ -654,7 +634,7 @@ const highlightStyle = computed(() => {
 const getWindowDateLabel = (idx) => {
   if (!processedData.value.columns[idx]) return '';
   const d = processedData.value.columns[idx].date;
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return d.toLocaleString('fr-FR', { month: 'short', day: 'numeric' });
 };
 </script>
 

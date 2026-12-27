@@ -253,10 +253,8 @@ const selectedTeamName = computed(() => {
 
 const numberOfDays = computed(() => {
   if (props.dialogMode !== 'Renfort' || !selectedDates.value.startDate || !selectedDates.value.endDate) return 0;
-  const start = new Date(selectedDates.value.startDate);
-  const end = new Date(selectedDates.value.endDate);
-  const diffTime = Math.abs(end - start);
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  const start = Temporal.PlainDate.from(pickerDayKey(selectedDates.value.startDate));
+  return Math.abs(start.until(pickerDayKey(selectedDates.value.endDate)).days) + 1;
 });
 
 const relativeDays = computed(() => {

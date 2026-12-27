@@ -8,8 +8,8 @@ import { sameId } from '../../utils/ids.js';
 
 /**
  * Mail « nouvelle demande » par vagues selon le solde (règle « Envoi différé des demandes » `{ enabled, bandSize, delayMinutes }`,
- * par centre). Désactivée (par défaut) : tout le pool est prévenu à la publication. Activée : les soldes sont découpés en tranches de
- * `bandSize` points à partir de `MIN_POINTS_BALANCE` ; la plus basse (-40…-31 et en dessous avec 10 points) est prévenue tout de
+ * par centre). Désactivée : tout le pool est prévenu à la publication. Activée (par défaut) : les soldes sont découpés en tranches de
+ * `bandSize` points à partir de `MIN_POINTS_BALANCE` ; la plus basse (-40…-36 et en dessous avec 5 points) est prévenue tout de
  * suite, chaque suivante `delayMinutes` après la précédente, les soldes de 0 et plus en dernier. Une tranche vide ne fait pas attendre.
  * Les envois différés sont des `DemandMail`, envoyés par `jobs/demandMailJob.js` si la demande est encore ouverte et la personne
  * encore compatible (pool recalculé pour elle).
@@ -37,8 +37,8 @@ export async function dispatchAvailableDemandMails(demand, pool, { now = new Dat
   const config = rule?.getValueForCenter(demand.centerId);
   if (!config?.enabled) return sendAvailableDemandEmail(pool, demand);
 
-  const bandSize = Math.min(positive(config.bandSize, 10), -MIN_POINTS_BALANCE);
-  const delay = positive(config.delayMinutes, 30) * 60_000;
+  const bandSize = Math.min(positive(config.bandSize, 5), -MIN_POINTS_BALANCE);
+  const delay = positive(config.delayMinutes, 15) * 60_000;
   const ranks = waveRanks(pool, bandSize);
   const later = pool.flatMap((user, i) =>
     ranks[i]

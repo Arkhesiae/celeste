@@ -16,7 +16,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | | **Under an hour** | | |
 | 159 | Android app refused by CORS | P1 | under 1 h |
 | 185 | Two variables for the address of the front | P2 | under 1 h |
-| 186 | The default of the delayed demand mails differs between code and description | P2 | under 1 h, after a decision |
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
@@ -88,10 +87,6 @@ The card is **kept** (owner's decision, 2026-12-27): do not delete it.
 ### 185. Two variables for the address of the front — P2
 `auth.passwordReset.js:32` builds the reset link from `FRONTEND_URL` alone and falls back to `http://localhost:3000`; the rest uses `FRONT_URL`. A server where only `FRONT_URL` is set mails a dead link.
 **Fix:** `FRONT_URL` everywhere, in one helper; remove `FRONTEND_URL` from `.env.example`, `email.renderer.js` and `deploy/preprod/docker-compose.yml`.
-
-### 186. The default of the delayed demand mails differs between code and description — P2
-`rule.predefined.js` creates « Envoi différé des demandes » **enabled**, with bands of 5 points and 15 minutes. The comment of `demand.mailWaves.js` says off by default, and its fallback values are 10 points and 30 minutes. A new installation therefore delays the mails.
-**Decide** which is right, and keep the values in one place (`config/`).
 
 ### 165. In a mobile browser the `--safe-area-*` variables are forced to 0 — P2
 `front/src/App.vue:32` (`watchSafeArea`): outside the native app the `capacitor-plugin-safe-area` web implementation does not fail, it answers 0 for every inset, so `applyInsets` overwrites `--safe-area-top/bottom/left/right` (set to `env(safe-area-inset-*, 20px)` in `styles/settings.scss`) with `0px`. In a mobile browser (an iPhone with a notch or home indicator, `viewport-fit=cover`) whatever reads these variables ignores the real inset: the app container's side margins, the mobile drawer's height, the full-screen dialog footer. The bottom bar, the `app` FABs and the page bottom are not affected: they read `env(safe-area-inset-bottom)` directly (`styles/safe-area.css`, 2026-12-09). Read in the plugin's code on 2026-12-09, not seen on a device.

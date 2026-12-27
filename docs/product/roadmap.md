@@ -33,6 +33,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-27) Delayed new-demand mails (#186): enabled by default, 5 points per band and 15 minutes between two waves, for the rule and for the fallback of a bad value. A rule already in a database keeps its value.
 - (2026-12-27) Unused front components deleted (#176): `ListHeader.vue`, `DevelopmentCostsCard.vue`, `Forecast12Months.vue`. The map cards are kept.
 - (2026-12-25) Version v1.2 tagged (packages 1.2.0, notes in `front/src/data/patchNotes.js`); it includes what was prepared for v1.1.1, never released. Not deployed yet.
 - (2026-12-25) Avatar upload (#160): a refusal is reported and keeps the current picture, an expired session is renewed, a file that is too big is refused in French. Notifications now show on the pages with a back arrow too (parameters, users, rotations, tickets...), where none was displayed.

@@ -11,8 +11,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | # | Issue | Sev. | Effort |
 |---|---|---|---|
 | | **Quick cleanups: less code** | | |
-| 176 | Front components used nowhere | P3 | under 1 h |
-| 178 | `GET /demand/user/:userId` has no caller | P3 | under 1 h, after a decision |
 | 199 | More commented-out front code, and people's addresses in the logs | P3 | under 1 h |
 | 177 | The centers map is not displayed any more | P3 | 1 h, after a decision |
 | | **Under an hour** | | |
@@ -68,14 +66,6 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 
 Mostly deletions, no behaviour to design. Each one is a commit of its own.
 
-### 176. Front components used nowhere — P3
-`common/ListHeader.vue` (226 lines, only named in a commented import, `UserList.vue:123`), `Financement/DevelopmentCostsCard.vue` (99), `Financement/Forecast12Months.vue` (51), `Dashboard/DashboardTeamCard.vue` (45). Also unused: `FRANCE_VIEWBOX` (`assets/map/franceOutline.js`).
-**Fix:** delete them (about 420 lines). `FranceSection.vue` is #131, `CentersMapCard.vue` is #177.
-
-### 178. `GET /demand/user/:userId` has no caller — P3
-The route (`getUserDemands`, `demand.controller.js`) works, is guarded (the user or its center's admin) and tested (`test/demandUser.db.test.js`), but no screen calls it. The rest of this issue was deleted on 2026-12-24. `POST /demand/recategorize` is also uncalled but **kept on purpose** (owner's decision of 2026-12-24).
-**Decide:** keep it for a screen showing a user's demands to an administrator, or delete it with its test.
-
 ### 199. More commented-out front code, and people's addresses in the logs — P3
 Found while fixing former #181, which named other places.
 - Commented code: `LayoutShell.vue:53-103` (transition hooks), `creation.vue:425-442`, `AdminDemandCard.vue:159-164`, `WorkdayAmplitudeGraph.vue:585-596`, `OwnDemandCard.vue:107,123`, `LoginComponent.vue:260`, `ArtLineField.vue:127`, `vuetify.js:356`, and one line each in `HomeNavigation.vue:42`, `AddRotation.vue:24`, `ReplyDialog.vue:55,76`, `TicketDetails.vue:147`, `UserCard.vue:86`, `change-history.vue:74`. `dashboard.vue:87` hides `DotMapCard`, which nothing else shows: **decide** whether it comes back.
@@ -84,7 +74,8 @@ Found while fixing former #181, which named other places.
 
 ### 177. The centers map is not displayed any more — P3
 No page uses `Dashboard/CentersMapCard.vue` (378 lines), while `CLAUDE.md` described it as on the dashboard. Only it needs `GET /center/map`, `center.map.js`, `center.geocode.js`, `config/geocoding.js`, `test/centerMap.test.js`, `leaflet`, `world-atlas`, `topojson-client`, `npm run map:build` and `countries.json`.
-**Decide:** put it back, or delete all of it (over 500 lines, three dependencies and the calls to Nominatim).
+The card is **kept** (owner's decision, 2026-12-27): do not delete it.
+**Decide:** on which page to show it, and when.
 
 ---
 

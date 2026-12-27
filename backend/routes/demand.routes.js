@@ -31,7 +31,8 @@ router.post('/center', demandController.getCenterDemands);
 router.get('/center/:centerId/heatmap', demandController.getDemandHeatmap);
 router.get('/center/:centerId/all', isAdmin, demandController.getAllCenterDemands);
 
-// Demandes d'un utilisateur : lui-même ou l'administrateur de son centre
+// Demandes d'un utilisateur : lui-même ou l'administrateur de son centre. Aucun écran ne l'appelle encore : gardée pour un futur
+// écran d'administration
 router.get('/user/:userId', demandController.getUserDemands);
 
 // Vérifications sur le planning de l'appelant

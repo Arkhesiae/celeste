@@ -181,7 +181,6 @@ import { formatDayLong } from '@/utils/formatDay';
 import { useMyTeamOccurrences, useTeamActions, useUserTeamTimeline } from '@/queries/teams';
 import { todayInCenter } from '@/queries/centers';
 import { useAuthStore } from '@/stores/authStore.js';
-import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { useDisplay } from 'vuetify';
 
 const emit = defineEmits(['show-team-change-dialog']);
@@ -204,7 +203,6 @@ const userId = computed(() => authStore.userData.userId);
 const { teamOccurrences } = useMyTeamOccurrences();
 const { userTeamTimeline } = useUserTeamTimeline(userId);
 const { deleteTeamOccurrence, leaveTeam } = useTeamActions();
-const snackbarStore = useSnackbarStore();
 
 // Frise des équipes de l'utilisateur (une ligne par équipe)
 const timelineWindow = computed(() => userTeamTimeline.value?.window ?? null);
@@ -254,16 +252,12 @@ const handleLeaveTeam = () => {
 };
 
 const confirmChange = async () => {
-  try {
-    const result = await pendingChange.value.run(false);
+  const result = await pendingChange.value.run(false);
 
-    // 409 : des demandes / entrées de calendrier seraient annulées → confirmation détaillée
-    if (result?.needsApproval) {
-      impactApproval.value = result;
-      showImpactDialog.value = true;
-    }
-  } catch (error) {
-    snackbarStore.showError(error.message);
+  // 409 : des demandes / entrées de calendrier seraient annulées → confirmation détaillée
+  if (result?.needsApproval) {
+    impactApproval.value = result;
+    showImpactDialog.value = true;
   }
 };
 
@@ -271,8 +265,6 @@ const confirmChangeWithImpact = async () => {
   try {
     impactLoading.value = true;
     await pendingChange.value.run(true);
-  } catch (error) {
-    snackbarStore.showError(error.message);
   } finally {
     impactLoading.value = false;
     cancelImpact();

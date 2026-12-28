@@ -222,7 +222,6 @@ import { todayInCenter } from '@/queries/centers';
 import { useShifts, usePlanningActions } from '@/queries/planning';
 import { useAuthStore } from '@/stores/authStore';
 import { planningModificationService } from '@/services/planningModificationService';
-import { useSnackbarStore } from '@/stores/snackbarStore';
 import { getDemandIcon } from '@/utils/demandToIcon.js';
 
 const {
@@ -237,7 +236,6 @@ const {
 } = useDemands();
 const { shiftsByDay } = useShifts();
 const { registerEntry: sendEntry } = usePlanningActions();
-const snackbarStore = useSnackbarStore();
 const authStore = useAuthStore();
 
 const props = defineProps({
@@ -333,24 +331,18 @@ const registerEntry = async () => {
 
     entryDialog.value = false;
     entries.value = await fetchEntries();
-  } catch (error) {
-    snackbarStore.showError(error.message);
   } finally {
     entrySaving.value = false;
   }
 };
 
 const confirmEntry = async () => {
-  try {
-    await sendEntry({ ...entryToRegister.value, confirmCreation: true });
-    confirmationDialog.value = false;
-    entryToRegister.value = null;
-    entryDialog.value = false;
+  await sendEntry({ ...entryToRegister.value, confirmCreation: true });
+  confirmationDialog.value = false;
+  entryToRegister.value = null;
+  entryDialog.value = false;
 
-    entries.value = await fetchEntries();
-  } catch (err) {
-    snackbarStore.showError('Erreur : ' + err.message);
-  }
+  entries.value = await fetchEntries();
 };
 
 // ─── Variations ───────────────────────────────────────────────────────────────

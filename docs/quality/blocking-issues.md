@@ -2,7 +2,7 @@
 
 Started on 2026-12-22 from the open issues of [`../archive/2026-12-22-v1.1/blocking-issues.md`](../archive/2026-12-22-v1.1/blocking-issues.md). Production runs v1.1 since that day, as a MongoDB replica set. Last full review: 2026-12-23 (#170 to #197; what it covered is under "Not covered").
 
-This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **203**. Line numbers written before 2026-12-25 are those of the code before it was formatted: search for the name instead.
+This file lists **open issues only**: a fixed one is removed, and its fix is described in `CLAUDE.md`, the roadmap and git history. Issues are **grouped by how easy they are to fix**, simplest first, most serious first inside a group. Numbers stay the same (code and `CLAUDE.md` refer to them); a new issue takes the next free number, **211**. Line numbers written before 2026-12-25 are those of the code before it was formatted: search for the name instead.
 
 Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 untidy.
 
@@ -19,6 +19,9 @@ Severity: P0 exploitable or data loss, P1 serious, P2 wrong but limited, P3 unti
 | 165 | In a mobile browser the `--safe-area-*` variables are forced to 0 | P2 | under 1 h |
 | 188 | Unexpected errors are replaced before being logged | P2 | under 1 h |
 | 201 | A tab opened from a sub-page keeps the sub-page's scroll | P2 | under 1 h |
+| 207 | After a deployment, a page not opened yet does not open | P2 | under 1 h |
+| 208 | A failed read looks like an empty list, and the service board shows another day's agents while it loads | P2 | under 1 h |
+| 210 | Small front defects found while comparing with the router and Pinia Colada docs | P3 | 1 h |
 | 206 | `text-truncate` and `text-no-wrap` do nothing on body texts and titles | P3 | 30 min |
 | 203 | The date of a points transfer can be a day off west of UTC | P3 | under 1 h |
 | 184 | The announcement page shows more recipients than will be mailed | P3 | under 1 h |
@@ -97,8 +100,25 @@ The card is **kept** (owner's decision, 2026-12-27): do not delete it.
 **Fix:** remove these `catch` blocks (`errorHandler` logs and answers a generic 500); 502 with a fixed message for the mail.
 
 ### 201. A tab opened from a sub-page keeps the sub-page's scroll — P2
-From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and should not be concerned (not tried).
-**Fix:** also call `scroll()` when the shell is mounted, or give each tab root its own call as `demands.vue` does; check the direct opening of a page and the change of tab again.
+From a page of the `alternative` layout (information, users, profile parameters...) scrolled to 450 px, the dashboard or the planning opens at 450 px instead of its own position. Reproduced on 2026-12-24 in a headless browser with a mock API, with `vue-router` 5.6.1 and 5.7.7 alike. Between tabs it works. Likely cause: the shell is mounted again when the layout changes, and `LayoutShell.vue` only restores on the `@enter` of its transition, which does not run on a first display. The demands page restores by its own `useScrollRestoration()` call and is not concerned (checked 2026-12-27).
+**Fix:** `onMounted(scroll)` in `LayoutShell.vue`, the pattern of the vue-router docs. Tried on a scratch build on 2026-12-27 (headless Edge, mock API): patch notes scrolled to 350 px, then the calendar opens at 0 instead of 350, and a tab still gets its position back.
+
+### 207. After a deployment, a page not opened yet does not open — P2
+`router.onError` (`front/src/router/index.js`) handles a page file that no longer exists on the server by `window.location.reload()`, which reloads the page being left, not the one asked for: the user has to click again. It also only recognises one Chromium message: a missing page CSS (« Unable to preload CSS ») answered with a 404 does nothing at all, and the wording of Firefox and Safari differs (not tried). Reproduced on 2026-12-27 on a scratch build (headless Edge, mock API): dashboard, then patch notes with its files missing.
+**Fix:** take `to` (`router.onError((err, to) => ...)`), recognise the other messages, and `window.location.assign(to.fullPath)`. Tried: the requested page opens in both cases.
+
+### 208. A failed read looks like an empty list, and the service board shows another day's agents while it loads — P2
+- `listOf` (`front/src/queries/shared.js`) gives `[]` when a read fails: with the demand list answering 500, the demands page says « Aucune demande disponible » and nothing else. Most reads are concerned; only a few screens watch `error`.
+- `ServiceBoard.vue` keeps the previous day's data while the next one loads (`placeholderData`) but shows its progress bar on the very first read only (`firstLoad`): the header already names the new day above the previous day's agents.
+Both reproduced on 2026-12-27 (headless Edge, mock API).
+**Fix:** `PiniaColadaQueryHooksPlugin({ onError })` in `plugins/index.js`, calling `reportError`, with a `meta` to keep optional reads silent and nothing for `SESSION_EXPIRED`; `isLoading` and `isPlaceholderData` in `ServiceBoard.vue`. Both tried on a scratch build. The empty-list text itself still has to give way to an error state.
+
+### 210. Small front defects found while comparing with the router and Pinia Colada docs — P3
+Found by reading, not run:
+- `UserList.vue:356`: `isLoading` stays true when the first load fails (endless spinner); a 500 ms delay is added to every opening.
+- `pages/admin/rules.vue`: the page reads and writes outside `queries/`, so the mailing rule read by the demands (`KEYS.rules`) is not made stale.
+- `PhoneDialog.vue:47`: writes `localStorage['authData']`, which nothing reads: the phone number stays on the device after logout.
+- `pages/messages.vue`: reads the messages without showing them, and its button opens nothing.
 
 ### 206. `text-truncate` and `text-no-wrap` do nothing on body texts and titles — P3
 `front/src/styles/fonts.css:49` and `:55` set `text-wrap: balance` / `pretty` on every `text-title-*`, `text-headline-*`, `text-display-*` and `text-body-*`. This shorthand also resets the line breaking, outside Vuetify's cascade layers, so it wins over the two classes on the same element: a long text goes to a second line instead of being cut. The date of `DemandCard` has an inline `white-space` for this reason.
@@ -234,7 +254,7 @@ The client may send `confirmed: true` at any time; the server does not check tha
 
 ### 123. Navigation restructuring only partly verified — P2
 `router/index.js`, `router/tabMemory.js`, `layouts/*`, the root pages and the per-tab piles were checked with the route table, a Node model of the piles and the back rule, and the real browser history on a scratch build with the auth guard skipped; **nothing was run signed in**. The history handling (back to the dashboard from a tab root, dashboard seeded below pages opened directly) is switched off in `router/index.js`, so points 3 and 4 only apply once it is back. Open points:
-1. the bare root addresses `/admin`, `/center` and `/demand-page` match a root page with nothing inside (blank page): they have no redirect;
+1. (fixed on 2026-12-28: every section address without a page redirects);
 2. the shell's `<transition>` and `@enter` scroll hook do not run between two pages of one section (the root page stays mounted), and a sub-page registered by the `alternative` layout restores scroll when the layout updates, which can clamp to the previous page's height (see the scroll-restoration note in `CLAUDE.md`);
 3. Android's hardware back has no handler (`@capacitor/app` is not installed), untested on a device, and cannot exit the app from the dashboard on purpose;
 4. a back to `/loading` is redirected to the dashboard; the pending-route flow after login was not exercised;

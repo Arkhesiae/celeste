@@ -389,13 +389,11 @@ import { useAssistanceStore } from '@/stores/assistanceStore.js';
 import { usePublicTeams } from '@/queries/teams';
 import { accountCreationService } from '@/services/accountCreationService.js';
 import { useDisplay } from 'vuetify';
-import { useSnackbarStore } from '@/stores/snackbarStore.js';
 import { MIN_PASSWORD_LENGTH } from '@/config/limits';
 
 const router = useRouter();
 const assistance = useAssistanceStore();
 const { centers } = useCenters();
-const snackbarStore = useSnackbarStore();
 
 // Form data
 const user = ref({
@@ -490,10 +488,6 @@ const handleCreateAccount = async () => {
     setTimeout(() => {
       step.value = 8;
     }, 1000);
-  } catch (error) {
-    snackbarStore.showError('Erreur lors de la création du compte');
-    console.error('Erreur lors de la création du compte:', error);
-    stepErrors.value[7] = 'Erreur lors de la création du compte';
   } finally {
     isSubmitting.value = false;
   }

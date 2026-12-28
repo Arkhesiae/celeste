@@ -60,33 +60,27 @@ const handleCenterChange = async (centerId) => {
 
 const fetchCenterDemands = async (centerId) => {
   isLoading.value = true;
+  // En cas d'échec, la liste reste vide plutôt que celle du centre précédent
+  demands.value = [];
   try {
     const response = await demandService.fetchAllCenterDemands(centerId);
     demands.value = response;
 
     snackbarStore.showSuccess('Demandes chargées avec succès');
-  } catch (error) {
-    console.error('Erreur lors du chargement des demandes:', error);
-    snackbarStore.showError('Erreur lors du chargement des demandes');
-    demands.value = [];
   } finally {
     isLoading.value = false;
   }
 };
 
 onMounted(async () => {
-  try {
-    await refreshCenters(true);
+  await refreshCenters(true);
 
-    // Charger les demandes en fonction du type d'admin
-    if (authStore.isMaster) {
-      selectedCenterId.value = null;
-    } else {
-      await fetchCenterDemands(authStore.userData.centerId);
-      selectedCenterId.value = authStore.userData.centerId;
-    }
-  } catch {
-    snackbarStore.showError('Erreur lors de la récupération des centres');
+  // Charger les demandes en fonction du type d'admin
+  if (authStore.isMaster) {
+    selectedCenterId.value = null;
+  } else {
+    selectedCenterId.value = authStore.userData.centerId;
+    await fetchCenterDemands(authStore.userData.centerId);
   }
 });
 </script>

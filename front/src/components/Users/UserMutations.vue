@@ -107,16 +107,10 @@ const accept = async () => {
   try {
     await acceptTransfer(transfer.userId);
     snackbarStore.showSuccess('Mutation acceptée');
-  } catch (error) {
-    snackbarStore.showError(error.message || "Impossible d'accepter la mutation");
   } finally {
     selected.value = null;
   }
 };
 
-onMounted(() =>
-  refreshTransfers(true).catch((error) => {
-    snackbarStore.showError(error.message || 'Impossible de charger les mutations');
-  }),
-);
+onMounted(() => refreshTransfers(true));
 </script>

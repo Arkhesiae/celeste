@@ -240,11 +240,7 @@
       </v-slide-y-reverse-transition>
     </v-row>
 
-    <ForgotPasswordDialog
-      v-model="showForgotPasswordDialog"
-      @success="handlePasswordResetSuccess"
-      @error="handlePasswordResetError"
-    />
+    <ForgotPasswordDialog v-model="showForgotPasswordDialog" @success="handlePasswordResetSuccess" />
     <div class="position-absolute top-0 d-flex justify-end align-center w-100" style="height: 70dvh">
       <img
         v-if="smAndDown"
@@ -446,10 +442,6 @@ const openForgotPasswordDialog = () => {
 
 const handlePasswordResetSuccess = (message) => {
   snackbarStore.showSuccess(message);
-};
-
-const handlePasswordResetError = (message) => {
-  snackbarStore.showError(message);
 };
 
 const backToStep1 = () => {

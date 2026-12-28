@@ -76,11 +76,7 @@ const availableUsers = computed(() =>
 );
 watch(modelValue, async (isOpen) => {
   if (!isOpen) return;
-  try {
-    await refreshUsers(true);
-  } catch {
-    snackbarStore.showError('Erreur lors de la récupération des utilisateurs');
-  }
+  await refreshUsers(true);
 });
 
 const validateTransferForm = () => {
@@ -105,8 +101,6 @@ const confirmTransfer = async () => {
     snackbarStore.showSuccess('Transfert de points effectué');
     closeDialog();
     emit('transfer-success');
-  } catch (error) {
-    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }

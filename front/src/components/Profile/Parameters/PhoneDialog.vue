@@ -50,7 +50,7 @@ const authStore = useAuthStore();
 const { smAndDown } = useDisplay();
 
 const modelValue = defineModel({ type: Boolean, default: false });
-const emit = defineEmits(['success', 'error']);
+const emit = defineEmits(['success']);
 
 const phoneForm = ref(null);
 const phoneValid = ref(false);
@@ -93,8 +93,6 @@ const handleSubmit = async () => {
     updateLocalStorage({ phone: phone.value });
     emit('success', 'Le numéro de téléphone a été mis à jour avec succès');
     close();
-  } catch (error) {
-    emit('error', error.message || 'Une erreur est survenue lors de la mise à jour du numéro de téléphone');
   } finally {
     loading.value = false;
   }
@@ -108,8 +106,6 @@ const deletePhone = async () => {
     updateLocalStorage({ phone: '' });
     emit('success', 'Le numéro de téléphone a été supprimé avec succès');
     close();
-  } catch (error) {
-    emit('error', error.message || 'Une erreur est survenue lors de la suppression du numéro de téléphone');
   } finally {
     loading.value = false;
   }

@@ -276,25 +276,15 @@ const saveCenter = async () => {
   const { valid } = await form.value.validate();
   if (!valid) return;
 
-  try {
-    await createCenter(newCenter.value);
-    addDialog.value = false;
-    newCenter.value = { name: '', OACI: '', type: '', adminId: null, numberOfTeams: 12 };
-    form.value.reset();
-  } catch (error) {
-    snackbarStore.showError(error.message);
-    console.error('Erreur lors de la sauvegarde du centre:', error);
-  }
+  await createCenter(newCenter.value);
+  addDialog.value = false;
+  newCenter.value = { name: '', OACI: '', type: '', adminId: null, numberOfTeams: 12 };
+  form.value.reset();
 };
 
 const removeCenter = async (centerId) => {
-  try {
-    await deleteCenter(centerId);
-    snackbarStore.showSuccess('Centre supprimé');
-  } catch (error) {
-    snackbarStore.showError(error.message);
-    console.error('Erreur lors de la suppression du centre:', error);
-  }
+  await deleteCenter(centerId);
+  snackbarStore.showSuccess('Centre supprimé');
 };
 
 const openAddCenterDialog = () => {
@@ -308,14 +298,10 @@ const navigateToTeams = (centerId) => {
 };
 
 onMounted(async () => {
-  try {
-    // `true` : une erreur est levée, pour être signalée ici
-    await Promise.all(
-      [refreshCenters, refreshCounts, refreshAdmins, refreshActiveRotations].map((refresh) => refresh(true)),
-    );
-  } catch {
-    snackbarStore.showError('Erreur lors du chargement des données');
-  }
+  // `true` : une erreur est levée, pour être signalée ici
+  await Promise.all(
+    [refreshCenters, refreshCounts, refreshAdmins, refreshActiveRotations].map((refresh) => refresh(true)),
+  );
 });
 </script>
 

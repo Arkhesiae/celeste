@@ -210,9 +210,6 @@ const sendAssignment = async ({ userId, centerId }, { confirm = false } = {}) =>
     }
     assignmentDialog.value = false;
     snackbarStore.showSuccess('Centre assigné');
-  } catch (error) {
-    console.error('Error assigning center:', error);
-    snackbarStore.showError(error.message || "Erreur lors de l'assignation du centre");
   } finally {
     assigning.value = false;
   }
@@ -227,15 +224,10 @@ const deleting = ref(false);
 
 // Premier appel : rien n'est supprimé, le serveur dit ce qui le serait ; la suppression n'a lieu qu'après la confirmation
 const deleteUser = async (user) => {
-  try {
-    const result = await actions.deleteUser(user._id);
-    userDialog.value = false;
-    deletionImpact.value = result.impact;
-    deletionDialog.value = true;
-  } catch (error) {
-    console.error('Error previewing user deletion:', error);
-    snackbarStore.showError(error.message || 'Erreur lors de la suppression');
-  }
+  const result = await actions.deleteUser(user._id);
+  userDialog.value = false;
+  deletionImpact.value = result.impact;
+  deletionDialog.value = true;
 };
 
 const confirmDeletion = async () => {
@@ -244,9 +236,6 @@ const confirmDeletion = async () => {
     await actions.deleteUser(deletionImpact.value.user._id, { confirm: true });
     deletionDialog.value = false;
     snackbarStore.showSuccess('Utilisateur supprimé');
-  } catch (error) {
-    console.error('Error deleting user:', error);
-    snackbarStore.showError(error.message || 'Erreur lors de la suppression');
   } finally {
     deleting.value = false;
   }
@@ -258,15 +247,10 @@ const deactivating = ref(false);
 
 // Comme la suppression : le premier appel ne change rien et dit ce que la désactivation ferait
 const deactivateUser = async (user) => {
-  try {
-    const result = await actions.deactivateUser(user._id);
-    userDialog.value = false;
-    deactivationImpact.value = result.impact;
-    deactivationDialog.value = true;
-  } catch (error) {
-    console.error('Error previewing user deactivation:', error);
-    snackbarStore.showError(error.message || 'Erreur lors de la désactivation');
-  }
+  const result = await actions.deactivateUser(user._id);
+  userDialog.value = false;
+  deactivationImpact.value = result.impact;
+  deactivationDialog.value = true;
 };
 
 const confirmDeactivation = async () => {
@@ -275,32 +259,19 @@ const confirmDeactivation = async () => {
     await actions.deactivateUser(deactivationImpact.value.user._id, { confirm: true });
     deactivationDialog.value = false;
     snackbarStore.showSuccess('Compte désactivé');
-  } catch (error) {
-    console.error('Error deactivating user:', error);
-    snackbarStore.showError(error.message || 'Erreur lors de la désactivation');
   } finally {
     deactivating.value = false;
   }
 };
 
 const reactivateUser = async (user) => {
-  try {
-    await actions.reactivateUser(user._id);
-    snackbarStore.showSuccess('Compte réactivé');
-  } catch (error) {
-    console.error('Error reactivating user:', error);
-    snackbarStore.showError(error.message || 'Erreur lors de la réactivation');
-  }
+  await actions.reactivateUser(user._id);
+  snackbarStore.showSuccess('Compte réactivé');
 };
 
 const makeAdmin = async (user) => {
-  try {
-    await actions.makeAdmin(user._id);
-    snackbarStore.showSuccess('Statut admin octroyé');
-  } catch (error) {
-    console.error('Error making user admin:', error);
-    snackbarStore.showError("Erreur lors de l'octroi du statut admin");
-  }
+  await actions.makeAdmin(user._id);
+  snackbarStore.showSuccess('Statut admin octroyé');
 };
 
 // Le serveur demande une confirmation pour le dernier administrateur d'un centre
@@ -328,13 +299,8 @@ const removeAdmin = async (user, { confirm = false } = {}) => {
 const confirmLastAdminRemoval = () => removeAdmin(lastAdminWarning.value.user, { confirm: true });
 
 const approveUser = async (user) => {
-  try {
-    await actions.approvePendingUser(user._id);
-    snackbarStore.showSuccess('Utilisateur approuvé');
-  } catch (error) {
-    console.error('Error approving user:', error);
-    snackbarStore.showError("Erreur lors de l'approbation");
-  }
+  await actions.approvePendingUser(user._id);
+  snackbarStore.showSuccess('Utilisateur approuvé');
 };
 
 const openUserDialog = (userId) => {
@@ -343,13 +309,8 @@ const openUserDialog = (userId) => {
 };
 
 const handleCenterChange = async () => {
-  try {
-    await refreshUsers(true);
-    snackbarStore.showSuccess('Utilisateurs chargés');
-  } catch (error) {
-    console.error('Erreur lors du chargement des utilisateurs:', error);
-    snackbarStore.showError('Erreur lors du chargement des utilisateurs');
-  }
+  await refreshUsers(true);
+  snackbarStore.showSuccess('Utilisateurs chargés');
 };
 
 onMounted(async () => {

@@ -144,9 +144,6 @@ const handleConfirmAction = async () => {
       await deletePendingUser(selectedUser.value._id);
       snackbarStore.showSuccess('Inscription rejetée');
     }
-  } catch (error) {
-    console.error("Erreur lors de l'action:", error);
-    snackbarStore.showError('Erreur lors ' + (confirmAction.value === 'approve' ? "de l'approbation" : 'du rejet'));
   } finally {
     confirmDialog.value = false;
     selectedUser.value = null;
@@ -154,22 +151,12 @@ const handleConfirmAction = async () => {
 };
 
 const handleCenterChange = async () => {
-  try {
-    await refreshUsers(true);
-    snackbarStore.showSuccess('Utilisateurs chargés');
-  } catch (error) {
-    console.error('Erreur lors du chargement des utilisateurs:', error);
-    snackbarStore.showError('Erreur lors du chargement des utilisateurs');
-  }
+  await refreshUsers(true);
+  snackbarStore.showSuccess('Utilisateurs chargés');
 };
 
 onMounted(async () => {
-  try {
-    await Promise.all([refreshUsers(true), refreshCenters(true)]);
-  } catch (error) {
-    console.error('Erreur lors du chargement des données:', error);
-    snackbarStore.showError('Erreur lors du chargement des données');
-  }
+  await Promise.all([refreshUsers(true), refreshCenters(true)]);
 });
 </script>
 

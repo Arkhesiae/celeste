@@ -121,13 +121,9 @@ const openSelector = (ticketId) => {
 };
 
 const updateStatus = async (newStatus) => {
-  try {
-    await updateTicketStatus(selectedTicket.value, newStatus.value);
+  await updateTicketStatus(selectedTicket.value, newStatus.value);
 
-    showSelector.value = false;
-  } catch (error) {
-    console.error('Erreur lors de la mise à jour du statut : ' + error);
-  }
+  showSelector.value = false;
 };
 </script>
 

@@ -5,6 +5,7 @@ Started on 2026-12-22, when v1.1 went to production. Everything done before that
 One line per item, with the date. Move items between sections as they progress. Known defects are in [`../quality/blocking-issues.md`](../quality/blocking-issues.md), worked through in the order of its ranking table.
 
 ## Planned
+- (2026-12-27) From the comparison with the vue-router 5.7 and Pinia Colada 2 docs, to be decided by the owner: #201, #207 and #208; download the page's code during the loading screen (`loadRouteLocation`; `CLAUDE.md` describes it as done, but it was never written); real links instead of `router.push` on buttons; hand-written reads moved to `queries/`; later, layouts by route groups instead of `vite-plugin-vue-layouts-next`.
 - (2026-12-27) Administration screen showing a user's demands, on `GET /demand/user/:userId` (route kept for it, guarded and tested, owner's decision).
 - (2026-12-24) Major package updates, one at a time (#200), and a maintained Node version in the `Dockerfile`.
 - (2026-12-23) Less code: the deletions of `docs/quality/blocking-issues.md`, "Quick cleanups" (#199).
@@ -32,6 +33,9 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-28) Patch notes of v1.2.1 prepared (`front/src/data/patchNotes.js`): everything done since the v1.2 tag. The date is a planned one, to correct on release day; packages stay at 1.2.0 until then.
+- (2026-12-28) No more blank page on an unknown address (#209): it leads to the home page, and `/admin`, `/center`, `/center/<id>` and `/demand-page` to the first page of their section.
+- (2026-12-28) Front: 67 useless `catch` blocks (and one `.catch`) removed: they repeated the server message, already shown by `plugins/errorHandler.js`, hid it, or replaced it with a vague sentence: the user now sees the server's reason. The failures of a birth date, of a ticket status and of a banner acknowledgement, silent until now, are shown.
 - (2026-12-27) Dates of the front harmonized (#205): `utils/dayKey.js` (what a day is, reading it), `utils/formatDay.js` (writing it: `formatDayLong` in a sentence, `formatDayShort` on cards, panels, tables and timelines), `utils/formatInstant.js` (creation and sending times), `todayInCenter`. The date pickers return a day (`StringDateAdapter`), the legacy `Date` is gone from the front. A center transfer request made just after midnight shows the right day, the cycle dates of a team no longer follow the browser's language.
 - (2026-12-27) Wrong dates in the front (#203): editing a banner no longer moves its expiry 1 or 2 h earlier, the graph of a demand is right at the change to summer time, a reinforcement over the change to winter time has the right number of days, and a day is no longer shown as the day before on a device west of UTC. Banners edited before may expire too early. What remains: the date of a points transfer.
 - (2026-12-27) Old date code removed from the front (#204): `utils/parseShiftDateTime.js` and the unread `start` / `end` of a planning day, the handling of `Date` values the API no longer sends, `Date` arithmetic of the two team timelines (now `Temporal`). The team change message writes the day in full.

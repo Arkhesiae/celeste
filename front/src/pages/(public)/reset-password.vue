@@ -81,8 +81,6 @@ const submit = async () => {
   try {
     await authService.resetPassword(route.query.token, password.value);
     step.value = 2;
-  } catch (error) {
-    snackbarStore.showError(error.message || 'Une erreur est survenue lors de la réinitialisation');
   } finally {
     loading.value = false;
   }

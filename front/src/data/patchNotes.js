@@ -1,6 +1,68 @@
 // Les notes de version, de la plus récente à la plus ancienne. Un contenu fixe : un simple module, plus un store Pinia.
 export const PATCH_NOTES = [
   {
+    id: '1.2.1',
+    version: 'v1.2.1',
+    // Date prévue, à corriger le jour de la sortie (le statut « à venir » en dépend)
+    releaseDate: '31/12/2026',
+    description:
+      "Une version corrective : des messages d'erreur qui donnent la vraie raison, des dates justes partout et plus de page blanche.",
+    improvements: [
+      {
+        title: "Messages d'erreur plus précis",
+        description:
+          "Quand une action est refusée, le message donne la raison exacte (par exemple « Cette adresse email est déjà utilisée ») au lieu d'une phrase générale. Il reste aussi affiché plus longtemps.",
+      },
+      {
+        title: 'Envoi des nouvelles demandes par étapes',
+        description:
+          "L'e-mail d'une nouvelle demande part d'abord vers les personnes qui ont le moins de points, puis vers les autres par vagues de 15 minutes. L'administrateur du centre peut changer ce réglage.",
+      },
+      {
+        title: 'Dates harmonisées',
+        description: "Les dates sont écrites de la même façon sur toutes les pages de l'application.",
+      },
+    ],
+    bugFixes: [
+      {
+        title: 'Page blanche',
+        description:
+          "Une adresse inconnue ou incomplète mène à l'accueil ou à la première page de la section, au lieu d'une page vide.",
+      },
+      {
+        title: 'Jour affiché après minuit',
+        description:
+          "« Aujourd'hui » est partout le jour de votre centre. Plusieurs écrans restaient sur la veille jusqu'à 1 h ou 2 h du matin, ou suivaient le fuseau de l'appareil.",
+      },
+      {
+        title: "Changements d'heure",
+        description:
+          "Le graphique d'une demande et la durée d'un renfort sont justes les jours de passage à l'heure d'été ou d'hiver.",
+      },
+      {
+        title: "Fin d'affichage des bannières",
+        description: "Modifier une bannière n'avance plus sa date de fin d'une ou deux heures.",
+      },
+      {
+        title: 'Erreurs passées sous silence',
+        description:
+          "Un échec est maintenant signalé pour la date de naissance, le statut d'un ticket et la lecture d'une bannière.",
+      },
+      {
+        title: "Règles d'un centre",
+        description: "Une réinitialisation refusée n'affiche plus « Règle réinitialisée ».",
+      },
+    ],
+    technicalNotes: [
+      {
+        title: 'Nettoyage du code',
+        description:
+          "Une seule gestion des erreurs pour tout le site, une seule façon de lire et d'écrire les dates, et du code devenu inutile supprimé.",
+      },
+    ],
+    links: [],
+  },
+  {
     id: '1.2.0',
     version: 'v1.2',
     releaseDate: '25/12/2026',

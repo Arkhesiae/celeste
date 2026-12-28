@@ -115,8 +115,6 @@ const onOtpVerified = async () => {
 
     emit('success', "L'email a été mis à jour avec succès");
     close();
-  } catch (error) {
-    emit('error', error.message || "Une erreur est survenue lors de la mise à jour de l'email");
   } finally {
     loading.value = false;
   }

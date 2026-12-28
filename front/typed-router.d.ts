@@ -93,6 +93,7 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       Record<never, never>,
       | '/(tabs)/center'
+      | '/(tabs)/center/[centerId]/'
       | '/(tabs)/center/[centerId]/teams'
       | '/(tabs)/center/centers'
       | '/(tabs)/center/rotations'
@@ -101,6 +102,7 @@ declare module 'vue-router/auto-routes' {
       | '/(tabs)/center/users/candidatures'
       | '/(tabs)/center/users/mutations'
       | '/(tabs)/dashboard'
+      | '/(tabs)/demand-page/'
       | '/(tabs)/demand-page/demands'
       | '/(tabs)/demand-page/demands/'
       | '/(tabs)/planning'
@@ -114,6 +116,7 @@ declare module 'vue-router/auto-routes' {
       '/center',
       Record<never, never>,
       Record<never, never>,
+      | '/(tabs)/center/[centerId]/'
       | '/(tabs)/center/[centerId]/teams'
       | '/(tabs)/center/centers'
       | '/(tabs)/center/rotations'
@@ -121,6 +124,13 @@ declare module 'vue-router/auto-routes' {
       | '/(tabs)/center/users/'
       | '/(tabs)/center/users/candidatures'
       | '/(tabs)/center/users/mutations'
+    >,
+    '/(tabs)/center/[centerId]/': RouteRecordInfo<
+      '/(tabs)/center/[centerId]/',
+      '/center/:centerId',
+      { centerId: ParamValue<true> },
+      { centerId: ParamValue<false> },
+      | never
     >,
     '/(tabs)/center/[centerId]/teams': RouteRecordInfo<
       '/(tabs)/center/[centerId]/teams',
@@ -176,6 +186,13 @@ declare module 'vue-router/auto-routes' {
     '/(tabs)/dashboard': RouteRecordInfo<
       '/(tabs)/dashboard',
       '/dashboard',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/(tabs)/demand-page/': RouteRecordInfo<
+      '/(tabs)/demand-page/',
+      '/demand-page',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -237,6 +254,7 @@ declare module 'vue-router/auto-routes' {
       '/admin',
       Record<never, never>,
       Record<never, never>,
+      | '/admin/'
       | '/admin/banners'
       | '/admin/demands'
       | '/admin/emails'
@@ -250,6 +268,13 @@ declare module 'vue-router/auto-routes' {
       | '/admin/users/mutations'
       | 'admin-panel'
       | 'tickets'
+    >,
+    '/admin/': RouteRecordInfo<
+      '/admin/',
+      '/admin',
+      Record<never, never>,
+      Record<never, never>,
+      | never
     >,
     'admin-panel': RouteRecordInfo<
       'admin-panel',
@@ -513,6 +538,7 @@ declare module 'vue-router/auto-routes' {
       routes:
         | '/(tabs)'
         | '/(tabs)/center'
+        | '/(tabs)/center/[centerId]/'
         | '/(tabs)/center/[centerId]/teams'
         | '/(tabs)/center/centers'
         | '/(tabs)/center/rotations'
@@ -521,6 +547,7 @@ declare module 'vue-router/auto-routes' {
         | '/(tabs)/center/users/candidatures'
         | '/(tabs)/center/users/mutations'
         | '/(tabs)/dashboard'
+        | '/(tabs)/demand-page/'
         | '/(tabs)/demand-page/demands'
         | '/(tabs)/demand-page/demands/'
         | '/(tabs)/planning'
@@ -536,6 +563,7 @@ declare module 'vue-router/auto-routes' {
     'src/pages/(tabs)/center.vue': {
       routes:
         | '/(tabs)/center'
+        | '/(tabs)/center/[centerId]/'
         | '/(tabs)/center/[centerId]/teams'
         | '/(tabs)/center/centers'
         | '/(tabs)/center/rotations'
@@ -545,6 +573,14 @@ declare module 'vue-router/auto-routes' {
         | '/(tabs)/center/users/mutations'
       views:
         | 'default'
+      pathParamNames:
+        | never
+    }
+    'src/pages/(tabs)/center/[centerId]/index.vue': {
+      routes:
+        | '/(tabs)/center/[centerId]/'
+      views:
+        | never
       pathParamNames:
         | never
     }
@@ -615,6 +651,14 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
+    'src/pages/(tabs)/demand-page/index.vue': {
+      routes:
+        | '/(tabs)/demand-page/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/(tabs)/demand-page/demands.vue': {
       routes:
         | '/(tabs)/demand-page/demands'
@@ -679,6 +723,7 @@ declare module 'vue-router/auto-routes' {
     'src/pages/admin.vue': {
       routes:
         | '/admin'
+        | '/admin/'
         | '/admin/banners'
         | '/admin/demands'
         | '/admin/emails'
@@ -694,6 +739,14 @@ declare module 'vue-router/auto-routes' {
         | 'tickets'
       views:
         | 'default'
+      pathParamNames:
+        | never
+    }
+    'src/pages/admin/index.vue': {
+      routes:
+        | '/admin/'
+      views:
+        | never
       pathParamNames:
         | never
     }

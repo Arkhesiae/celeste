@@ -319,8 +319,6 @@ const handleTeamChange = async (data, conflictToReplace) => {
 
     closeAddDialog();
     snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${formatDayLong(data.fromDate)}`);
-  } catch (error) {
-    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }
@@ -335,8 +333,6 @@ const confirmTeamChange = async () => {
     await assignUserToTeam(userId.value, { ...payload, confirmed: true });
     snackbarStore.showSuccess(`Changement d'équipe validé à partir du ${formatDayLong(payload.fromDate)}`);
     cancelImpact();
-  } catch (error) {
-    snackbarStore.showError(error.message);
   } finally {
     isLoading.value = false;
   }
@@ -370,33 +366,25 @@ onMounted(() => {
   setHeaderWidth();
 });
 
-onMounted(async () => {
-  try {
-    isLoading.value = true;
-    safeMarginTop.value = 64 + parseInt(safeAreaTop.value?.replace('px', ''));
+onMounted(() => {
+  safeMarginTop.value = 64 + parseInt(safeAreaTop.value?.replace('px', ''));
 
-    if (sentinel.value) {
-      setTimeout(() => {
-        observer.value = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              isSticky.value = !entry.isIntersecting;
-            });
-          },
-          {
-            root: null,
-            rootMargin: `-${safeMarginTop.value}px 0px 0px 0px `,
-            threshold: 1,
-          },
-        );
-        observer.value.observe(sentinel.value);
-      }, 400);
-    }
-  } catch (error) {
-    console.error(error.message);
-    snackbarStore.showError(error.message);
-  } finally {
-    isLoading.value = false;
+  if (sentinel.value) {
+    setTimeout(() => {
+      observer.value = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            isSticky.value = !entry.isIntersecting;
+          });
+        },
+        {
+          root: null,
+          rootMargin: `-${safeMarginTop.value}px 0px 0px 0px `,
+          threshold: 1,
+        },
+      );
+      observer.value.observe(sentinel.value);
+    }, 400);
   }
 });
 

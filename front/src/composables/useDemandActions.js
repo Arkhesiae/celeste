@@ -24,20 +24,15 @@ export function useDemandActions() {
   };
 
   const handleReplacement = async (demand) => {
-    try {
-      const response = await demandService.checkUserShift(demandDay(demand));
-      userHasShift.value = response.hasShift;
-      canSwitch.value = demand.canSwitch;
-      selectedDemand.value = demand;
-      dialogOption.value = 'accept';
-      dialogTitle.value = 'Confirmation de remplacement';
-      // Ce qu'il faut savoir (vacation déjà tenue, points, règles de travail...) vient du serveur, après cette confirmation
-      dialogText.value = 'Êtes-vous sûr de vouloir accepter ce remplacement ?';
-      showConfirmationDialog.value = true;
-    } catch (error) {
-      snackbarStore.showError('Erreur lors de la vérification des shifts');
-      console.error('Erreur lors de la vérification des shifts:', error);
-    }
+    const response = await demandService.checkUserShift(demandDay(demand));
+    userHasShift.value = response.hasShift;
+    canSwitch.value = demand.canSwitch;
+    selectedDemand.value = demand;
+    dialogOption.value = 'accept';
+    dialogTitle.value = 'Confirmation de remplacement';
+    // Ce qu'il faut savoir (vacation déjà tenue, points, règles de travail...) vient du serveur, après cette confirmation
+    dialogText.value = 'Êtes-vous sûr de vouloir accepter ce remplacement ?';
+    showConfirmationDialog.value = true;
   };
 
   // Le serveur signale sans empêcher (règles de travail, entrée posée, dispo, jour facultatif) : la fenêtre le montre,
@@ -124,9 +119,6 @@ export function useDemandActions() {
       }
       showConfirmationDialog.value = false;
       showDemandDetailsModal.value = false;
-    } catch (error) {
-      console.error('Erreur lors de la confirmation:', error);
-      snackbarStore.showError("Erreur lors de l'action");
     } finally {
       loading.value.confirm = false;
     }

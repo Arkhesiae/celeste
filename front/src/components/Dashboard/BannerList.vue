@@ -68,8 +68,6 @@ const handleAcknowledge = async () => {
   acknowledging.value = true;
   try {
     await acknowledge(id);
-  } catch (error) {
-    console.error("Erreur lors de l'acquittement de la bannière :", error);
   } finally {
     acknowledging.value = false;
   }

@@ -268,21 +268,11 @@ const typeIcon = (type) => {
 // ─── Actions ──────────────────────────────────────────────────────────────────
 
 const deleteAssignment = async () => {
-  try {
-    await sendAssignmentDeletion(props.date);
-  } catch (err) {
-    console.error(err);
-    snackbarStore.showError(err.message);
-  }
+  await sendAssignmentDeletion(props.date);
 };
 
 const undoMods = async () => {
-  try {
-    await sendRestoration(props.date);
-  } catch (err) {
-    console.error(err);
-    snackbarStore.showError('Erreur : ' + err.message);
-  }
+  await sendRestoration(props.date);
 };
 
 const resolveTeamId = (team) => {

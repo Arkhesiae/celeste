@@ -47,7 +47,6 @@ import { profileService } from '@/services/profileService';
 const authStore = useAuthStore();
 
 const modelValue = defineModel({ type: Boolean, default: false });
-defineEmits(['success', 'error']);
 
 const birthDateForm = ref(null);
 const birthDateValid = ref(false);
@@ -81,8 +80,6 @@ const handleSubmit = async () => {
     await profileService.updateBirthDate(birthDate.value);
     authStore.userData.birthDay = birthDate.value;
     close();
-  } catch {
-    // TODO: handle error
   } finally {
     loading.value = false;
   }

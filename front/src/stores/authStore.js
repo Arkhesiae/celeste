@@ -76,14 +76,9 @@ export const useAuthStore = defineStore('auth', () => {
    * @param {Object} credentials - Les identifiants de l'utilisateur (email, password).
    */
   const logIn = async (credentials) => {
-    try {
-      const result = await authService.login(credentials);
-      setUser(result);
-      isLoggedIn.value = true;
-    } catch (err) {
-      console.error('Erreur lors de la connexion:', err.message);
-      throw err;
-    }
+    const result = await authService.login(credentials);
+    setUser(result);
+    isLoggedIn.value = true;
   };
 
   /**
@@ -128,14 +123,9 @@ export const useAuthStore = defineStore('auth', () => {
   const updateAvatar = async (formData) => {
     if (!isLoggedIn.value) return;
 
-    try {
-      const userId = userData.value.userId;
-      const data = await userService.updateAvatar(userId, formData);
-      userData.value.avatar = data.avatar;
-    } catch (err) {
-      console.error("Erreur lors de la mise à jour de l'avatar:", err.message);
-      throw err;
-    }
+    const userId = userData.value.userId;
+    const data = await userService.updateAvatar(userId, formData);
+    userData.value.avatar = data.avatar;
   };
 
   return {

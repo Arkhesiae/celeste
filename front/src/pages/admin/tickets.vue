@@ -99,7 +99,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const { unreadCount, loading, refresh: refreshTickets } = useTickets();
-const { markAsRead: markTicketAsRead, deleteTicket, archiveTicket, restoreTicket } = useTicketActions();
+const { markAsRead, deleteTicket, archiveTicket, restoreTicket } = useTicketActions();
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
@@ -144,15 +144,7 @@ const openTicketDetails = (ticket) => {
   selectedTicket.value = ticket;
   ticketDialog.value = true;
   if (!ticket.isRead) {
-    markAsRead(ticket._id);
-  }
-};
-
-const markAsRead = async (ticketId) => {
-  try {
-    await markTicketAsRead(ticketId);
-  } catch {
-    snackbarStore.showError('Erreur lors du marquage du ticket');
+    return markAsRead(ticket._id);
   }
 };
 
@@ -170,8 +162,6 @@ const confirmDeleteAction = async () => {
     await deleteTicket(ticketToDelete.value._id);
     snackbarStore.showSuccess('Ticket supprimé');
     deleteDialog.value = false;
-  } catch {
-    snackbarStore.showError('Erreur lors de la suppression du ticket');
   } finally {
     deleting.value = false;
     ticketToDelete.value = null;
@@ -179,23 +169,15 @@ const confirmDeleteAction = async () => {
 };
 
 const handleArchive = async (ticket) => {
-  try {
-    await archiveTicket(ticket._id);
-    snackbarStore.showSuccess('Ticket archivé');
-    ticketDialog.value = false;
-  } catch (error) {
-    snackbarStore.showError(error.message || "Erreur lors de l'archivage du ticket");
-  }
+  await archiveTicket(ticket._id);
+  snackbarStore.showSuccess('Ticket archivé');
+  ticketDialog.value = false;
 };
 
 const handleRestore = async (ticket) => {
-  try {
-    await restoreTicket(ticket._id);
-    snackbarStore.showSuccess('Ticket restauré');
-    ticketDialog.value = false;
-  } catch (error) {
-    snackbarStore.showError(error.message || 'Erreur lors de la restauration du ticket');
-  }
+  await restoreTicket(ticket._id);
+  snackbarStore.showSuccess('Ticket restauré');
+  ticketDialog.value = false;
 };
 
 // Navigation selon la vue active
@@ -218,11 +200,7 @@ onMounted(async () => {
     activeView.value = 'archived';
   }
 
-  try {
-    await refreshTickets(true);
-  } catch {
-    snackbarStore.showError('Erreur lors du chargement des tickets');
-  }
+  await refreshTickets(true);
 });
 </script>
 

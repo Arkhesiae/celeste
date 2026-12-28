@@ -54,7 +54,7 @@ const { smAndDown } = useDisplay();
 const authStore = useAuthStore();
 
 const modelValue = defineModel({ type: Boolean, default: false });
-const emit = defineEmits(['success', 'error']);
+const emit = defineEmits(['success']);
 
 const form = ref(null);
 const valid = ref(false);
@@ -93,8 +93,6 @@ const submit = async () => {
     await authStore.updateAvatar(formData);
     emit('success', 'Avatar mis à jour avec succès');
     close();
-  } catch (error) {
-    emit('error', error.message || "Erreur lors de la mise à jour de l'avatar");
   } finally {
     loading.value = false;
   }

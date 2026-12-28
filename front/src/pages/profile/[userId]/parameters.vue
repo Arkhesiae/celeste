@@ -154,23 +154,11 @@
 
     <!-- Dialogues -->
     <EmailDialog v-model="showEmailDialog" @success="snackbarStore.showSuccess" @error="snackbarStore.showError" />
-    <PasswordDialog
-      v-model="showPasswordDialog"
-      @success="snackbarStore.showSuccess"
-      @error="snackbarStore.showError"
-    />
-    <AvatarDialog v-model="showAvatarDialog" @success="snackbarStore.showSuccess" @error="snackbarStore.showError" />
-    <PhoneDialog v-model="showPhoneDialog" @success="snackbarStore.showSuccess" @error="snackbarStore.showError" />
-    <BirthDateDialog
-      v-model="showBirthDateDialog"
-      @success="snackbarStore.showSuccess"
-      @error="snackbarStore.showError"
-    />
-    <TransferRequestDialog
-      v-model="showTransferRequestDialog"
-      @success="snackbarStore.showSuccess"
-      @error="snackbarStore.showError"
-    />
+    <PasswordDialog v-model="showPasswordDialog" @success="snackbarStore.showSuccess" />
+    <AvatarDialog v-model="showAvatarDialog" @success="snackbarStore.showSuccess" />
+    <PhoneDialog v-model="showPhoneDialog" @success="snackbarStore.showSuccess" />
+    <BirthDateDialog v-model="showBirthDateDialog" />
+    <TransferRequestDialog v-model="showTransferRequestDialog" @success="snackbarStore.showSuccess" />
   </v-container>
 </template>
 
@@ -197,21 +185,13 @@ const birthDay = computed(() => authStore.userData.birthDay);
 // Le niveau du parcours de découverte en cadre autour de l'avatar (components/common/UserAvatar.vue)
 const showFrame = computed(() => !!authStore.userData.preferences.avatarFrame);
 const toggleFrame = async () => {
-  try {
-    await authStore.updateUserPreferences({ avatarFrame: !showFrame.value });
-  } catch {
-    snackbarStore.showError("Impossible d'enregistrer ce réglage");
-  }
+  await authStore.updateUserPreferences({ avatarFrame: !showFrame.value });
 };
 
 // La carte du parcours de découverte (onboarding/XpCard.vue) : masquée, le parcours continue de compter
 const showOnboarding = computed(() => authStore.userData.preferences.onboardingCard !== false);
 const toggleOnboarding = async () => {
-  try {
-    await authStore.updateUserPreferences({ onboardingCard: !showOnboarding.value });
-  } catch {
-    snackbarStore.showError("Impossible d'enregistrer ce réglage");
-  }
+  await authStore.updateUserPreferences({ onboardingCard: !showOnboarding.value });
 };
 
 // États des dialogues
@@ -228,8 +208,6 @@ const cancelTransfer = async () => {
   try {
     await cancelTransferRequest();
     snackbarStore.showSuccess('Demande de mutation annulée');
-  } catch (error) {
-    snackbarStore.showError(error.message || "Impossible d'annuler la demande");
   } finally {
     cancellingTransfer.value = false;
   }
@@ -257,15 +235,10 @@ const noCategoryEnabled = computed(
 
 // Enregistre les préférences d'emails dans le backend
 const updateEmailPreferences = async () => {
-  try {
-    await authStore.updateUserPreferences({
-      ...authStore.userData.preferences,
-      emails: { all: emailGlobalEnabled.value, categories: { ...emailCategories.value } },
-    });
-  } catch (error) {
-    console.error('Erreur lors de la mise à jour des préférences email:', error);
-    snackbarStore.showError('Erreur lors de la mise à jour des préférences email');
-  }
+  await authStore.updateUserPreferences({
+    ...authStore.userData.preferences,
+    emails: { all: emailGlobalEnabled.value, categories: { ...emailCategories.value } },
+  });
 };
 
 // Désactiver les emails décoche toutes les catégories ; activer une catégorie réactive les emails

@@ -24,11 +24,9 @@
 <script setup>
 import { messageService } from '@/services/messageService';
 import { useAuthStore } from '@/stores/authStore';
-import { useSnackbarStore } from '@/stores/snackbarStore';
 
 const authStore = useAuthStore();
 const router = useRouter();
-const snackbarStore = useSnackbarStore();
 
 // États
 const messageDialog = ref(false);
@@ -43,10 +41,6 @@ onMounted(async () => {
     router.push('/dashboard');
     return;
   }
-  try {
-    await messageService.fetchMessages();
-  } catch {
-    snackbarStore.showError('Erreur lors du chargement des messages');
-  }
+  await messageService.fetchMessages();
 });
 </script>

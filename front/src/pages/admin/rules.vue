@@ -158,13 +158,14 @@ const isConfirmingLock = ref(false);
 const editor = computed(() => EDITORS[editing.value?.name] ?? {});
 const summaryOf = (rule) => (rule.value?.enabled ? (EDITORS[rule.name]?.summary(rule.value) ?? 'Activé') : 'Désactivé');
 
-/** Exécute une action du serveur puis relit les règles ; une erreur s'affiche et les règles sont relues quand même */
+/**
+ * Exécute une action du serveur puis relit les règles.
+ * Les règles sont relues même en cas d'erreur, qui arrête l'appelant et s'affiche (plugins/errorHandler.js)
+ */
 const run = async (action, { saving = false } = {}) => {
   if (saving) isSaving.value = true;
   try {
     await action();
-  } catch (err) {
-    snackbarStore.showError(err.message || 'Erreur lors de la mise à jour de la règle');
   } finally {
     isSaving.value = false;
     await fetchRules();
@@ -174,8 +175,9 @@ const run = async (action, { saving = false } = {}) => {
 const fetchRules = async () => {
   try {
     rules.value = await ruleService.getAllRules(centerId.value);
-  } catch {
-    snackbarStore.showError('Erreur lors du chargement des règles');
+  } catch (error) {
+    // Affichée ici et non levée : `run` relit les règles, et une relecture ratée n'est pas un échec de l'écriture
+    snackbarStore.showError(error.message);
   }
 };
 

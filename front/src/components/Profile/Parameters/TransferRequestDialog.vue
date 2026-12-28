@@ -103,7 +103,7 @@ import { sameId } from '@/utils/ids';
 
 const modelValue = defineModel({ type: Boolean, default: false });
 
-const emit = defineEmits(['success', 'error']);
+const emit = defineEmits(['success']);
 
 const { centers: allCenters, refresh: refreshCenters } = useCenters();
 const authStore = useAuthStore();
@@ -148,8 +148,6 @@ const next = async () => {
   try {
     impact.value = await centerTransferService.preview();
     step.value = 'confirm';
-  } catch (error) {
-    emit('error', error.message || 'Une erreur est survenue');
   } finally {
     loading.value = false;
   }
@@ -161,8 +159,6 @@ const submit = async () => {
     await request({ toCenterId: selectedCenter.value, reason: reason.value.trim() });
     emit('success', 'Votre demande de mutation a été envoyée avec succès');
     close();
-  } catch (error) {
-    emit('error', error.message || 'Une erreur est survenue');
   } finally {
     loading.value = false;
   }

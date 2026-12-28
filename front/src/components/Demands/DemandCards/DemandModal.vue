@@ -373,8 +373,6 @@ const openParent = async (parentId) => {
     const parent = await fetchDemand(parentId);
     trail.value.push(props.demand);
     emit('update-demand', parent);
-  } catch (error) {
-    snackbarStore.showError(error.message || 'Demande liée introuvable');
   } finally {
     loadingParentId.value = null;
   }

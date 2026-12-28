@@ -75,6 +75,8 @@ router.addRoute({
   path: '/center/:centerId/grid',
   redirect: (to) => ({ path: '/planning/grid', query: { ...to.query, center: to.params.centerId } }),
 });
+// Toute adresse inconnue mène à l'accueil : le tableau de bord, ou la page de présentation sans compte
+router.addRoute({ path: '/:unknown(.*)*', redirect: '/' });
 
 // L'écran de chargement (layout `loading`) charge les données du compte connecté : sans compte, on va à la connexion comme pour toute page
 // qui n'est pas publique
@@ -82,10 +84,6 @@ const LOADING_ROUTE = '/loading';
 
 // Accès : le compte, l'écran de chargement, les pages publiques et celles des administrateurs
 router.beforeEach(async (to) => {
-  if (to.path.startsWith('/.well-known/acme-challenge/')) {
-    return;
-  }
-
   const authStore = useAuthStore();
   const initializationStore = useInitializationStore();
 
@@ -114,6 +112,11 @@ router.beforeEach(async (to) => {
 
     if (isPublicRoute(to)) {
       return '/';
+    }
+
+    // L'onglet du centre n'a pas de page à son adresse. Ici et non dans une redirection : elle serait lue avant que le compte soit connu
+    if (to.path === '/center') {
+      return authStore.isMaster ? '/center/centers' : `/center/${authStore.userData.centerId}/teams`;
     }
 
     if (requiresAdmin(to)) {

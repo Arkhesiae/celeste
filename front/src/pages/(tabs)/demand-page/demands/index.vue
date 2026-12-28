@@ -71,9 +71,7 @@ const mobileView = ref('others');
 const availableCount = computed(() => availableSubstitutions.value.length + availableSwitches.value.length);
 const ownPendingCount = computed(() => ownOpenDemands.value.length);
 
-const handleReplacement = (demand) => {
-  demandDeps.value.handleReplacement(demand);
-};
+const handleReplacement = (demand) => demandDeps.value.handleReplacement(demand);
 
 const handleSwitch = (demand) => {
   demandDeps.value.handleSwitch(demand);

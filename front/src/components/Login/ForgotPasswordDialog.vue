@@ -43,7 +43,7 @@ import { authService } from '@/services/authService';
 
 const modelValue = defineModel({ type: Boolean, default: false });
 
-const emit = defineEmits(['success', 'error']);
+const emit = defineEmits(['success']);
 
 const form = ref(null);
 const valid = ref(false);
@@ -51,17 +51,6 @@ const loading = ref(false);
 const email = ref('');
 
 const emailRules = [(v) => !!v || "L'email est requis", (v) => /.+@.+\..+/.test(v) || "L'email doit être valide"];
-
-const resetPassword = async (email) => {
-  try {
-    await authService.requestPasswordReset(email);
-    return true;
-  } catch (error) {
-    throw new Error(error.message || 'Une erreur est survenue lors de la demande de réinitialisation', {
-      cause: error,
-    });
-  }
-};
 
 const resetForm = () => {
   email.value = '';
@@ -87,11 +76,9 @@ const submit = async () => {
 
   loading.value = true;
   try {
-    await resetPassword(email.value);
+    await authService.requestPasswordReset(email.value);
     emit('success', 'Un email de réinitialisation a été envoyé');
     closeDialog();
-  } catch (error) {
-    emit('error', error.message || 'Une erreur est survenue');
   } finally {
     loading.value = false;
   }

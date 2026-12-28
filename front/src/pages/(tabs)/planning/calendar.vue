@@ -274,9 +274,7 @@ const handleWithdraw = (demandId) => {
   demandDeps.value.handleWithdraw(demandId);
 };
 
-const handleReplacement = (demand) => {
-  demandDeps.value.handleReplacement(demand);
-};
+const handleReplacement = (demand) => demandDeps.value.handleReplacement(demand);
 
 const handleSwitch = (demand) => {
   demandDeps.value.handleSwitch(demand);

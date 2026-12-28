@@ -188,21 +188,16 @@ const handleDayClick = (day) => {
 };
 
 const handleQuickDayEdit = async (updatedDay, { confirm = false } = {}) => {
-  try {
-    const result = await updateDayInRotation(props.rotation._id, updatedDay, { confirm });
-    if (result?.needsApproval) {
-      pendingDay.value = updatedDay;
-      dayConfirmationText.value = result.message;
-      showDayConfirmation.value = true;
-      return;
-    }
-    snackbarStore.showSuccess('Jour modifié');
-    showEditDayDialog.value = false;
-    showDayDetail.value = false;
-  } catch (error) {
-    console.error('Erreur lors de la mise à jour du jour :', error);
-    snackbarStore.showError(error.message || 'Erreur lors de la modification du jour');
+  const result = await updateDayInRotation(props.rotation._id, updatedDay, { confirm });
+  if (result?.needsApproval) {
+    pendingDay.value = updatedDay;
+    dayConfirmationText.value = result.message;
+    showDayConfirmation.value = true;
+    return;
   }
+  snackbarStore.showSuccess('Jour modifié');
+  showEditDayDialog.value = false;
+  showDayDetail.value = false;
 };
 
 const confirmDayEdit = async () => {
@@ -212,12 +207,8 @@ const confirmDayEdit = async () => {
 };
 
 const handleDuplicate = async (rotation) => {
-  try {
-    await duplicateRotation(rotation._id);
-    snackbarStore.showSuccess('Tour de service dupliqué avec succès');
-  } catch {
-    snackbarStore.showError('Erreur lors de la duplication du tour de service');
-  }
+  await duplicateRotation(rotation._id);
+  snackbarStore.showSuccess('Tour de service dupliqué avec succès');
 };
 
 const startEditing = () => {
@@ -233,21 +224,16 @@ const startEditing = () => {
 };
 
 const handleNameEdit = async (updatedRotation) => {
-  try {
-    const newName = smAndDown.value ? updatedRotation.name : editedName.value;
-    if (!newName || newName === props.rotation.name) {
-      isEditing.value = false;
-      return;
-    }
-    await updateRotation(props.rotation._id, {
-      ...props.rotation,
-      name: newName,
-    });
+  const newName = smAndDown.value ? updatedRotation.name : editedName.value;
+  if (!newName || newName === props.rotation.name) {
     isEditing.value = false;
-  } catch (error) {
-    console.error('Erreur lors de la mise à jour du nom :', error);
-    snackbarStore.showError('Erreur lors de la modification du nom');
+    return;
   }
+  await updateRotation(props.rotation._id, {
+    ...props.rotation,
+    name: newName,
+  });
+  isEditing.value = false;
 };
 </script>
 

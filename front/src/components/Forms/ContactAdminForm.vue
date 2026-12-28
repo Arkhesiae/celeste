@@ -169,9 +169,6 @@ const handleSubmit = async () => {
 
     snackbarStore.showSuccess('Ticket envoyé !');
     resetForm();
-  } catch (error) {
-    console.error("Erreur lors de l'envoi du ticket:", error);
-    snackbarStore.showError(error.message || "Erreur lors de l'envoi du ticket");
   } finally {
     loading.value = false;
   }

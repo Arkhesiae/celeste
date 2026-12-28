@@ -44,7 +44,7 @@ import { authService } from '@/services/authService';
 const { smAndDown } = useDisplay();
 
 const modelValue = defineModel({ type: Boolean, default: false });
-const emit = defineEmits(['success', 'error']);
+const emit = defineEmits(['success']);
 
 const form = ref(null);
 const valid = ref(false);
@@ -75,8 +75,6 @@ const verifyCurrentPassword = async () => {
   try {
     await authService.verifyCurrentPassword(currentPassword.value);
     step.value = 2;
-  } catch (error) {
-    emit('error', error.message || 'Mot de passe actuel incorrect');
   } finally {
     loading.value = false;
   }
@@ -88,8 +86,6 @@ const updatePassword = async () => {
     await authService.updatePassword(currentPassword.value, newPassword.value);
     emit('success', 'Le mot de passe a été mis à jour avec succès');
     close();
-  } catch (error) {
-    emit('error', error.message || 'Une erreur est survenue');
   } finally {
     loading.value = false;
   }

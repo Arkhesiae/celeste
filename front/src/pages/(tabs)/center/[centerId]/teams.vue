@@ -558,18 +558,16 @@ const renameTeam = async () => {
 };
 
 const onDragEnd = async () => {
-  try {
-    await updateTeamsOrder(orderedTeams.value.map((team) => team._id));
-    snackbarStore.showSuccess('Ordre des équipes mis à jour');
-  } catch (error) {
-    console.error("Erreur lors de la mise à jour de l'ordre des équipes:", error);
-    snackbarStore.showError("Erreur lors de la mise à jour de l'ordre des équipes");
-  }
+  await updateTeamsOrder(orderedTeams.value.map((team) => team._id));
+  snackbarStore.showSuccess('Ordre des équipes mis à jour');
 };
 
 const closeReorderDialog = async () => {
-  await onDragEnd();
-  reorderDialog.value = false;
+  try {
+    await onDragEnd();
+  } finally {
+    reorderDialog.value = false;
+  }
 };
 
 // Fuseau horaire du centre (Temporal) : « aujourd'hui » et les jours de cycle en dépendent
@@ -649,13 +647,8 @@ const openMembersPanel = (team) => {
 };
 
 onMounted(async () => {
-  try {
-    await Promise.all([refreshTeams(true), refreshMembers(true), refreshRotations(true), refreshCenters(true)]);
-    orderedTeams.value = [...teams.value];
-  } catch (error) {
-    console.error('Erreur lors du chargement des données:', error);
-    snackbarStore.showError('Erreur lors du chargement des données');
-  }
+  await Promise.all([refreshTeams(true), refreshMembers(true), refreshRotations(true), refreshCenters(true)]);
+  orderedTeams.value = [...teams.value];
 });
 </script>
 

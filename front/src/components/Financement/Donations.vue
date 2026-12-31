@@ -1,6 +1,6 @@
 <template>
   <!-- Avant le début de la campagne, seul le compte à rebours est montré -->
-  <v-row v-if="!started" justify="center" class="mb-12">
+  <v-row v-if="started" justify="center" class="mb-12">
     <v-col cols="12" sm="10" md="8" lg="8">
       <v-card variant="outlined" class="countdown-card text-center pa-6" role="timer" :aria-label="countdownLabel">
         <v-icon icon="mdi-calendar-clock-outline" size="32" color="primary" class="mb-3" />
@@ -23,6 +23,11 @@
         <v-sheet class="icon-badge mx-auto mb-5" rounded="xl" color="primary-lighten-5" width="72" height="72">
           <v-icon icon="mdi-fire" size="36" color="primary" />
         </v-sheet>
+
+        <!-- Les vœux ne durent que le temps de la campagne (janvier) -->
+        <p v-if="daysLeft > 0" class="text-center text-title-large text-primary mb-2">
+          Bonne année {{ CAMPAIGN_START.year }} !
+        </p>
 
         <h2 class="campaign-title text-center mb-3">Bienvenue sur Céleste 1.0</h2>
 

@@ -22,6 +22,10 @@ export const PATCH_NOTES = [
         title: 'Dates harmonisées',
         description: "Les dates sont écrites de la même façon sur toutes les pages de l'application.",
       },
+      {
+        title: 'Bonne année !',
+        description: 'La carte de dons vous souhaite une bonne année 2027 pendant toute la campagne de janvier.',
+      },
     ],
     bugFixes: [
       {

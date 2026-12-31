@@ -33,6 +33,7 @@ One line per item, with the date. Move items between sections as they progress. 
 - (2026-11-02) Backend cleanup after the controllers/services refactor (what remains: `docs/architecture/backend-structure-review.md`).
 
 ## Done
+- (2026-12-31) Donation card: « Bonne année 2027 ! » above the title while the January campaign runs (added to the v1.2.1 patch notes).
 - (2026-12-28) Patch notes of v1.2.1 prepared (`front/src/data/patchNotes.js`): everything done since the v1.2 tag. The date is a planned one, to correct on release day; packages stay at 1.2.0 until then.
 - (2026-12-28) No more blank page on an unknown address (#209): it leads to the home page, and `/admin`, `/center`, `/center/<id>` and `/demand-page` to the first page of their section.
 - (2026-12-28) Front: 67 useless `catch` blocks (and one `.catch`) removed: they repeated the server message, already shown by `plugins/errorHandler.js`, hid it, or replaced it with a vague sentence: the user now sees the server's reason. The failures of a birth date, of a ticket status and of a banner acknowledgement, silent until now, are shown.

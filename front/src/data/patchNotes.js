@@ -3,7 +3,6 @@ export const PATCH_NOTES = [
   {
     id: '1.2.1',
     version: 'v1.2.1',
-    // Date prévue, à corriger le jour de la sortie (le statut « à venir » en dépend)
     releaseDate: '31/12/2026',
     description:
       "Une version corrective : des messages d'erreur qui donnent la vraie raison, des dates justes partout et plus de page blanche.",

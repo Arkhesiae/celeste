@@ -299,6 +299,22 @@ From then on, plain `docker compose` commands in `/root/celeste`. After replacin
 
 Done in production on 2026-12-22, after deploying v1.1 (backup in `/root/celeste-before-v1.1`, previous image `celeste:before-v1.1`), with `scripts/dropOldDayFields.js`. The test server and local databases are cloned from production, so the script was deleted afterwards (last present in commit `0520e9d`).
 
+### 5.9 Ordinary update (no data migration), as done for v1.2.1 on 2026-12-31
+
+1. PC: bump both packages, tests, lint, release commit; `git -c core.autocrlf=false archive --format=tar.gz -o <file> HEAD`, then `scp` it to `/root/celeste-vX.tar.gz`.
+2. Server, site up: copy `backend front scripts Dockerfile .dockerignore docker-compose.yml .env package.json` to `/root/celeste-before-vX`, `docker tag celeste-server:latest celeste:before-vX`, then the database and avatars dumps of § 5.3 into that folder (nothing is stopped). Copy both dumps to the PC and compare their `sha256sum`.
+3. Server: extract the archive in `/root/celeste-vX-src` and `docker build -t celeste:vX .` there.
+4. Check the new version on a restore of the dump, on a Docker network created with `--internal` (no mail can leave).
+5. Switch (about 20 s of downtime): replace the code in `/root/celeste` (`tar xzf ... --exclude=nginx`), then:
+
+```bash
+cd /root/celeste
+docker tag celeste:vX celeste-server:latest
+docker compose up -d --no-deps --no-build server && docker restart nginx
+```
+
+Way back, without touching the data: the same three commands with `celeste:before-vX`, after putting the saved code back. For v1.2.1: `celeste:before-v1.2.1`, `/root/celeste-before-v1.2.1`.
+
 ## 6. Mobile app: later
 
 Not prepared in this release. Known points:
